@@ -1,0 +1,769 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--196-tailscript-rules-on-events--diffs-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--196-tailscript-rules-on-events--diffs-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>| — | — | — |</p>
+<p><strong>Essence.</strong> A watcher tells you <em>something happened</em>; a follower emits <em>lines</em>; a differ renders <em>what changed</em>. Rules are the policy layer between those facts and side effects: when an event matches a trigger and a filename pattern, run an action — snapshot this, diff that, alert on the rest. TailForge’s rule language is a small, compiled subset in the TailScript style of 17.16: one rule per line, parsed once at startup, applied to every event in file order, <strong>first matching rule wins</strong>.</p>
+<p><strong>Prerequisites.</strong> 19.1 (watcher event kinds), 19.2 (event backends), 19.3 (line differ), 19.4 (snapshot store), 19.5 (log follower), 17.16 (TailScript: statements, conditionals, loops, budgets).</p>
+<p><strong>New words.</strong> <strong>Rule:</strong> one <code>on &lt;trigger&gt; &lt;pattern&gt; -&gt; &lt;action&gt; [arg]</code> line. <strong>Trigger:</strong> <code>created</code>, <code>modified</code>, <code>deleted</code>, or <code>any</code>. <strong>Pattern:</strong> <code>*</code> (any name), <code>*.log</code> (suffix), or an exact filename. <strong>Action:</strong> <code>snap</code>, <code>diff</code>, or <code>alert</code>. <strong>First-match:</strong> rules are tried top to bottom; the first rule whose trigger <em>and</em> pattern both match handles the event, and later rules are not consulted for that event. <strong>Unmatched:</strong> an event no rule claims — counted and reported, never silently dropped.</p>
+<h2 id="bridge-from-195"><a class="header" href="#bridge-from-195">Bridge from 19.5</a></h2>
+<p>The follower (19.5) turns a growing log into complete lines; the watcher backends (19.1, 19.2) turn filesystem activity into <code>(kind, name)</code> events. Neither decides what TailForge should <em>do</em> about an event. That decision belongs here: a rule engine sits between the event source and the side effects (19.4 snapshots, 19.3 diffs, operator alerts), so policy lives in a data file (<code>rules.ts</code>) that operators can edit without recompiling the watcher.</p>
+<h2 id="the-rule-grammar"><a class="header" href="#the-rule-grammar">The rule grammar</a></h2>
+<pre><code># tailforge rules
+on created *.log -&gt; snap
+on modified *.txt -&gt; diff
+on deleted * -&gt; alert gone
+on expired *.log -&gt; snap
+</code></pre>
+<p>One rule per line. <code>#</code> starts a comment, blank lines are ignored. Tokens are separated by spaces or tabs — the argument of <code>alert</code> is a single token here (full quoted strings belong to the complete 17.16 language; see Production notes). A bad line is reported with its line number and skipped; parsing continues, so one bad rule never wedges the valid ones. In the fixture above, line 5 names a trigger that does not exist: the engine prints <code>error line 5: unknown trigger 'expired'</code>, counts <code>errors=1</code>, and still loads the other three rules. The same loud treatment covers the lite caps: a rule beyond <code>MAX_RULES</code> (the 17th valid rule in a 20-rule file is refused with <code>error line N: too many rules (max 16)</code>, not silently dropped), a token of 32 or more characters or a pattern/argument that does not fit its stored field (reported as <code>token too long</code> / <code>pattern too long</code> / <code>argument too long</code>, never silently truncated into a different rule), and a physical line that does not fit <code>LINE_CAP</code> (reported once as <code>line too long</code>, with the rest of that logical line consumed, instead of the tail being reparsed as a spurious extra line). This experiment is lenient-only — valid rules load despite errors; strict mode, dry-run and atomic swap in the Production readiness checklist are production gates, not behaviours implemented here.</p>
+<h2 id="matching-semantics"><a class="header" href="#matching-semantics">Matching semantics</a></h2>
+<ol>
+<li>Try rules in file order.</li>
+<li>A rule matches when its trigger is <code>any</code> or equals the event kind, <strong>and</strong> its pattern matches the filename: <code>*</code> matches every <em>flat</em> name, <code>*.log</code> matches any flat name ending in <code>.log</code>, anything else must be an exact flat name. Flat means no directory component: a name containing <code>/</code> never matches in this lesson (it falls through to <code>unmatched</code>) — the recursive-watcher choice between full relative path and basename is a production decision (Platform nuances), not something suffix matching should decide by accident.</li>
+<li>The first matching rule runs its action; the engine stops looking for that event.</li>
+<li>If nothing matches, print <code>unmatched &lt;kind&gt; &lt;name&gt;</code> and count it — an auditable “policy gap” signal, in the same spirit as the follower’s <code>note</code> lines.</li>
+</ol>
+<p>For the fixture event stream — <code>created b.log</code>, <code>modified a.txt</code>, <code>created c.txt</code>, <code>deleted b.log</code> — the outcome is: <code>b.log</code> is snapshotted, <code>a.txt</code> is diffed, <code>c.txt</code> matches no rule (created-but-not-<code>.log</code> falls through every rule), and the deletion of <code>b.log</code> alerts. The experiment’s <code>diff</code> action reports a <em>line-count delta</em> against a stored baseline (<code>a.txt</code> went 2 → 3 lines, so <code>added=1 removed=0</code>); production replaces that one-liner with the real 19.3 LCS differ, which is exactly the point of keeping actions small and swappable.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Function</th><th>Arguments</th><th>Returns</th><th>Behaviour &amp; errors</th></tr>
+</thead>
+<tbody>
+<tr><td><code>parse_rules(path)</code></td><td>rules file path</td><td>fills the global rule table; counts errors</td><td>Skips blanks/comments; tokenizes each line with a pointer tokenizer (no <code>strtok</code> global state); validates <code>on</code>, <code>-&gt;</code>, trigger and action, the <code>MAX_RULES</code> cap, stored pattern/argument lengths and line length; bad or over-limit lines print <code>error line N: ...</code>, increment <code>errors</code>, and are skipped — nothing is silently truncated or silently dropped.</td></tr>
+<tr><td><code>pattern_match(pattern, name)</code></td><td>pattern, filename</td><td>1 or 0</td><td><code>*</code> matches all; <code>*.ext</code> matches by suffix; otherwise exact <code>strcmp</code>. Flat filenames only, enforced: a name containing <code>/</code> (or <code>\</code> on Windows) returns 0 and falls through to <code>unmatched</code>, instead of incidentally suffix-matching a path whose <code>tf_rules/&lt;name&gt;</code> copy path would escape the fixture layout.</td></tr>
+<tr><td><code>do_snap(name)</code></td><td>filename</td><td>1 on success, 0 on error</td><td>Copies <code>tf_rules/&lt;name&gt;</code> to <code>tf_rules/snaps/%04d-&lt;name&gt;</code> with a running sequence number, prints the destination. A missing source (e.g. snapping a deletion) is an error, not a crash.</td></tr>
+<tr><td><code>do_diff(name)</code></td><td>filename</td><td>prints the delta</td><td>Counts current lines vs the stored baseline for that name and prints <code>added=</code>/<code>removed=</code>. A teaching stand-in for the 19.3 differ — labelled as such wherever it appears.</td></tr>
+<tr><td><em>(engine loop in <code>main</code>)</em></td><td>event stream</td><td>counts actions/unmatched</td><td>Prints each <code>event &lt;kind&gt; &lt;name&gt;</code>, applies first-match rules, runs the action, or prints <code>unmatched ...</code>. Side effects happen inline in this lesson; 19.8 moves them behind a queue.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Question</th><th>POSIX (Linux/macOS/BSD)</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Filename case in patterns</td><td>Byte-exact: <code>*.LOG</code> does not match <code>b.log</code>.</td><td>Default filesystems are case-insensitive: <code>B.LOG</code> and <code>b.log</code> are the same file, so normalize case (or use case-insensitive compare) before pattern matching, or rules will fire surprisingly.</td></tr>
+<tr><td>Names with directories</td><td>Flat fixture names here, <em>enforced</em> by <code>pattern_match</code> (a <code>/</code> in the name never matches). A recursive watcher emits relative paths — decide whether patterns match the full relative path or the basename, and document it before calling the matcher.</td><td>Same decision, plus <code>\</code> vs <code>/</code> separators: normalize to one separator before matching.</td></tr>
+<tr><td>Snapshot copy</td><td>Byte-stream copy (<code>fgetc</code>/<code>fputc</code> loop) works everywhere and is what 19.4’s store grows from.</td><td>Streaming copy still works and checks every <code>fputc</code> plus both <code>fclose</code>s (a mid-copy write failure is a copy failure, not a success — <code>CopyFileA</code> is the native shortcut, but loses that partial-failure control unless its result and the destination are verified separately).</td></tr>
+<tr><td>Directory creation</td><td><code>mkdir(path, 0777)</code> behind the <code>make_dir</code> shim; <code>EEXIST</code> is success.</td><td><code>_mkdir(path)</code> in the same shim. The experiment guards both.</td></tr>
+<tr><td>Unicode names</td><td>Bytes are bytes; suffix matching on UTF-8 names works for ASCII suffixes.</td><td>Filenames arrive as wide strings from the backends (19.2); narrowing to bytes can mangle non-ASCII names — production engines match on the wide form or on UTF-8.</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Save as <code>exp196.c</code>, build with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -o exp196 exp196.c</code>, run <code>./exp196</code>.</p>
+<pre><code class="language-c">/* exp196.c - TailForge TailScript-lite rules engine (Lesson 19.6).
+ * A small compiled-rule subset in the 17.16 TailScript spirit:
+ *   on &lt;trigger&gt; &lt;pattern&gt; -&gt; &lt;action&gt; [arg]
+ * Rules are parsed once, then applied to watcher events in file order.
+ * First matching rule wins.  Actions: snap / diff / alert.
+ * Build: gcc -std=c99 -Wall -Wextra -Wpedantic exp196.c -o exp196
+ */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;errno.h&gt;
+#ifdef _WIN32
+#include &lt;direct.h&gt;
+#else
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/types.h&gt;
+#endif
+
+#define MAX_RULES 16
+#define MAX_TOKENS 6
+#define TOKEN_CAP 32
+#define LINE_CAP 256
+#define RULES_DIR "tf_rules"
+
+typedef enum { TR_CREATED, TR_MODIFIED, TR_DELETED, TR_ANY } trigger_t;
+typedef enum { ACT_SNAP, ACT_DIFF, ACT_ALERT } action_t;
+
+typedef struct {
+    trigger_t trigger;
+    char pattern[24];
+    action_t action;
+    char arg[24];
+} rule_t;
+
+typedef struct {
+    trigger_t kind;
+    const char *kind_name;
+    const char *name;
+} event_t;
+
+static rule_t g_rules[MAX_RULES];
+static int g_nrules = 0;
+static int g_errors = 0;
+static int g_snap_seq = 0;
+
+static int make_dir(const char *path)
+{
+#ifdef _WIN32
+    return _mkdir(path) == 0 || errno == EEXIST;
+#else
+    return mkdir(path, 0777) == 0 || errno == EEXIST;
+#endif
+}
+
+static void copy_str(char *dst, size_t cap, const char *src)
+{
+    snprintf(dst, cap, "%s", src);
+}
+
+/* Pointer tokenizer: split on spaces/tabs, no strtok global state.
+ * *truncated is set when a token reaches TOKEN_CAP, so the caller can
+ * reject the line loudly instead of storing a silently shortened token. */
+static int tokenize(char *line, char tok[MAX_TOKENS][TOKEN_CAP], int *truncated)
+{
+    int n = 0;
+    char *p = line;
+    *truncated = 0;
+    while (*p != '\0' &amp;&amp; n &lt; MAX_TOKENS) {
+        size_t len = 0;
+        while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+        if (*p == '\0') break;
+        while (p[len] != '\0' &amp;&amp; p[len] != ' ' &amp;&amp; p[len] != '\t' &amp;&amp;
+               p[len] != '\r' &amp;&amp; p[len] != '\n') {
+            len++;
+        }
+        if (len &gt;= TOKEN_CAP) { *truncated = 1; len = TOKEN_CAP - 1; }
+        memcpy(tok[n], p, len);
+        tok[n][len] = '\0';
+        n++;
+        p += len;
+        /* if the token was truncated, skip the rest of it */
+        while (*p != '\0' &amp;&amp; *p != ' ' &amp;&amp; *p != '\t' &amp;&amp; *p != '\r' &amp;&amp; *p != '\n') p++;
+    }
+    return n;
+}
+
+static int trigger_from(const char *s, trigger_t *out)
+{
+    if (strcmp(s, "created") == 0) { *out = TR_CREATED; return 1; }
+    if (strcmp(s, "modified") == 0) { *out = TR_MODIFIED; return 1; }
+    if (strcmp(s, "deleted") == 0) { *out = TR_DELETED; return 1; }
+    if (strcmp(s, "any") == 0) { *out = TR_ANY; return 1; }
+    return 0;
+}
+
+static int action_from(const char *s, action_t *out)
+{
+    if (strcmp(s, "snap") == 0) { *out = ACT_SNAP; return 1; }
+    if (strcmp(s, "diff") == 0) { *out = ACT_DIFF; return 1; }
+    if (strcmp(s, "alert") == 0) { *out = ACT_ALERT; return 1; }
+    return 0;
+}
+
+static void parse_rules(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    char line[LINE_CAP];
+    int lineno = 0;
+    if (f == NULL) {
+        printf("error: cannot open %s\n", path);
+        g_errors++;
+        return;
+    }
+    while (fgets(line, sizeof line, f) != NULL) {
+        char tok[MAX_TOKENS][TOKEN_CAP];
+        char *p = line;
+        int n;
+        int truncated = 0;
+        rule_t r;
+        lineno++;
+        /* A chunk with no newline (and not EOF) is an overlong logical
+         * line: report it once and consume its tail, so the tail is not
+         * reparsed as a spurious extra line with a wrong line number. */
+        if (strchr(line, '\n') == NULL &amp;&amp; !feof(f)) {
+            int ch;
+            while ((ch = fgetc(f)) != EOF &amp;&amp; ch != '\n') {
+                /* discard the rest of the overlong line */
+            }
+            printf("error line %d: line too long\n", lineno);
+            g_errors++;
+            continue;
+        }
+        while (*p == ' ' || *p == '\t') p++;
+        if (*p == '\0' || *p == '\n' || *p == '\r' || *p == '#') continue;
+        n = tokenize(line, tok, &amp;truncated);
+        if (truncated) {
+            printf("error line %d: token too long\n", lineno);
+            g_errors++;
+            continue;
+        }
+        if (n == 0) continue;
+        if (strcmp(tok[0], "on") != 0) {
+            printf("error line %d: expected 'on'\n", lineno);
+            g_errors++;
+            continue;
+        }
+        if (n &lt; 5) {
+            printf("error line %d: too few tokens\n", lineno);
+            g_errors++;
+            continue;
+        }
+        if (strcmp(tok[3], "-&gt;") != 0) {
+            printf("error line %d: expected '-&gt;'\n", lineno);
+            g_errors++;
+            continue;
+        }
+        if (!trigger_from(tok[1], &amp;r.trigger)) {
+            printf("error line %d: unknown trigger '%s'\n", lineno, tok[1]);
+            g_errors++;
+            continue;
+        }
+        if (!action_from(tok[4], &amp;r.action)) {
+            printf("error line %d: unknown action '%s'\n", lineno, tok[4]);
+            g_errors++;
+            continue;
+        }
+        if (strlen(tok[2]) &gt;= sizeof r.pattern) {
+            printf("error line %d: pattern too long\n", lineno);
+            g_errors++;
+            continue;
+        }
+        if (n &gt;= 6 &amp;&amp; strlen(tok[5]) &gt;= sizeof r.arg) {
+            printf("error line %d: argument too long\n", lineno);
+            g_errors++;
+            continue;
+        }
+        copy_str(r.pattern, sizeof r.pattern, tok[2]);
+        r.arg[0] = '\0';
+        if (n &gt;= 6) copy_str(r.arg, sizeof r.arg, tok[5]);
+        if (g_nrules &gt;= MAX_RULES) {
+            printf("error line %d: too many rules (max %d)\n", lineno, MAX_RULES);
+            g_errors++;
+            continue;
+        }
+        g_rules[g_nrules] = r;
+        g_nrules++;
+    }
+    fclose(f);
+}
+
+static int pattern_match(const char *pattern, const char *name)
+{
+    size_t plen = strlen(pattern);
+    size_t nlen = strlen(name);
+    /* Flat names only (function card): a directory component never
+     * matches here, instead of incidentally suffix-matching a path. */
+    if (strchr(name, '/') != NULL) return 0;
+#ifdef _WIN32
+    if (strchr(name, '\\') != NULL) return 0;
+#endif
+    if (strcmp(pattern, "*") == 0) return 1;
+    if (pattern[0] == '*' &amp;&amp; pattern[1] == '.') {
+        const char *suffix = pattern + 1; /* ".log" */
+        size_t slen = strlen(suffix);
+        if (nlen &lt; slen) return 0;
+        return strcmp(name + (nlen - slen), suffix) == 0;
+    }
+    (void)plen;
+    return strcmp(pattern, name) == 0;
+}
+
+static int copy_file(const char *src, const char *dst)
+{
+    FILE *in = fopen(src, "rb");
+    FILE *out;
+    int c;
+    if (in == NULL) return 0;
+    out = fopen(dst, "wb");
+    if (out == NULL) { fclose(in); return 0; }
+    while ((c = fgetc(in)) != EOF) {
+        if (fputc(c, out) == EOF) {
+            fclose(in);
+            fclose(out);
+            return 0;
+        }
+    }
+    if (ferror(in)) {
+        fclose(in);
+        fclose(out);
+        return 0;
+    }
+    if (fclose(in) != 0) {
+        fclose(out);
+        return 0;
+    }
+    return fclose(out) == 0;
+}
+
+static int count_lines_file(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    int c;
+    int lines = 0;
+    int last = '\n';
+    int any = 0;
+    if (f == NULL) return 0;
+    while ((c = fgetc(f)) != EOF) {
+        any = 1;
+        if (c == '\n') lines++;
+        last = c;
+    }
+    fclose(f);
+    if (any &amp;&amp; last != '\n') lines++;
+    return lines;
+}
+
+static int baseline_lines(const char *name)
+{
+    /* In-code baseline snapshots (19.4 store, kept tiny for the lesson).
+     * a.txt at baseline was "one\ntwo\n". */
+    if (strcmp(name, "a.txt") == 0) return 2;
+    return 0;
+}
+
+static int do_snap(const char *name)
+{
+    char src[128];
+    char dst[160];
+    snprintf(src, sizeof src, "%s/%s", RULES_DIR, name);
+    /* Sequence number is committed only on a successful copy, so a
+     * failed snap leaves no gap in the %04d numbering. */
+    snprintf(dst, sizeof dst, "%s/snaps/%04d-%s", RULES_DIR, g_snap_seq + 1, name);
+    if (!copy_file(src, dst)) {
+        printf("error: snap failed for %s\n", name);
+        return 0;
+    }
+    g_snap_seq++;
+    printf("action snap %s -&gt; %s\n", name, dst);
+    return 1;
+}
+
+static void do_diff(const char *name)
+{
+    char path[128];
+    int cur, base, added, removed;
+    snprintf(path, sizeof path, "%s/%s", RULES_DIR, name);
+    cur = count_lines_file(path);
+    base = baseline_lines(name);
+    added = (cur &gt; base) ? (cur - base) : 0;
+    removed = (base &gt; cur) ? (base - cur) : 0;
+    printf("action diff %s added=%d removed=%d\n", name, added, removed);
+}
+
+static int write_file(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "w");
+    if (f == NULL) return 0;
+    if (fputs(text, f) == EOF) { fclose(f); return 0; }
+    return fclose(f) == 0;
+}
+
+static void setup_fixtures(void)
+{
+    char snaps[64];
+    make_dir(RULES_DIR);
+    snprintf(snaps, sizeof snaps, "%s/snaps", RULES_DIR);
+    make_dir(snaps);
+    remove("tf_rules/snaps/0001-b.log"); /* deterministic reruns */
+    write_file("tf_rules/rules.ts",
+               "# tailforge rules\n"
+               "on created *.log -&gt; snap\n"
+               "on modified *.txt -&gt; diff\n"
+               "on deleted * -&gt; alert gone\n"
+               "on expired *.log -&gt; snap\n");
+    write_file("tf_rules/a.txt", "one\ntwo\nthree\n");
+    write_file("tf_rules/b.log", "log1\nlog2\n");
+    write_file("tf_rules/c.txt", "note\n");
+}
+
+int main(void)
+{
+    static const event_t events[] = {
+        { TR_CREATED, "created", "b.log" },
+        { TR_MODIFIED, "modified", "a.txt" },
+        { TR_CREATED, "created", "c.txt" },
+        { TR_DELETED, "deleted", "b.log" }
+    };
+    int actions = 0;
+    int unmatched = 0;
+    size_t ei;
+    setup_fixtures();
+    parse_rules("tf_rules/rules.ts");
+    printf("rules loaded=%d errors=%d\n", g_nrules, g_errors);
+    for (ei = 0; ei &lt; sizeof events / sizeof events[0]; ei++) {
+        int ri;
+        int matched = 0;
+        printf("event %s %s\n", events[ei].kind_name, events[ei].name);
+        for (ri = 0; ri &lt; g_nrules; ri++) {
+            const rule_t *r = &amp;g_rules[ri];
+            if (r-&gt;trigger != TR_ANY &amp;&amp; r-&gt;trigger != events[ei].kind) continue;
+            if (!pattern_match(r-&gt;pattern, events[ei].name)) continue;
+            if (r-&gt;action == ACT_SNAP) {
+                if (do_snap(events[ei].name)) actions++;
+            } else if (r-&gt;action == ACT_DIFF) {
+                do_diff(events[ei].name);
+                actions++;
+            } else {
+                printf("alert %s %s\n", r-&gt;arg, events[ei].name);
+                actions++;
+            }
+            matched = 1;
+            break; /* first matching rule wins */
+        }
+        if (!matched) {
+            printf("unmatched %s %s\n", events[ei].kind_name, events[ei].name);
+            unmatched++;
+        }
+    }
+    printf("engine events=%d actions=%d unmatched=%d\n",
+           (int)(sizeof events / sizeof events[0]), actions, unmatched);
+    /* Sentinel: invariant pattern_match unit checks (including the flat
+     * guard). These prove the matcher semantics taught above; the fixture
+     * run itself is verified externally by diffing stdout against the
+     * Expected output block, which is the honest proof for the lines above. */
+    {
+        static const struct { const char *pat; const char *name; int want; } pcases[] = {
+            { "*.log", "b.log", 1 },
+            { "*.log", "xlog", 0 },
+            { "*.log", ".log", 1 },
+            { "*.LOG", "b.log", 0 },
+            { "*", "anything", 1 },
+            { "*.log", "dir/deep.log", 0 }
+        };
+        int checks = (int)(sizeof pcases / sizeof pcases[0]);
+        int failed = 0;
+        size_t ci;
+        for (ci = 0; ci &lt; sizeof pcases / sizeof pcases[0]; ci++) {
+            if (pattern_match(pcases[ci].pat, pcases[ci].name) != pcases[ci].want) failed++;
+        }
+        printf("part19.6 checks=%d failed=%d\n", checks, failed);
+        return failed ? 1 : 0;
+    }
+}
+</code></pre>
+<p><strong>Expected output</strong> (byte-for-byte from the verified run):</p>
+<pre><code class="language-text">error line 5: unknown trigger 'expired'
+rules loaded=3 errors=1
+event created b.log
+action snap b.log -&gt; tf_rules/snaps/0001-b.log
+event modified a.txt
+action diff a.txt added=1 removed=0
+event created c.txt
+unmatched created c.txt
+event deleted b.log
+alert gone b.log
+engine events=4 actions=3 unmatched=1
+part19.6 checks=6 failed=0
+</code></pre>
+<h2 id="hand-trace-the-event-stream"><a class="header" href="#hand-trace-the-event-stream">Hand-trace the event stream</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Step</th><th>Event</th><th>First matching rule</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>parse</td><td><code>rules.ts</code> lines 1–5</td><td>—</td><td>3 rules loaded; line 5 rejected (<code>unknown trigger 'expired'</code>), <code>errors=1</code></td></tr>
+<tr><td>1</td><td><code>created b.log</code></td><td><code>on created *.log -&gt; snap</code></td><td><code>action snap b.log -&gt; tf_rules/snaps/0001-b.log</code> (<code>actions=1</code>)</td></tr>
+<tr><td>2</td><td><code>modified a.txt</code></td><td><code>on modified *.txt -&gt; diff</code></td><td><code>action diff a.txt added=1 removed=0</code> — 3 current lines vs 2-line baseline (<code>actions=2</code>)</td></tr>
+<tr><td>3</td><td><code>created c.txt</code></td><td>none</td><td><code>unmatched created c.txt</code> (<code>unmatched=1</code>)</td></tr>
+<tr><td>4</td><td><code>deleted b.log</code></td><td><code>on deleted * -&gt; alert gone</code></td><td><code>alert gone b.log</code> (<code>actions=3</code>)</td></tr>
+<tr><td>end</td><td>—</td><td>—</td><td><code>engine events=4 actions=3 unmatched=1</code>, then the sentinel <code>part19.6 checks=6 failed=0</code> (matcher unit checks — the fixture lines above are verified by diffing stdout against the Expected block)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li><strong>Rule order.</strong> Insert <code>on any *.log -&gt; alert seen</code> <em>above</em> the snap rule. The created <code>b.log</code> now alerts instead of snapping, and <code>actions</code> is unchanged — first-match makes order observable policy. Move it back and confirm.</li>
+<li><strong>Unknown action.</strong> Add <code>on created *.txt -&gt; frobnicate</code>. Expect a second error line, <code>errors=2</code>, rules still 3, and <code>c.txt</code> still unmatched (the bad rule was skipped, not half-loaded).</li>
+<li><strong>Snap a deletion.</strong> Change the deleted rule to <code>on deleted * -&gt; snap</code>. Predict first: the simulated <code>deleted b.log</code> event never unlinks <code>tf_rules/b.log</code>, so the source <em>does</em> exist in this fixture — expect <code>action snap b.log -&gt; tf_rules/snaps/0002-b.log</code> (second snap in the sequence) and <code>actions</code> still 3, not a snap failure. To exercise the missing-source path, add an event for a name the fixture never wrote (e.g. <code>created gone.log</code>, claimed by the existing <code>on created *.log -&gt; snap</code> rule): expect <code>error: snap failed for gone.log</code>, no action counted for that event, no crash, and no gap in snap numbering (the sequence number is committed only on a successful copy). Decide which actions make sense per trigger, and consider rejecting nonsensical combinations at parse time.</li>
+<li><strong>Suffix edges.</strong> Create events for <code>xlog</code>, <code>.log</code>, and <code>dir/deep.log</code>. Predict each pattern outcome from the suffix rule before running: <code>xlog</code> fails (no dot), <code>.log</code> itself matches <code>*.log</code>, and <code>dir/deep.log</code> does <strong>not</strong> match — the flat-name guard rejects any name containing <code>/</code>, so it falls through to <code>unmatched</code> instead of building a <code>tf_rules/dir/deep.log</code> copy path.</li>
+<li><strong>Alert without an argument.</strong> Delete <code>gone</code> from the alert rule. The action becomes <code>alert  b.log</code> with an empty word — make the argument <em>required</em> for <code>alert</code> at parse time and re-check <code>errors</code>.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Treating the <code>diff</code> action as the 19.3 differ.</strong> It counts lines; it cannot tell a one-line edit from a rewrite. The label in the code says so — keep teaching stand-ins labelled, or they quietly become believed facts.</li>
+<li><strong>Surprising first-match.</strong> A broad early rule (<code>on any * -&gt; alert ...</code>) shadows every specific rule below it. Order rules from most specific to most general, and test with an event per rule.</li>
+<li><strong>Letting parse errors abort startup by accident.</strong> Here errors are counted and reported while valid rules load — a policy choice. A production engine may instead refuse to start; either is defensible, silently accepting a half-parsed file is not.</li>
+<li><strong>Side effects inline in the event loop.</strong> A slow snapshot blocks the next event (19.8 fixes this with a bounded action queue and backpressure). Until then, remember <code>snap</code> copies a whole file per event.</li>
+<li><strong>Unquoted multi-word arguments.</strong> <code>alert gone missing</code> tokenizes as two tokens and the second is ignored here. The full 17.16 string syntax exists precisely for this; do not grow ad-hoc quote handling in the lite parser.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>This lesson’s engine is the <em>compiled subset</em> core: triggers, patterns, three actions, first-match. The full TailScript language from 17.16 (conditionals on diff size, loops over matched files, statement budgets) plugs in as the condition/action evaluator behind the same <code>(kind, name, context)</code> interface — rules then read like <code>on modified *.log when added &gt; 50 -&gt; alert spam</code>, with the parser, error style, and budget discipline carried over.</p>
+<p>Swapping <code>do_snap</code> for the 19.4 store API and <code>do_diff</code> for the 19.3 renderer is a wiring change, not a redesign: keep actions behind function pointers or a small enum dispatch so the event loop never grows platform ifdefs.</p>
+<p>Finally, treat <code>rules.ts</code> as versioned configuration: parse it atomically in production (parse fully, then swap the table — the lite experiment parses leniently in place, by design), log every action taken, and alert on <code>unmatched</code> growth — an unmatched spike after a deploy usually means the policy file, not the watcher, is wrong.</p>
+<h2 id="production-readiness-checklist--tailscript-rules-as-operator-visible-policy"><a class="header" href="#production-readiness-checklist--tailscript-rules-as-operator-visible-policy">Production readiness checklist — TailScript rules as operator-visible policy</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Bad rule, honest parse</td><td>Rules file with an unknown trigger (the lesson fixture) in lenient and strict modes</td><td>Lenient: line-numbered error counted, valid rules load. Strict (CI): parse failure fails loudly — startup/build refused with a non-zero exit and the previous complete ruleset stays active. The lite experiment here is lenient-only; it implements neither strict mode nor the atomic swap below</td></tr>
+<tr><td>Rule and pattern limits</td><td>Caps on rule count, line length, and total pattern size exercised</td><td>Over-limit file refused loudly, not partially loaded</td></tr>
+<tr><td>Match semantics golden</td><td>Event stream fixture with create/modify/delete cases (17.16 budgets apply). This lite vocabulary has no <code>expire</code>/<code>expired</code> trigger — <code>expired</code> is the deliberately invalid trigger in the fixture; backends that emit expiry map it onto a production trigger kind explicitly</td><td>Each event fires exactly the rules the golden says, in order</td></tr>
+<tr><td>Actions are data</td><td>Alert/action text containing shell metacharacters and escapes</td><td>Treated as literal data; nothing executes a shell (Part 17 sandbox discipline)</td></tr>
+<tr><td>Dry-run mode</td><td>Rules evaluated with actions printed, not performed</td><td>Operator can preview a ruleset before arming it</td></tr>
+<tr><td>Atomic ruleset swap</td><td>Reload with one bad line among good ones</td><td>Previous complete ruleset stays active (strict) or the swap is all-or-nothing per config</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Log rules loaded, parse errors with line numbers, matches per
+rule, actions taken per rule, and actions suppressed by any rate limit. Alert on
+parse-error count rising (someone deployed a broken ruleset) and on a match-everything
+rule (<code>*</code> on all events) appearing without review.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Broken-deploy drill: ship the bad-line fixture as the live ruleset in strict mode.
+Expected signal: reload refused, previous ruleset still firing, error visible. Fail if
+the watcher runs rule-less or half-loaded.</li>
+<li>Loop drill: a rule whose action writes a file pattern that re-triggers itself. Expected
+signal: rate limit or loop guard counts suppressions and the operator sees them. Fail
+on unbounded event amplification.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Rules are versioned text: keep the previous ruleset file, swap
+atomically only after a full successful parse, and provide a kill switch that disarms
+actions (events still logged) without stopping the watcher. A rules rollback is a file
+restore plus reload proof (loaded count and a dry-run match), never an in-place edit of
+the live ruleset.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> I can predict, for any event, which rule fires (or why none does) by scanning triggers then patterns top to bottom.</li>
+<li><input disabled="" type="checkbox"> I know why <code>created c.txt</code> is unmatched in the fixture, and which one-line rule change would claim it.</li>
+<li><input disabled="" type="checkbox"> I can explain why the line-5 error does not stop the other three rules from loading here.</li>
+<li><input disabled="" type="checkbox"> I know the difference between this engine’s line-count <code>diff</code> action and the 19.3 LCS differ it stands in for.</li>
+</ul>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox" checked=""> 19.6 TailScript Rules on Events &amp; Diffs <em>(this lesson)</em></li>
+</ul>
+<p>| — | — | — |</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="47-following-a-growing-log.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="51-terminal-dashboard.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="47-following-a-growing-log.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="51-terminal-dashboard.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

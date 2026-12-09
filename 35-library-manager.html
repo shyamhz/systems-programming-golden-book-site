@@ -1,0 +1,795 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System</a></h1>
+<h2 id="183-library-manager-fetch-pin-checksum-cache--offline"><a class="header" href="#183-library-manager-fetch-pin-checksum-cache--offline">18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></h2>
+<h3 id="one-exact-version-verified-bytes-a-cache-you-can-trust--the-three-promises-of-a-library-manager"><a class="header" href="#one-exact-version-verified-bytes-a-cache-you-can-trust--the-three-promises-of-a-library-manager">One exact version, verified bytes, a cache you can trust — the three promises of a library manager</a></h3>
+<p>|—|—|—|</p>
+<p><strong>Series:</strong> Systems Programming Golden Book · <strong>Part 18 of 19</strong> · <strong>Lesson 18.3</strong> · <strong>Standards:</strong> C99 (<code>-std=c99 -Wall -Wextra -Wpedantic -Werror</code>) + POSIX.1-2008 · <strong>Platforms:</strong> Linux · macOS · BSD · Windows</p>
+<blockquote>
+<p><strong>How to read this lesson:</strong> §1 essence · §2 prerequisites &amp; new words · §3 the bridge from 18.2 · §4 concepts · §5 function cards · §6 platform table · §7 verified experiment · §8 experiments &amp; break-it labs · §9 pitfalls · §10 production notes · §11 checkpoint · §12 progress. Run every command yourself; compare byte-for-byte with §7.</p>
+</blockquote>
+<hr>
+<h2 id="1-essence--if-you-remember-nothing-else"><a class="header" href="#1-essence--if-you-remember-nothing-else">1. Essence — if you remember nothing else</a></h2>
+<p>A build that floats is a build that lies. If <code>forge.manifest</code> says “some <code>libfoo</code>”, then tomorrow’s <code>libfoo</code> may differ from today’s, and your green build turns red for reasons that have nothing to do with your code. A <strong>library manager</strong> makes three promises:</p>
+<ol>
+<li><strong>Pin</strong> — the manifest records one exact version <em>and</em> the exact hash of its bytes (<code>forge.pins</code>: <code>libfoo 1.0 0c332162</code>). Resolving a dependency is a lookup, never a search and never a guess. Unpinned means <em>build error</em>, produced locally and immediately.</li>
+<li><strong>Verify</strong> — fetched bytes are hashed before they are trusted. A mismatch is rejected, deleted, and reported; a bad payload is <strong>never cached</strong>, because a cache that stores poison serves poison forever at full speed.</li>
+<li><strong>Cache + offline</strong> — once verified, bytes live in <code>.forge/cache/&lt;name&gt;-&lt;version&gt;/</code> and are re-verified on every hit. A corrupt hit is <strong>quarantined</strong> (payload and directory removed, never served): online refetches in the same call, offline fails after quarantine so the next attempt is a clean miss. Offline mode then works honestly: a hit builds, a miss fails loudly instead of silently fetching something else.</li>
+</ol>
+<p>The experiment below simulates the <em>origin</em> with a local directory (no network in a teaching run), but every step — copy/download to a temp name, hash, rename into place, re-hash on hit — is exactly the production algorithm. In production the origin is a local path, a Git remote reached through <code>system()</code> (Part 2), or the Part 6 HTTP client; §10 is honest about what HTTPS/TLS does and does not give you in pure C.</p>
+<h2 id="2-prerequisites--new-words"><a class="header" href="#2-prerequisites--new-words">2. Prerequisites &amp; new words</a></h2>
+<p><strong>Prerequisites:</strong> 18.1 (manifest model), 18.2 (manager commands; <code>doctor</code> is where pins will be checked), Part 6 (HTTP client fundamentals), Part 2 (running <code>git</code> as a subprocess), 17.15 (production text formats — a pin file is one).</p>
+<p><strong>New words:</strong></p>
+<ul>
+<li><strong>Pin</strong> — a recorded <code>(name, version, hash)</code> triple that fixes a dependency to exact bytes. A <em>version range</em> (<code>&gt;=1.0</code>) is the opposite; BuildForge v1 pins exactly.</li>
+<li><strong>Checksum / hash</strong> — a short fingerprint of file bytes. Equal bytes ⇒ equal hash (for a given algorithm); different bytes ⇒ (almost surely) different hash. A checksum proves <em>integrity</em> (bytes unchanged), not <em>authenticity</em> (who sent them) — see §9.</li>
+<li><strong>Cache</strong> — a local store of already-fetched, already-verified payloads, keyed by <code>name + version</code> in this teaching experiment (the production key-completeness caveat is in the §10 checklist — the key matters less than verify-against-the-pin before publish), re-verified on each hit.</li>
+<li><strong>Origin</strong> — where fetches come from: a local directory in the experiment; a path, Git remote, or HTTP URL in production.</li>
+<li><strong>Atomic publish</strong> — writing to a temporary name and <code>rename()</code>ing into place, so observers see either the old complete file or the new complete file, never half of one.</li>
+<li><strong>Offline mode</strong> — fetches are forbidden; only cache hits succeed, and a miss is an error the user can act on.</li>
+</ul>
+<h2 id="3-the-bridge-from-182"><a class="header" href="#3-the-bridge-from-182">3. The bridge from 18.2</a></h2>
+<p>Lesson 18.2 gave the manager its verbs: <code>init</code> writes the manifest, <code>add</code> edits it, <code>doctor</code> checks that referenced files exist, <code>clean</code> removes build outputs. <code>doctor</code> currently checks <em>your</em> sources. The next question a real project asks is: <em>where do library sources come from, and can I trust them?</em> This lesson adds the third <code>doctor</code> check — every dependency is pinned and its cached bytes hash correctly — and the <code>fetch</code> step that populates the cache. Nothing in 18.2 changes: the pin file is a new, separate file (<code>forge.pins</code>), so the manifest stays a human-edited project description while pins are machine-maintained facts. That separation (hand-written intent vs generated lock) is the same pattern as <code>package.json</code> vs its lockfile in other ecosystems.</p>
+<h2 id="4-concepts"><a class="header" href="#4-concepts">4. Concepts</a></h2>
+<h3 id="41-the-pin-file-is-a-contract-with-your-future-self"><a class="header" href="#41-the-pin-file-is-a-contract-with-your-future-self">4.1 The pin file is a contract with your future self</a></h3>
+<p><code>forge.pins</code> holds one line per dependency: <code>name version hash</code>. Three rules make it trustworthy:</p>
+<ul>
+<li><strong>Exactness.</strong> Version <code>1.0</code> means <code>1.0</code>; there is no “latest compatible”. Upgrading is a deliberate, reviewable edit: fetch the new version, verify, append the new pin line, commit. <code>pin_write</code> <strong>appends</strong> (<code>"ab"</code>) — earlier pins are never truncated — and <code>pin_resolve</code> takes the <strong>last</strong> matching line, so the appended upgrade wins. (Production compacts the lockfile atomically; the teaching file simply accumulates.) The diff <em>is</em> the upgrade.</li>
+<li><strong>Validated names.</strong> A package name/version is embedded in cache paths, so it must be a single token before any path is joined: 1–31 chars of <code>[A-Za-z0-9._-]</code> (versions may also contain <code>+</code>), never <code>.</code>/<code>..</code>, never <code>/</code>, <code>\</code>, <code>:</code>, or whitespace. The expected hash must be exactly 8 hex digits. Invalid input is rejected with an error before any filesystem path is formed; an overlong <code>pin_resolve</code> name returns <code>found=0</code> and never overflows <code>pin_t</code>.</li>
+<li><strong>Hash included.</strong> Version labels are claims; hashes are evidence. Two different payloads both calling themselves <code>1.0</code> (a rebuilt tarball, a moved tag) produce different hashes, and the pin catches it.</li>
+<li><strong>Missing = error.</strong> <code>pin_resolve</code> for an unpinned name returns <code>found=0</code>, and the build stops. A library that is not pinned is a library you have not chosen to trust yet — the manager refuses to choose for you.</li>
+</ul>
+<h3 id="42-fetch-is-a-transaction-temp-verify-rename"><a class="header" href="#42-fetch-is-a-transaction-temp-verify-rename">4.2 Fetch is a transaction: temp, verify, rename</a></h3>
+<p>The naive fetch — download straight into the cache path — has two failure modes: an interrupted download leaves a truncated payload that <em>looks</em> cached, and a tampered download poisons the cache. The transaction in <code>pkg_fetch</code> avoids both:</p>
+<ol>
+<li>Create <code>cache/&lt;name&gt;-&lt;version&gt;/</code>.</li>
+<li>Copy/download to a <strong>unique</strong> temp <code>payload.c.tmp.&lt;pid&gt;.&lt;counter&gt;</code> <strong>inside that directory</strong> (same filesystem ⇒ the later rename is atomic; unique per fetch so concurrent fetches never share a temp name).</li>
+<li>Hash the temp file. Mismatch ⇒ print expected vs got, <code>unlink</code> the temp, <code>rmdir</code> the directory, return error. <strong>Nothing bad persists.</strong></li>
+<li>Match ⇒ <code>rename(tmp, payload.c)</code>. From this instant the payload is visible, complete and verified.</li>
+</ol>
+<p>A crash between steps leaves only unique-suffixed <code>.tmp</code> debris (it accumulates until a sweep/<code>clean</code> removes it — it is never reused or overwritten); it can never be mistaken for a cached payload because only <code>payload.c</code> counts as a hit.</p>
+<h3 id="43-verify-on-every-hit-the-cache-is-not-trusted-it-is-checked"><a class="header" href="#43-verify-on-every-hit-the-cache-is-not-trusted-it-is-checked">4.3 Verify on every hit (the cache is not trusted, it is checked)</a></h3>
+<p>Step 1 of every fetch — online or offline — is: if <code>payload.c</code> exists, hash it and compare with the pin. Match ⇒ <code>cache hit</code> / <code>offline hit</code>, no network touched. Mismatch ⇒ <code>error: cache corrupt &lt;name&gt;@&lt;version&gt; (hash mismatch, quarantined)</code>: the payload and its directory are <strong>removed</strong>, so poison cannot be re-served forever. Online, the same call falls through and refetches from the origin (a <code>fetched …</code> line follows, or a fetch/checksum error if the origin cannot supply the pinned bytes); offline, the call fails after quarantine — the <em>next</em> offline call reports a plain <code>offline miss</code>, never the corrupt line twice. This costs one file read per dependency per build and buys immunity to the classic accident: someone (or some other tool) edits, truncates, or swaps a cached file. You re-hash because the cache is a <em>convenience</em>, not an authority — the pin file is the authority.</p>
+<h3 id="44-offline-semantics-honest-yes-honest-no"><a class="header" href="#44-offline-semantics-honest-yes-honest-no">4.4 Offline semantics: honest yes, honest no</a></h3>
+<p>Offline mode changes exactly one thing: the origin is never contacted. Therefore:</p>
+<ul>
+<li>cached + matching hash ⇒ build proceeds (the airplane-train-tunnel case works);</li>
+<li>not cached ⇒ <code>offline miss</code> error naming <code>name@version</code>, so the fix is obvious (“run once online, or copy the cache”);</li>
+<li>corrupt present ⇒ quarantine it and fail (above) — corrupt bytes are never served, and never silently replaced offline;</li>
+<li>never ⇒ silently substitute a different version, a system copy, or a stale payload. Substitution is how “works on my machine” is born.</li>
+</ul>
+<h3 id="45-where-payloads-come-from-and-the-honest-tls-paragraph"><a class="header" href="#45-where-payloads-come-from-and-the-honest-tls-paragraph">4.5 Where payloads come from (and the honest TLS paragraph)</a></h3>
+<p>The experiment’s origin is a local directory tree, so the run is reproducible with no network. Production BuildForge supports three origins, in increasing machinery: a <strong>local path</strong> (copy, as here), a <strong>Git remote</strong> (the manager runs <code>git clone</code>/<code>git fetch</code> via Part 2’s subprocess machinery and then hashes the tree), and the <strong>Part 6 HTTP client</strong>. The honest paragraph belongs in the lesson, not in a footnote: a from-scratch C99 HTTP client speaks plain HTTP; HTTPS needs TLS, which is a library (OpenSSL/LibreSSL) integration, not a lesson exercise. Therefore classroom BuildForge fetches over HTTP only from origins you control, or HTTPS where a TLS library is linked — and it <em>always</em> verifies the pinned hash afterwards, so even a transport you do not fully trust cannot smuggle changed bytes past the pin. Hash pinning is the seat belt; TLS is better brakes; use both where you can, never confuse one for the other.</p>
+<h3 id="46-teaching-hash-vs-production-hash"><a class="header" href="#46-teaching-hash-vs-production-hash">4.6 Teaching hash vs production hash</a></h3>
+<p>The experiment uses <strong>FNV-1a 32-bit</strong> (<code>h ^= byte; h *= 16777619</code>) because it is five lines, deterministic, and shows the <em>mechanics</em> perfectly. It is <strong>not</strong> collision-resistant: an attacker can craft different bytes with the same FNV hash. Production BuildForge uses <strong>SHA-256</strong> (Part 6 / 17.15 machinery). The design point — and the reason the lesson can use FNV honestly — is that the pin format, fetch transaction, and cache rules are identical under either hash; only the <code>file_hash</code> body changes. If you remember one sentence: <em>integrity mechanics are hash-agnostic; attacker resistance is not.</em></p>
+<h2 id="5-function-cards-this-lessons-toolkit"><a class="header" href="#5-function-cards-this-lessons-toolkit">5. Function cards (this lesson’s toolkit)</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Function</th><th>Kind</th><th>Takes</th><th>Returns</th><th>On error</th></tr>
+</thead>
+<tbody>
+<tr><td><code>file_hash(path, out)</code></td><td>owns the hash loop; streams the file in 1024-byte chunks</td><td>file path; <code>char out[9]</code> (8 hex digits + NUL)</td><td><code>0</code> ok, <code>-1</code></td><td><code>-1</code> if the file cannot be opened</td></tr>
+<tr><td><code>copy_file(src, dst)</code></td><td>binary-safe copy used for local origins</td><td>source, destination paths</td><td><code>0</code> ok, <code>-1</code></td><td><code>-1</code> on open/write/close failure; partial <code>dst</code> left for caller to remove</td></tr>
+<tr><td><code>path_exists(path)</code></td><td><code>stat()</code> wrapper</td><td>path</td><td><code>1</code>/<code>0</code></td><td>—</td></tr>
+<tr><td><code>pkg_fetch(remote, cache, name, ver, expected, offline)</code></td><td>the transaction of §4.2–4.4</td><td>origin root, cache root, exact version, pinned hash, offline flag</td><td><code>0</code> ok, <code>-1</code></td><td>prints precise <code>error:</code> lines; invalid name/version/hash or overlong path rejected before any path is used; corrupt hit quarantined (online: refetch follows); never leaves a bad payload cached</td></tr>
+<tr><td><code>pin_write(path, name, ver, hash)</code></td><td><strong>appends</strong> (<code>"ab"</code>) the pin record; earlier pins survive</td><td>pin path, triple</td><td><code>void</code></td><td>invalid name/version/hash ⇒ prints <code>error: invalid pin …</code>, appends nothing; file-open failure still silent (production: report it)</td></tr>
+<tr><td><code>pin_resolve(path, name)</code></td><td>linear scan of <code>forge.pins</code>, <strong>last</strong> matching line wins</td><td>pin path, name (≤31 chars)</td><td><code>pin_t</code> with <code>found</code> flag</td><td>overlong name ⇒ <code>found=0</code> with empty <code>name</code> field (never overflow); unpinned ⇒ caller must treat as build error</td></tr>
+<tr><td><code>rename</code>, <code>unlink</code>, <code>rmdir</code>, <code>mkdir</code></td><td>POSIX file ops (Part 3)</td><td>paths</td><td><code>0</code>/<code>-1</code> + <code>errno</code></td><td>checked at every call in <code>pkg_fetch</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Signature spotlight — <code>pkg_fetch</code>:</strong> the <code>expected</code> hash comes from the <em>pin file</em>, never from the origin. If you hash the download and compare it with a hash downloaded from the same place, you have verified nothing. Trust flows: pin (committed, reviewed) → verify → cache.</p>
+<h2 id="6-platform-nuances--posix-vs-windows-table"><a class="header" href="#6-platform-nuances--posix-vs-windows-table">6. Platform nuances — POSIX vs Windows table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Concern</th><th>POSIX (Linux/macOS/BSD)</th><th>Windows (Win32)</th></tr>
+</thead>
+<tbody>
+<tr><td>Make cache dir</td><td><code>mkdir(path, 0755)</code></td><td><code>CreateDirectoryA</code> (or <code>_mkdir</code> in MSVC CRT)</td></tr>
+<tr><td>Remove file / empty dir</td><td><code>unlink(path)</code> / <code>rmdir(path)</code></td><td><code>DeleteFileA</code> / <code>RemoveDirectoryA</code></td></tr>
+<tr><td>Atomic publish</td><td><code>rename(tmp, final)</code> — atomic on same filesystem, silently replaces</td><td><code>MoveFileExA(..., MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)</code>; plain <code>rename</code> <em>fails</em> if destination exists</td></tr>
+<tr><td>Exists check</td><td><code>stat(path, &amp;st) == 0</code></td><td><code>GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES</code></td></tr>
+<tr><td>Open binary</td><td><code>fopen(path, "rb"/"wb")</code> (no text translation on POSIX)</td><td>same, but <code>"r"</code>/<code>"w"</code> <em>would</em> translate CRLF — always use binary mode for payloads and hashes</td></tr>
+<tr><td>Hashing bytes</td><td>read raw bytes; hash what is on disk</td><td>identical — binary mode makes the byte stream equal on both platforms</td></tr>
+<tr><td>Path separator in cache layout</td><td><code>/</code></td><td><code>\</code> accepted by most Win32 APIs; mixing surprises occasionally — normalise at the shim boundary</td></tr>
+</tbody>
+</table>
+</div>
+<p>The production answer is the usual one: implement <code>bf_mkdir_one</code>, <code>bf_unlink</code>, <code>bf_rename_atomic</code>, <code>bf_exists</code> once per platform behind <code>#ifdef _WIN32</code>, and let <code>pkg_fetch</code> stay portable. Two Windows traps deserve emphasis: <code>rename</code> refusing to overwrite (your “cache corrupt, refetch” path must delete first or use <code>MoveFileEx</code>), and text-mode translation silently changing the bytes you hash — the hash would differ between platforms for identical downloads, which looks exactly like tampering. Name validation (§4.1) is platform-independent on purpose: rejecting <code>/</code>, <code>\</code>, and <code>:</code> in a single token covers both separator worlds before any path is joined.</p>
+<h2 id="7-verified-experiment--worked-example"><a class="header" href="#7-verified-experiment--worked-example">7. Verified experiment — worked example</a></h2>
+<pre><code class="language-text">$ gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp183 exp183.c
+$ ./exp183
+</code></pre>
+<p>Exact standard output (the fixture builds <code>bf183/remote/libfoo-1.0</code> and <code>libfoo-1.1</code> payloads, then runs every path through <code>pkg_fetch</code>):</p>
+<pre><code class="language-text">--- online fetch, then cache hits ---
+fetched libfoo@1.0 hash=0c332162
+cache hit libfoo@1.0 hash=0c332162
+offline hit libfoo@1.0 hash=0c332162
+--- offline miss, then tampered fetch ---
+error: offline miss libfoo@1.1 not in cache
+bad cache exists=0
+error: checksum mismatch libfoo@1.1 expected=deadbeef got=3daed757 (rejected)
+bad cache exists=0
+--- pin file: exact version + hash, forever ---
+pin libfoo -&gt; 1.0 hash=0c332162
+pin libbar found=0 (unpinned = build error)
+part18.3 checks=12 failed=0
+</code></pre>
+<p><strong>Hand-trace the tampered fetch.</strong> <code>libfoo-1.1</code>’s real payload hashes to <code>3daed757</code>, but the caller passes expected <code>deadbeef</code>. <code>pkg_fetch</code> finds no cached payload, is online, so it creates <code>cache/libfoo-1.1/</code>, copies to <code>payload.c.tmp</code>, hashes the temp file: got <code>3daed757</code> ≠ expected <code>deadbeef</code>. It prints the mismatch (naming <em>both</em> hashes — the got-hash is what you investigate), unlinks the temp, removes the directory, returns <code>-1</code>. The final <code>bad cache exists=0</code> line proves the rejection left no trace: the next run starts clean instead of re-encountering poison. Note the earlier <code>bad cache exists=0</code> too: after the <em>offline miss</em>, no directory was even created, because the offline branch returns before any <code>mkdir</code>.</p>
+<p><strong>Hand-trace the pin.</strong> <code>pin_write</code> <strong>appends</strong> <code>libfoo 1.0 &lt;hash-of-1.0-payload&gt;</code>; <code>pin_resolve("libfoo")</code> scans lines with bounded <code>sscanf</code> (<code>%31s %31s %8s</code>), matches the name, copies version and hash, sets <code>found=1</code> — and keeps scanning, because with append semantics the <strong>last</strong> matching line is the current pin. <code>pin_resolve("libbar")</code> finds nothing: <code>found=0</code>. The driver then silently re-checks (no extra printed lines): appending a <code>libbar 2.0</code> pin leaves <code>libfoo</code> resolvable (append really appends), and a 200-char name resolves <code>found=0</code> without touching memory past <code>name[32]</code>. Final line: <code>part18.3 checks=12 failed=0</code>. In the full manager a <code>found=0</code> becomes: “error: libbar is not pinned — run forge add/fetch to pin it”. Loud and local beats silent and far away.</p>
+<h2 id="8-experiments--break-it-labs"><a class="header" href="#8-experiments--break-it-labs">8. Experiments &amp; break-it labs</a></h2>
+<p>Base experiment: <code>exp183.c</code> (full listing in Appendix-style block below; compile exactly as in §7). It is self-contained C99 + POSIX and rebuilds its <code>bf183/</code> fixture from scratch each run (<code>rm -rf bf183 &amp;&amp; mkdir -p ...</code>), so every experiment starts deterministic.</p>
+<p><strong>Experiment 1 — watch the transaction.</strong> Add a print inside <code>pkg_fetch</code> after the temp copy (<code>printf("temp ready\n")</code>) and after the rename. Re-run: the tampered fetch prints temp-ready but never the publish line, and <code>bf183/cache/libfoo-1.1/</code> does not exist afterwards (<code>ls bf183/cache</code>).</p>
+<p><strong>Experiment 2 — corrupt the cache.</strong> After a normal run, append a byte to <code>bf183/cache/libfoo-1.0/payload.c</code> (<code>printf x &gt;&gt; ...</code>), then call the online fetch for <code>libfoo@1.0</code> again. Expected <strong>two</strong> lines: <code>error: cache corrupt libfoo@1.0 (hash mismatch, quarantined)</code> followed by <code>fetched libfoo@1.0 hash=…</code> — the corrupt entry was removed and refetched in the same call, proof that hits are re-verified, not trusted, and that corruption is not a forever-failure. Repeat with the offline fetch: corrupt line, error return, entry gone; a second offline call is a plain <code>offline miss</code>.</p>
+<p><strong>Break-it lab 1 — two versions coexist.</strong> Fetch <code>libfoo@1.1</code> with its <em>correct</em> hash <code>3daed757</code> (online). Now cache holds both <code>libfoo-1.0</code> and <code>libfoo-1.1</code>. Change the pin to <code>1.1</code> and re-resolve: the build would use 1.1 while 1.0 remains cached and harmless. This is why the cache key includes the version.</p>
+<p><strong>Break-it lab 2 — the helpful origin.</strong> Simulate a moved Git tag: overwrite <code>bf183/remote/libfoo-1.0/payload.c</code> with different bytes <em>after</em> pinning, clear only the cached copy, and fetch online. Expected: checksum mismatch with the pin’s hash as <code>expected=</code>. The pin just did its job against a changed origin — the fetch refuses, loudly, with both hashes printed.</p>
+<p><strong>Break-it lab 4 — hostile names.</strong> Call <code>pkg_fetch</code> with name <code>../escape1</code>, version <code>../evilx</code>, a 200-char name to <code>pin_resolve</code>, and expected hash <code>ZZZ</code>. Expected: each rejected (<code>invalid package name</code> / <code>invalid version</code> / <code>invalid expected hash</code> / <code>found=0</code> with empty name field) and <strong>no</strong> directory created outside the cache (<code>ls bf183/</code> shows no <code>escape1-1.0</code>). Validation happens before any path join — that ordering is the fix.</p>
+<p><strong>Break-it lab 3 — pin-less dependency.</strong> Call <code>pkg_fetch</code> for a name that <code>pin_resolve</code> cannot find, using <code>found</code> to gate the call. Implement the gate: if <code>!pin.found</code>, print <code>error: &lt;name&gt; is not pinned</code> and return <code>-1</code> without touching the origin. This 4-line gate is the difference between a manager and a downloader.</p>
+<h2 id="9-pitfalls"><a class="header" href="#9-pitfalls">9. Pitfalls</a></h2>
+<ul>
+<li>
+<p><strong>Comparing against the origin’s own hash.</strong> Verify against the <em>pin</em>, committed with your code. A hash fetched from the same server as the payload proves only that the transfer was consistent.</p>
+</li>
+<li>
+<p><strong>Caching before verifying.</strong> If a bad payload reaches <code>payload.c</code>, every later hit serves it at full speed. Verify the <code>.tmp</code>, then rename — order is the whole lesson.</p>
+</li>
+<li>
+<p><strong>Trusting cache hits.</strong> Re-hash on hit (§4.3). Disks fail, tools scribble, humans tidy: the corrupt-cache lab is not exotic.</p>
+</li>
+<li>
+<p><strong>Floating versions.</strong> Ranges (<code>^1.0</code>, <code>latest</code>) make builds a function of the calendar. BuildForge v1 pins exactly; deliberate upgrades only.</p>
+</li>
+<li>
+<p><strong>Confusing integrity with authenticity.</strong> A hash proves bytes match the pin; it does not prove the pin’s author was honest. Signatures/release keys are a further layer (production note, §10) — do not claim more than the mechanism gives.</p>
+</li>
+<li>
+<p><strong>Text-mode file opens on Windows</strong> (§6): CRLF translation changes hashed bytes and manufactures fake “tampering”.</p>
+</li>
+<li>
+<p><strong><code>rename</code> overwrite assumptions.</strong> POSIX replaces; Windows refuses. The atomic-publish helper must encode each platform’s rule explicitly.</p>
+</li>
+<li>
+<p><strong>Unvalidated package names become paths.</strong> <code>name</code>/<code>ver</code> are joined into cache and origin paths. A <code>/</code>, <code>..</code>, or <code>:</code> in either is traversal or a drive/ADS escape, and an overlong name overflows a fixed pin field. Validate single-token names (length + charset) <strong>before</strong> joining — shipped <code>pkg_fetch</code>/<code>pin_write</code>/<code>pin_resolve</code> all do.</p>
+</li>
+<li>
+<p><strong>Append-only pins accumulate.</strong> <code>pin_write</code> appends and resolve is last-wins, so upgrading a pin leaves the old line in the file. Compaction (rewrite via temp + rename, keeping one line per name) is production work; never “fix” it by truncating the file, which would drop unrelated pins.</p>
+</li>
+</ul>
+<h2 id="10-production-notes"><a class="header" href="#10-production-notes">10. Production notes</a></h2>
+<ul>
+<li><strong>Hash upgrade path:</strong> swap <code>file_hash</code>’s FNV loop for SHA-256 (streaming, Part 17.15) and widen <code>out</code> from 9 to 65 chars; pin files written by the teaching hash must be re-pinned once. Never mix algorithms under one field without naming the algorithm in the pin (<code>libfoo 1.0 sha256:ab...</code>).</li>
+<li><strong>Transitive dependencies:</strong> a pinned library may itself depend on others; production managers resolve the graph and pin every node (this is the lockfile). BuildForge’s graph work arrives with the incremental engine (18.5); the pin/cache mechanics here are unchanged per node.</li>
+<li><strong>Origins:</strong> local path (copy), Git (subprocess, Part 2 — hash the checked-out tree; a commit hash is an even stronger pin than a file hash when available), HTTP (Part 6 client). HTTPS requires a TLS library; where present, use it <em>in addition to</em>, never instead of, pin verification (§4.5).</li>
+<li><strong>Cache location &amp; hygiene:</strong> <code>.forge/cache</code> inside the project (portable, deletable, <code>clean</code> removes it) vs a shared per-user cache (faster, but keyed collisions and cross-project interference must be designed for). v1: project-local.</li>
+<li><strong>Concurrency:</strong> two builds fetching simultaneously must not race the same temp name. The shipped experiment already uses a unique temp suffix (pid + counter) per fetch; production adds a per-package lock file for the mkdir/publish sequence itself. The rename still guarantees readers never see partial payloads.</li>
+<li><strong>Signatures:</strong> when a release process exists, sign the pin file (or the payload manifest) and verify the signature before the hash. Integrity answers “changed?”; authenticity answers “changed by whom?” — production needs both answers, in that order.</li>
+</ul>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Section 6 already gives the API table; this section is about what those APIs <em>do to your transaction</em> when the cache lives on a real Windows volume. The fetch-verify-rename shape survives unchanged — three platform behaviours try to bend it.</p>
+<p><strong>Rename is not replace.</strong> POSIX <code>rename(tmp, final)</code> silently overwrites the destination, which is what makes “publish by rename” atomic and simple. The Microsoft CRT <code>rename()</code> on Windows <em>fails</em> if the destination exists, and <code>MoveFileExA</code> only replaces when you pass <code>MOVEFILE_REPLACE_EXISTING</code>; add <code>MOVEFILE_WRITE_THROUGH</code> if you want the data flushed before the call reports success (Microsoft’s <code>MoveFileEx</code> notes). The practical consequence for <code>pkg_fetch</code>: the corrupt-cache refetch path — “delete the bad payload, fetch again, publish” — has a race POSIX hides. Between your <code>DeleteFileA</code> and your <code>MoveFileExA</code>, another process can create the destination (a second forge run, an antivirus scanner touching the file). Encode the rule explicitly in <code>bf_rename_atomic</code>: try <code>MoveFileExA(REPLACE_EXISTING|WRITE_THROUGH)</code>; on <code>ERROR_ACCESS_DENIED</code>/<code>ERROR_SHARING_VIOLATION</code> report “locked”, never fall back to copy-over-the-top, because a copy publishes a half-written payload — the exact partial state the temp file exists to prevent.</p>
+<p><strong>Same-volume is the atomicity boundary.</strong> <code>MOVEFILE_COPY_ALLOWED</code> turns a rename into copy-then-delete across volumes. That is not atomic: a crash mid-copy leaves a truncated “final” payload that a later cache hit might hash-and-reject (safe, noisy) — or worse, that lock-step tooling reads while it is still being copied. Keep the temp file <em>in the cache directory of the same package</em>: <code>cache/&lt;pkg&gt;-&lt;ver&gt;/payload.c.tmp.&lt;pid&gt;.&lt;counter&gt;</code> next to <code>payload.c</code>. Same directory ⇒ same volume ⇒ rename, not copy. The lesson’s fixture already lays the temp beside its final name for exactly this reason; on Windows it stops being a style choice and becomes the correctness condition.</p>
+<p><strong>Locking, case, and long paths.</strong> Three smaller Windows facts, each capable of producing a “works on Linux” bug report:</p>
+<ul>
+<li><em>Open files resist.</em> An antivirus scan or a compiler holding <code>payload.c.tmp</code> open makes <code>DeleteFileA</code>/<code>MoveFileExA</code> fail with a sharing violation. POSIX unlink of an open file succeeds (the name dies, the inode lives until close). Your cleanup paths must treat “locked” as a first-class, retryable-with-message outcome — and the tamper-rejection path must be able to say <em>which</em> file it could not remove.</li>
+<li><em>Case folds.</em> On default NTFS, <code>LibFoo-1.0</code> and <code>libfoo-1.0</code> are the same directory. A cache keyed by a case-sensitive name string can collide two logical packages into one directory, or find the “wrong” payload, on Windows only. Normalise package names to one casing at the pin boundary (lowercase is the convention), and never let a pin and a directory disagree about case.</li>
+<li><em>260 is a real wall.</em> <code>MAX_PATH</code> (260 including NUL) still bites paths like <code>C:\Users\&lt;name&gt;\Documents\…\.forge\cache\libfoo-1.0.0-beta.3\payload.c</code> unless the app opts into long paths (Windows 10 1607+ manifest + registry) or uses <code>\\?\</code> prefixes. Check the built cache path length when you create the package directory — failing at pin-read time beats failing at the third fetch.</li>
+</ul>
+<p>Also: open payloads and temp files with <code>"rb"</code>/<code>"wb"</code> on Windows (see §6). A pin file you <em>write</em> in text mode gains CRLF on disk; a reader using whitespace tokenisation survives that, which is precisely why the bug stays hidden until a byte-exact tool reads the same file. Write pins as data (LF newlines, binary mode), read them with tokenisation, and hash payload bytes only ever in binary mode — then the hash on Windows equals the hash on Linux, which is the whole point of a cross-platform pin.</p>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Case</th><th>Symptom</th><th>Where it surfaces</th><th>Correct response</th></tr>
+</thead>
+<tbody>
+<tr><td>Publish target already exists (refetch after corruption)</td><td><code>rename()</code> fails on Windows; publish never happens</td><td><code>bf_rename_atomic</code></td><td><code>MoveFileExA</code> with <code>REPLACE_EXISTING | WRITE_THROUGH</code>; never copy-over</td></tr>
+<tr><td>Temp file on a different volume than cache</td><td>“rename” becomes copy+delete; crash leaves truncated final</td><td>cross-volume temp (e.g. <code>%TEMP%</code>)</td><td>temp beside final, same directory, always</td></tr>
+<tr><td>Antivirus/compiler holds <code>.tmp</code> or payload open</td><td><code>ERROR_SHARING_VIOLATION</code> on delete/publish</td><td>cleanup and publish steps</td><td>report the locked path; retry is caller’s policy, not silent loop</td></tr>
+<tr><td>Two processes fetch same package simultaneously</td><td>interleaved temp writes; one publish clobbers the other</td><td>§10 concurrency note</td><td>unique temp suffix (pid+counter) or per-package lock; rename still guards readers</td></tr>
+<tr><td>Cache dir collides by case (<code>LibFoo</code> vs <code>libfoo</code>)</td><td>wrong payload served, or directory “already exists”</td><td>NTFS case-insensitive match</td><td>lowercase-normalise names at pin boundary</td></tr>
+<tr><td>Cache path exceeds <code>MAX_PATH</code></td><td><code>mkdir</code> fails, reason looks like permissions</td><td>directory creation</td><td>length-check joined path at creation; long-path opt-in is app policy</td></tr>
+<tr><td>Payload opened in text mode on Windows</td><td>hash differs from origin pin; looks like tampering</td><td>verify step, hash mismatch</td><td><code>"rb"</code>/<code>"wb"</code> everywhere payloads are hashed</td></tr>
+<tr><td>Pin file written with CRLF, read byte-exact elsewhere</td><td>stray <code>\r</code> in version/hash fields for strict parsers</td><td>pin_resolve</td><td>write LF/binary; tokenise on read</td></tr>
+<tr><td>Offline miss with a <em>corrupt</em> cache entry present</td><td>“offline miss” misreported when bytes exist but fail hash</td><td>hit path, re-verify (§4.3)</td><td>distinguish absent (<code>offline miss</code>) from present-but-bad (<code>cache corrupt …, quarantined</code>); quarantine in both modes — online refetches, offline fails and the next call is a miss</td></tr>
+<tr><td>Hostile package name/version (<code>../x</code>, <code>a/b</code>, <code>C:x</code>) or overlong pin name</td><td>path escape outside cache, or <code>name[32]</code> overflow</td><td><code>pkg_fetch</code> / <code>pin_resolve</code> entry</td><td>single-token validation (≤31 chars, no <code>/</code> <code>\</code> <code>:</code>) before any join/copy; overlong resolve ⇒ <code>found=0</code></td></tr>
+<tr><td>Origin moved / tag re-pointed after pin</td><td>checksum mismatch naming expected (pin) vs got (origin)</td><td>online fetch verify</td><td>reject, print both hashes, leave no cache trace (§7 lab 2)</td></tr>
+<tr><td>Crash between temp copy and rename</td><td>stray <code>payload.c.tmp.&lt;pid&gt;.&lt;counter&gt;</code> in package dir</td><td>next run’s directory scan</td><td>harmless by design: unique temp is never served or reused; sweep/<code>clean</code> removes debris explicitly</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="production-readiness-checklist--pinning-checksum-promotion-and-cache-trust"><a class="header" href="#production-readiness-checklist--pinning-checksum-promotion-and-cache-trust">Production readiness checklist — pinning, checksum promotion, and cache trust</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Exact pin</td><td>Lock/manifest entry records name, version, source, and expected checksum</td><td>No floating <code>latest</code>; version bump is a reviewed diff</td></tr>
+<tr><td>Verify before promote</td><td>Download to a staging name, hash it, only then move it into cache</td><td>A checksum mismatch never enters the cache key space</td></tr>
+<tr><td>Cache key is complete</td><td>Key covers name, version, checksum, and platform/toolchain where it affects bytes</td><td>Two different payloads never collide under one key. <strong>Teaching caveat: the shipped experiment keys by name+version only and does not meet this gate in full</strong> — verify-against-the-pin before publish is what stops wrong bytes under that key for a given pin; platform/toolchain separation is production work</td></tr>
+<tr><td>Cache hit re-verified</td><td>Re-hash a cached payload on hit before unpacking or building</td><td>Corrupted entry quarantined (removed) and refetched online, never trusted; offline fails after quarantine</td></tr>
+<tr><td>Offline fails closed</td><td>Offline mode with an empty cache</td><td>Clear offline-miss error; no silent network fallback</td></tr>
+<tr><td>Concurrent fetch safe</td><td>Two fetches of the same pin racing</td><td>One winner promoted atomically; loser re-verifies the winner. Shipped: unique per-fetch temp (pid+counter) removes the temp-name race; the per-package publish lock is still production work</td></tr>
+</tbody>
+</table>
+</div>
+<p>Teaching hashes in this book detect accidents; a production release gate should record a
+cryptographic digest (for example SHA-256) in the pin and treat the teaching hash as a
+fast pre-check, not as attacker-resistant integrity.</p>
+<p><strong>Observability points.</strong> Count fetches, cache hits, cache misses, hash mismatches,
+offline misses, and bytes downloaded, each tagged with package name and pin. Alert on any
+promoted-entry mismatch (zero tolerance) and on hit-rate collapse, which usually means
+keys changed or the cache was poisoned or wiped.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Poison drill: flip one byte in a cached archive, then build offline. Expected signal:
+re-hash mismatch, entry quarantined (removed), build fails offline — and a second
+offline attempt reports a clean miss, while an online attempt refetches. Fail if
+corrupted bytes reach unpacking or the corrupt entry survives.</li>
+<li>Rollback drill: pin a bad version, run, then restore the previous lock entry. Expected
+signal: previous payload reused from cache or refetched and verified. Fail if the bad
+pin stays mutated in place.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Rollback is a lockfile change, not a cache edit: keep the
+previous pin’s verified payload until the new pin passes unpack plus build, and quarantine
+suspects by hash instead of overwriting them. Never half-apply a multi-package bump in the
+shared cache; promote the set or none of it.</p>
+<h2 id="11-checkpoint--before-184-you-can"><a class="header" href="#11-checkpoint--before-184-you-can">11. Checkpoint — before 18.4, you can:</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> Explain, without looking: why the hash is compared against the pin and never against the origin.</li>
+<li><input disabled="" type="checkbox"> Walk the fetch transaction (mkdir → tmp copy → hash → rename / reject+delete) and say where a crash leaves debris and why that debris is harmless.</li>
+<li><input disabled="" type="checkbox"> Predict the exact output lines for: cold online fetch, warm cache hit, offline hit, offline miss, tampered fetch — and verify against §7 by re-running.</li>
+<li><input disabled="" type="checkbox"> State the offline promise in one sentence (“hits build, misses fail loudly, nothing is ever substituted”).</li>
+<li><input disabled="" type="checkbox"> Name the hashing honesty rule: FNV teaches mechanics; SHA-256 resists attackers; the pin format survives the swap.</li>
+<li><input disabled="" type="checkbox"> Corrupt a cached payload by hand and observe the <code>cache corrupt …, quarantined</code> rejection (online refetch follows; offline fails and the next call is a miss).</li>
+<li><input disabled="" type="checkbox"> Explain why name/version validation must happen <strong>before</strong> any path is joined, and what a 200-char <code>pin_resolve</code> name does in the shipped code (<code>found=0</code>, empty name).</li>
+</ul>
+<p><em>Paraphrase check (say out loud): “A pin is a promise about future bytes. The fetch transaction makes sure only bytes matching the promise ever reach the cache, and re-verification makes sure they stay matching. Offline mode is just that system with the network unplugged.”</em></p>
+<h2 id="12-your-progress"><a class="header" href="#12-your-progress">12. Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</li>
+<li><input disabled="" type="checkbox"> 18.2 Project Manager CLI: init/add/clean/doctor</li>
+<li><input disabled="" type="checkbox"> 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline ← <strong>you are here</strong></li>
+<li><input disabled="" type="checkbox"> 18.4 Safe Unpacking &amp; Archive Boundaries</li>
+<li><input disabled="" type="checkbox"> 18.5 Native Incremental Parallel Build Engine</li>
+<li><input disabled="" type="checkbox"> 18.6 Export to CMake/Makefile</li>
+<li><input disabled="" type="checkbox"> 18.7 Import from CMake/Makefile (Defined Subsets)</li>
+<li><input disabled="" type="checkbox"> 18.8 Hybrid Mode: Delegate to CMake/Make</li>
+<li><input disabled="" type="checkbox"> 18.9 Round-Trip Golden Tests (Export → Import → Compare)</li>
+<li><input disabled="" type="checkbox"> 18.10 BuildForge 1.0: Integration, Documentation &amp; Release</li>
+</ul>
+<hr>
+<p><strong>Series:</strong> Systems Programming Golden Book · Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · <strong>Lesson 18.3 of 10</strong></p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Previous</th><th>Index</th><th>Next</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="34-project-manager-cli.html">18.2 Project Manager CLI: init/add/clean/doctor</a></td><td><a href="preface.html">0.0 Index &amp; Book Cover</a></td><td><a href="36-safe-unpacking.html">18.4 Safe Unpacking &amp; Archive Boundaries</a></td></tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="appendix-full-experiment-source-exp183c"><a class="header" href="#appendix-full-experiment-source-exp183c">Appendix: full experiment source (<code>exp183.c</code>)</a></h2>
+<p>Compile: <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp183 exp183.c &amp;&amp; ./exp183</code></p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;unistd.h&gt;   /* unlink, rmdir (POSIX); Windows: DeleteFile /
+                         RemoveDirectory behind a tiny shim */
+
+/* FNV-1a 32-bit below: a TEACHING hash (fast, no collision
+   resistance). Production BuildForge uses SHA-256 (Part 6/17.15).
+   The pin format is identical; only the hash function changes. */
+static int file_hash(const char *path, char out[9])
+{
+    FILE *f = fopen(path, "rb");
+    unsigned char buf[1024];
+    size_t n;
+    uint32_t h = 2166136261u;
+    if (!f) return -1;
+    while ((n = fread(buf, 1, sizeof buf, f)) &gt; 0) {
+        size_t i;
+        for (i = 0; i &lt; n; i++) {
+            h ^= (uint32_t)buf[i];
+            h *= 16777619u;
+        }
+    }
+    fclose(f);
+    sprintf(out, "%08x", (unsigned int)h);
+    return 0;
+}
+
+/* Package names/versions become single path components. Reject anything
+   that could escape the cache root or overflow a pin_t field BEFORE any
+   path is joined: empty, &gt;31 chars, whitespace/control, '/', '\\', ':',
+   or the dot components "." / "..". pin_t fields are 32 bytes (31 + NUL). */
+static int valid_pkg_token(const char *t, int allow_plus)
+{
+    size_t i, n;
+    if (!t) return 0;
+    n = strlen(t);
+    if (n == 0 || n &gt; 31) return 0;
+    if (strcmp(t, ".") == 0 || strcmp(t, "..") == 0) return 0;
+    for (i = 0; i &lt; n; i++) {
+        char c = t[i];
+        if (!((c &gt;= 'A' &amp;&amp; c &lt;= 'Z') || (c &gt;= 'a' &amp;&amp; c &lt;= 'z') ||
+              (c &gt;= '0' &amp;&amp; c &lt;= '9') || c == '.' || c == '_' || c == '-' ||
+              (allow_plus &amp;&amp; c == '+')))
+            return 0;
+    }
+    return 1;
+}
+
+static int valid_hash8(const char *h)
+{
+    size_t i;
+    if (!h || strlen(h) != 8) return 0;
+    for (i = 0; i &lt; 8; i++) {
+        char c = h[i];
+        if (!((c &gt;= '0' &amp;&amp; c &lt;= '9') || (c &gt;= 'a' &amp;&amp; c &lt;= 'f'))) return 0;
+    }
+    return 1;
+}
+
+static int copy_file(const char *src, const char *dst)
+{
+    FILE *in = fopen(src, "rb");
+    FILE *out;
+    unsigned char buf[1024];
+    size_t n;
+    if (!in) return -1;
+    out = fopen(dst, "wb");
+    if (!out) { fclose(in); return -1; }
+    while ((n = fread(buf, 1, sizeof buf, in)) &gt; 0) {
+        if (fwrite(buf, 1, n, out) != n) {
+            fclose(in); fclose(out); return -1;
+        }
+    }
+    fclose(in);
+    if (fclose(out) != 0) return -1;
+    return 0;
+}
+
+static void setup_fixture(void)
+{
+    FILE *f;
+    system("rm -rf bf183 &amp;&amp; mkdir -p bf183/remote/libfoo-1.0 "
+           "bf183/remote/libfoo-1.1 bf183/cache");
+    f = fopen("bf183/remote/libfoo-1.0/payload.c", "wb");
+    fputs("int foo(void){return 42;}\n", f); fclose(f);
+    f = fopen("bf183/remote/libfoo-1.1/payload.c", "wb");
+    fputs("int foo(void){return 43;}\n", f); fclose(f);
+}
+
+static int path_exists(const char *path)
+{
+    struct stat st;
+    return stat(path, &amp;st) == 0;
+}
+
+/* Fetch name@version into cache, verified against expected hash.
+   offline=1: cache only. Returns 0 ok, -1 error (msg printed).
+   A corrupt cached payload is quarantined (payload + dir removed) in
+   both modes; online then refetches in the same call, offline fails. */
+static int pkg_fetch(const char *remote, const char *cache,
+                     const char *name, const char *ver,
+                     const char *expected, int offline)
+{
+    char ddir[256], payload[512], tmp[512], got[9];
+    char remote_payload[512];
+    struct stat st;
+    static unsigned tmp_counter = 0;
+    if (!valid_pkg_token(name, 0)) {
+        printf("error: invalid package name '%s'\n", name ? name : "(null)");
+        return -1;
+    }
+    if (!valid_pkg_token(ver, 1)) {
+        printf("error: invalid version '%s' for %s\n",
+               ver ? ver : "(null)", name);
+        return -1;
+    }
+    if (!valid_hash8(expected)) {
+        printf("error: invalid expected hash for %s@%s\n", name, ver);
+        return -1;
+    }
+    if (snprintf(ddir, sizeof ddir, "%s/%s-%s", cache, name, ver) &gt;= (int)sizeof ddir ||
+        snprintf(payload, sizeof payload, "%s/payload.c", ddir) &gt;= (int)sizeof payload ||
+        snprintf(remote_payload, sizeof remote_payload,
+                 "%s/%s-%s/payload.c", remote, name, ver) &gt;= (int)sizeof remote_payload) {
+        printf("error: path too long for %s@%s\n", name, ver);
+        return -1;
+    }
+    /* unique temp per fetch (pid + counter): concurrent fetches of the
+       same pin never share a temp name */
+    if (snprintf(tmp, sizeof tmp, "%s/payload.c.tmp.%ld.%u", ddir,
+                 (long)getpid(), tmp_counter++) &gt;= (int)sizeof tmp) {
+        printf("error: path too long for %s@%s\n", name, ver);
+        return -1;
+    }
+    if (stat(payload, &amp;st) == 0) {
+        if (file_hash(payload, got) == 0 &amp;&amp; strcmp(got, expected) == 0) {
+            printf("%s %s@%s hash=%s\n",
+                   offline ? "offline hit" : "cache hit", name, ver, got);
+            return 0;
+        }
+        printf("error: cache corrupt %s@%s (hash mismatch, quarantined)\n",
+               name, ver);
+        unlink(payload);
+        rmdir(ddir);
+        if (offline) return -1;   /* fail offline; next attempt is a clean miss */
+        /* online: fall through and refetch into the now-empty slot */
+    } else if (offline) {
+        printf("error: offline miss %s@%s not in cache\n", name, ver);
+        return -1;
+    }
+    mkdir(ddir, 0755);
+    if (copy_file(remote_payload, tmp) != 0) {
+        unlink(tmp);
+        rmdir(ddir);
+        printf("error: fetch failed %s@%s (origin unreachable)\n",
+               name, ver);
+        return -1;
+    }
+    if (file_hash(tmp, got) != 0 || strcmp(got, expected) != 0) {
+        printf("error: checksum mismatch %s@%s "
+               "expected=%s got=%s (rejected)\n",
+               name, ver, expected, got);
+        unlink(tmp);
+        rmdir(ddir);           /* never cache a bad payload */
+        return -1;
+    }
+    if (rename(tmp, payload) != 0) {  /* atomic publish */
+        unlink(tmp);
+        rmdir(ddir);
+        printf("error: publish failed %s@%s\n", name, ver);
+        return -1;
+    }
+    printf("fetched %s@%s hash=%s\n", name, ver, got);
+    return 0;
+}
+
+typedef struct {
+    char name[32];
+    char version[32];
+    char hash[9];
+    int found;
+} pin_t;
+
+static void pin_write(const char *path, const char *name,
+                      const char *ver, const char *hash)
+{
+    FILE *f;
+    if (!valid_pkg_token(name, 0) || !valid_pkg_token(ver, 1) ||
+        !valid_hash8(hash)) {
+        printf("error: invalid pin for '%s' (nothing written)\n",
+               name ? name : "(null)");
+        return;
+    }
+    f = fopen(path, "ab");   /* appends/creates: earlier pins survive */
+    if (!f) return;
+    if (fprintf(f, "%s %s %s\n", name, ver, hash) &lt; 0) { fclose(f); return; }
+    fclose(f);
+}
+
+static pin_t pin_resolve(const char *path, const char *name)
+{
+    pin_t p;
+    FILE *f;
+    char line[256];
+    memset(&amp;p, 0, sizeof p);
+    /* bound before any copy: an overlong name resolves found=0 with an
+       empty name field — never overflow name[32] */
+    if (!name || strlen(name) &gt;= sizeof p.name) return p;
+    strcpy(p.name, name);
+    f = fopen(path, "rb");
+    if (!f) return p;
+    while (fgets(line, sizeof line, f)) {
+        char n[32], v[32], h[9];
+        if (sscanf(line, "%31s %31s %8s", n, v, h) == 3 &amp;&amp;
+            strcmp(n, name) == 0) {
+            strcpy(p.version, v);   /* %31s/%8s bounds make these safe */
+            strcpy(p.hash, h);
+            p.found = 1;   /* no break: pin_write appends, last line wins */
+        }
+    }
+    fclose(f);
+    return p;
+}
+
+int main(void)
+{
+    char h10[9], h11[9];
+    char longname[201];
+    pin_t pin;
+    int checks = 0, failed = 0, rc;
+    setup_fixture();
+    file_hash("bf183/remote/libfoo-1.0/payload.c", h10);
+    file_hash("bf183/remote/libfoo-1.1/payload.c", h11);
+
+    printf("--- online fetch, then cache hits ---\n");
+    rc = pkg_fetch("bf183/remote", "bf183/cache", "libfoo", "1.0", h10, 0);
+    checks++; if (rc != 0) failed++;
+    rc = pkg_fetch("bf183/remote", "bf183/cache", "libfoo", "1.0", h10, 0);
+    checks++; if (rc != 0) failed++;
+    rc = pkg_fetch("bf183/remote", "bf183/cache", "libfoo", "1.0", h10, 1);
+    checks++; if (rc != 0) failed++;
+
+    printf("--- offline miss, then tampered fetch ---\n");
+    rc = pkg_fetch("bf183/remote", "bf183/cache", "libfoo", "1.1", h11, 1);
+    checks++; if (rc != -1) failed++;
+    printf("bad cache exists=%d\n",
+           path_exists("bf183/cache/libfoo-1.1/payload.c"));
+    checks++; if (path_exists("bf183/cache/libfoo-1.1/payload.c")) failed++;
+    rc = pkg_fetch("bf183/remote", "bf183/cache", "libfoo", "1.1",
+                   "deadbeef", 0);
+    checks++; if (rc != -1) failed++;
+    printf("bad cache exists=%d\n",
+           path_exists("bf183/cache/libfoo-1.1/payload.c"));
+    checks++; if (path_exists("bf183/cache/libfoo-1.1/payload.c")) failed++;
+
+    printf("--- pin file: exact version + hash, forever ---\n");
+    pin_write("bf183/forge.pins", "libfoo", "1.0", h10);
+    pin = pin_resolve("bf183/forge.pins", "libfoo");
+    if (pin.found)
+        printf("pin libfoo -&gt; %s hash=%s\n", pin.version, pin.hash);
+    checks++; if (!pin.found || strcmp(pin.version, "1.0") != 0 ||
+                  strcmp(pin.hash, h10) != 0) failed++;
+    pin = pin_resolve("bf183/forge.pins", "libbar");
+    printf("pin libbar found=%d (unpinned = build error)\n", pin.found);
+    checks++; if (pin.found) failed++;
+    /* silent append proof: a second pin_write must not truncate the first */
+    pin_write("bf183/forge.pins", "libbar", "2.0", "aabbccdd");
+    pin = pin_resolve("bf183/forge.pins", "libbar");
+    checks++; if (!pin.found || strcmp(pin.version, "2.0") != 0) failed++;
+    pin = pin_resolve("bf183/forge.pins", "libfoo");
+    checks++; if (!pin.found || strcmp(pin.version, "1.0") != 0) failed++;
+    /* silent bound proof: a 200-char name resolves found=0, no overflow */
+    memset(longname, 'A', 200);
+    longname[200] = '\0';
+    pin = pin_resolve("bf183/forge.pins", longname);
+    checks++; if (pin.found || pin.name[0] != '\0') failed++;
+    printf("part18.3 checks=%d failed=%d\n", checks, failed);
+    return failed ? 1 : 0;
+}
+</code></pre>
+<p><em>End of Lesson 18.3 — Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline.</em></p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="34-project-manager-cli.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="36-safe-unpacking.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="34-project-manager-cli.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="36-safe-unpacking.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

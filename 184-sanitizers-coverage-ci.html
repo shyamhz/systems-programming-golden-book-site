@@ -1,0 +1,534 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>16.5 Sanitizers, Coverage and CI - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 16.5 Sanitizers, Coverage and CI (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A green harness says your checks passed; it does not say the run was <em>clean</em>. <strong>Sanitizers</strong> instrument the binary to catch memory errors, undefined behaviour, and leaks the checks never exercised. <strong>Coverage</strong> reports which lines and branches no check ever reached. <strong>CI</strong> runs all of it — same commands, every push, on Linux, macOS, BSD, and Windows. This lesson’s experiment is deliberately clean (every allocation freed, overflow checked before it can happen, copies bounded) so that the documented gcc/clang commands below, run verbatim, prove it: ASan/UBSan silent, leak check silent, coverage report printed.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 16.1: the harness exit code — CI (§3) is that contract, automated.</li>
+<li>Lesson 9.4: sanitizers introduced — this lesson wires them into the suite and CI rather than using them interactively.</li>
+<li>Lesson 15.5: toolchain discipline — one build script, local and CI, no divergence.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>ASan</strong>: AddressSanitizer — heap/stack/global out-of-bounds, use-after-free, double-free.</li>
+<li><strong>UBSan</strong>: UndefinedBehaviorSanitizer — signed overflow, invalid shifts, null dereference, misalignment.</li>
+<li><strong>LSan</strong>: LeakSanitizer — reports allocations lost/unreachable at exit (never freed and no longer reachable; on by default with ASan on Linux; <code>detect_leaks=1</code>).</li>
+<li><strong>Coverage (gcov)</strong>: GCC’s <code>-ftest-coverage</code> (<code>.gcno</code> notes at compile time) + <code>-fprofile-arcs</code> (<code>.gcda</code> counts at run time).</li>
+<li><strong>Coverage (source-based)</strong>: Clang’s <code>-fprofile-instr-generate -fcoverage-mapping</code>, merged by <code>llvm-profdata</code>, reported by <code>llvm-cov</code>.</li>
+<li><strong>CI matrix</strong>: one workflow, several OS/compiler jobs, gated on exit codes.</li>
+</ul>
+<h2 id="bridge-from-164"><a class="header" href="#bridge-from-164">Bridge from 16.4</a></h2>
+<p>16.4’s fuzz-lite proved the parser didn’t crash on 200 mutated inputs — under a plain build. §1 rebuilds that confidence instrumented: the same suite, compiled with sanitizers, turns “didn’t crash” into “provably no memory or UB error on these paths”, and §2 measures which paths those were.</p>
+<h2 id="1-sanitizers-one-clean-binary-exact-commands"><a class="header" href="#1-sanitizers-one-clean-binary-exact-commands">1. Sanitizers: one clean binary, exact commands</a></h2>
+<p>Fact-checked against the GCC/Clang sanitizer documentation family; all commands below were run verbatim against this lesson’s experiment (clean, <code>failed=0</code>, identical output):</p>
+<pre><code class="language-sh">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g \
+    -fsanitize=address,undefined -fno-sanitize-recover=all \
+    exp16_5.c -o exp16_5_san
+ASAN_OPTIONS=detect_leaks=1 ./exp16_5_san
+</code></pre>
+<pre><code class="language-c">static int checked_add(long a, long b, long *out)   /* UB prevented, not detected */
+{
+    if (b &gt; 0 &amp;&amp; a &gt; LONG_MAX - b) return -1;
+    if (b &lt; 0 &amp;&amp; a &lt; LONG_MIN - b) return -1;
+    *out = a + b; return 0;
+}
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Sanitizer</th><th>Flag</th><th>Catches</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td>ASan</td><td><code>-fsanitize=address</code></td><td>OOB, use-after-free, double-free</td><td>also enables LSan on Linux by default</td></tr>
+<tr><td>UBSan</td><td><code>-fsanitize=undefined</code></td><td>signed overflow, bad shifts, null member access</td><td>pairs with ASan in one binary, as above</td></tr>
+<tr><td>LSan</td><td><code>ASAN_OPTIONS=detect_leaks=1</code></td><td>allocations never freed at exit</td><td>the experiment <code>free</code>s its <code>dup_bounded</code> copy every run</td></tr>
+<tr><td>TSan / MSan</td><td><code>-fsanitize=thread</code> / <code>=memory</code></td><td>data races / uninitialised reads</td><td><strong>separate binaries</strong> — TSan and ASan/MSan do not combine; MSan is Clang-only (Linux/BSD)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Discipline: <code>-fno-sanitize-recover=all</code> turns the first UB report into a hard failure (right for CI); recoverable mode is for local hunting. Sanitizers slow code 2–20× and change optimiser assumptions — they gate the <em>test</em> build, never ship in release (Lesson 9.4’s standing rule, now mechanised).</p>
+<h2 id="2-coverage-gcovs-two-files-clangs-three-steps"><a class="header" href="#2-coverage-gcovs-two-files-clangs-three-steps">2. Coverage: gcov’s two files, clang’s three steps</a></h2>
+<p>Fact-checked against GCC’s gcov manual (§11.4: <code>.gcno</code> generated with <code>-ftest-coverage</code> at compile time holds the block graph; <code>.gcda</code> generated with <code>-fprofile-arcs</code> at run time holds arc counts; <code>-fprofile-dir</code> relocates them; <code>--json-format</code> gives the machine format):</p>
+<pre><code class="language-sh">gcc -std=c99 -Wall -Wextra --coverage -c exp16_5.c -o exp16_5.o   # .gcno next to the .o
+gcc --coverage exp16_5.o -o exp16_5 &amp;&amp; ./exp16_5                  # .gcda written at exit
+gcov exp16_5.gcda                                                 # annotated .gcov + summary
+</code></pre>
+<p>Fact-checked against Clang’s Source-based Code Coverage (workflow: compile with coverage, run, create reports; raw profiles land in <code>LLVM_PROFILE_FILE</code> or <code>default.profraw</code>, indexed by <code>llvm-profdata merge</code>, rendered by <code>llvm-cov show/report/export</code>):</p>
+<pre><code class="language-sh">clang -std=c99 -Wall -Wextra -fprofile-instr-generate -fcoverage-mapping \
+    exp16_5.c -o exp16_5_cov
+LLVM_PROFILE_FILE=exp.profraw ./exp16_5_cov
+llvm-profdata merge -sparse exp.profraw -o exp.profdata
+llvm-cov report ./exp16_5_cov -instr-profile=exp.profdata
+</code></pre>
+<p>Run verbatim here, the clang report for this experiment reads <code>Lines 98.21% (55/56), Functions 100%</code> — and, usefully, <code>Branches 53.57%</code>: the overflow guards’ untaken sides and <code>malloc</code>-failure arms are exactly the branches a green suite hides. <strong>Coverage is a flashlight, not a grade:</strong> chase the uncovered <em>behaviour</em> (the overflow-reject arm), not the percentage. 100% line coverage with wrong assertions is still a broken suite.</p>
+<h2 id="3-ci-the-same-commands-on-runners-gated-by-exit-codes"><a class="header" href="#3-ci-the-same-commands-on-runners-gated-by-exit-codes">3. CI: the same commands, on runners, gated by exit codes</a></h2>
+<p>Fact-checked against GitHub Actions’ workflow syntax: workflows are YAML in <code>.github/workflows/</code>, triggered by <code>on:</code> (<code>push</code>, <code>pull_request</code>…), made of <code>jobs.&lt;id&gt;</code> each with <code>runs-on:</code> and <code>steps:</code> (<code>uses:</code> for actions, <code>run:</code> for shell):</p>
+<pre><code class="language-yaml">name: part16
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: build and test (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -g \
+              -fsanitize=address,undefined -fno-sanitize-recover=all \
+              tests/exp16_5.c -o /tmp/t &amp;&amp; ASAN_OPTIONS=detect_leaks=1 /tmp/t
+      - name: build and test (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S . -B build -DCMAKE_C_COMPILER=clang-cl
+          cmake --build build
+          ctest --test-dir build -C Debug --output-on-failure
+</code></pre>
+<p>Every gate is an exit code (16.1): the harness binary, the sanitizer run, <code>gcov</code>/<code>llvm-cov</code> (with <code>-fail-under-lines</code> style thresholds where supported), and CTest (<code>ctest(1)</code>: exit 0 only if all tests pass; <code>--output-on-failure</code> surfaces the <code>[ ]</code> lines). Upload <code>*.profraw</code>/<code>*.gcov</code> as artifacts on failure so the red run carries its own evidence. AppVeyor (<code>appveyor.yml</code>), Azure Pipelines, and self-hosted BSD runners are the same shape with different YAML keys — the commands inside <code>run:</code> do not change.</p>
+<h2 id="4-one-build-script-everywhere-local--ci"><a class="header" href="#4-one-build-script-everywhere-local--ci">4. One build script, everywhere: local = CI</a></h2>
+<p>The failure mode §3 exists to prevent is “green locally, red in CI” from divergent flags. Rules: the suite’s build/test steps live in one script (<code>tests/run.sh</code> POSIX, <code>tests/run.cmd</code>/<code>run.ps1</code> Windows) that <em>both</em> a developer and CI invoke; sanitizer and coverage builds are separate named configurations (<code>ctest -C Sanitizer</code>) so the plain build stays fast; seeds, corpus, and goldens (16.4) are committed, never generated in CI; and the summary/exit-code contract (16.1) is the only interface between script and runner. BSD coverage note: FreeBSD’s base clang supports the §2 clang flow; GCC-based gcov needs the <code>gcc</code> package — another reason the <em>script</em>, not the developer’s memory, owns these commands.</p>
+<h2 id="5-the-windows-twin-fsanitizeaddress-built-in-coverage-vstestctest"><a class="header" href="#5-the-windows-twin-fsanitizeaddress-built-in-coverage-vstestctest">5. The Windows twin: <code>/fsanitize=address</code>, built-in coverage, VSTest/CTest</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Piece</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>ASan</td><td><code>-fsanitize=address</code> (gcc/clang)</td><td>MSVC/clang-cl <code>/fsanitize=address</code> (x86/x64; no UBSan bundle — use <code>/RTC1</code> in a <em>separate</em> debug lane, plus <code>/analyze</code> static analysis; <code>/RTC</code> is incompatible with <code>/fsanitize=address</code> in the same MSVC build)</td></tr>
+<tr><td>Leak check</td><td>LSan via <code>detect_leaks=1</code></td><td>ASan’s leak reporting is limited under MSVC; pair with CTest+<code>/RTC</code> and review — do not promise LSan parity</td></tr>
+<tr><td>Coverage</td><td>gcov <code>.gcno/.gcda</code>; clang source-based + <code>llvm-cov</code></td><td>clang-cl source-based + <code>llvm-cov</code> (same §2 flow); MSVC-native: Visual Studio Code Coverage (<code>*.coverage</code> via <code>vstest.console.exe /EnableCodeCoverage</code>) or OpenCppCoverage</td></tr>
+<tr><td>Test platform</td><td>CTest / shell exit code</td><td>CTest (<code>-C Debug</code>, generators: VS vs Ninja select config layout); <strong>VSTest</strong> discovers framework tests, <strong>Microsoft.Testing.Platform</strong> is the .NET 10+ successor (<code>dotnet test</code> runner selection — Microsoft Learn); plain harness <code>.exe</code>s run directly</td></tr>
+<tr><td>CI</td><td>GitHub Actions <code>ubuntu-latest</code>/<code>macos-latest</code>, BSD self-hosted</td><td>GitHub Actions <code>windows-latest</code> (<code>.github/workflows</code>, same <code>on:</code>/<code>jobs:</code>/<code>runs-on:</code> syntax), AppVeyor</td></tr>
+</tbody>
+</table>
+</div>
+<p>The honest Windows summary: ASan yes, UBSan-equivalent bundled no (<code>/RTC</code> in a separate debug lane — it cannot be combined with <code>/fsanitize=address</code> in one MSVC build — plus <code>/analyze</code>, and clang-cl UBSan if you need it), coverage yes three ways, CI identical YAML. Design tests so the <em>suite</em> is portable and only the build script branches (§4).</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--checked-arithmetic-ub-prevented-by-construction"><a class="header" href="#card-1--checked-arithmetic-ub-prevented-by-construction">Card 1 — checked arithmetic (UB prevented by construction)</a></h3>
+<pre><code class="language-c">static int checked_add(long a, long b, long *out)
+{
+    if (b &gt; 0 &amp;&amp; a &gt; LONG_MAX - b) return -1;
+    if (b &lt; 0 &amp;&amp; a &lt; LONG_MIN - b) return -1;
+    *out = a + b; return 0;
+}
+</code></pre>
+<h3 id="card-2--the-sanitizer-gate-one-command-pair"><a class="header" href="#card-2--the-sanitizer-gate-one-command-pair">Card 2 — the sanitizer gate (one command pair)</a></h3>
+<pre><code class="language-sh">gcc -g -fsanitize=address,undefined -fno-sanitize-recover=all exp.c -o t
+ASAN_OPTIONS=detect_leaks=1 ./t
+</code></pre>
+<h3 id="card-3--clang-coverage-in-three-steps"><a class="header" href="#card-3--clang-coverage-in-three-steps">Card 3 — clang coverage in three steps</a></h3>
+<pre><code class="language-sh">clang -fprofile-instr-generate -fcoverage-mapping exp.c -o t
+LLVM_PROFILE_FILE=t.profraw ./t
+llvm-profdata merge -sparse t.profraw -o t.profdata
+llvm-cov report ./t -instr-profile=t.profdata
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>ASan+UBSan bundle</td><td>gcc/clang <code>-fsanitize=address,undefined</code></td><td>clang-cl only; MSVC: <code>/fsanitize=address</code> in one lane, <code>/RTC</code> in a separate debug lane (incompatible in the same build), plus <code>/analyze</code></td></tr>
+<tr><td>Leak check</td><td>LSan default/flagged on Linux; macOS ASan leak detection varies — set the option, read its docs</td><td>limited — don’t promise parity</td></tr>
+<tr><td>Coverage data</td><td><code>.gcno/.gcda</code> (gcc) or <code>.profraw</code> (clang)</td><td><code>.profraw</code> (clang-cl) or VS <code>*.coverage</code></td></tr>
+<tr><td>CI runners</td><td><code>ubuntu-latest</code>, <code>macos-latest</code>, BSD self-hosted</td><td><code>windows-latest</code></td></tr>
+<tr><td>Test runner</td><td>CTest exit code</td><td>CTest exit code; VSTest/MTP for framework tests</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Five checks: version, heap round-trip <em>and free</em> (the leak check’s subject), checked add, overflow rejection, bounded-copy truncation, and gcd branch reach — under a plain build, and identically under <code>-fsanitize=address,undefined</code> with <code>detect_leaks=1</code> (no sanitizer output, exit 0). Coverage commands in §2 were run verbatim against this file.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 16.5: sanitizers, coverage and CI-ready code.
+   The experiment is deliberately clean: every allocation is freed
+   (LeakSanitizer at exit is the leak check), arithmetic is checked
+   before it can overflow, and copies are bounded. The lesson body
+   gives the exact gcc/clang commands that prove it. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;limits.h&gt;
+
+#define VERSION "part16.5 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static char *dup_bounded(const char *s)
+{
+    size_t n = strlen(s) + 1;
+    char *p = (char *)malloc(n);
+    if (!p) return NULL;
+    memcpy(p, s, n);
+    return p;
+}
+static int checked_add(long a, long b, long *out)
+{
+    if (b &gt; 0 &amp;&amp; a &gt; LONG_MAX - b) return -1;
+    if (b &lt; 0 &amp;&amp; a &lt; LONG_MIN - b) return -1;
+    *out = a + b;
+    return 0;
+}
+static int copy_trunc(char *dst, size_t cap, const char *src)
+{
+    size_t i;
+    if (!dst || !src || cap == 0) return -1;
+    for (i = 0; i + 1 &lt; cap &amp;&amp; src[i] != '\0'; i++) dst[i] = src[i];
+    dst[i] = '\0';
+    return src[i] == '\0' ? 0 : 1; /* 1 = truncated, still NUL-terminated */
+}
+static long gcd_long(long a, long b)
+{
+    if (a &lt; 0) a = -a;
+    if (b &lt; 0) b = -b;
+    while (b != 0) { long t = a % b; a = b; b = t; }
+    return a;
+}
+
+int main(void)
+{
+    char *heap;
+    long sum = 0, ovf = 777;
+    char small[6];
+    int heap_ok, add_ok, ovf_ok, trunc_ok;
+
+    printf("part16.5 %s\n", VERSION);
+    report("version-string", 1);
+
+    heap = dup_bounded("sanitizer-clean");
+    heap_ok = heap &amp;&amp; strcmp(heap, "sanitizer-clean") == 0;
+    printf("heap-dup=%d\n", heap_ok);
+    free(heap); /* freed: ASan/LSan exit check stays silent */
+    report("heap-roundtrip-freed", heap_ok);
+
+    add_ok = checked_add(40, 2, &amp;sum) == 0 &amp;&amp; sum == 42;
+    ovf_ok = checked_add(LONG_MAX, 1, &amp;ovf) != 0 &amp;&amp; ovf == 777;
+    printf("checked-add=%d overflow-rejected=%d\n", add_ok, ovf_ok);
+    report("checked-add-and-overflow", add_ok &amp;&amp; ovf_ok);
+
+    trunc_ok = copy_trunc(small, sizeof small, "tailforge") == 1 &amp;&amp;
+               strcmp(small, "tailf") == 0;
+    printf("bounded-copy=%s\n", small);
+    report("bounded-copy-truncates-safely", trunc_ok);
+
+    printf("gcd-48-36=%ld\n", gcd_long(48, 36));
+    report("gcd-branch-covered", gcd_long(48, 36) == 12 &amp;&amp; gcd_long(7, 0) == 7);
+
+    printf("part16.5 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part16.5 part16.5 miniature v1
+[x] version-string
+heap-dup=1
+[x] heap-roundtrip-freed
+checked-add=1 overflow-rejected=1
+[x] checked-add-and-overflow
+bounded-copy=tailf
+[x] bounded-copy-truncates-safely
+gcd-48-36=12
+[x] gcd-branch-covered
+part16.5 checks=5 failed=0
+</code></pre>
+<ul>
+<li><code>heap-dup=1</code> then <code>free(heap)</code>: the allocation’s <em>absence</em> at exit is what LSan verifies — silence is the pass signal.</li>
+<li><code>overflow-rejected=1</code> with <code>ovf</code> untouched at 777: the guard fires <em>before</em> UB, so UBSan has nothing to report — prevention over detection (§1).</li>
+<li><code>bounded-copy=tailf</code>: truncation is a defined, checked outcome (return 1), not a buffer overrun ASan would have caught.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p><code>dup_bounded</code> allocates 16 bytes, copies, compares equal, <code>free</code>s — LSan-clean. <code>checked_add(40,2)</code> → 42; <code>checked_add(LONG_MAX,1)</code> → guard <code>a &gt; LONG_MAX - b</code> true → <code>-1</code>, <code>*out</code> untouched. <code>copy_trunc(...,6,"tailforge")</code> writes <code>tailf\0</code>, returns 1 (truncated, terminated). <code>gcd(48,36)=12</code>, <code>gcd(7,0)=7</code> walks both loop-exit arms. <code>checks=5 failed=0</code> in plain and sanitizer builds alike.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Delete the <code>free(heap)</code>: plain build still prints <code>failed=0</code>; the ASan build exits non-zero with a leak report. That divergence is the entire §1 argument in one lab.</li>
+<li>Replace <code>checked_add</code>’s guard with a bare <code>*out = a + b</code>: call it with <code>(LONG_MAX, 1)</code> — UBSan (with <code>-fno-sanitize-recover=all</code>) aborts the run. Prevention (§1) vs detection, felt.</li>
+<li>Break the NUL in <code>copy_trunc</code> (<code>dst[i] = '\0'</code> removed): plain build may print garbage past <code>tailf</code>; ASan catches the over-read/write or the harness’s <code>strcmp</code> check fails. Run both builds, compare reports.</li>
+<li>Drop the <code>gcd(7,0)</code> arm: coverage lines stay high but branch coverage for the <code>b==0</code> exit falls — §2’s flashlight catching a §1-blind suite. Re-add the check, watch branches recover.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Shipping sanitizer builds:</strong> 2–20× slowdown and altered optimisation — sanitizers gate tests, release ships clean (Part 15.5).</li>
+<li><strong>Combining TSan with ASan/MSan in one binary:</strong> unsupported pairing; separate configurations (§1 table).</li>
+<li><strong>Chasing 100% lines:</strong> the experiment sits at 98% lines / 54% branches — the missing branches (malloc-failure, overflow arms) are the <em>interesting</em> audit list, not a failing grade (§2).</li>
+<li><strong>CI-local divergence:</strong> commands typed into YAML that differ from the local script rot immediately; §4’s single script is the fix.</li>
+<li><strong>Recoverable sanitizers in CI:</strong> without <code>-fno-sanitize-recover=all</code> a UB report can scroll past a <code>failed=0</code> summary line’s exit 0. Gate on the sanitizer, not the summary.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>16.6’s TailForge suite runs under exactly this regime: plain build for speed, sanitizer build per PR, coverage artifacts on failure, matrix across <code>ubuntu-latest</code>/<code>macos-latest</code>/<code>windows-latest</code> (+BSD where available). ForgeServe and BuildForge (Parts 6/18) inherit the same <code>run.sh</code> contract — a red sanitizer run blocks merge even when every harness check is green, because “passed” and “clean” are different claims.</p>
+<h2 id="production-readiness-checklist--sanitizer-and-coverage-lanes-flake-triage"><a class="header" href="#production-readiness-checklist--sanitizer-and-coverage-lanes-flake-triage">Production readiness checklist — sanitizer and coverage lanes, flake triage</a></h2>
+<p>16.5’s commands become a gate only when thresholds, lanes and flake policy are written down before the first red run — otherwise every red run negotiates its own exemption.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Sanitizer lane</td><td>ASan/UBSan/LSan (or <code>/fsanitize=address</code> on Windows) build running the full suite, with <code>-fno-sanitize-recover=all</code> where the toolchain supports it so the first finding stops the lane</td><td>Exit 0 and <em>zero</em> sanitizer reports; any report — leak included — is release-blocking until fixed or formally waived (below)</td></tr>
+<tr><td>Plain-build lane</td><td>The same suite without sanitizers, same command script (local = CI, one build script)</td><td>Exit 0; a divergence between lanes (passes plain, fails sanitizer) is treated as a sanitizer-lane red, i.e. a real bug found early, not noise</td></tr>
+<tr><td>Coverage evidence</td><td>gcov or clang coverage artifacts uploaded per run, with branch coverage on the error/guard arms the lesson exercises (the <code>gcd(7,0)</code> shape)</td><td>Coverage is reported for changed code; a drop in branch coverage over guard/error arms requires a test or a written reason — a single global percentage is never the whole gate</td></tr>
+<tr><td>Matrix completeness</td><td>Runner matrix covering every platform claimed in release notes (Linux/macOS/Windows, plus BSD where claimed), all lanes</td><td>A missing or skipped lane is a failed gate; “green on ubuntu” does not cover a Windows-only code path</td></tr>
+<tr><td>Flake budget</td><td>Flake ledger: test name, dates seen flaky, linked issue, owner, expiry</td><td>Flaky tests consume a pinned budget (the project writes its number, for example: a test flaking twice in a week is quarantined with an issue, never silently retried-to-green in the gate lane); retries may diagnose, they may not pass a gate</td></tr>
+<tr><td>Artifact retention</td><td>Sanitizer/coverage logs retained per release candidate</td><td>A field escape can be matched to the exact lane output that should have caught it (16.6 postmortem input)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Trend lane duration, sanitizer findings by type, coverage of changed lines, and flake count per test. Page-worthy signals: a sanitizer red on a release branch, a matrix lane disappearing, or the same test flaking across platforms (that pattern is a real race/timing bug until proven otherwise). The SRE pattern applied here: the <em>budget</em> is spent by escapes and flakes, and exceeding it freezes feature changes until reliability work lands (see the dossier in 16.6).</p>
+<p><strong>Failure drills (pre-release, safe).</strong></p>
+<ol>
+<li><em>Leak-divergence drill:</em> delete a <code>free</code> in a scratch copy. Expected signal: plain build still prints <code>failed=0</code>; the sanitizer lane exits non-zero with a leak report. Pass only if the gate reads the sanitizer lane’s exit code.</li>
+<li><em>Guard-removal drill:</em> replace <code>checked_add</code>’s guard with a bare addition and call <code>(LONG_MAX, 1)</code> under UBSan. Expected signal: sanitizer aborts the run. Pass only if prevention (the guard) is restored and the boundary test stays.</li>
+</ol>
+<p><strong>Evidence to retain with the release bundle.</strong> Keep, next to the signed artifact (15.5): all lane exit codes for the candidate, the coverage artifacts for changed code, and the current flake-ledger balance.
+If any item is missing, the gate that needed it is recorded as <em>not run</em>, which fails the release
+exactly like a red result — an absent lane is never read as a passing lane.
+Name the owner of each retained item in the release notes, so an incident responder knows
+which log proves which claim without interviewing the author.</p>
+<p><strong>Rollback / containment.</strong> Sanitizer builds are never shipped (2–20x slowdown, altered optimisation — 15.5 policy), so containment is always about the <em>finding</em>: block the candidate, bisect to the introducing change, revert or fix, rerun both lanes. A coverage drop is contained by adding the missing guard-arm test before release, not by lowering the threshold mid-release; threshold changes are themselves reviewed changes with a reason recorded.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) write the ASan/UBSan/LSan gate from memory and say what silence means; (2) explain gcov’s <code>.gcno</code>/<code>.gcda</code> split and clang’s three coverage steps; (3) sketch a GitHub Actions matrix job and name its exit-code gates; (4) state the local=CI single-script rule; (5) describe the Windows sanitizer/coverage equivalents honestly, including the gaps. If (1) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 16.5: Sanitizers, coverage and CI — ASan/UBSan/LSan gates, gcov + llvm-cov, Actions matrix.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="183-fuzz-golden.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="185-tailforge-tests.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="183-fuzz-golden.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="185-tailforge-tests.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

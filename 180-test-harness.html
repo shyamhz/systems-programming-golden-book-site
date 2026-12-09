@@ -1,0 +1,525 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>16.1 A Test Harness from Scratch - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 16.1 A Test Harness from Scratch (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A test framework is a luxury; a test <em>harness</em> is twenty lines you already understand. Counters that increment, a <code>CHECK</code> macro that prints <code>[x]</code> or <code>[ ] … FAILED</code>, a summary line <code>part16.1 checks=N failed=0</code>, and <code>main</code> returning non-zero when anything failed — that is the whole contract every shell, <code>ctest</code>, and CI runner needs. This lesson builds that harness first, tests three pure subjects with it (clamp, sum, parse), and then tests the harness <em>itself</em> with a second isolated counter set, so a broken harness cannot silently report green.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 15.2: error handling discipline — a harness is error handling turned inward, at the program’s own assumptions.</li>
+<li>Lesson 15.5: toolchain discipline — the exit-code contract in §3 only matters because build tools and CI read it.</li>
+<li>Any earlier experiment: every <code>exp*.c</code> in this book already prints <code>[...]</code> lines and a <code>checks=</code> summary; 16.1 names and standardises that pattern.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Harness</strong>: the runner scaffolding — macros, counters, reporting, exit code — with no assertions about a specific subject.</li>
+<li><strong>Check</strong>: one named boolean claim about behaviour (<code>clamp-below</code>), counted exactly once.</li>
+<li><strong>Subject under test</strong>: the function or unit a check exercises; here pure functions with no I/O.</li>
+<li><strong>Probe</strong>: a throwaway second harness used to verify the first can count a failure without failing the real suite.</li>
+<li><strong><code>assert</code> vs harness check</strong>: <code>assert()</code> aborts at the first failure and vanishes under <code>NDEBUG</code>; a harness check records, continues, and is compiled in always.</li>
+</ul>
+<h2 id="bridge-from-156"><a class="header" href="#bridge-from-156">Bridge from 15.6</a></h2>
+<p>15.6’s portability patterns assumed code written to be tested; Part 16 now supplies the tester. The <code>[x]</code> lines you have seen since Part 0 were an unnamed harness growing up: this lesson gives it a name, a macro, and a self-test.</p>
+<h2 id="1-anatomy-counters-check-summary-exit-code"><a class="header" href="#1-anatomy-counters-check-summary-exit-code">1. Anatomy: counters, <code>CHECK</code>, summary, exit code</a></h2>
+<p>Fact-checked against ISO C99 §7.2 (<code>assert.h</code>): <code>assert</code> disappears when <code>NDEBUG</code> is defined and calls <code>abort()</code> on failure — both wrong for a suite that should report <em>every</em> failure in one run. The harness replaces it with an explicit test that no preprocessor flag can remove:</p>
+<pre><code class="language-c">static int g_checks, g_failed;
+static FILE *g_out; /* set to stdout in main; the probe can divert it */
+#define CHECK(name, cond) do { \
+    g_checks++; \
+    if (cond) fprintf(g_out, "[x] %s\n", (name)); \
+    else { fprintf(g_out, "[ ] %s FAILED\n", (name)); g_failed++; } \
+} while (0)
+</code></pre>
+<ul>
+<li><strong>Count first, branch second:</strong> every check increments <code>g_checks</code> exactly once, pass or fail, so the summary denominator is trustworthy.</li>
+<li><strong>Continue on failure:</strong> unlike <code>assert</code>, a failed check does not stop the run; later checks often localise the bug.</li>
+<li><strong>Stable, grep-able lines:</strong> <code>[x] name</code> / <code>[ ] name FAILED</code> survive in CI logs and can be counted by eye or <code>grep</code>.</li>
+<li><strong>Typed convenience macros</strong> (<code>CHECK_EQ_INT</code>, <code>CHECK_STR</code>) keep call sites one line:
+<code>CHECK_EQ_INT("clamp-below", clamp_long(-4, 0, 9), 0);</code></li>
+</ul>
+<p>What <code>CHECK</code> deliberately is <em>not</em>: it does not stringise the expression, so it cannot show you <code>got=7 want=9</code> for free. §4’s pitfalls cover the <code>__FILE__</code>/<code>__LINE__</code> upgrade path; start simple, extend when triage hurts.</p>
+<h2 id="2-what-counts-as-a-check-behaviour-named-deterministic"><a class="header" href="#2-what-counts-as-a-check-behaviour-named-deterministic">2. What counts as a check: behaviour, named, deterministic</a></h2>
+<p>The experiment’s subjects are pure functions (<code>clamp_long</code>, <code>sum_array</code>, <code>parse_small</code>) because a check should claim <em>behaviour</em>: “clamping below the range returns the low bound”, not “line 42 executes”. Rules the experiment follows:</p>
+<ul>
+<li><strong>One claim per check</strong>, named after the claim (<code>parse-rejects-junk</code>), so a failure line is a bug report by itself.</li>
+<li><strong>Deterministic inputs:</strong> fixed arrays, fixed strings. No wall clock, no <code>rand()</code> without a seed, no environment reads — reruns must be byte-identical.</li>
+<li><strong>Boundary pairs:</strong> clamp is checked inside, below, and above; parse is checked on success <em>and</em> on trailing junk (<code>"4x"</code>), because the reject path is behaviour too.</li>
+<li><strong>No self-comparison:</strong> <code>CHECK_STR("string-eq-macro", "tail", "tail")</code> exercises the macro against a literal, never <code>f(x) == f(x)</code>.</li>
+</ul>
+<h2 id="3-the-exit-code-is-the-contract"><a class="header" href="#3-the-exit-code-is-the-contract">3. The exit code is the contract</a></h2>
+<pre><code class="language-c">printf("part16.1 checks=%d failed=%d\n", g_checks, g_failed);
+return g_failed ? 1 : 0;
+</code></pre>
+<p>That return value is the only part shells, CTest, and CI ultimately trust:</p>
+<ul>
+<li><code>0</code> = every check passed; non-zero = at least one failed. CTest (fact-checked against <code>ctest(1)</code>): “If all tests pass, the exit code is <code>0</code>”; it is non-zero when any test fails.</li>
+<li><strong>Setup failure is different:</strong> if the harness cannot even start (in later lessons: a fixture directory cannot be created), print <code>[ ] … FAILED</code> and return <code>1</code> immediately rather than a misleading <code>checks=0 failed=0</code>.</li>
+<li><strong>The summary line is for humans; the exit code is for machines.</strong> Never parse your own summary in a script when the exit code already says it.</li>
+</ul>
+<h2 id="4-testing-the-harness-itself-the-probe-pattern"><a class="header" href="#4-testing-the-harness-itself-the-probe-pattern">4. Testing the harness itself: the probe pattern</a></h2>
+<p>The experiment’s last act runs a <em>second</em> counter set (<code>struct harness probe</code>) through <code>harness_check</code> three times — pass, pass, deliberate fail — and asserts <code>checks==3 &amp;&amp; failed==1</code> with the real harness. Output: <code>probe-checks=3 probe-failed=1</code>, then <code>[x] harness-counts-failure</code>, and the program still ends <code>failed=0</code>.</p>
+<p>That first probe alone is <strong>not</strong> enough: <code>harness_check</code> is a separate function, so it would never notice if <code>CHECK</code>’s own else-branch stopped doing <code>g_failed++</code> — the printed <code>[ ] … FAILED</code> would lie consistently with a <code>failed=0</code> summary and exit <code>0</code>. So the experiment adds a second canary for the <code>CHECK</code> macro itself: one deliberately failing <code>CHECK</code> whose output is diverted to a <code>tmpfile()</code>, verified by <em>plain</em> (non-<code>CHECK</code>) code to have incremented both <code>g_checks</code> and <code>g_failed</code>, after which the real counters are restored. A separate <code>canary_failed</code> term feeds the summary and the exit code, so deleting <code>g_failed++</code> from <code>CHECK</code> makes this canary fire (exit <code>1</code>, <code>failed=1</code>) instead of silently reporting green. That is not a trick; it is the suite’s vaccine against a harness bug that increments only on success. Any harness you cannot fail on purpose cannot be trusted when it says you passed. Production suites keep exactly one such canary: a deliberately failing inner check whose count is verified by code that does not use the mechanism under test.</p>
+<h2 id="5-the-windows-twin-same-harness-different-caller"><a class="header" href="#5-the-windows-twin-same-harness-different-caller">5. The Windows twin: same harness, different caller</a></h2>
+<p>The harness is pure C99 — no POSIX calls at all in this lesson — so the Windows twin is not the code, it is who runs it:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX side</th><th>Windows side</th></tr>
+</thead>
+<tbody>
+<tr><td><code>./exp16_1; echo $?</code></td><td><code>exp16_1.exe; echo %ERRORLEVEL%</code> (cmd) / <code>$LASTEXITCODE</code> (PowerShell)</td></tr>
+<tr><td><code>ctest --test-dir build</code> after <code>add_test</code></td><td>same <code>ctest</code> binary from the CMake install; <code>-C Debug</code> selects the VS configuration</td></tr>
+<tr><td>shell script gates on <code>$?</code></td><td>GitHub Actions <code>windows-latest</code> step fails the job if the <code>.exe</code> returns non-zero</td></tr>
+<tr><td>—</td><td>Visual Studio Test Explorer / <code>vstest.console.exe</code> (Microsoft Test Platform) discover <em>managed/native test-framework</em> cases; a plain <code>.exe</code> harness is run directly or registered with CTest instead</td></tr>
+</tbody>
+</table>
+</div>
+<p>Fact-checked against Microsoft Learn (<code>dotnet test</code>): the Microsoft test platform exists in two generations — <strong>VSTest</strong> (the long-standing default) and the newer <strong>Microsoft.Testing.Platform</strong> (selectable from .NET 10) — but a C99 harness binary needs neither: its exit code <em>is</em> its test-platform report. On Windows runners (GitHub Actions <code>windows-latest</code>, AppVeyor, Azure Pipelines) you register the <code>.exe</code> with CTest or call it in a <code>run:</code> step and let the non-zero exit fail the build.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--the-one-macro-everything-uses"><a class="header" href="#card-1--the-one-macro-everything-uses">Card 1 — the one macro everything uses</a></h3>
+<pre><code class="language-c">#define CHECK(name, cond) do { \
+    g_checks++; \
+    if (cond) fprintf(g_out, "[x] %s\n", (name)); \
+    else { fprintf(g_out, "[ ] %s FAILED\n", (name)); g_failed++; } \
+} while (0)
+</code></pre>
+<p><code>g_out</code> is the <code>FILE *</code> declared in §1 (pointed at <code>stdout</code> in <code>main</code>); printing through it is what lets the §4 canary divert one deliberate failure to a <code>tmpfile()</code>.</p>
+<h3 id="card-2--typed-equality-without-extra-machinery"><a class="header" href="#card-2--typed-equality-without-extra-machinery">Card 2 — typed equality without extra machinery</a></h3>
+<pre><code class="language-c">#define CHECK_EQ_INT(name, got, want) CHECK(name, (long)(got) == (long)(want))
+#define CHECK_STR(name, got, want)    CHECK(name, strcmp((got), (want)) == 0)
+</code></pre>
+<h3 id="card-3--the-exit-code-contract"><a class="header" href="#card-3--the-exit-code-contract">Card 3 — the exit-code contract</a></h3>
+<pre><code class="language-c">printf("part16.1 checks=%d failed=%d\n", g_checks, g_failed);
+return g_failed ? 1 : 0;
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX (Linux/macOS/BSD)</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Run + inspect result</td><td><code>./t; echo $?</code></td><td><code>t.exe</code>, <code>%ERRORLEVEL%</code> / <code>$LASTEXITCODE</code></td></tr>
+<tr><td>Runner integration</td><td>CTest <code>add_test</code>, Make <code>test:</code> target</td><td>CTest (same tool), or direct <code>.exe</code> in CI step</td></tr>
+<tr><td>Test Explorer discovery</td><td>n/a</td><td>VSTest / Microsoft.Testing.Platform for framework tests; plain harness runs as a process</td></tr>
+<tr><td>Output lines</td><td>identical <code>[x]</code> text on every platform</td><td>identical (pure <code>printf</code>); console codepage may affect non-ASCII only</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Nine checks: version string, three clamp positions, array sum, parse success, parse rejection, string equality, and the probe self-test. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan (<code>-fsanitize=address,undefined</code>, leak check on), byte-identical on rerun.</p>
+<pre><code class="language-c">/* Lesson 16.1: a test harness from scratch.
+   The harness is CHECK macros + counters + a non-zero exit on failure.
+   Subjects are tiny pure functions; the harness itself is also tested. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+#define VERSION "part16.1 miniature v1"
+
+static int g_checks, g_failed;
+static FILE *g_out; /* set to stdout in main; the probe can divert it */
+#define CHECK(name, cond) do { \
+    g_checks++; \
+    if (cond) fprintf(g_out, "[x] %s\n", (name)); \
+    else { fprintf(g_out, "[ ] %s FAILED\n", (name)); g_failed++; } \
+} while (0)
+#define CHECK_EQ_INT(name, got, want) \
+    CHECK(name, (long)(got) == (long)(want))
+#define CHECK_STR(name, got, want) \
+    CHECK(name, strcmp((got), (want)) == 0)
+
+/* --- subjects under test (pure, no I/O) --- */
+static long clamp_long(long v, long lo, long hi)
+{
+    if (v &lt; lo) return lo;
+    if (v &gt; hi) return hi;
+    return v;
+}
+static long sum_array(const long *a, size_t n)
+{
+    long s = 0;
+    size_t i;
+    for (i = 0; i &lt; n; i++) s += a[i];
+    return s;
+}
+static int parse_small(const char *s, long *out)
+{
+    char *end = NULL;
+    long v;
+    if (!s || !out || !*s) return -1;
+    v = strtol(s, &amp;end, 10);
+    if (!end || *end != '\0') return -1;
+    *out = v;
+    return 0;
+}
+
+/* --- a second, independent counter set: proves the harness can
+       count a deliberate failure WITHOUT failing this program --- */
+struct harness { int checks, failed; };
+static void harness_check(struct harness *h, int ok)
+{
+    h-&gt;checks++;
+    if (!ok) h-&gt;failed++;
+}
+
+int main(void)
+{
+    static const long xs[] = {4, -3, 10, 0};
+    long v = -1;
+    struct harness probe;
+    int probe_pass_ok;
+    int canary_failed = 0;
+    int before_checks, before_failed;
+    FILE *sink;
+
+    g_out = stdout;
+    printf("part16.1 %s\n", VERSION);
+    CHECK("version-string", strcmp(VERSION, "part16.1 miniature v1") == 0);
+    CHECK_EQ_INT("clamp-inside", clamp_long(5, 0, 9), 5);
+    CHECK_EQ_INT("clamp-below", clamp_long(-4, 0, 9), 0);
+    CHECK_EQ_INT("clamp-above", clamp_long(99, 0, 9), 9);
+    CHECK_EQ_INT("sum-array", sum_array(xs, 4), 11);
+    CHECK_EQ_INT("parse-ok", parse_small("42", &amp;v) == 0 &amp;&amp; v == 42, 1);
+    CHECK_EQ_INT("parse-rejects-junk", parse_small("4x", &amp;v) != 0, 1);
+    CHECK_STR("string-eq-macro", "tail", "tail");
+
+    probe.checks = 0; probe.failed = 0;
+    harness_check(&amp;probe, 1);
+    harness_check(&amp;probe, 1);
+    harness_check(&amp;probe, 0); /* deliberate: counted, not fatal here */
+    probe_pass_ok = (probe.checks == 3 &amp;&amp; probe.failed == 1);
+    printf("probe-checks=%d probe-failed=%d\n", probe.checks, probe.failed);
+    CHECK("harness-counts-failure", probe_pass_ok);
+
+    /* Canary for the CHECK macro's own failure branch. The first probe
+       only exercises harness_check, a separate function; it would not
+       notice if CHECK's else-branch stopped doing g_failed++. So run a
+       deliberately failing CHECK with output diverted to a tmpfile,
+       verify with plain (non-CHECK) code that both counters moved, then
+       restore the real counters. If g_failed++ is ever deleted, the
+       plain verification fails and canary_failed forces a non-zero exit
+       and a failed=1 summary even though the broken g_failed says 0. */
+    before_checks = g_checks; before_failed = g_failed;
+    sink = tmpfile();
+    if (!sink) {
+        canary_failed = 1;
+    } else {
+        g_out = sink;
+        CHECK("probe-deliberate-failure", 0);
+        g_out = stdout;
+        fclose(sink);
+        if (g_checks != before_checks + 1 || g_failed != before_failed + 1)
+            canary_failed = 1;
+        g_checks = before_checks;
+        if (!canary_failed) g_failed = before_failed;
+    }
+
+    printf("part16.1 checks=%d failed=%d\n", g_checks, g_failed + canary_failed);
+    return (g_failed || canary_failed) ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part16.1 part16.1 miniature v1
+[x] version-string
+[x] clamp-inside
+[x] clamp-below
+[x] clamp-above
+[x] sum-array
+[x] parse-ok
+[x] parse-rejects-junk
+[x] string-eq-macro
+probe-checks=3 probe-failed=1
+[x] harness-counts-failure
+part16.1 checks=9 failed=0
+</code></pre>
+<ul>
+<li><code>clamp-inside/below/above</code>: one behaviour, three named checks — a clamp bug fails exactly the line that describes it.</li>
+<li><code>parse-rejects-junk</code>: the reject path (<code>strtol</code> end-pointer not at <code>'\0'</code>) is first-class behaviour.</li>
+<li><code>probe-checks=3 probe-failed=1</code>: the inner harness counted a deliberate failure; the outer <code>[x] harness-counts-failure</code> proves that counting machinery works, while the suite’s own <code>failed=0</code> stays honest. The additional <code>CHECK</code>-macro canary (its deliberate failure diverted to a <code>tmpfile()</code>, then verified and undone) prints nothing on the happy path, so the output above is unchanged.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Eight direct checks run first (<code>checks</code> climbs 1…8, all pass). The probe then calls <code>harness_check</code> with <code>1, 1, 0</code>: probe counters reach <code>checks=3 failed=1</code> without touching the global counters. <code>probe_pass_ok</code> compares the probe pair, prints <code>probe-checks=3 probe-failed=1</code>, and the ninth <code>CHECK</code> records it. Then the <code>CHECK</code>-macro canary runs one deliberate failure into a <code>tmpfile()</code>, plain code confirms both global counters moved, and the counters are restored. Summary: <code>checks=9 failed=0</code>; <code>main</code> returns <code>0</code>.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Flip the probe’s expectations to <code>failed==0</code>: the ninth check must fail, the summary must read <code>failed=1</code>, and the process exit code must be <code>1</code>. That is the §4 canary with its wings clipped — feel the difference.</li>
+<li>Change <code>clamp_long</code> to ignore the high bound: only <code>clamp-above</code> fails; the other eight stay green. If your checks were one giant <code>&amp;&amp;</code>, this lab would teach you nothing.</li>
+<li>Compile with <code>-DNDEBUG</code> and confirm nothing changes — contrast with replacing <code>CHECK</code> by <code>assert</code>, where the whole suite silently vanishes.</li>
+<li>Add <code>__LINE__</code> to the failure print (<code>"%s:%d FAILED"</code>) and re-run: same checks, better triage. This is the one harness upgrade worth doing early.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Using <code>assert</code> as the suite:</strong> aborts on first failure, disappears under <code>NDEBUG</code> — the two worst properties a check can have.</li>
+<li><strong>Checking <code>g_failed</code> by eye:</strong> the exit code is the contract (§3); a human-reading-CI pipeline is a pipeline that eventually misses red.</li>
+<li><strong>One mega-check:</strong> <code>CHECK("all", a &amp;&amp; b &amp;&amp; c)</code> spends a failure without saying which claim died.</li>
+<li><strong>No canary:</strong> a harness bug that never increments <code>g_failed</code> reports every suite green forever — and a probe that only exercises a <em>separate</em> counting function will not catch a broken <code>CHECK</code> else-branch. Keep the §4 probe, including its <code>CHECK</code>-macro canary verified by plain code.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Every later lesson in Part 16, and the TailForge suite in 16.6, is this same harness with harder subjects. BuildForge (Part 18) will register each <code>exp</code> binary with CTest as one test case; ForgeServe (Part 6) gates merges on the exit code, never on log-grep. Keep the harness boring: boring harnesses get trusted, clever ones get debugged instead of the code.</p>
+<h2 id="production-readiness-checklist--exit-code-contract-and-named-check-evidence"><a class="header" href="#production-readiness-checklist--exit-code-contract-and-named-check-evidence">Production readiness checklist — exit-code contract and named-check evidence</a></h2>
+<p>Part 16 translates the book’s experiments into a release gate. The production property of a harness is not that it prints green; it is that a broken harness cannot report green, and CI can act on the exit code alone. (That property is only as strong as the canary: §4’s second canary, which exercises <code>CHECK</code>’s own failure branch and is verified by non-<code>CHECK</code> code, is what closes the silent-green hole in the first probe.)</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Exit-code contract</td><td>A deliberately failing named check in a scratch run; shell/CI capturing <code>$?</code></td><td>Process exit is non-zero iff any check failed; the printed summary and the exit code never disagree</td></tr>
+<tr><td>Harness self-test</td><td>The probe pattern (second, isolated counter set with a forced failure) <strong>plus</strong> a deliberately failing <code>CHECK</code> (output diverted, counters verified by plain code, then restored) in every suite</td><td>Probe or canary failure is reported as a harness failure — including a broken <code>g_failed++</code> in <code>CHECK</code> itself, which must exit non-zero with <code>failed&gt;=1</code>; a suite whose probe/canary is red blocks the release even if subject checks are green</td></tr>
+<tr><td>Named, deterministic checks</td><td>Failure output naming the check (and ideally file:line) for every seeded break in the Break-it labs</td><td>No bare counts as the only output; re-running a red suite reproduces the same named failures</td></tr>
+<tr><td>No assert dependence</td><td>Build with <code>-DNDEBUG</code> and rerun</td><td>Identical check count and results; nothing silently vanishes under <code>NDEBUG</code></td></tr>
+<tr><td>Failure isolation</td><td>One seeded subject bug (the clamp high-bound lab) with the rest of the suite unchanged</td><td>Exactly the expected named check(s) fail; the suite continues past the first failure so one bug cannot mask others</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> The harness itself is a production interface to CI: emit per-check names, durations per test binary, and counts (<code>checks=</code>, <code>failed=</code>) in a machine-readable-enough form that a dashboard can trend. Alert on probe failures and on check-count <em>decreases</em> between runs — a suite that quietly runs fewer checks is the test equivalent of a dropped metric. Incident rule for Part 16: a red gate is waited on like an incident (triage by name), never re-run until green by habit.</p>
+<p><strong>Failure drills (pre-release, safe).</strong></p>
+<ol>
+<li><em>Canary drill:</em> flip the probe expectation so the ninth check must fail. Expected signal: summary reads <code>failed=1</code> and exit code is <code>1</code>. Pass only if the drill is automated in CI, not remembered.</li>
+<li><em>Silent-green drill:</em> make <code>main</code> return 0 unconditionally in a scratch copy with a failing subject. Expected signal: CI capturing the exit code goes green while output says failed. Pass only if the release gate keys on the exit code, so this mutation is caught by review/audit of the one return.</li>
+</ol>
+<p><strong>Evidence to retain with the release bundle.</strong> Keep, next to the signed artifact (15.5): the named failure output from the canary drill, the probe result, and the <code>-DNDEBUG</code> rerun summary.
+If any item is missing, the gate that needed it is recorded as <em>not run</em>, which fails the release
+exactly like a red result — an absent lane is never read as a passing lane.
+Name the owner of each retained item in the release notes, so an incident responder knows
+which log proves which claim without interviewing the author.</p>
+<p><strong>Rollback / containment.</strong> The harness is test infrastructure: a bad harness change is rolled back by reverting the test commit, and any release gated by the bad harness must be re-gated with the fixed one before it ships. Never fix a red suite by deleting or weakening the failing check in the same change that ships the risky subject code; quarantine (16.6) requires an issue, an owner and an expiry date.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) write <code>CHECK</code> from memory and say why it beats <code>assert</code> here; (2) explain why the probe’s <code>failed=1</code> does not fail the program; (3) state the exit-code contract for shells, CTest, and CI; (4) name which checks cover clamp boundaries and parse rejection; (5) describe how the identical binary is gated on a Windows runner. If (2) is fuzzy, redo lab 1.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 16.1: A test harness from scratch — CHECK macros, counters, probe self-test, exit-code contract.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="179-portability-patterns.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="181-fixtures-isolation.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="179-portability-patterns.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="181-fixtures-isolation.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

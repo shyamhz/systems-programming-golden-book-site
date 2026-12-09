@@ -1,0 +1,769 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--192-platform-event-backends-inotify-kqueue--readdirectorychangesw"><a class="header" href="#systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--192-platform-event-backends-inotify-kqueue--readdirectorychangesw">Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></h1>
+<p>|—|—|—|</p>
+<h2 id="192-platform-event-backends-inotify-kqueue--readdirectorychangesw"><a class="header" href="#192-platform-event-backends-inotify-kqueue--readdirectorychangesw">19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></h2>
+<p><strong>Essence.</strong> Lesson 19.1 built the boring truth-teller: scan a directory, remember <code>(name, size, hash)</code>, scan again, and print the difference. A poll watcher is slow to notice, but it can never be fooled for long. This lesson adds three fast witnesses — Linux <code>inotify</code>, BSD/macOS
+<code>kqueue</code>, and Windows <code>ReadDirectoryChangesW</code> — and forces all three to testify in one language. That language is a small common event: <em>create, modify, delete, move_from, move_to, attrib, overflow,</em> or <em>rescan</em>, plus a path, an <code>is_dir</code> flag, a rename cookie, and the raw code
+the OS actually sent. If a platform backend cannot reproduce the poll watcher’s event stream (modulo coalescing, which is defined below), the backend is wrong, no matter how elegant its syscalls look. Speed is bought here only by surrendering nothing about correctness.</p>
+<p><strong>Prerequisites.</strong> 19.1 (poll watcher core: sorted snapshots, FNV-1a content hashes, the scan → diff → events → adopt seam), Part 13 (event loops: block on readiness, react, repeat; <code>poll(2)</code> on a non-blocking descriptor), 18.3/18.5 (streaming hashes and content-hash state), and
+the POSIX/Windows file-API contrasts from Parts 1–2 (<code>errno</code> versus <code>GetLastError</code>, paths as bytes versus wide strings). No live-filesystem timing is assumed anywhere in the verified experiment: every byte buffer is constructed by hand.</p>
+<p><strong>New words.</strong> <em>Backend</em> — the OS-specific half of a watcher that turns kernel notices into common events; this lesson designs three of them behind one API. <em>Watch descriptor</em> (<code>wd</code>) — inotify’s small integer handle for one watched path; the caller keeps the <code>wd</code> → path map, the
+kernel never will. <em>Vnode</em> — the BSD/macOS kernel file object that <code>EVFILT_VNODE</code> watches; you register an open file descriptor and keep it open for the watch’s lifetime. <em>Overlapped</em> — Windows-speak for “start the I/O now, complete it later” against an <code>OVERLAPPED</code> record, an
+event, or an I/O completion port. <em>Coalescing</em> — collapsing repeated notices about the same path (three <code>modify</code> events in one burst) into one delivered event. <em>Rescan</em> — throwing the event stream away and re-running the 19.1 poll diff, because the OS has told you some events
+were lost. <em>Cookie</em> — inotify’s rename pairing token; Windows conspicuously does not send one, which is the single most instructive asymmetry in this lesson.</p>
+<p><strong>Bridge from 19.1.</strong> The poll watcher is not replaced by this lesson; it is promoted to <em>oracle</em>. Run both over the same scripted edits and compare streams. The poll watcher sees only states between scans, so it can miss a file that is created and deleted inside one interval,
+and it reports a rename as <code>− old</code> + <code>+ new</code> (its snapshot merge knows names, not identity). A kernel backend may legitimately be <em>more</em> precise — <code>move_from</code> paired with <code>move_to</code> by cookie — but it must never be <em>less</em> truthful: every create/delete/modify the poll watcher
+reports, the backend must also report (or have reported it and coalesced it), and on overflow it must say so.</p>
+<h2 id="bridge-why-three-backends-that-must-act-like-one"><a class="header" href="#bridge-why-three-backends-that-must-act-like-one">Bridge: why three backends that must act like one</a></h2>
+<p>Three operating systems, three event grammars, one consumer. The differ in 19.3, the snapshot store in 19.4, and the dashboard in 19.7 must not branch on “are we on Linux today?” — so the branching is pushed down into backend normalisers whose only output is the common currency:</p>
+<pre><code class="language-c">enum tf_kind { TF_CREATE=0, TF_MODIFY, TF_DELETE, TF_MOVE_FROM, TF_MOVE_TO,
+               TF_ATTRIB, TF_OVERFLOW, TF_RESCAN };
+typedef struct { int kind; char path[128]; int is_dir; /* 1 dir, 0 file,
+                 -1 unknown */ uint32_t cookie; uint32_t raw_code; } tf_event;
+</code></pre>
+<p>Four rules make the currency honest. (1) <em>One record, at most one common event per backend record in this lesson</em>; the raw code is always kept, so a mapping dispute is auditable, never silent. (2) <em>Coalescing is ours to define</em>: consecutive events with the same kind, path,
+<code>is_dir</code>, and cookie collapse into the first (moves excepted — a <code>move_from</code>/<code>move_to</code> pair must survive). inotify’s kernel already coalesces successive identical events (same <code>wd</code>, mask, cookie, name) while unread, and kqueue aggregates repeats into one <code>kevent</code>; our layer adds
+the same guarantee across a whole batch, including for Windows, which makes no such promise. (3) <em>There is no cross-path ordering guarantee to lean on</em>: events for one path arrive in order, but <code>a.txt</code> versus <code>b.txt</code> may interleave any way the scheduler likes, exactly as in
+19.1’s name-sorted merge — which is why the differ re-sorts by path before rendering. (4) <em>Loss is a first-class event</em>: any overflow anywhere sets <code>rescan_required</code> on the batch, and the consumer’s only correct move is to discard the batch and re-run a full poll rescan (19.1). A
+backend that drops events silently is worse than the poll watcher, because the poll watcher never pretends.</p>
+<h3 id="linux-inotify-honestly"><a class="header" href="#linux-inotify-honestly">Linux: inotify, honestly</a></h3>
+<p><code>inotify_init1(IN_NONBLOCK | IN_CLOEXEC)</code> gives one descriptor per watcher. <code>inotify_add_watch(fd, path, mask)</code> returns a watch descriptor; adding the same path again <em>replaces</em> its mask rather than adding a second watch, so the <code>wd</code> → path map is the backend’s bookkeeping, and a
+directory rename invalidates every cached descendant path in it. TailForge’s mask is <code>IN_CREATE | IN_DELETE | IN_MODIFY | IN_CLOSE_WRITE | IN_MOVED_FROM | IN_MOVED_TO | IN_ATTRIB | IN_DELETE_SELF | IN_MOVE_SELF | IN_EXCL_UNLINK</code>: <code>IN_EXCL_UNLINK</code> stops a flood of events for
+already-unlinked temp files when a busy directory such as <code>/tmp</code> is watched. Events are <code>read(2)</code> into a buffer of at least <code>sizeof(struct inotify_event) + NAME_MAX + 1</code> (a buffer too small for the <em>next</em> event fails with <code>EINVAL</code> on modern kernels; a smaller buffer that still fits the next event can succeed); each record is <code>wd, mask, cookie, len, name[len]</code>,
+the name NUL-padded to alignment and present only for events inside a watched directory. <code>IN_ISDIR</code> in the mask marks directory subjects; <code>IN_Q_OVERFLOW</code> arrives with <code>wd == -1</code> and means “events were dropped — rescan”; <code>IN_IGNORED</code> means the watch itself is gone (deleted,
+removed, or unmounted), which our normaliser surfaces as <code>TF_RESCAN</code> for that path. Rename pairing is real here: <code>IN_MOVED_FROM</code> and <code>IN_MOVED_TO</code> share a nonzero cookie and are <em>usually</em> consecutive, but the man page warns they are not atomically queued — pair by cookie, never
+by adjacency. The limits are per-user kernel integers in <code>/proc/sys/fs/inotify/max_user_watches</code>, <code>max_user_instances</code>, and <code>max_queued_events</code> (on this host: 524288 watches, 16384 queued events — check yours, do not assume); exceeding the watch limit fails <code>inotify_add_watch</code>
+with <code>ENOSPC</code>. Recursion is manual: inotify is not recursive, so the backend watches every subdirectory itself, and when a new subdirectory appears it must add the watch <em>and immediately scan it</em>, because files may already exist inside before the watch landed. inotify also cannot
+see mmap/msync writes, remote network-filesystem events, or <code>proc</code>/<code>sys</code> pseudo-filesystems — one more reason the poll fallback seam below is a feature, not an afterthought.</p>
+<h3 id="bsdmacos-kqueue-honestly"><a class="header" href="#bsdmacos-kqueue-honestly">BSD/macOS: kqueue, honestly</a></h3>
+<p><code>kqueue()</code> returns one descriptor per watcher (not inherited across <code>fork(2)</code> by default; <code>KQUEUE_CLOEXEC</code> via <code>kqueuex</code> (whereas <code>kqueue1</code> takes <code>O_CLOEXEC</code>) closes it on <code>execve</code>). Registration and retrieval are a single syscall with two lists: <code>kevent(kq, changelist, nchanges, eventlist, nevents, timeout)</code> applies the changelist first, then returns pending events — a zero <code>timespec</code> polls, a NULL timeout blocks forever. For files you register <code>EV_SET(&amp;kev, fd, EVFILT_VNODE, EV_ADD | EV_CLEAR, NOTE_WRITE | NOTE_DELETE | NOTE_RENAME | NOTE_ATTRIB | NOTE_EXTEND | NOTE_LINK | NOTE_REVOKE, 0, udata)</code> where <code>udata</code> is your token: in TailForge it points at the backend’s bookkeeping record for that path, and it must outlive the registration, because the kernel hands it back verbatim and understands nothing of it. Keep the watched <code>fd</code> open for the watch’s
+whole life: closing the last descriptor referencing a file deletes its kevents, and <code>EV_ERROR</code> in a returned <code>flags</code> means <code>data</code> holds an <code>errno</code>. The <code>NOTE_*</code> bits used here (from <code>&lt;sys/event.h&gt;</code>: <code>NOTE_DELETE</code> 0x01, <code>NOTE_WRITE</code> 0x02, <code>NOTE_EXTEND</code> 0x04, <code>NOTE_ATTRIB</code> 0x08,
+<code>NOTE_LINK</code> 0x10, <code>NOTE_RENAME</code> 0x20, <code>NOTE_REVOKE</code> 0x40, <code>NOTE_CLOSE_WRITE</code> 0x0200) map onto the common kinds with one honest loss: <code>NOTE_RENAME</code> says “<em>this vnode</em> was renamed” and cannot name the destination, so it becomes <code>move_from</code> with cookie 0 — a rename <em>into</em> a watched
+directory is then seen by watching that directory for <code>NOTE_EXTEND</code>-style entry changes and rescanning it. On a directory vnode, FreeBSD reports entry add/remove via <code>NOTE_EXTEND</code> / <code>NOTE_LINK</code> (with quirks around renames inside the directory); content changes to files inside
+still need those files’ own vnode watches, so recursion, like inotify, is the backend’s job: open every subdirectory. Repeated triggers aggregate into a single <code>kevent</code> in the kernel, and <code>EV_EOF</code> on a vnode is filter-specific — TailForge treats a bare <code>EV_EOF</code> as “relearn this
+path” (<code>TF_RESCAN</code>), a design decision of ours, stated as such in the code.</p>
+<h2 id="function-cards-new-or-changed-in-this-lesson"><a class="header" href="#function-cards-new-or-changed-in-this-lesson">Function cards (new or changed in this lesson)</a></h2>
+<p>The backend API is five functions and one opaque type. The roots being watched stay in <em>caller</em> data, deliberately: replaying the same root list against a different backend is the rollback move of the readiness checklist, and it must not require excavating state from a dead
+watcher.</p>
+<pre><code class="language-c">typedef struct tf_watcher tf_watcher;                 /* opaque */
+enum { TF_BACKEND_AUTO=0, TF_BACKEND_POLL, TF_BACKEND_INOTIFY,
+       TF_BACKEND_KQUEUE, TF_BACKEND_RDCW };
+typedef struct { int backend; int allow_poll_fallback; } tf_watcher_opts;
+</code></pre>
+<h3 id="tf_watcher_openopts--create-a-watcher-choose-the-backend"><a class="header" href="#tf_watcher_openopts--create-a-watcher-choose-the-backend"><code>tf_watcher_open(opts)</code> — create a watcher, choose the backend</a></h3>
+<p><code>tf_watcher *tf_watcher_open(const tf_watcher_opts *opts)</code> returns NULL on failure with <code>errno</code> (POSIX) or <code>GetLastError</code> (Windows) from the failing call (<code>inotify_init1</code>, <code>kqueue</code>, <code>CreateFile</code> on the root’s directory handle, or allocation). <code>TF_BACKEND_AUTO</code> tries the platform
+backend and, only if <code>allow_poll_fallback</code> is set, the 19.1 poll backend; the chosen backend’s name is retrievable for the status line (<code>tf_watcher_backend_name</code>) because a silent downgrade is a bug users must be able to see. Thread safety: a watcher is single-threaded state
+(queue, <code>wd</code> map, overlapped record); share it only behind your own lock.</p>
+<h3 id="tf_watcher_addw-path-recursive--start-watching-one-path"><a class="header" href="#tf_watcher_addw-path-recursive--start-watching-one-path"><code>tf_watcher_add(w, path, recursive)</code> — start watching one path</a></h3>
+<p><code>int tf_watcher_add(tf_watcher *w, const char *path, int recursive)</code> returns 0, or -1 with the platform error preserved (<code>ENOSPC</code> over the inotify watch limit, <code>EMFILE</code> on kqueue descriptor pressure, <code>ERROR_FILE_NOT_FOUND</code> from Windows <code>CreateFile</code>). With <code>recursive</code>, the backend
+walks subdirectories and watches each one (inotify/kqueue), scans each new subdirectory immediately after watching it, and on Windows passes <code>bWatchSubtree=TRUE</code> instead. Adding a path twice replaces its mask (inotify) / updates its kevent (kqueue) — never double-reports.</p>
+<h3 id="tf_watcher_rmw-path--stop-watching-one-path"><a class="header" href="#tf_watcher_rmw-path--stop-watching-one-path"><code>tf_watcher_rm(w, path)</code> — stop watching one path</a></h3>
+<p><code>int tf_watcher_rm(tf_watcher *w, const char *path)</code> removes the watch (<code>inotify_rm_watch</code>, <code>EV_DELETE</code> for the vnode kevent, or drops the Windows directory handle). The event that follows removal is normal and expected — inotify sends <code>IN_IGNORED</code> — and the normaliser turns it
+into <code>TF_RESCAN</code> for that path rather than inventing a delete. Returns -1 if the path was not watched; <code>errno</code> says why.</p>
+<h3 id="tf_watcher_poll_nextw-out-timeout_ms--take-the-next-common-event"><a class="header" href="#tf_watcher_poll_nextw-out-timeout_ms--take-the-next-common-event"><code>tf_watcher_poll_next(w, out, timeout_ms)</code> — take the next common event</a></h3>
+<p><code>int tf_watcher_poll_next(tf_watcher *w, tf_event *out, int timeout_ms)</code> returns 1 with <code>*out</code> filled, 0 on timeout with nothing pending, and -1 on error. Timeout 0 is a pure poll; -1 blocks (inotify <code>read</code> on the non-blocking fd governed by <code>poll(2)</code>; kqueue <code>kevent</code> with NULL
+timeout; Windows <code>GetOverlappedResult</code>/IOCP wait). On <code>TF_OVERFLOW</code>/<code>TF_RESCAN</code> the event is delivered <em>and</em> <code>tf_watcher_needs_rescan(w)</code> becomes true until the caller re-runs a 19.1 poll rescan and adopts it. <code>EINTR</code> from a signal is retried internally; every other error is
+returned, never swallowed.</p>
+<h3 id="tf_watcher_closew--release-everything-exactly-once"><a class="header" href="#tf_watcher_closew--release-everything-exactly-once"><code>tf_watcher_close(w)</code> — release everything, exactly once</a></h3>
+<p><code>void tf_watcher_close(tf_watcher *w)</code> closes the descriptor or handles (inotify fd, kqueue fd plus every registered vnode fd it opened, Windows directory handles), frees the <code>wd</code>/<code>udata</code> maps, and is a no-op on NULL. After close, <code>w</code> is invalid: pending events are discarded by
+definition, and the caller rescans from disk if it still cares — the same contract as closing any queue. Closing twice is the caller’s bug, not the backend’s.</p>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Windows looks like a cousin and behaves like a stranger. <code>inotify</code> and <code>kqueue</code> are <em>watch lists</em>: you register objects one by one and the kernel queues per-object notices. <code>ReadDirectoryChangesW</code> is a <em>directory lease</em>: you hold one directory handle open and ask, repeatedly,
+“what changed in here (and, if I said so, below here)?” The handle is created with <code>CreateFile</code> using <code>FILE_LIST_DIRECTORY</code> (or <code>GENERIC_READ</code>, which includes it) plus <code>FILE_FLAG_BACKUP_SEMANTICS</code> — without that flag, opening a directory at all fails — and <code>FILE_FLAG_OVERLAPPED</code>
+for asynchronous use. The call itself takes the handle, a DWORD-aligned buffer, its byte length, <code>bWatchSubtree</code>, a <code>dwNotifyFilter</code> bitmask (<code>FILE_NOTIFY_CHANGE_FILE_NAME</code>, <code>..._DIR_NAME</code>, <code>..._ATTRIBUTES</code>, <code>..._SIZE</code>, <code>..._LAST_WRITE</code>, and friends), and an optional <code>OVERLAPPED</code>
+plus completion routine. It does <strong>not</strong> report changes to the watched directory itself — contrast inotify’s <code>IN_DELETE_SELF</code>/<code>IN_MOVE_SELF</code> and kqueue’s vnode view of the directory — and a rename is two records, <code>FILE_ACTION_RENAMED_OLD_NAME</code> (4) then
+<code>FILE_ACTION_RENAMED_NEW_NAME</code> (5), with <strong>no shared cookie</strong>, ever.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>inotify / kqueue</th><th>ReadDirectoryChangesW</th></tr>
+</thead>
+<tbody>
+<tr><td>Registration</td><td>per path/file, watch list</td><td>one directory handle per root</td></tr>
+<tr><td>Recursion</td><td>manual: watch every subdir</td><td><code>bWatchSubtree</code> is one flag</td></tr>
+<tr><td>Record</td><td>mask bits / <code>fflags</code> word</td><td><code>FILE_NOTIFY_INFORMATION</code></td></tr>
+<tr><td>Rename link</td><td>cookie / (kqueue: none)</td><td>none — heuristic only</td></tr>
+<tr><td><code>is_dir</code> per record</td><td><code>IN_ISDIR</code> / from <code>fstat</code></td><td><strong>no bit exists</strong>; stat the path</td></tr>
+<tr><td>Names</td><td>bytes, NUL-padded</td><td>UTF-16LE, <strong>not</strong> NUL-terminated</td></tr>
+<tr><td>Overrun signal</td><td><code>IN_Q_OVERFLOW</code>, <code>wd == -1</code></td><td>0 bytes returned / <code>ERROR_NOTIFY_ENUM_DIR</code></td></tr>
+<tr><td>Completion</td><td>blocking <code>read</code> / <code>kevent</code></td><td>overlapped, event, IOCP, or routine</td></tr>
+</tbody>
+</table>
+</div>
+<p>The record, <code>FILE_NOTIFY_INFORMATION</code> in <code>&lt;winnt.h&gt;</code>, is three <code>DWORD</code>s — <code>NextEntryOffset</code> (bytes to skip to the next record, 0 for the last), <code>Action</code>, <code>FileNameLength</code> (<strong>bytes</strong>, excluding any terminator) — followed by the name in wide characters relative to the directory
+handle. Actions are <code>FILE_ACTION_ADDED</code> 1, <code>REMOVED</code> 2, <code>MODIFIED</code> 3, <code>RENAMED_OLD_NAME</code> 4, <code>RENAMED_NEW_NAME</code> 5. Three consequences dominate the normaliser. First, the name must be decoded UTF-16LE → UTF-8 (the experiment implements it by hand, surrogate pairs included;
+production code on Windows may use <code>WideCharToMultiByte</code>, but the contract — and the tests — are identical), and if both a short and long name exist the OS returns one of them, unspecified which. Second, with no <code>is_dir</code> bit and no cookie, a rename pairing is a <em>heuristic</em>: pair
+an old-name record immediately followed by a new-name record in the same buffer as a probable rename, and degrade an orphan old record to <code>delete</code> and an orphan new record to <code>create</code> — exactly what the poll oracle would report. Third, overrun is quiet and total: when the buffer
+cannot hold the changes, the call still succeeds, the buffer contents are discarded, and <code>lpBytesReturned</code> is 0 (in the <code>ERROR_NOTIFY_ENUM_DIR</code> form: the system could not record all changes — enumerate the directory). Both forms normalise to <code>rescan_required</code>; both are the
+Windows spelling of <code>IN_Q_OVERFLOW</code>. Buffer size is therefore a release decision, not a detail: a misaligned buffer fails with <code>ERROR_NOACCESS</code>, a buffer over 64 KB over a network share fails with <code>ERROR_INVALID_PARAMETER</code>, and an unsupported redirector or filesystem fails with
+<code>ERROR_INVALID_FUNCTION</code> — the error table below gives each its POSIX twin. Asynchronous completion has three sanctioned shapes: poll an event handle through <code>GetOverlappedResult</code> (unique event per operation, no completion routine), associate the handle with an I/O completion
+port via <code>CreateIoCompletionPort</code> and take <code>GetQueuedCompletionStatus</code>, or pass a completion routine and wait alertably. TailForge’s <code>poll_next</code> timeout maps cleanly onto the first two; the third is noted so nobody “discovers” it in production. The handle’s lifetime is the
+watch’s lifetime: close it and the lease, the buffered changes, and the subtree tracking all vanish together.</p>
+<p>Normalisation matrix — the whole contract on one screen:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Common kind</th><th>inotify mask</th><th>kqueue (<code>EVFILT_VNODE</code>)</th><th>Windows action</th></tr>
+</thead>
+<tbody>
+<tr><td>create</td><td><code>IN_CREATE</code></td><td>no file-create note; parent-dir change → rescan that dir</td><td><code>FILE_ACTION_ADDED</code> (1)</td></tr>
+<tr><td>modify</td><td><code>IN_MODIFY</code>, <code>IN_CLOSE_WRITE</code></td><td><code>NOTE_WRITE</code>, <code>NOTE_EXTEND</code>, <code>NOTE_CLOSE_WRITE</code></td><td><code>FILE_ACTION_MODIFIED</code> (3)</td></tr>
+<tr><td>delete</td><td><code>IN_DELETE</code>, <code>IN_DELETE_SELF</code></td><td><code>NOTE_DELETE</code></td><td><code>FILE_ACTION_REMOVED</code> (2)</td></tr>
+<tr><td>move_from</td><td><code>IN_MOVED_FROM</code> (cookie set)</td><td><code>NOTE_RENAME</code> (no destination, cookie 0)</td><td><code>FILE_ACTION_RENAMED_OLD_NAME</code> (4)</td></tr>
+<tr><td>move_to</td><td><code>IN_MOVED_TO</code> (same cookie)</td><td>— (rescan the destination directory)</td><td><code>FILE_ACTION_RENAMED_NEW_NAME</code> (5)</td></tr>
+<tr><td>attrib</td><td><code>IN_ATTRIB</code></td><td><code>NOTE_ATTRIB</code>, <code>NOTE_LINK</code></td><td><code>FILE_ACTION_MODIFIED</code> via the attributes filter</td></tr>
+<tr><td>overflow</td><td><code>IN_Q_OVERFLOW</code>, <code>wd == -1</code></td><td>no native overflow note; lost-event safety is by rescan design</td><td>0 bytes returned / <code>ERROR_NOTIFY_ENUM_DIR</code></td></tr>
+<tr><td>rescan</td><td><code>IN_IGNORED</code> (our mapping)</td><td><code>NOTE_REVOKE</code>, bare <code>EV_EOF</code> (our mapping)</td><td>unknown action / zero-byte return</td></tr>
+<tr><td><code>is_dir</code> / cookie</td><td><code>IN_ISDIR</code> bit / rename cookie</td><td>from <code>fstat</code> on the fd / always 0</td><td>no bit (<code>is_dir == -1</code> until stat) / always 0</td></tr>
+</tbody>
+</table>
+</div>
+<p>Priority when several bits ride in one record is fixed and tested: overflow, then revoke/rescan, then the move/delete family, then modify, then attrib — see the experiment’s kqueue table for the executable version. <code>IN_MOVE_SELF</code> (the watched object itself moved) maps to
+move_from with an empty name, resolved against the <code>wd</code> map.</p>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<p>Watch the limits before they watch you. Poll (19.1) pays <code>O(entries + hash bytes)</code> every interval even when idle and its latency is bounded by that interval, but it needs no kernel watches at all. inotify and kqueue pay ~nothing at idle and notice in milliseconds, but every
+watched directory (and, for kqueue, every watched file descriptor kept open) is a budget line: inotify’s <code>max_user_watches</code>, kqueue’s descriptor and <code>RLIMIT_KQUEUES</code> ceilings, Windows’ per-handle buffer. Recursion is the hidden multiplier on POSIX and the hidden bargain on
+Windows.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Backend</th><th>Idle cost</th><th>Latency</th><th>Practical limit</th><th>Recursion cost</th></tr>
+</thead>
+<tbody>
+<tr><td>poll (19.1)</td><td>full scan + hash per tick</td><td>up to interval</td><td>entries/memory only</td><td>walk tree each scan</td></tr>
+<tr><td>inotify</td><td>~0, blocks in <code>read</code></td><td>ms</td><td><code>max_user_watches</code>, queue depth</td><td>one watch per subdir + scan</td></tr>
+<tr><td>kqueue</td><td>~0, blocks in <code>kevent</code></td><td>ms</td><td>open fds, <code>RLIMIT_KQUEUES</code></td><td>one fd + knote per object</td></tr>
+<tr><td>RDCW</td><td>~0, overlapped wait</td><td>ms</td><td>buffer bytes per handle</td><td><code>bWatchSubtree=TRUE</code>, kernel-side</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Failure</th><th>POSIX spelling</th><th>Windows spelling</th><th>Backend reaction</th></tr>
+</thead>
+<tbody>
+<tr><td>watch budget spent</td><td><code>ENOSPC</code> (<code>inotify_add_watch</code>)</td><td>too many handles / <code>EMFILE</code>-class</td><td>refuse add, suggest poll fallback</td></tr>
+<tr><td>event loss</td><td><code>IN_Q_OVERFLOW</code>, <code>wd == -1</code></td><td>0 bytes, <code>ERROR_NOTIFY_ENUM_DIR</code></td><td>set <code>rescan_required</code>, rescan</td></tr>
+<tr><td>buffer misused</td><td><code>EINVAL</code> (buffer too small for the next event)</td><td><code>ERROR_NOACCESS</code> (unaligned)</td><td>fix the buffer; this is a bug</td></tr>
+<tr><td>object vanished</td><td><code>ENOENT</code> at add time</td><td><code>ERROR_FILE_NOT_FOUND</code></td><td>re-list parent, adopt poll truth</td></tr>
+<tr><td>permission</td><td><code>EACCES</code></td><td><code>ERROR_ACCESS_DENIED</code></td><td>report, do not spin-retry</td></tr>
+<tr><td>interrupted wait</td><td><code>EINTR</code></td><td><code>ERROR_OPERATION_ABORTED</code></td><td>retry or honour shutdown</td></tr>
+<tr><td>unsupported fs</td><td>n/a (check by watching)</td><td><code>ERROR_INVALID_FUNCTION</code></td><td>fall back to poll backend</td></tr>
+<tr><td>queue/descriptor pressure</td><td><code>EMFILE</code>, <code>ENOMEM</code>, <code>ENFILE</code></td><td>buffer alloc failure (0 bytes)</td><td>shed watches or rescan+poll</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two more nuances earn their keep. Self-triggering: a watcher that writes snapshots <em>inside</em> the watched tree sees its own writes on every backend — the 19.8 robustness lesson debounces this, but the backend layer can only faithfully report it, and TailForge keeps its state
+outside the watched roots. And borrowed trees: a mounted filesystem appearing under a watched directory generates no inotify event at all, and network filesystems may silently not support <code>ReadDirectoryChangesW</code>; the poll rescan after any <code>rescan</code> event is what eventually teaches
+the watcher the new truth.</p>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>The experiment tests the <em>normalisation core</em> with no live watching and no timing races: (a) a constructed inotify byte buffer (create, duplicate modify, cookie-paired moves, an <code>IN_ISDIR</code> create, the <code>wd == -1</code> overflow record, attrib), (b) a constructed
+<code>FILE_NOTIFY_INFORMATION</code> buffer parsed byte-wise little-endian with a non-ASCII name decoded from UTF-16LE (including a surrogate-pair name and a lone-surrogate rejection), (c) kqueue-style <code>NOTE_*</code> words mapped through a table, plus batch coalescing and the overflow →
+<code>rescan_required</code> flag. Compile with <code>gcc -std=c99 -Wall -Wextra -Werror -Wpedantic</code>. If your platform’s endian-neutral parser disagrees with this output, your parser is wrong — which is the point of building the buffers by hand in the first place.</p>
+<pre><code class="language-c">/* exp_192.c - TailForge 19.2: platform event backends normalisation core.
+ * Parses constructed inotify and FILE_NOTIFY_INFORMATION byte buffers and
+ * maps kqueue-style NOTE_* words. No live fs watching: fully deterministic.
+ * Build: gcc -std=c99 -Wall -Wextra -Werror -Wpedantic exp_192.c -o exp_192 */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#define TF_PATH_CAP 128
+#define TF_BATCH_MAX 16
+enum tf_kind { TF_CREATE=0, TF_MODIFY, TF_DELETE, TF_MOVE_FROM, TF_MOVE_TO,
+               TF_ATTRIB, TF_OVERFLOW, TF_RESCAN };
+typedef struct { int kind; char path[TF_PATH_CAP]; int is_dir;
+                 uint32_t cookie; uint32_t raw_code; } tf_event;
+typedef struct { tf_event ev[TF_BATCH_MAX]; int n; int coalesced;
+                 int rescan_required; } tf_batch;
+/* Linux inotify bits (inotify(7) / &lt;sys/inotify.h&gt;, verified on this host). */
+#define TF_IN_MODIFY 0x00000002u
+#define TF_IN_ATTRIB 0x00000004u
+#define TF_IN_CLOSE_WRITE 0x00000008u
+#define TF_IN_MOVED_FROM 0x00000040u
+#define TF_IN_MOVED_TO 0x00000080u
+#define TF_IN_CREATE 0x00000100u
+#define TF_IN_DELETE 0x00000200u
+#define TF_IN_DELETE_SELF 0x00000400u
+#define TF_IN_MOVE_SELF 0x00000800u
+#define TF_IN_Q_OVERFLOW 0x00004000u
+#define TF_IN_IGNORED 0x00008000u
+#define TF_IN_ISDIR 0x40000000u
+/* FreeBSD &lt;sys/event.h&gt; EVFILT_VNODE fflags and EV_EOF (verified). */
+#define TF_NOTE_DELETE 0x0001u
+#define TF_NOTE_WRITE 0x0002u
+#define TF_NOTE_EXTEND 0x0004u
+#define TF_NOTE_ATTRIB 0x0008u
+#define TF_NOTE_LINK 0x0010u
+#define TF_NOTE_RENAME 0x0020u
+#define TF_NOTE_REVOKE 0x0040u
+#define TF_NOTE_CLOSE_WRITE 0x0200u
+#define TF_EV_EOF 0x8000u
+/* Windows FILE_ACTION_* (winnt.h FILE_NOTIFY_INFORMATION, verified). */
+#define TF_FA_ADDED 1u
+#define TF_FA_REMOVED 2u
+#define TF_FA_MODIFIED 3u
+#define TF_FA_OLD_NAME 4u
+#define TF_FA_NEW_NAME 5u
+static int checks = 0, failed = 0;
+#define CHECK(cond, msg) do { checks++; \
+    if (!(cond)) { failed++; printf("FAIL %s\n", (msg)); } } while (0)
+static const char *kind_names[] = {"create","modify","delete","move_from",
+    "move_to","attrib","overflow","rescan"};
+static uint32_t get_u32le(const unsigned char *p)
+{ return (uint32_t)p[0]|((uint32_t)p[1]&lt;&lt;8)|((uint32_t)p[2]&lt;&lt;16)|
+         ((uint32_t)p[3]&lt;&lt;24); }
+static uint16_t get_u16le(const unsigned char *p)
+{ return (uint16_t)((uint16_t)p[0]|((uint16_t)p[1]&lt;&lt;8)); }
+static void put_u32le(unsigned char *p, uint32_t v)
+{ int i; for (i=0;i&lt;4;i++) p[i]=(unsigned char)((v&gt;&gt;(8*i))&amp;0xffu); }
+static void put_u16le(unsigned char *p, uint16_t v)
+{ p[0]=(unsigned char)(v&amp;0xffu); p[1]=(unsigned char)((v&gt;&gt;8)&amp;0xffu); }
+static int utf8_encode(char *dst, uint32_t cp)
+{ unsigned char *d=(unsigned char *)dst;
+  if (cp&lt;0x80u){ d[0]=(unsigned char)cp; return 1; }
+  if (cp&lt;0x800u){ d[0]=(unsigned char)(0xc0u|(cp&gt;&gt;6));
+    d[1]=(unsigned char)(0x80u|(cp&amp;0x3fu)); return 2; }
+  if (cp&lt;0x10000u){ d[0]=(unsigned char)(0xe0u|(cp&gt;&gt;12));
+    d[1]=(unsigned char)(0x80u|((cp&gt;&gt;6)&amp;0x3fu));
+    d[2]=(unsigned char)(0x80u|(cp&amp;0x3fu)); return 3; }
+  d[0]=(unsigned char)(0xf0u|(cp&gt;&gt;18));
+  d[1]=(unsigned char)(0x80u|((cp&gt;&gt;12)&amp;0x3fu));
+  d[2]=(unsigned char)(0x80u|((cp&gt;&gt;6)&amp;0x3fu));
+  d[3]=(unsigned char)(0x80u|(cp&amp;0x3fu)); return 4; }
+/* (a) inotify record: i32 wd, u32 mask, u32 cookie, u32 len, name[len].
+ * IN_ISDIR fills is_dir; IN_Q_OVERFLOW (wd -1) -&gt; TF_OVERFLOW;
+ * IN_IGNORED (watch gone) -&gt; TF_RESCAN, relearn that path by polling. */
+static int parse_inotify(const unsigned char *buf, size_t len,
+                         tf_event *out, int max_out)
+{ size_t off=0; int n=0;
+  if (!buf||!out||max_out&lt;=0) return -1;
+  while (off&lt;len) { uint32_t mask,cookie,name_len; size_t slen=0; tf_event *e;
+    if (len-off&lt;16u) return -1;
+    mask=get_u32le(buf+off+4u); cookie=get_u32le(buf+off+8u);
+    name_len=get_u32le(buf+off+12u);
+    if ((size_t)name_len&gt;len-off-16u||n&gt;=max_out) return -1;
+    while (slen&lt;(size_t)name_len&amp;&amp;buf[off+16u+slen]!=0) slen++;
+    if (slen&gt;=TF_PATH_CAP) return -1;
+    e=&amp;out[n]; memset(e,0,sizeof *e);
+    memcpy(e-&gt;path,buf+off+16u,slen); e-&gt;path[slen]='\0';
+    e-&gt;is_dir=(mask&amp;TF_IN_ISDIR)?1:0; e-&gt;cookie=cookie; e-&gt;raw_code=mask;
+    if (mask&amp;TF_IN_Q_OVERFLOW) e-&gt;kind=TF_OVERFLOW;
+    else if (mask&amp;TF_IN_MOVED_FROM) e-&gt;kind=TF_MOVE_FROM;
+    else if (mask&amp;TF_IN_MOVED_TO) e-&gt;kind=TF_MOVE_TO;
+    else if (mask&amp;TF_IN_CREATE) e-&gt;kind=TF_CREATE;
+    else if (mask&amp;(TF_IN_DELETE|TF_IN_DELETE_SELF)) e-&gt;kind=TF_DELETE;
+    else if (mask&amp;(TF_IN_MODIFY|TF_IN_CLOSE_WRITE)) e-&gt;kind=TF_MODIFY;
+    else if (mask&amp;TF_IN_ATTRIB) e-&gt;kind=TF_ATTRIB;
+    else if (mask&amp;TF_IN_MOVE_SELF) e-&gt;kind=TF_MOVE_FROM;
+    else e-&gt;kind=TF_RESCAN; /* IN_IGNORED and anything unmapped */
+    n++; off+=16u+(size_t)name_len; }
+  return n; }
+/* Decode UTF-16LE bytes to UTF-8; surrogate pairs joined, lone rejected. */
+static int utf16le_to_utf8(const unsigned char *src, size_t bytes,
+                           char *dst, size_t cap)
+{ size_t si=0, di=0;
+  if ((bytes%2u)!=0u) return -1;
+  while (si&lt;bytes) { uint32_t cp=get_u16le(src+si); si+=2u;
+    if (cp&gt;=0xd800u&amp;&amp;cp&lt;=0xdbffu) { uint32_t lo;
+      if (si&gt;=bytes) return -1;
+      lo=get_u16le(src+si);
+      if (lo&lt;0xdc00u||lo&gt;0xdfffu) return -1;
+      si+=2u;
+      cp=0x10000u+((cp-0xd800u)&lt;&lt;10)+(lo-0xdc00u); }
+    else if (cp&gt;=0xdc00u&amp;&amp;cp&lt;=0xdfffu) return -1;
+    if (di+4u&gt;=cap) return -1;
+    di+=(size_t)utf8_encode(dst+di,cp); }
+  if (di&gt;=cap) return -1;
+  dst[di]='\0'; return (int)di; }
+/* (b) FILE_NOTIFY_INFORMATION, byte-wise LE: u32 NextEntryOffset (relative
+ * skip, 0 = last), u32 Action, u32 FileNameLength in bytes, then UTF-16LE
+ * name, not NUL-terminated. No is_dir bit, no rename cookie in the record. */
+static int parse_windows(const unsigned char *buf, size_t len,
+                         tf_event *out, int max_out)
+{ size_t off=0; int n=0;
+  if (!buf||!out||max_out&lt;=0) return -1;
+  while (off&lt;len) { uint32_t next_off,action,name_bytes; tf_event *e;
+    if (len-off&lt;12u) return -1;
+    next_off=get_u32le(buf+off); action=get_u32le(buf+off+4u);
+    name_bytes=get_u32le(buf+off+8u);
+    if ((size_t)name_bytes&gt;len-off-12u||n&gt;=max_out) return -1;
+    e=&amp;out[n]; memset(e,0,sizeof *e);
+    if (utf16le_to_utf8(buf+off+12u,(size_t)name_bytes,
+                        e-&gt;path,sizeof e-&gt;path)&lt;0) return -1;
+    e-&gt;is_dir=-1; e-&gt;raw_code=action;
+    switch (action) {
+      case TF_FA_ADDED: e-&gt;kind=TF_CREATE; break;
+      case TF_FA_REMOVED: e-&gt;kind=TF_DELETE; break;
+      case TF_FA_MODIFIED: e-&gt;kind=TF_MODIFY; break;
+      case TF_FA_OLD_NAME: e-&gt;kind=TF_MOVE_FROM; break;
+      case TF_FA_NEW_NAME: e-&gt;kind=TF_MOVE_TO; break;
+      default: e-&gt;kind=TF_RESCAN; break; }
+    n++; if (next_off==0u) break;
+    if ((size_t)next_off&lt;12u||off+(size_t)next_off&gt;len) return -1;
+    off+=(size_t)next_off; }
+  return n; }
+/* (c) kqueue EVFILT_VNODE: map one fflags/flags word-pair to one kind.
+ * Priority: revoke, delete, rename, write-family, attrib/link, EV_EOF.
+ * NOTE_RENAME carries no new name: move_from with cookie 0 only. */
+static int map_kqueue(uint32_t fflags, uint32_t flags,
+                      const char *path, int is_dir, tf_event *out)
+{ if (!path||!out||strlen(path)&gt;=TF_PATH_CAP) return -1;
+  memset(out,0,sizeof *out); strcpy(out-&gt;path,path);
+  out-&gt;is_dir=is_dir; out-&gt;raw_code=fflags;
+  if (fflags&amp;TF_NOTE_REVOKE) out-&gt;kind=TF_RESCAN;
+  else if (fflags&amp;TF_NOTE_DELETE) out-&gt;kind=TF_DELETE;
+  else if (fflags&amp;TF_NOTE_RENAME) out-&gt;kind=TF_MOVE_FROM;
+  else if (fflags&amp;(TF_NOTE_WRITE|TF_NOTE_EXTEND|TF_NOTE_CLOSE_WRITE))
+    out-&gt;kind=TF_MODIFY;
+  else if (fflags&amp;(TF_NOTE_ATTRIB|TF_NOTE_LINK)) out-&gt;kind=TF_ATTRIB;
+  else if (flags&amp;TF_EV_EOF) out-&gt;kind=TF_RESCAN;
+  else return -1;
+  return 0; }
+/* Coalescing: consecutive same kind+path+is_dir+cookie (except moves)
+ * collapse; overflow/rescan still raise rescan_required even when a
+ * consecutive duplicate overflow/rescan is itself coalesced. */
+static int batch_add(tf_batch *b, const tf_event *e)
+{ tf_event *last;
+  if (!b||!e) return -1;
+  if (e-&gt;kind==TF_OVERFLOW||e-&gt;kind==TF_RESCAN) b-&gt;rescan_required=1;
+  if (b-&gt;n&gt;0) { last=&amp;b-&gt;ev[b-&gt;n-1];
+    if (last-&gt;kind==e-&gt;kind&amp;&amp;last-&gt;is_dir==e-&gt;is_dir&amp;&amp;
+        last-&gt;cookie==e-&gt;cookie&amp;&amp;strcmp(last-&gt;path,e-&gt;path)==0&amp;&amp;
+        e-&gt;kind!=TF_MOVE_FROM&amp;&amp;e-&gt;kind!=TF_MOVE_TO) {
+      b-&gt;coalesced++; return 0; } }
+  if (b-&gt;n&gt;=TF_BATCH_MAX) return -1;
+  b-&gt;ev[b-&gt;n]=*e; b-&gt;n++; return 0; }
+static const char *kind_of(int k)
+{ return (k&gt;=0&amp;&amp;k&lt;8)?kind_names[k]:"?"; }
+static void print_event(const char *tag,int idx,const tf_event *e)
+{ printf("%s[%d] kind=%s path=%s is_dir=%d cookie=%u raw=0x%lx\n", tag,idx,
+    kind_of(e-&gt;kind),e-&gt;path,e-&gt;is_dir,(unsigned)e-&gt;cookie,
+    (unsigned long)e-&gt;raw_code); }
+static void put_ino(unsigned char *b,size_t *off,int32_t wd,uint32_t mask,
+                    uint32_t cookie,const char *name,uint32_t pad)
+{ size_t s=*off,i; put_u32le(b+s,(uint32_t)wd);
+  put_u32le(b+s+4u,mask); put_u32le(b+s+8u,cookie); put_u32le(b+s+12u,pad);
+  memset(b+s+16u,0,pad);
+  for (i=0;name[i]!='\0'&amp;&amp;i&lt;(size_t)pad;i++) b[s+16u+i]=(unsigned char)name[i];
+  *off=s+16u+(size_t)pad; }
+static void put_win(unsigned char *b,size_t *off,uint32_t next,uint32_t act,
+                    const uint16_t *u,int nu)
+{ size_t s=*off; int i; put_u32le(b+s,next); put_u32le(b+s+4u,act);
+  put_u32le(b+s+8u,(uint32_t)(nu*2));
+  for (i=0;i&lt;nu;i++) put_u16le(b+s+12u+(size_t)i*2u,u[i]);
+  *off=s+12u+(size_t)(nu*2); }
+static tf_event mk_event(int kind,const char *path)
+{ tf_event e; memset(&amp;e,0,sizeof e); e.kind=kind;
+  if (path) strcpy(e.path,path);
+  return e; }
+int main(void)
+{ tf_event ev[16]; tf_batch batch; unsigned char buf[1024];
+  size_t off=0,total; int n,i;
+  struct { uint32_t ff,fl; int want; const char *msg; } kq[] = {
+    {TF_NOTE_WRITE,0,TF_MODIFY,"kqueue write"},
+    {TF_NOTE_EXTEND,0,TF_MODIFY,"kqueue extend"},
+    {TF_NOTE_CLOSE_WRITE,0,TF_MODIFY,"kqueue close_write"},
+    {TF_NOTE_ATTRIB|TF_NOTE_LINK,0,TF_ATTRIB,"kqueue attrib+link"},
+    {TF_NOTE_DELETE,0,TF_DELETE,"kqueue delete"},
+    {TF_NOTE_RENAME,0,TF_MOVE_FROM,"kqueue rename"},
+    {TF_NOTE_REVOKE,0,TF_RESCAN,"kqueue revoke"},
+    {0,TF_EV_EOF,TF_RESCAN,"kqueue EV_EOF"},
+    {TF_NOTE_DELETE|TF_NOTE_WRITE,0,TF_DELETE,"kqueue delete priority"},
+    {0,0,-1,"kqueue empty is no event"}};
+  /* (a) inotify: create, modify x2, move pair cookie 42, dir, overflow */
+  put_ino(buf,&amp;off,7,TF_IN_CREATE,0,"a.txt",8u);
+  put_ino(buf,&amp;off,7,TF_IN_MODIFY,0,"a.txt",8u);
+  put_ino(buf,&amp;off,7,TF_IN_MODIFY,0,"a.txt",8u);
+  put_ino(buf,&amp;off,7,TF_IN_MOVED_FROM,42u,"old.c",8u);
+  put_ino(buf,&amp;off,8,TF_IN_MOVED_TO,42u,"new.c",8u);
+  put_ino(buf,&amp;off,7,TF_IN_CREATE|TF_IN_ISDIR,0,"sub",8u);
+  put_ino(buf,&amp;off,-1,TF_IN_Q_OVERFLOW,0,"",0u);
+  put_ino(buf,&amp;off,7,TF_IN_ATTRIB,0,"a.txt",8u);
+  total=off; n=parse_inotify(buf,total,ev,16);
+  CHECK(n==8,"inotify parses 8 records");
+  if (n==8) { for (i=0;i&lt;n;i++) print_event("ino",i,&amp;ev[i]);
+    CHECK(ev[0].kind==TF_CREATE&amp;&amp;strcmp(ev[0].path,"a.txt")==0,"ino create");
+    CHECK(ev[1].kind==TF_MODIFY&amp;&amp;ev[2].kind==TF_MODIFY,"ino modify x2");
+    CHECK(ev[3].kind==TF_MOVE_FROM&amp;&amp;ev[4].kind==TF_MOVE_TO,"ino move kinds");
+    CHECK(ev[3].cookie==42u&amp;&amp;ev[4].cookie==42u,"ino cookie pair");
+    CHECK(ev[5].kind==TF_CREATE&amp;&amp;ev[5].is_dir==1&amp;&amp;
+          strcmp(ev[5].path,"sub")==0,"ino isdir sub");
+    CHECK(ev[6].kind==TF_OVERFLOW&amp;&amp;ev[6].path[0]=='\0',"ino overflow");
+    CHECK(ev[7].kind==TF_ATTRIB,"ino attrib"); }
+  CHECK(parse_inotify(buf,total-3u,ev,16)==-1,"ino truncated rejected");
+  /* (b) Windows: added, modified non-ASCII, rename old/new (no cookie) */
+  { static const uint16_t hello[]={'h','e','l','l','o','.','t','x','t'};
+    /* caf + U+00E9 + '-' + U+03BB + ".txt": two non-ASCII codepoints */
+    static const uint16_t cafe[]={'c','a','f',0x00e9,'-',0x03bb,'.','t','x','t'};
+    static const uint16_t oldn[]={'o','l','d','.','l','o','g'};
+    static const uint16_t newn[]={'n','e','w','.','l','o','g'};
+    static const uint16_t face[]={'x',0xd83d,0xde00,'y'}; /* U+1F600 pair */
+    static const uint16_t lone[]={'x',0xd83d,'y'};
+    uint32_t r1=12u+(uint32_t)(sizeof hello/sizeof hello[0])*2u;
+    uint32_t r2=12u+(uint32_t)(sizeof cafe/sizeof cafe[0])*2u;
+    uint32_t r3=12u+(uint32_t)(sizeof oldn/sizeof oldn[0])*2u;
+    off=0;
+    put_win(buf,&amp;off,r1,TF_FA_ADDED,hello,9);
+    put_win(buf,&amp;off,r2,TF_FA_MODIFIED,cafe,10);
+    put_win(buf,&amp;off,r3,TF_FA_OLD_NAME,oldn,7);
+    put_win(buf,&amp;off,0u,TF_FA_NEW_NAME,newn,7);
+    total=off; n=parse_windows(buf,total,ev,16);
+    CHECK(n==4,"windows parses 4 records");
+    if (n==4) { for (i=0;i&lt;n;i++) print_event("win",i,&amp;ev[i]);
+      CHECK(ev[0].kind==TF_CREATE&amp;&amp;strcmp(ev[0].path,"hello.txt")==0,
+            "win added");
+      CHECK(ev[1].kind==TF_MODIFY&amp;&amp;
+            strcmp(ev[1].path,"caf\xc3\xa9-\xce\xbb.txt")==0,
+            "win utf16le to utf8 non-ascii");
+      CHECK(ev[2].kind==TF_MOVE_FROM&amp;&amp;ev[3].kind==TF_MOVE_TO,"win rename");
+      CHECK(ev[2].cookie==0u&amp;&amp;ev[3].cookie==0u,"win no cookie");
+      CHECK(ev[0].is_dir==-1,"win is_dir unknown"); }
+    off=0; put_win(buf,&amp;off,0u,TF_FA_ADDED,face,4);
+    CHECK(parse_windows(buf,off,ev,16)==1&amp;&amp;
+          strcmp(ev[0].path,"x\xf0\x9f\x98\x80y")==0,"win surrogate pair");
+    off=0; put_win(buf,&amp;off,0u,TF_FA_ADDED,lone,3);
+    CHECK(parse_windows(buf,off,ev,16)==-1,"win lone surrogate rejected"); }
+  /* (c) kqueue words, table-driven */
+  for (i=0;i&lt;10;i++) { tf_event t=mk_event(0,"f.c");
+    int rc=map_kqueue(kq[i].ff,kq[i].fl,"f.c",0,&amp;t);
+    if (kq[i].want&lt;0) CHECK(rc==-1,kq[i].msg);
+    else CHECK(rc==0&amp;&amp;t.kind==kq[i].want,kq[i].msg);
+    if (i==0||i==5) print_event("kq",i,&amp;t); }
+  /* coalescing: three modify a.txt, create b, modify b, overflow */
+  memset(&amp;batch,0,sizeof batch);
+  { tf_event a=mk_event(TF_MODIFY,"a.txt"), b=mk_event(TF_CREATE,"b.txt"),
+             c=mk_event(TF_MODIFY,"b.txt"), o=mk_event(TF_OVERFLOW,"");
+    CHECK(batch_add(&amp;batch,&amp;a)==0&amp;&amp;batch_add(&amp;batch,&amp;a)==0&amp;&amp;
+          batch_add(&amp;batch,&amp;a)==0,"batch modify x3 accepted");
+    CHECK(batch_add(&amp;batch,&amp;b)==0&amp;&amp;batch_add(&amp;batch,&amp;c)==0&amp;&amp;
+          batch_add(&amp;batch,&amp;o)==0,"batch create/modify/overflow");
+    CHECK(batch.n==4,"coalesced batch holds 4");
+    CHECK(batch.coalesced==2,"two duplicates coalesced");
+    CHECK(batch.rescan_required==1,"overflow sets rescan_required"); }
+  for (i=0;i&lt;batch.n;i++) print_event("batch",i,&amp;batch.ev[i]);
+  printf("batch coalesced=%d rescan_required=%d\n",
+         batch.coalesced,batch.rescan_required);
+  printf("part19.2 checks=%d failed=%d\n",checks,failed);
+  return failed?1:0; }
+</code></pre>
+<pre><code class="language-text">ino[0] kind=create path=a.txt is_dir=0 cookie=0 raw=0x100
+ino[1] kind=modify path=a.txt is_dir=0 cookie=0 raw=0x2
+ino[2] kind=modify path=a.txt is_dir=0 cookie=0 raw=0x2
+ino[3] kind=move_from path=old.c is_dir=0 cookie=42 raw=0x40
+ino[4] kind=move_to path=new.c is_dir=0 cookie=42 raw=0x80
+ino[5] kind=create path=sub is_dir=1 cookie=0 raw=0x40000100
+ino[6] kind=overflow path= is_dir=0 cookie=0 raw=0x4000
+ino[7] kind=attrib path=a.txt is_dir=0 cookie=0 raw=0x4
+win[0] kind=create path=hello.txt is_dir=-1 cookie=0 raw=0x1
+win[1] kind=modify path=café-λ.txt is_dir=-1 cookie=0 raw=0x3
+win[2] kind=move_from path=old.log is_dir=-1 cookie=0 raw=0x4
+win[3] kind=move_to path=new.log is_dir=-1 cookie=0 raw=0x5
+kq[0] kind=modify path=f.c is_dir=0 cookie=0 raw=0x2
+kq[5] kind=move_from path=f.c is_dir=0 cookie=0 raw=0x20
+batch[0] kind=modify path=a.txt is_dir=0 cookie=0 raw=0x0
+batch[1] kind=create path=b.txt is_dir=0 cookie=0 raw=0x0
+batch[2] kind=modify path=b.txt is_dir=0 cookie=0 raw=0x0
+batch[3] kind=overflow path= is_dir=0 cookie=0 raw=0x0
+batch coalesced=2 rescan_required=1
+part19.2 checks=32 failed=0
+</code></pre>
+<p>Read <code>win[1]</code>: ten UTF-16 code units in, the UTF-8 name above out — the whole Windows string contract in one line. Read <code>ino[3]</code>/<code>ino[4]</code>: cookie 42 is the only rename evidence Linux believes. Read the batch: three modifies collapse to one (<code>coalesced=2</code>), and overflow both
+survives as an event and raises <code>rescan_required=1</code>.</p>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Walk the inotify buffer by offsets: each record is a 16-byte header plus its padded name, the <code>sub</code> create carries mask <code>0x40000100</code> (<code>IN_CREATE | IN_ISDIR</code>), and the overflow record is a bare header with <code>wd</code> bytes <code>FF FF FF FF</code> — no <code>wd</code> map entry exists for it, ever. The
+parser’s priority chain is what makes <code>0x40000100</code> a <em>create with <code>is_dir=1</code></em>. In the Windows buffer the first record’s <code>NextEntryOffset</code> (30) is a <em>relative</em> skip (<code>off += 30</code>) — the classic first-implementation bug, caught by the records that follow. <code>NOTE_DELETE | NOTE_WRITE</code>
+resolves to delete by the documented priority (revoke &gt; delete &gt; rename &gt; write-family &gt; attrib), and the batch’s overflow voids the batch: rescan, never render from it.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li><strong>Truncate the inotify buffer</strong> by three bytes (the test already does): the parser must return an error, never a half event. Now truncate <em>inside the name</em> of the last record and predict, then run.</li>
+<li><strong>Flood a queue (Linux, optional live lab):</strong> watch a scratch directory, generate more than <code>max_queued_events</code> creates with a small script while not reading, then read: you must see <code>IN_Q_OVERFLOW</code> with <code>wd == -1</code>, and your watcher must rescan rather than believe the
+surviving events.</li>
+<li><strong>Break the Windows rename heuristic:</strong> arrange a buffer boundary between <code>RENAMED_OLD_NAME</code> and <code>RENAMED_NEW_NAME</code> (or interleave another file’s record). The pair must degrade to delete + create, and a following poll rescan must agree with that verdict.</li>
+<li><strong>Shrink the RDCW buffer</strong> to a few bytes on a busy directory: expect the 0-bytes/<code>ERROR_NOTIFY_ENUM_DIR</code> rescan path, never a partial belief. Widen it past 64 KB over a network share and meet <code>ERROR_INVALID_PARAMETER</code>.</li>
+<li><strong>Spend the watch budget:</strong> lower <code>max_user_watches</code> in a test environment (or add watches until <code>ENOSPC</code>), and verify <code>tf_watcher_add</code> fails cleanly with the error intact and the poll fallback engages.</li>
+<li><strong>Create a subdirectory and fill it instantly</strong> before any backend can watch it: inotify/kqueue must scan-after-watch on discovery; a watcher that only adds the watch silently misses the pre-existing files. The poll rescan is the safety net that catches a missed catch.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Trusting adjacency for renames.</strong> Only inotify’s cookie pairs moves; Windows old/new in one buffer is a hint, and kqueue’s <code>NOTE_RENAME</code> is a vnode shrug. Pair by cookie, heuristic-pair with degradation, or rescan.</li>
+<li><strong>Forgetting the <code>wd</code> → path map is yours.</strong> Directory renames rewrite every cached descendant path; <code>IN_MOVE_SELF</code> on a watched directory is the warning, and after it the map must be rebuilt or rescanned.</li>
+<li><strong>Reading inotify with a pint-sized buffer.</strong> Below <code>sizeof(event) + NAME_MAX + 1</code> a <code>read</code> whose buffer is too small for the next event earns <code>EINVAL</code> and no events (a smaller buffer can still succeed when it fits the next event); size the buffer once, generously, at <code>open</code>.</li>
+<li><strong>Closing kqueue fds you registered.</strong> Last close deletes the kevent; a “helpful” duplicate <code>close</code> in cleanup order silently un-watches files.</li>
+<li><strong>Assuming Windows <code>is_dir</code> or a NUL terminator.</strong> Neither exists in a <code>FILE_NOTIFY_INFORMATION</code> record; <code>FileNameLength</code> is bytes, the name is not terminated, and short-name forms may be returned instead of long.</li>
+<li><strong>Treating overflow as one lost event.</strong> Overflow means <em>an unknown set</em> was lost — the batch is void. Rescan (19.1), adopt, then resume.</li>
+<li><strong>Watching your own output.</strong> Snapshot stores inside the watched tree generate the very events they record; keep state outside the roots.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Budget watches like memory: count roots × subdirectories before <code>open</code>, compare against <code>max_user_watches</code> (inotify), descriptor and <code>RLIMIT_KQUEUES</code> ceilings (kqueue), and pick an RDCW buffer (commonly 16–64 KB; never above 64 KB on network shares) with burst headroom.
+Scan-after-watch on every newly discovered directory is the man page’s own advice, and the race it closes — files created before the watch landed — is the classic “watcher missed a file that was always there”. Keep the fallback seam loaded: <code>AUTO</code> with <code>allow_poll_fallback</code>, or
+replay the caller-owned root list against the poll backend, so <code>ENOSPC</code>, <code>ERROR_INVALID_FUNCTION</code>, a network filesystem, or a <code>proc</code> tree degrades to polling with a visible status line. Log the chosen backend at startup and every rescan with its trigger.</p>
+<h2 id="production-readiness-checklist--event-backends-that-survive-real-filesystems"><a class="header" href="#production-readiness-checklist--event-backends-that-survive-real-filesystems">Production readiness checklist — event backends that survive real filesystems</a></h2>
+<p><strong>Go / no-go gates.</strong> No gate, no backend: an unchecked mapping table is exactly how a watcher ships confident nonsense.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Normalisation golden tests</td><td>exp_192 output diffed in CI, all 3 parsers</td><td><code>checks=</code> line green, output byte-identical</td></tr>
+<tr><td>Poll-oracle equivalence</td><td>scripted edits through poll + each backend</td><td>streams match modulo defined coalescing</td></tr>
+<tr><td>Overflow drill</td><td>queue flood (inotify) / tiny RDCW buffer</td><td><code>rescan_required</code> set, rescan adopted, no wedged batch</td></tr>
+<tr><td>Rename drills</td><td>cookie pair, split-pair, kqueue rename</td><td>inotify pairs; others degrade to delete+create cleanly</td></tr>
+<tr><td>Watch-budget gate</td><td>counts vs <code>max_user_watches</code>/fd limits recorded</td><td>add fails cleanly at budget; fallback offered</td></tr>
+<tr><td>Sanitizer + leak run</td><td>ASan/UBSan build of the core and backends</td><td>clean exit, no leaked watches/fds after close</td></tr>
+<tr><td>Error-path audit</td><td>every backend call’s return checked in review</td><td>no unchecked <code>read</code>/<code>kevent</code>/<code>RDCW</code> return remains</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability.</strong> Count events/sec per kind (a modify storm is visible before it is painful), coalesced count (a collapsing ratio means the burst is real; a zero ratio on Windows usually means the layer above is not batching), rescans by trigger (overflow vs revoke vs watch-gone
+vs <code>ERROR_NOTIFY_ENUM_DIR</code>), current watch count against the budget, RDCW bytes-returned histogram (a spike at 0 is an undersized buffer announcing itself), and poll-fallback engagements. Alert on rescan rate and on fallback engagement; log backend name, root list, and budget at
+startup.</p>
+<p><strong>Failure drills.</strong> (1) <em>Overflow drill:</em> on a scratch tree, flood creates past the inotify queue (or shrink the RDCW buffer to a few bytes) while the consumer is paused; pass = <code>rescan_required</code> fires, a poll rescan adopts the true state, and the differ never renders from the
+voided batch. (2) <em>Rename-pairing drill:</em> rename across watched directories, then rename with the buffer split between old and new records; pass = inotify pairs by cookie, Windows/kqueue degrade to delete+create, and the poll oracle agrees with the final state either way. (3)
+<em>Budget drill:</em> add watches until <code>ENOSPC</code>/<code>EMFILE</code>; pass = clean refusal, visible status, poll fallback engaged without losing the root list.</p>
+<p><strong>Rollback / containment.</strong> Ship the backend selector behind a flag (<code>AUTO</code> → platform attempted, poll fallback allowed) and version nothing in watcher state: the root list and the adopted poll snapshot are caller data, recomputable from disk at any time. Rolling back is closing
+the platform watcher and replaying <code>tf_watcher_add</code> over the poll backend — never half-applied, because the batch contract (rescan voids a batch) means no consumer state depends on a backend’s survival. A backend that cannot prove equivalence degrades to polling; it never
+degrades to silence.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>You are ready for 19.3 when you can answer, from memory: (1) Why is the 19.1 poll watcher the correctness oracle for all three backends, and what does “equivalent modulo coalescing” permit a backend to do differently? (2) A rename happens on Windows and only a <code>RENAMED_OLD_NAME</code>
+record arrives — what does TailForge report, and why is that safe? (3) inotify sends <code>IN_Q_OVERFLOW</code> with <code>wd == -1</code>: what must happen to the whole batch, and who re-teaches the watcher the truth? (4) Why does a kqueue backend keep every registered <code>fd</code> open, and what does
+<code>udata</code> carry? (5) Your RDCW call succeeds with 0 bytes returned — enumerate the two readings and the single correct reaction to both.</p>
+<h2 id="progress"><a class="header" href="#progress">Progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW — three kernel witnesses, one common event currency, and the poll watcher as oracle. Part 19 continues: the live differ (19.3) consumes these normalised events and renders them flicker-free.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="43-tailforge-architecture-poll-watcher.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="45-live-differ.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="43-tailforge-architecture-poll-watcher.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="45-live-differ.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

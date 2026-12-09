@@ -1,0 +1,672 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>9.3 Profiling with perf and gprof - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 9.3 Profiling with perf and gprof (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A profiler answers “where does the time go?” without asking
+the program to stop and confess, the way §9.1’s debugger does.
+Two families do it, and confusing them wastes weekends:
+<strong>instrumentation</strong> (<code>gprof</code> with <code>-pg</code>) counts every call
+the compiler was told to count, and <strong>sampling</strong> (<code>perf</code>,
+<code>sample</code>) interrupts the program at hardware-counter intervals
+and records where it happened to be.
+This lesson builds a program with a hot kernel called 200
+times and a cold kernel called 3 times,
+profiles it both ways, and shows the one honest sentence
+both tools agree on: the hot function dominates the call graph,
+and (for a run long enough to measure) the sampled time too.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 9.1: <code>-g</code> symbols — both profilers need names to blame.</li>
+<li>Lesson 9.2: <code>strace -c</code> is the boundary cousin — counts at the kernel edge.</li>
+<li>Lesson 0.3: memory map — a profile is just a histogram over addresses.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Instrumentation profile</strong>: counts inserted at compile time (<code>-pg</code>, <code>mcount</code>).</li>
+<li><strong>Sampling profile</strong>: periodic interrupts read the instruction pointer.</li>
+<li><strong>Flat profile</strong>: per-function self time/calls (gprof’s headline table).</li>
+<li><strong>Call graph</strong>: who called whom, with counts (gprof) or stacks (perf).</li>
+<li><strong>PMU event</strong>: a hardware counter (<code>cycles</code>, <code>cache-misses</code>, …) perf samples on.</li>
+<li><strong>Cold/hot</strong>: functions called rarely / constantly — the profiler’s first sort.</li>
+</ul>
+<h2 id="bridge-from-92"><a class="header" href="#bridge-from-92">Bridge from 9.2</a></h2>
+<p><code>strace -c</code> counts kernel time per syscall; a profiler counts
+<em>userspace</em> time per function. Symmetrical tools, different
+ledgers. When §9.2’s summary says the kernel is innocent,
+§9.3 is the next courtroom: is it <code>hot_kernel</code>, is it inlining,
+is it cache misses? The experiment’s counters (<code>hot-calls=200</code>,
+<code>cold-calls=3</code>) are the ground truth: gprof echoes the hot
+count (400 in total, §1) and at <code>-O1</code> inlines <code>cold_kernel</code>
+away (§3); perf samples long enough to see hot.</p>
+<h2 id="1-gprof--pg-instrumentation-and-its-boundaries"><a class="header" href="#1-gprof--pg-instrumentation-and-its-boundaries">1. gprof: <code>-pg</code> instrumentation and its boundaries</a></h2>
+<p>Fact-checked against the gprof/<code>-pg</code> toolchain behaviour
+(verified live on this experiment’s binary):</p>
+<pre><code class="language-text">gcc -std=c99 -pg -O1 exp9_3.c -o exp9_3_pg
+./exp9_3_pg            # writes gmon.out in the cwd
+gprof ./exp9_3_pg gmon.out
+</code></pre>
+<ul>
+<li><code>-pg</code> links the profiling startup and instruments each
+function entry with an <code>mcount</code> call; at exit <code>gmon.out</code>
+records per-function call counts and sampled self time.</li>
+<li>Verified flat profile here (elided header):</li>
+</ul>
+<pre><code class="language-text">  %   cumulative   self              self     total
+ time   seconds    seconds    calls  Ts/call  Ts/call  name
+  0.00      0.00     0.00      400     0.00     0.00  hot_kernel
+</code></pre>
+<ul>
+<li><strong>400, not 200</strong> (the snippet above is elided to the hot
+row; the full <code>-pg -O1</code> profile also shows a 6-call
+<code>report</code> row and no <code>cold_kernel</code> row — see §3): the
+experiment calls <code>hot_kernel</code> 200
+times for the reported checks, then 200 more for the
+reproducibility check. gprof counts all of them — and
+the program’s printed <code>hot-calls=200</code> was captured
+<em>between</em> the two batches. Read §3’s hand-trace for why
+both numbers are correct.</li>
+<li>Boundaries, stated plainly:
+<ul>
+<li>gprof only sees code compiled with <code>-pg</code> in the same build.</li>
+<li>Inlined functions have no entry to count; <code>-O2</code> erases evidence.</li>
+<li>Time granularity is coarse (historically 10 ms ticks):
+this run shows <code>0.00</code> seconds everywhere — too fast to time,
+perfectly countable. Counts are gprof’s truth; its clock is not.</li>
+<li>Static library code needs <code>-pg</code> too; shared libraries are
+largely outside gprof’s reach. That limit is why <code>perf</code> exists.</li>
+</ul>
+</li>
+<li>macOS/BSD: <code>gprof</code> exists (often GNU gprof via ports) but
+<code>-pg</code> support is spotty; Apple’s <code>sample</code> (§2) is the default.
+Never promise a macOS gprof workflow in a build script.</li>
+</ul>
+<h2 id="2-perf-sampling-perf-recordreport-and-its-boundaries"><a class="header" href="#2-perf-sampling-perf-recordreport-and-its-boundaries">2. perf: sampling, <code>perf record</code>/<code>report</code>, and its boundaries</a></h2>
+<p>Fact-checked against <code>perf-record(1)</code> (perf manual):</p>
+<pre><code class="language-text">perf record -g ./exp9_3        # writes perf.data
+perf report                    # flat profile from perf.data
+perf stat ./exp9_3             # counts: cycles, instructions, ...
+</code></pre>
+<ul>
+<li><code>perf record</code> runs the command and gathers a performance-
+counter profile into <code>perf.data</code> without displaying anything;
+<code>perf report</code> inspects it later. Default event: CPU cycles.</li>
+<li><code>-g</code> / <code>--call-graph</code> records stacks (<code>fp</code> frame-pointer,
+<code>dwarf</code> unwind info, or <code>lbr</code> hardware branches) so the
+report can attribute samples to callers, not just leaf code.
+Frame-pointer mode needs the compiler flag
+<code>-fno-omit-frame-pointer</code>; without it, dwarf mode —
+perf’s own <code>-g</code> call-graph option, available only if this
+perf build links libunwind/libdw — is the fallback.</li>
+<li>Sampling period/frequency: <code>-c count</code> (every N events) or
+<code>-F freq</code> Hz. A 200-call micro-run finishes between samples:
+extend the workload (more reps) before blaming the tool.</li>
+<li>Boundaries, stated plainly:
+<ul>
+<li>Linux-only, and gated by <code>kernel.perf_event_paranoid</code>:
+unprivileged users may get <code>Permission denied</code> for
+system-wide (<code>-a</code>) or kernel-including profiles.</li>
+<li>perf is not installed here either (§9.3’s verified env
+has no <code>perf</code> binary) — the <em>counts</em> were verified via
+gprof; the perf workflow is documented, not faked.</li>
+<li>Hardware events vary by CPU; <code>perf list</code> is the menu,
+and a cloud VM may mask the PMU entirely.</li>
+</ul>
+</li>
+<li>The macOS analogue is <strong><code>sample &lt;pid&gt;</code></strong> (prints call trees
+from periodic stacks) and Instruments’ Time Profiler;
+BSDs lean on <code>pmcstat</code> (FreeBSD hardware counters).
+Same sampling idea, three spellings.</li>
+</ul>
+<h2 id="3-reading-the-experiment-through-both-profilers"><a class="header" href="#3-reading-the-experiment-through-both-profilers">3. Reading the experiment through both profilers</a></h2>
+<p>The program’s shape is the lesson:</p>
+<ul>
+<li><code>hot_kernel()</code> — loops over all 1024 elements, accumulating
+<code>g_data[i] * 31 + i</code> in <code>uint32_t</code> (defined wraparound, no UB).</li>
+<li><code>cold_kernel(seed)</code> — returns <code>seed*7+3</code>; called for seeds 0, 1, 2.</li>
+<li><code>main</code> — fills data, calls hot 200×, cold 3×, prints counts,
+then calls hot 200× more purely to prove reproducibility.</li>
+</ul>
+<p>What each tool must report:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Claim</th><th>In-program counter</th><th>gprof (<code>-pg</code>)</th><th>perf (long enough run)</th></tr>
+</thead>
+<tbody>
+<tr><td>hot called often</td><td><code>hot-calls=200</code> at print time</td><td><code>400</code> calls total</td><td>dominates sampled stacks</td></tr>
+<tr><td>cold called rarely</td><td><code>cold-calls=3</code></td><td>no <code>cold_kernel</code> row at <code>-pg -O1</code> (inlined into <code>main</code>; 3 calls at <code>-O0</code>), plus a 6-call <code>report</code> row</td><td>near-zero samples</td></tr>
+<tr><td>hot time</td><td>— (never asserted, §9.6)</td><td><code>0.00</code> s on this micro-run</td><td>needs more reps to rise above noise</td></tr>
+<tr><td>checksum stable</td><td><code>hot-repro=1</code></td><td>—</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>The <code>0.00</code> seconds are not a failed profile; they are the
+correct statement “this program, as sized, spends less
+than one tick anywhere”. Grow the rep count (lab 2)
+until gprof’s clock and perf’s sampler both move.</li>
+<li>Self vs total: gprof’s <code>self</code> is time in the function
+alone; <code>total/call</code> adds callees. <code>hot_kernel</code> calls
+nothing else to blame — its self time <em>is</em> its story.</li>
+<li>Flat first, graph second: sort by self time, fix the top
+function, re-profile. Optimising the 3-call cold path is
+the classic waste this ordering prevents.</li>
+</ul>
+<h2 id="4-when-not-to-profile-and-the--o2-trap"><a class="header" href="#4-when-not-to-profile-and-the--o2-trap">4. When not to profile, and the <code>-O2</code> trap</a></h2>
+<ul>
+<li><strong>Inlining erases names.</strong> Already at <code>-O1</code> this
+experiment’s <code>cold_kernel</code> is inlined into <code>main</code> (no gprof
+row, §3); at <code>-O2</code>, <code>hot_kernel</code> may likewise be
+cloned/inlined into <code>main</code> and both profilers then blame
+<code>main</code> or a <code>.part.</code> clone. Keep profiling builds distinct
+from the shipping <code>-O2</code> build — <code>-O1 -g -fno-omit-frame-pointer</code> for perf fp unwinding, <code>-pg</code>
+added for gprof — and say so in the report you hand over.</li>
+<li><strong>Profilers perturb.</strong> <code>mcount</code> per call and a sampler’s
+interrupts both change timing; a profile is evidence
+under perturbation, not a stopwatch reading (§9.6).</li>
+<li><strong>Counts ≠ cost.</strong> gprof’s 400 calls with <code>0.00</code> s means
+“called often, cost unmeasured here” (the program prints
+<code>hot-calls=200</code>; 400 is gprof’s total across both batches). Never let a call
+count row masquerade as a time row in a write-up.</li>
+<li><strong>Threads</strong>: perf attributes per-thread/TID (<code>-t</code>), gprof
+is effectively single-image. §9.4’s workers need perf’s
+per-thread view; gprof will merge their stories.</li>
+<li><strong>Release-build rule</strong>: profile the build you ship
+(same <code>-O</code>, same libs), or explicitly label the profile
+build’s flags. A <code>-pg -O0</code> profile of an <code>-O2</code> binary
+answers a question nobody asked.</li>
+</ul>
+<h2 id="5-the-windows-twin-vs-profiler-wpaetw-no-perfgprof"><a class="header" href="#5-the-windows-twin-vs-profiler-wpaetw-no-perfgprof">5. The Windows twin: VS Profiler, WPA/ETW, no perf/gprof</a></h2>
+<p>Windows has no <code>perf</code>/<code>gprof</code> pair:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows nearest neighbour</th></tr>
+</thead>
+<tbody>
+<tr><td><code>gprof</code> flat profile</td><td><strong>Visual Studio Profiler</strong> — CPU Usage tool: Function Listing (self time, call counts), Call Tree view</td></tr>
+<tr><td><code>perf record</code>/<code>report</code></td><td><strong>ETW</strong> session (<code>xperf</code>/WPR) → <strong>Windows Performance Analyzer (WPA)</strong>: CPU sampled stacks by process/thread/image</td></tr>
+<tr><td><code>sample</code> (macOS)</td><td>VS “Performance Explorer” sampling; ETW <code>sampled_profile</code> event kinds in WPA</td></tr>
+<tr><td><code>mcount</code> counts</td><td>VS instrumentation mode (the profiler rewrites/instruments binaries — same perturbation caveat)</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>The experiment’s Windows shape is identical C: a
+<code>hot_kernel</code> loop over a static array, a 3-call cold path.
+VS CPU Usage would show <code>hot_kernel</code> dominating inclusive
+time; ETW/WPA would show its samples by module+function
+given PDB symbols — the §9.1 PDB lesson, reused.</li>
+<li>ETW guidance from §9.2 applies unchanged: low overhead,
+kernel+userspace stacks, read offline in WPA. That is
+Windows’ <code>perf record</code> equivalent, with providers and
+manifests instead of PMU event names.</li>
+<li><code>gprof</code> on Windows means a MinGW/GCC <code>-pg</code> build — viable
+for a teaching binary, absent from MSVC. Say which world
+you are in before promising either tool.</li>
+</ul>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--gprof-counts-first"><a class="header" href="#card-1--gprof-counts-first">Card 1 — gprof, counts first</a></h3>
+<pre><code class="language-text">gcc -std=c99 -pg -O1 exp9_3.c -o exp9_3_pg
+./exp9_3_pg &amp;&amp; gprof ./exp9_3_pg gmon.out
+# expect: hot_kernel 400 calls, 0.00 s (micro-run; see §1)
+</code></pre>
+<h3 id="card-2--perf-sampling-with-call-graphs"><a class="header" href="#card-2--perf-sampling-with-call-graphs">Card 2 — perf, sampling with call graphs</a></h3>
+<pre><code class="language-text">perf record -g ./exp9_3     # or -F 99 for frequency sampling
+perf report                 # flat profile; perf annotate annotates src
+perf stat ./exp9_3          # cycles/instructions counts, no stacks
+</code></pre>
+<h3 id="card-3--grow-the-run-until-time-moves"><a class="header" href="#card-3--grow-the-run-until-time-moves">Card 3 — grow the run until time moves</a></h3>
+<pre><code class="language-text"># raise the hot rep count (lab 2), rebuild both ways:
+# gprof seconds leave 0.00; perf samples appear. Counts stay honest.
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux</th><th>macOS</th><th>BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Sampling</td><td><code>perf record/report</code></td><td><code>sample</code>, Instruments</td><td><code>pmcstat</code> (FreeBSD)</td><td>ETW + WPA; VS CPU Usage</td></tr>
+<tr><td>Instrumentation</td><td><code>gprof</code> (<code>-pg</code>, counts)</td><td>spotty <code>-pg</code>; Instruments</td><td><code>gprof</code> varies by port</td><td>VS instrumentation mode</td></tr>
+<tr><td>Symbols</td><td>ELF/DWARF (<code>-g</code>)</td><td>DWARF/<code>.dSYM</code></td><td>ELF/DWARF</td><td>PDB</td></tr>
+<tr><td>Privilege</td><td><code>perf_event_paranoid</code> gate</td><td>root for <code>sample</code> of others</td><td>root for pmc</td><td>elevation for ETW kernel stacks</td></tr>
+<tr><td>Shared libs</td><td>perf yes; gprof mostly no</td><td>Instruments yes</td><td>varies</td><td>VS/ETW yes with PDBs</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Deterministic hot/cold kernels: <code>hot_kernel</code> sums the
+1024-element array 200 times (then 200 more for the
+reproducibility check — the 400 gprof saw), <code>cold_kernel</code>
+runs for seeds 0, 1, 2. All arithmetic is <code>uint32_t</code>,
+all claims are counts or derived sums — no clock is read.
+Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>,
+clean under clang and ASan/UBSan, identical output on rerun,
+and the §1 gprof run was captured from this exact source.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 9.3: profiling miniature.
+   hot_kernel runs many times; cold_kernel runs three times.
+   Call counts and the checksum are deterministic -- the profile
+   a sampler reports is a statement about these counts, not time. */
+#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+#define VERSION "part9.3 miniature v1"
+#define N 1024
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static uint32_t g_data[N];
+static long g_hot_calls, g_cold_calls;
+
+static uint32_t hot_kernel(void)
+{
+    uint32_t s = 0;
+    int i;
+    g_hot_calls++;
+    for (i = 0; i &lt; N; i++) {
+        s += g_data[i] * 31u + (uint32_t)i;
+    }
+    return s;
+}
+
+static uint32_t cold_kernel(uint32_t seed)
+{
+    g_cold_calls++;
+    return seed * 7u + 3u;
+}
+
+int main(void)
+{
+    uint32_t acc = 0;
+    uint32_t cold = 0;
+    int i, rep;
+
+    printf("part9.3 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    for (i = 0; i &lt; N; i++) {
+        g_data[i] = (uint32_t)(i * 37 + 11) % 1000u;
+    }
+
+    for (rep = 0; rep &lt; 200; rep++) {
+        acc += hot_kernel();
+    }
+    for (rep = 0; rep &lt; 3; rep++) {
+        cold += cold_kernel((uint32_t)rep);
+    }
+
+    printf("hot-calls=%ld\n", g_hot_calls);
+    report("hot-call-count", g_hot_calls == 200);
+
+    printf("cold-calls=%ld\n", g_cold_calls);
+    report("cold-call-count", g_cold_calls == 3);
+
+    /* cold = (0*7+3) + (1*7+3) + (2*7+3) = 3 + 10 + 17 = 30 */
+    printf("cold-sum=%u\n", cold);
+    report("cold-sum-value", cold == 30u);
+
+    printf("hot-share=%d\n", g_hot_calls &gt; g_cold_calls * 9);
+    report("hot-dominates", g_hot_calls == 200 &amp;&amp; g_cold_calls == 3);
+
+    /* acc itself is printed nowhere as a timing claim; its mere
+       reproducibility is the check below. */
+    {
+        uint32_t acc2 = 0;
+        for (rep = 0; rep &lt; 200; rep++) {
+            acc2 += hot_kernel();
+        }
+        printf("hot-repro=%d\n", acc2 == acc);
+        report("hot-checksum-reproducible", acc2 == acc);
+    }
+
+    printf("part9.3 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part9.3 part9.3 miniature v1
+[x] version-string
+hot-calls=200
+[x] hot-call-count
+cold-calls=3
+[x] cold-call-count
+cold-sum=30
+[x] cold-sum-value
+hot-share=1
+[x] hot-dominates
+hot-repro=1
+[x] hot-checksum-reproducible
+part9.3 checks=6 failed=0
+</code></pre>
+<ul>
+<li><code>hot-calls=200</code>, <code>cold-calls=3</code>: the in-program ground truth both profilers must echo.</li>
+<li><code>cold-sum=30</code>: <code>(0·7+3)+(1·7+3)+(2·7+3) = 3+10+17</code>.</li>
+<li><code>hot-share=1</code>: 200 hot calls against 3 cold — the dominance the flat profile sorts first.</li>
+<li><code>hot-repro=1</code>: the second 200-call batch reproduces the checksum exactly (and makes gprof’s 400).</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Fill: <code>g_data[i] = (i·37+11) mod 1000</code> for i in 0..1023.
+Hot batch 1: 200 iterations of the 1024-sum → <code>g_hot_calls=200</code> (printed).
+Cold: seeds 0,1,2 → 3, 10, 17 → sum 30, <code>g_cold_calls=3</code>.
+Hot batch 2 (reproducibility): same 200 calls, same accumulator → <code>acc2 == acc</code>, and gprof’s lifetime total 400.
+<code>checks=6 failed=0</code> counts: version, hot count, cold count, cold sum, hot-share, reproducibility.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Rebuild <code>-pg -O2</code>: watch <code>hot_kernel</code> shrink, clone, or
+vanish from the flat profile. That is §4’s inlining trap —
+name the <code>main</code>/clone rows it hides behind.</li>
+<li>Raise the hot reps from 200 to 2,000,000 (in a scratch copy):
+gprof’s <code>0.00</code> seconds become measurable; perf (where present)
+starts sampling <code>hot_kernel</code>. Counts-per-second now mean something.</li>
+<li>Call <code>cold_kernel</code> 200 times and hot 3 times (swap the loops):
+the profile must invert. If your reading habit follows the
+<em>name</em> “hot” instead of the numbers, this lab breaks it.</li>
+<li>Profile the §9.4 threaded counter with each tool; note what
+gprof merges and what per-thread sampling separates (§4).</li>
+<li><code>perf stat</code> (where available) on both rep counts: instructions
+scale ~linearly with reps; cycles/instruction stays put — the
+counters agree even when wall time (never asserted here) wobbles.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Quoting gprof’s <code>0.00</code> seconds as “free” — it means “below one tick” (§1).</li>
+<li>Profiling an <code>-O0 -pg</code> build and optimising the shipping <code>-O2</code> binary from it (§4).</li>
+<li>Forgetting the second hot batch: gprof 400 vs printed 200 is explained in §3, not a bug.</li>
+<li>Expecting gprof inside shared libraries or perf without privilege (§1–§2 boundaries).</li>
+<li>Optimising the cold path because it is <em>interesting</em> — the flat profile sorts by self time for a reason.</li>
+<li>Comparing profiles across machines/builds without restating flags, reps, and symbol state.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s performance work starts here: a <code>-O1 -g</code> profile
+build, <code>perf record -g --call-graph dwarf</code> (or ETW/WPA on
+Windows) for the load test, flat profile first, fix top self
+time, re-profile. TailForge (Part 19) adds §9.6’s harness on
+top: profiles nominate the suspect function, benchmarks
+convict it. BuildForge (Part 18) should archive the profile
+build’s flags with every <code>perf.data</code> — a profile without its
+build recipe is an anecdote, not evidence.</p>
+<h2 id="production-readiness-checklist--profile-evidence-not-anecdotes"><a class="header" href="#production-readiness-checklist--profile-evidence-not-anecdotes">Production readiness checklist — profile evidence, not anecdotes</a></h2>
+<p>The notes above say a profile without its build recipe is an anecdote. This
+checklist turns that into merge gates for any optimisation justified by a profile.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Recipe archived</td><td>Build flags, rep counts, tool name/version, and machine id stored beside every <code>perf.data</code>/<code>gmon</code> artefact</td><td>A profile whose recipe hash does not match its binary is discarded, not argued over</td></tr>
+<tr><td>Measurable time</td><td>Reps raised until seconds/samples are measurable (Break-it lab 2), with call counts and times both reported</td><td>A conclusion drawn from a <code>0.00 s</code> row alone is a no-go</td></tr>
+<tr><td>Inlining trap checked</td><td>The <code>-O2</code> flat profile explicitly checked for cloned/inlined copies hiding under callers (section 4)</td><td>The top rows are accounted for by name, including <code>main</code>/clone rows</td></tr>
+<tr><td>Counters cross-check</td><td>Where <code>perf stat</code> is available, instruction counts scale with reps while cycles/instruction stays put (lab 5)</td><td>Counters and wall time disagreeing without explanation blocks the optimisation</td></tr>
+<tr><td>Profile nominates, benchmark convicts</td><td>Any fix proposed from a profile is re-measured with the 9.6 harness on a plain build</td><td>No optimisation merges on profile evidence alone</td></tr>
+<tr><td>Bounded profiling runs</td><td><code>perf record</code>/gprof runs in CI have a timeout and capped retries (with jitter), timeouts counted as failures</td><td>A hung profile job is red, never silently dropped or retried until green</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Record top self-time functions, call counts, sample counts, and call-graph resolution rate per profile.</li>
+<li>Track the share of profiles discarded for missing recipes — that is a process metric, not a people metric.</li>
+<li>Dashboard: optimisation merges linked to before/after 9.6 ratios, not to profile screenshots.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Rebuild <code>-pg -O2</code> and re-profile. Expected signal: <code>hot_kernel</code> shrinks, clones, or vanishes behind caller rows. Pass = the reader names the hiding rows; fail = they chase a phantom.</li>
+<li>Swap hot/cold call counts. Expected signal: the profile inverts, following the numbers. Pass = conclusions follow counts; fail = conclusions follow function names.</li>
+</ol>
+<p>Rollback / containment: profiles are paired artefacts (data + recipe). Reverting an optimisation means re-profiling under the identical recipe and keeping both artefact pairs, so the revert is itself evidence rather than a new anecdote.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to:
+(1) explain instrumentation vs sampling, and which tool is which;
+(2) run the <code>-pg</code> → <code>gmon.out</code> → <code>gprof</code> chain and read calls vs seconds;
+(3) run <code>perf record</code>/<code>report</code>/<code>stat</code> and state the privilege boundary;
+(4) explain the 200-printed / 400-reported-by-gprof discrepancy from the source;
+(5) name the Windows twins (VS Profiler, ETW/WPA) and the macOS <code>sample</code>.
+If (2) is fuzzy, lab 2 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 9.3: Profiling with perf and gprof — counts, samples, and their boundaries.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="133-strace-dtruss.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="135-sanitizers.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="133-strace-dtruss.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="135-sanitizers.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

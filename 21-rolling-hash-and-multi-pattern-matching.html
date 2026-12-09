@@ -1,0 +1,743 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--175-rolling-hash--multi-pattern-matching-rabin-karp-and-aho-corasick-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--175-rolling-hash--multi-pattern-matching-rabin-karp-and-aho-corasick-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 17.4 Substring search · 17.2 slices &amp; <code>memcmp</code> · 0.4 arrays. Nothing else — every formula is derived on this page.</p>
+<p><strong>New words in this lesson</strong> — <em>rolling hash</em> (a fingerprint of a window that updates in one step when the window slides) · <em>window</em> (the slice of haystack currently under comparison) · <em>collision</em> (two different byte strings with the same hash) · <em>verification</em> (a cheap exact check after a hash match) · <em>trie</em> (a tree where each edge is one character, shared prefixes merged) · <em>failure link</em> (“if this path dies, restart from here”) · <em>output link</em> (“a pattern also ends at the node my failure link reaches”) · <em>automaton</em> (a state machine that never backs up).</p>
+<p><strong>Bridge:</strong> 17.4 searched for <strong>one</strong> needle. Real work — TailForge scanning a folder for a dozen keywords, a log watcher hunting a list of error strings — asks for <strong>many patterns in one pass</strong>. This lesson gives you the two classic answers: compare hashes (Rabin-Karp) and run all patterns at once as one machine (Aho-Corasick).</p>
+<p><strong>1-line essence:</strong> One needle fast (17.4); many needles cheap: hash each window once and verify, or walk all patterns together and never re-read a byte.</p>
+<h2 id="1-rabin-karp-fingerprint-every-window-verify-the-hits"><a class="header" href="#1-rabin-karp-fingerprint-every-window-verify-the-hits">1. Rabin-Karp: fingerprint every window, verify the hits</a></h2>
+<p>Give every byte string a short <strong>hash</strong> (a number that usually differs when the bytes differ). Slide a window the size of the needle across the haystack; keep the window’s hash updated as it slides — that update is the <em>roll</em>.</p>
+<pre><code>hash(s) = ASCII(s[0])*B^(m-1) + ASCII(s[1])*B^(m-2) + ... + ASCII(s[m-1])   (mod MOD)
+roll:   drop leftmost byte, multiply by B, add the new byte, reduce mod MOD
+</code></pre>
+<p><strong>Hand-trace:</strong> needle <code>"abc"</code>, B=33, MOD=1000003. Needle hash: <code>97*33^2 + 98*33 + 99 = 105705 + 3234 + 99 = 108966</code>. Powers: 33^2=1089. Haystack <code>"xxabcabc"</code>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Window</th><th>Bytes</th><th>Hash (mod 1000003)</th><th>Verdict</th></tr>
+</thead>
+<tbody>
+<tr><td>start 0</td><td>xxa</td><td>134737</td><td>no</td></tr>
+<tr><td>start 1</td><td>xab</td><td>133979</td><td>no</td></tr>
+<tr><td>start 2</td><td>abc</td><td><strong>108966</strong></td><td><strong>hash hit → <code>memcmp</code> verifies → FOUND at 2</strong></td></tr>
+<tr><td>start 3</td><td>bca</td><td>110086</td><td>no</td></tr>
+<tr><td>start 4</td><td>cab</td><td>111110</td><td>no</td></tr>
+<tr><td>start 5</td><td>abc</td><td><strong>108966</strong></td><td><strong>verified → FOUND at 5</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>First roll, step by step: drop <code>'x'</code>(120) → <code>134737 − 120×1089 = 4057</code> (what remains is <code>120×33 + 97 = 4057</code>, the bytes x,a). Multiply by 33 → <code>4057×33 = 133881</code>; add <code>'b'</code>(98) → <strong>133979</strong> — exactly the table’s start-1 hash. One subtraction, one multiply, one add per slide: that is the roll, and it works because 33^(m−1) is the only power the dropped byte occupied.
+<strong>Collisions are normal — verification is the design.</strong> Two different windows can share a hash (with MOD=1000003, roughly 1 window in a million). Rabin-Karp therefore treats a hash hit as a <em>hint</em>: run <code>memcmp</code> (17.2) to confirm the bytes really match. False hits cost one short compare; missed hits cost correctness — and with verification, there are none.</p>
+<h2 id="2-many-needles-one-haystack-the-expensive-way"><a class="header" href="#2-many-needles-one-haystack-the-expensive-way">2. Many needles, one haystack: the expensive way</a></h2>
+<p>With 50 keywords and a 10 MB log, running BMH once per keyword means 50 passes over 10 MB — half a gigabyte of reading to answer one question. Rabin-Karp helps only slightly (one hash set, 50 hash lookups per window). The real fix is to restructure the <em>patterns</em>, not the text.</p>
+<h2 id="3-aho-corasick-all-patterns-as-one-machine"><a class="header" href="#3-aho-corasick-all-patterns-as-one-machine">3. Aho-Corasick: all patterns as one machine</a></h2>
+<p>Build a <strong>trie</strong> of the patterns (shared prefixes share nodes), then add <strong>failure links</strong>: from any node, the failure link points to the node representing the longest suffix of the current text that is also a prefix of some pattern. Scanning then never backs up — each byte costs one transition, following failure links only when the direct edge is missing.</p>
+<p><strong>Hand-trace</strong> patterns <code>he</code>, <code>she</code>, <code>his</code>, <code>hers</code>; text <code>ushers</code> (u=0,s=1,h=2,e=3,r=4,s=5):</p>
+<ul>
+<li><code>u</code>: no edge from root — stay at root.</li>
+<li><code>s</code>: root→<code>s</code>→<code>sh</code> path starts. State holds “s”.</li>
+<li><code>h</code>: state “sh”.</li>
+<li><code>e</code>: state “she” — <strong>pattern <code>she</code> ends here: match at start=1</strong>. Its failure link reaches “he”, and the <strong>output link</strong> reports it in the same step: <strong>match <code>he</code> at start=2</strong>. Two matches, one byte read.</li>
+<li><code>r</code>: no edge <code>she</code>+r; follow failure links to “he”, edge <code>her</code> exists. State “her”.</li>
+<li><code>s</code>: state “hers” — <strong>match <code>hers</code> at start=2</strong>. (he already ended at position 3 and was reported then.)</li>
+</ul>
+<p>Total: 6 bytes read, 3 matches reported, zero rescanning. That is the whole trick: the failure links precompute “where do I restart?” so the scan is a single pass, O(text + matches). Costs: memory for the automaton (this lesson’s experiment stores 26 ints per node — fine for dozens of patterns, wasteful for thousands; production code stores only real edges), and a build step per pattern set. Streaming bonus: the entire scan state is <strong>one int</strong> (current node) — feed chunks as they arrive (17.2) and matches spanning chunk boundaries still report correctly.</p>
+<h2 id="4-choosing-your-weapon"><a class="header" href="#4-choosing-your-weapon">4. Choosing your weapon</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Situation</th><th>Use</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td>One needle, whole text in memory</td><td>BMH (17.4) or <code>strstr</code></td><td>Skips fast; trivial code</td></tr>
+<tr><td>One needle, streaming forever</td><td>KMP (17.4)</td><td>State is one int; never backs up</td></tr>
+<tr><td>Hash-compare many windows</td><td>Rabin-Karp</td><td>O(1) roll per slide + verify</td></tr>
+<tr><td>Many patterns, one pass</td><td>Aho-Corasick</td><td>All patterns share one scan</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<p>(own APIs, this lesson’s contracts) <code>rk_find_all(hay, hn, needle, nn, out_pos, out_cap, &amp;out_n)</code> returns 0 on success, −1 on bad args (NULL, empty needle, needle longer than haystack); reports at most <code>out_cap</code> positions but always counts the true total in <code>out_n</code> — check <code>out_n &gt; out_cap</code> to detect truncation, the same idiom as <code>snprintf</code> (17.3). <code>memcmp</code> verification recap: bounded by length, unsigned-byte compare, thread-safe/reentrant/async-signal-safe. The AC builder/scan pair in the experiment is deliberately <em>not</em> reentrant (file-scope tables) — a production version in Part 15 style wraps them in a caller-owned struct.</p>
+<h2 id="experiment-both-engines-one-file"><a class="header" href="#experiment-both-engines-one-file">Experiment: both engines, one file</a></h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#define MOD 1000003L
+#define BASE 33L
+
+static long rk_pow_base(size_t e)
+{
+    long r = 1;
+    while (e--) {
+        r = (r * BASE) % MOD;
+    }
+    return r;
+}
+
+static int rk_find_all(const unsigned char *hay, size_t hn,
+                       const unsigned char *needle, size_t nn,
+                       long *out_pos, size_t out_cap, size_t *out_n)
+{
+    size_t i, k, nfound = 0;
+    long h = 0, hn_hash = 0, powb;
+
+    if (!hay || !needle || !out_pos || !out_n || nn == 0 || nn &gt; hn) {
+        return -1;
+    }
+    for (k = 0; k &lt; nn; k++) {
+        hn_hash = (hn_hash * BASE + needle[k]) % MOD;
+        h = (h * BASE + hay[k]) % MOD;
+    }
+    powb = rk_pow_base(nn - 1);
+    for (i = 0; i + nn &lt;= hn; i++) {
+        if (h == hn_hash &amp;&amp; memcmp(hay + i, needle, nn) == 0) {
+            if (nfound &lt; out_cap) {
+                out_pos[nfound] = (long)i;
+            }
+            nfound++;
+        }
+        if (i + nn &lt; hn) {
+            h = (h - (long)hay[i] * powb) % MOD;
+            if (h &lt; 0) {
+                h += MOD;
+            }
+            h = (h * BASE + hay[i + nn]) % MOD;
+        }
+    }
+    *out_n = nfound;
+    return 0;
+}
+
+#define AC_MAX_NODES 64
+#define AC_MAX_PAT 8
+
+typedef struct {
+    int next[26];
+    int fail;
+    int pat;
+    int out_link;
+} ac_node_t;
+
+static ac_node_t ac_nodes[AC_MAX_NODES];
+static int ac_nnodes;
+static const char *ac_pats[AC_MAX_PAT];
+static int ac_patlen[AC_MAX_PAT];
+static int ac_npat;
+
+static void ac_init(void)
+{
+    int i, j;
+    ac_nnodes = 1;
+    ac_npat = 0;
+    for (i = 0; i &lt; AC_MAX_NODES; i++) {
+        for (j = 0; j &lt; 26; j++) {
+            ac_nodes[i].next[j] = -1;
+        }
+        ac_nodes[i].fail = 0;
+        ac_nodes[i].pat = -1;
+        ac_nodes[i].out_link = -1;
+    }
+}
+
+static void ac_add(const char *p)
+{
+    int v = 0, i;
+    if (!p || p[0] == '\0' || ac_npat &gt;= AC_MAX_PAT) {
+        return;  /* empty pattern is never stored; pattern cap refuses */
+    }
+    for (i = 0; p[i] != '\0'; i++) {
+        int c = p[i] - 'a';
+        if (c &lt; 0 || c &gt;= 26) {
+            return;
+        }
+        if (ac_nodes[v].next[c] &lt; 0) {
+            if (ac_nnodes &gt;= AC_MAX_NODES) {
+                return;  /* node cap refuses: never write past ac_nodes[] */
+            }
+            ac_nodes[v].next[c] = ac_nnodes++;
+        }
+        v = ac_nodes[v].next[c];
+    }
+    ac_nodes[v].pat = ac_npat;
+    ac_pats[ac_npat] = p;
+    ac_patlen[ac_npat] = (int)strlen(p);
+    ac_npat++;
+}
+
+static void ac_build(void)
+{
+    int q[AC_MAX_NODES], qh = 0, qt = 0, i, v;
+
+    for (i = 0; i &lt; 26; i++) {
+        int c = ac_nodes[0].next[i];
+        if (c &gt;= 0) {
+            ac_nodes[c].fail = 0;
+            ac_nodes[c].out_link = -1;
+            q[qt++] = c;
+        }
+    }
+    while (qh &lt; qt) {
+        int f, ol;
+        v = q[qh++];
+        f = ac_nodes[v].fail;
+        ol = (ac_nodes[f].pat &gt;= 0) ? f : ac_nodes[f].out_link;
+        ac_nodes[v].out_link = ol;
+        for (i = 0; i &lt; 26; i++) {
+            int c = ac_nodes[v].next[i];
+            if (c &gt;= 0) {
+                int g = ac_nodes[v].fail;
+                while (g != 0 &amp;&amp; ac_nodes[g].next[i] &lt; 0) {
+                    g = ac_nodes[g].fail;
+                }
+                ac_nodes[c].fail =
+                    (ac_nodes[g].next[i] &gt;= 0) ? ac_nodes[g].next[i] : 0;
+                q[qt++] = c;
+            }
+        }
+    }
+}
+
+static void ac_scan(const char *text)
+{
+    int v = 0, i;
+
+    for (i = 0; text[i] != '\0'; i++) {
+        int c = text[i] - 'a';
+        int t;
+        if (c &lt; 0 || c &gt;= 26) {
+            v = 0;
+            continue;
+        }
+        while (v != 0 &amp;&amp; ac_nodes[v].next[c] &lt; 0) {
+            v = ac_nodes[v].fail;
+        }
+        v = (ac_nodes[v].next[c] &gt;= 0) ? ac_nodes[v].next[c] : 0;
+        t = v;
+        while (t &gt;= 0) {
+            if (ac_nodes[t].pat &gt;= 0) {
+                int p = ac_nodes[t].pat;
+                printf("match \"%s\" start=%d\n",
+                       ac_pats[p], i - ac_patlen[p] + 1);
+            }
+            t = ac_nodes[t].out_link;
+        }
+    }
+}
+
+static int checks = 0;
+static int failed = 0;
+#define CHECK(cond) do { checks++; if (!(cond)) failed++; } while (0)
+
+int main(void)
+{
+    long pos[8];
+    size_t npos = 0, i;
+    int rc;
+
+    ac_init();
+    ac_add("he");
+    ac_add("she");
+    ac_add("his");
+    ac_add("hers");
+    ac_build();
+    ac_scan("ushers");
+
+    rc = rk_find_all((const unsigned char *)"xxabcabc", 8,
+                     (const unsigned char *)"abc", 3, pos, 8, &amp;npos);
+    CHECK(rc == 0);
+    CHECK(npos == 2);
+    if (rc == 0) {
+        for (i = 0; i &lt; npos; i++) {
+            printf("rk \"abc\" at %ld\n", pos[i]);
+        }
+    }
+    CHECK(ac_npat == 4);
+    CHECK(npos == 2 &amp;&amp; pos[0] == 2 &amp;&amp; pos[1] == 5);
+    printf("part17.5 checks=%d failed=%d\n", checks, failed);
+    return failed ? 1 : 0;
+}
+</code></pre>
+<p><strong>Expected output:</strong></p>
+<pre><code>match "she" start=1
+match "he" start=2
+match "hers" start=2
+rk "abc" at 2
+rk "abc" at 5
+part17.5 checks=4 failed=0
+</code></pre>
+<p>Compile with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -o exp175 exp175.c</code> (Linux/macOS/BSD) or <code>cl /std:c11 exp175.c</code> (Windows). Read the order: at byte 3 of <code>ushers</code> the scan reports <code>she</code> first, then follows the output link and reports <code>he</code> — both ending at the same byte, exactly as the §3 hand-trace predicted.</p>
+<p><strong>Break it (predict, then run):</strong></p>
+<ol>
+<li>Delete the <code>memcmp</code> verification in <code>rk_find_all</code>. Now shrink the modulus to a toy value (<code>MOD 97</code>), change the <code>rk_find_all</code> haystack in <code>main</code> to <code>"xxaeaabc"</code>, and recompile: <code>aea</code> at index 2 hashes to the same value as <code>abc</code> mod 97 (both 35), so the scan prints a false <code>rk "abc" at 2</code> alongside the true match at 5. (On the shipped <code>"xxabcabc"</code> haystack this drill shows nothing — no colliding window occurs there.) <em>A hash hit is a suspicion, never a proof — verification is the proof.</em> Restore the <code>memcmp</code> and watch the false match vanish.</li>
+<li>Delete the output-link walk in <code>ac_scan</code> (test only <code>t == v</code>): <code>he</code> at start=2 silently disappears, because <code>he</code> lives at the end of <code>she</code>’s output chain. That is the single most common Aho-Corasick bug.</li>
+<li>Delete the <code>+ MOD</code> fix in the roll step. On the shipped <code>"xxabcabc"</code>/<code>"abc"</code> example nothing changes (no subtraction ever goes negative there — see the §Verbatim trace), so use an input that wraps: temporarily change the <code>rk_find_all</code> call in <code>main</code> to haystack <code>"dpyopumzgeszyci"</code> and needle <code>"eszyci"</code>. A slide before the true match at index 9 now drives <code>h</code> negative; the negative representative stays <em>congruent</em> to the true hash mod <code>MOD</code> but is never <em>equal</em> to the (non-negative) needle hash, so with the fix deleted no <code>at 9</code> line appears, while with <code>if (h &lt; 0) h += MOD;</code> restored it does (the <code>rk "abc"</code> label in <code>main</code> is a fixed string — read the position; the experiment’s <code>checks=</code> tally will also report failure, since its <code>CHECK</code>s encode the original <code>abc</code> positions). Matches after a negative step vanish rather than merely shift.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Signed <code>char</code> in the hash:</strong> bytes above 127 become negative on signed-char platforms and poison the arithmetic. Convert with <code>(unsigned char)</code> first — 17.1’s rule, again.</li>
+<li><strong>Overflow:</strong> <code>h * BASE + byte</code> must fit the type. With <code>MOD</code> at most 1,000,000,007 and <code>BASE</code> 33, the product stays under 2^63 but overflows 32-bit <code>int</code> — do the arithmetic in <code>long long</code> or a deliberately sized modulus, and say which you chose.</li>
+<li><strong>Forgetting verification:</strong> see Break-it 1. Every hash equality must be confirmed with <code>memcmp</code> before a match is reported.</li>
+<li><strong>Alphabet memory:</strong> <code>next[26]</code> per node is fine for a dictionary of words and wasteful for a million nodes. Production tries use sparse edges (Part 15); the experiment trades memory for clarity on purpose.</li>
+<li><strong>Stale failure links:</strong> after adding any pattern you must re-run the build step. Scanning with links built for an older pattern set reports matches for patterns that no longer exist — and misses new ones.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li><strong>TailForge uses this shape:</strong> one Aho-Corasick pass over a journal chunk watches for every watched word (filenames, error keywords, secret markers) at once. That is the exact job §2 priced at 50 passes with search-per-needle.</li>
+<li><strong>Streaming:</strong> AC scan state is a single <code>int</code> (the current node), so a chunk boundary from 17.2 changes nothing — save the int, resume next chunk. Rabin-Karp instead needs the last <code>m-1</code> bytes carried over (the 17.2 carry-over tail). Pick per problem: many needles → AC; one needle with fast reject → RK or BMH.</li>
+<li><strong>Verify-then-report is the production contract:</strong> even with a cryptographic-strength hash, <code>memcmp</code> on a hit costs one needle-length compare and removes a whole class of silent corruption. Cheap insurance, always buy it.</li>
+</ul>
+<h2 id="verbatim-detail-failure-links-output-chains-and-roll-arithmetic-in-negative-territory"><a class="header" href="#verbatim-detail-failure-links-output-chains-and-roll-arithmetic-in-negative-territory">Verbatim detail: failure links, output chains, and roll arithmetic in negative territory</a></h2>
+<p>The experiment runs; this section opens the two machines. Every link and
+every modulo adjustment is traced on the lesson’s own examples, so a wrong
+link can be spotted by eye.</p>
+<h3 id="aho-corasick-build-trace-for-he-she-his-hers"><a class="header" href="#aho-corasick-build-trace-for-he-she-his-hers">Aho-Corasick build trace for <code>he</code>, <code>she</code>, <code>his</code>, <code>hers</code></a></h3>
+<p>Trie nodes (shared prefixes merged), then failure links after the BFS build:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Node (text)</th><th>fail →</th><th>Output link</th><th>Pattern ending here</th></tr>
+</thead>
+<tbody>
+<tr><td>root <code>""</code></td><td>root</td><td>none</td><td>—</td></tr>
+<tr><td><code>h</code></td><td>root</td><td>none</td><td>—</td></tr>
+<tr><td><code>he</code></td><td>root (suffix <code>e</code> starts no pattern)</td><td>none</td><td><code>he</code></td></tr>
+<tr><td><code>s</code></td><td>root</td><td>none</td><td>—</td></tr>
+<tr><td><code>sh</code></td><td><code>h</code> (suffix <code>h</code> is a prefix)</td><td>none</td><td>—</td></tr>
+<tr><td><code>she</code></td><td><code>he</code> (suffix <code>he</code> is a prefix)</td><td><code>he</code> via fail</td><td><code>she</code></td></tr>
+<tr><td><code>hi</code></td><td>root (suffix <code>i</code> starts no pattern)</td><td>none</td><td>—</td></tr>
+<tr><td><code>his</code></td><td><code>s</code> (suffix <code>s</code> is a prefix)</td><td>none</td><td><code>his</code></td></tr>
+<tr><td><code>her</code></td><td>root (suffixes <code>er</code>, <code>r</code> start no pattern)</td><td>none</td><td>—</td></tr>
+<tr><td><code>hers</code></td><td><code>s</code> (suffix <code>s</code> is a prefix)</td><td>none via <code>s</code></td><td><code>hers</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The clean way to read the table: the <em>scan</em> trace in §3 already shows the two
+facts that matter operationally — at <code>she</code> the output chain reports <code>she</code>
+then <code>he</code> in the same step, and <code>hers</code> is reported when its final <code>s</code> lands.
+Build errors present as <em>missing</em> reports (usually a forgotten output link)
+or <em>ghost</em> reports (stale links after adding a pattern, Pitfalls) — never as
+crashes, which is why this lesson’s Checkpoint asks you to predict match lists
+before running.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Scan byte (text <code>ushers</code>)</th><th>State after byte</th><th>Reports emitted at this byte</th></tr>
+</thead>
+<tbody>
+<tr><td><code>u</code></td><td>root</td><td>—</td></tr>
+<tr><td><code>s</code></td><td><code>s</code></td><td>—</td></tr>
+<tr><td><code>h</code></td><td><code>sh</code></td><td>—</td></tr>
+<tr><td><code>e</code></td><td><code>she</code></td><td><code>she</code>@1, then output-link <code>he</code>@2</td></tr>
+<tr><td><code>r</code></td><td><code>her</code></td><td>—</td></tr>
+<tr><td><code>s</code></td><td><code>hers</code></td><td><code>hers</code>@2</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="roll-arithmetic-when-the-subtraction-goes-negative"><a class="header" href="#roll-arithmetic-when-the-subtraction-goes-negative">Roll arithmetic: when the subtraction goes negative</a></h3>
+<p>With <code>B = 33</code>, <code>MOD = 1000003</code>, dropping byte <code>120</code> (<code>x</code>) with power
+<code>33^(m−1) = 1089</code> from window hash <code>134737</code> (§1):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Step</th><th>Value</th><th>Why</th></tr>
+</thead>
+<tbody>
+<tr><td><code>h − 120 × 1089</code></td><td><code>134737 − 130680 = 4057</code></td><td>still non-negative here</td></tr>
+<tr><td><code>4057 × 33 + 98</code></td><td><code>133979</code></td><td>new window hash — matches §1’s table</td></tr>
+</tbody>
+</table>
+</div>
+<p>Now shrink the window so the dropped term exceeds <code>h</code> (any slide where the
+leaving byte dominates): <code>h − byte×pow</code> goes negative, C’s <code>%</code> keeps the
+sign, and the experiment’s <code>if (h &lt; 0) h += MOD;</code> lifts it back into range
+<em>once</em> — enough because <code>%</code> leaves a remainder of magnitude <code>&lt; MOD</code>, so a negative <code>h</code> lies in <code>(-MOD, 0)</code> and one <code>+= MOD</code> lifts it to the canonical representative in <code>[0, MOD)</code>. (The shipped trace above never goes negative; Break-it 3 uses a wrapping input to reach this case.) Delete that fix and, after the first negative step, <code>h</code> is a negative representative <em>congruent</em> mod <code>MOD</code> but never <em>equal</em> to the non-negative needle hash, so matches <em>vanish</em> rather than merely shift.</p>
+<h3 id="many-lengths-one-text--the-rabin-karp-wrinkle"><a class="header" href="#many-lengths-one-text--the-rabin-karp-wrinkle">Many lengths, one text — the Rabin-Karp wrinkle</a></h3>
+<p>Rabin-Karp fingerprints windows of <em>one</em> length <code>m</code>. With needles of several
+lengths you keep one hash set per distinct length, rolling each length’s
+window in parallel:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Needle lengths present</th><th>Rolling passes (simultaneous)</th><th>Per-window work</th></tr>
+</thead>
+<tbody>
+<tr><td>{3}</td><td>1</td><td>1 hash lookup + verify on hit</td></tr>
+<tr><td>{3, 5, 8}</td><td>3</td><td>3 lookups + verify on hit</td></tr>
+<tr><td>50 distinct lengths</td><td>50</td><td>50 lookups — AC wins instead (§2)</td></tr>
+</tbody>
+</table>
+</div>
+<p>That row is the honest boundary between the two engines: RK is a
+one-length-at-a-time machine, AC is length-blind because the automaton
+encodes all lengths in its node depths. Collisions cost one <code>memcmp</code> each
+regardless; with <code>MOD ≈ 10^6</code> expect roughly one false hint per million
+windows on random text — and a <em>crafted</em> collision flood if an attacker knows
+<code>MOD</code> and <code>B</code>, which is why verification is never optional (Production notes).</p>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Neither engine has a CRT entry point on any platform — Windows changes the
+<em>alphabet</em> and the <em>integer widths</em>, not the algorithms:</p>
+<ul>
+<li><strong>No <code>RabinKarp</code>/<code>AhoCorasick</code> in the UCRT.</strong> The portable implementations
+are your own structs (caller-owned automaton, Part 15 style), identical on
+Linux/macOS/BSD/Windows because they are pure byte/integer code. The
+experiment’s file-scope tables are the teaching simplification; production
+wraps them per-instance exactly as §4’s function card warns.</li>
+<li><strong>C++ single-needle help exists:</strong> <code>std::search</code> with
+<code>std::boyer_moore_horspool_searcher</code> (C++17, <code>&lt;functional&gt;</code>) covers the
+one-needle case and, for multiple needles, you would loop it per needle —
+the 50-passes cost of §2. There is no standard multi-pattern searcher to
+call instead of building the automaton.</li>
+<li><strong>The alphabet bites wider.</strong> The experiment’s <code>next[26]</code> assumes lowercase
+bytes. Windows text arriving as UTF-16 (<code>wmain</code> argv, <code>ReadConsoleW</code>) has a
+65536-symbol alphabet: a dense per-node table is impossible, sparse edges
+(sorted arrays / hash maps per node) become mandatory, and a “character”
+is a code <em>unit</em> — patterns containing characters above U+FFFF span two
+units and match only whole pairs. Convert to UTF-8 bytes at the boundary
+(17.1) when byte automata are what you built, and accept that converted
+offsets no longer equal wide offsets.</li>
+<li><strong><code>long</code> is 32-bit under MSVC</strong> (the LLP64 model), while Linux/macOS/BSD
+(LP64) give 64-bit <code>long</code>. The experiment’s <code>MOD = 1000003</code>, <code>BASE = 33</code>
+keeps <code>h * BASE</code> near 33 million — safe in 32 bits — but the moment a
+production version raises <code>MOD</code> toward 10^9, the product needs 64-bit
+arithmetic <em>first on Windows</em> (Pitfalls’ warning lands earlier there).
+Carry hashes in <code>long long</code> or <code>int64_t</code> and the trap disappears on all
+four platforms. <code>size_t</code> is 64-bit under Win64 and is the right length type.</li>
+<li><strong>Signed <code>char</code> is the default on both</strong> Linux/x86 and MSVC: bytes ≥ 128 go
+negative in hash arithmetic unless cast through <code>unsigned char</code> (§Pitfalls).
+The cast is not a style preference; it is half the correctness proof.</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Multi-pattern engine in CRT</td><td>none (own the automaton)</td><td>none (own the automaton)</td></tr>
+<tr><td>Single-needle C++ searchers</td><td><code>boyer_moore_horspool_searcher</code> (C++17)</td><td>same (C++17, MSVC STL)</td></tr>
+<tr><td><code>long</code> width</td><td>64-bit (LP64)</td><td>32-bit (LLP64) — use <code>long long</code>/<code>int64_t</code> for hashes</td></tr>
+<tr><td><code>size_t</code> width</td><td>64-bit on 64-bit targets</td><td>64-bit under Win64</td></tr>
+<tr><td>Input alphabet</td><td>UTF-8 bytes (1–4 per character)</td><td>UTF-16 code units from wide argv/console (1–2 per character)</td></tr>
+<tr><td><code>char</code> signedness</td><td>signed on common targets</td><td>signed under MSVC/x86</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Situation</th><th>Symbolic result</th><th>Safe response</th></tr>
+</thead>
+<tbody>
+<tr><td>Empty needle to <code>rk_find_all</code></td><td><code>-1</code> bad-args return</td><td>reject at the boundary; <code>ac_add</code> likewise refuses <code>""</code> (explicit <code>p[0] == '\0'</code> guard — an empty pattern would otherwise mark the root terminal and spuriously match everywhere)</td></tr>
+<tr><td>Needle longer than haystack</td><td><code>-1</code> bad-args return</td><td>check before hashing any window</td></tr>
+<tr><td>More matches than output capacity</td><td>true total in <code>out_n</code>, <code>out_n &gt; out_cap</code></td><td>grow storage and re-run, or stream reports</td></tr>
+<tr><td>Hash hit, bytes differ</td><td>collision — <code>memcmp</code> fails</td><td>discard silently; it is the design working</td></tr>
+<tr><td>AC node/pattern capacity exceeded</td><td>teaching <code>ac_add</code> <em>silently</em> refuses new entries (void API, no error return) — the pattern store keeps its first entries and a new pattern is simply absent from scans</td><td>size tables from the pattern set; production builders must make over-capacity a loud startup error, never a silent truncation</td></tr>
+<tr><td>Byte outside automaton’s alphabet</td><td>scan resets to root (experiment)</td><td>document the alphabet; remap or widen for real text</td></tr>
+<tr><td>Pattern added after build</td><td>stale failure/output links</td><td>rebuild links after every pattern-set change</td></tr>
+<tr><td>Hash overflow in 32-bit <code>long</code> (Windows)</td><td>signed overflow is undefined behaviour in C (not a guaranteed wrap); missed/garbage hashes</td><td>64-bit (<code>long long</code>) hash arithmetic, sized so <code>h * BASE + byte</code> cannot overflow</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs-extra-rounds"><a class="header" href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a></h2>
+<ol>
+<li><strong>Chunk-split resume.</strong> Run the AC scan on <code>ushers</code> split as <code>us</code> +
+<code>hers</code>, keeping only the current-state integer between chunks. Predict
+the three reports and their start offsets, then verify. Repeat the split
+for Rabin-Karp with needle <code>she</code>: state the extra <code>m−1</code> bytes you must
+carry over, and explain why AC needed only an <code>int</code>.</li>
+<li><strong>Duplicate and suffix patterns.</strong> Add <code>she</code> a second time, then add <code>s</code>:
+predict the report list on <code>ushers</code> from the node/pattern bookkeeping
+(one terminal node per distinct text; duplicate insertion overwrites the
+pattern slot). Which reports double, which appear new, and which single
+insertion rule explains both?</li>
+<li><strong>Alphabet hostile text.</strong> Feed <code>USHERS</code> and <code>ushe1rs</code> to the experiment’s
+lowercase automaton and predict the output (reset at every off-alphabet
+byte; <code>he</code>/<code>she</code> fragments lost). Then design the fix — case-folding map
+or a 256-entry transition row — and state the memory cost per node of
+each choice before coding it.</li>
+</ol>
+<h2 id="production-readiness-checklist--verified-hits-automaton-caps-and-pattern-set-rebuilds"><a class="header" href="#production-readiness-checklist--verified-hits-automaton-caps-and-pattern-set-rebuilds">Production readiness checklist — verified hits, automaton caps, and pattern-set rebuilds</a></h2>
+<p>Hash equality is a hint and an automaton is a built artefact. Both need gates: verify every
+hint, cap every build, rebuild atomically.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Verify-then-report</td><td>Collision drill with a deliberately tiny <code>MOD</code> in a test build; every hash hit passed through <code>memcmp</code></td><td>Collisions counted and rejected; zero unverified matches reported</td></tr>
+<tr><td>Automaton caps</td><td>Pattern sets exceeding <code>AC_MAX_PAT</code> (8) or <code>AC_MAX_NODES</code> (64) in the teaching build — and the production equivalents — fed at startup</td><td>Over-cap set is a loud startup/build error; no writes past node/pattern storage (the teaching <code>ac_add</code> guards pattern count but not node count — production must guard both)</td></tr>
+<tr><td>Rebuild atomicity</td><td>Add a pattern, scan, then rebuild and rescan (lesson stale-links trap)</td><td>Scans run only against a fully built automaton matching the current pattern-set version; stale-link scans are impossible by construction</td></tr>
+<tr><td>Signedness/overflow</td><td>Bytes <code>&gt;= 0x80</code> through the hash; roll arithmetic traced into negative territory (Verbatim detail, below)</td><td><code>(unsigned char)</code> conversion everywhere; arithmetic in a type/modulus combination proven non-overflowing</td></tr>
+<tr><td>Streaming state</td><td><code>ushers</code> split mid-pattern (<code>us</code>+<code>hers</code>): AC state <code>int</code> carried, RK <code>m-1</code> bytes carried</td><td>Same matches/offsets as the unsplit run for both engines</td></tr>
+<tr><td>Fuzz gate</td><td>LibFuzzer target over pattern-set + text bytes, <code>clang -g -O1 -fsanitize=fuzzer,address</code>, bounded run</td><td>Clean; timeout/OOM artefacts block release</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability:</strong> hash hits vs verified matches vs collisions rejected, automaton
+node/pattern counts, current scan state at chunk boundaries, and pattern-set version per
+scan. Alert on collision-rate spikes (crafted text) and on any scan whose version lags the
+loaded set.</p>
+<p><strong>Failure drills (pre-release):</strong></p>
+<ol>
+<li>Tiny-<code>MOD</code> collision drill. Expected signal: false hits arrive, <code>memcmp</code> rejects them,
+verified output unchanged. <strong>Fail:</strong> a false match reported to a caller.</li>
+<li>Stale-automaton drill: build with only <code>"he"</code>, then add <code>"she"</code> <em>without</em> rebuilding
+and scan <code>"ushers"</code>. Predict first: <code>she</code>@1 is reported (its terminal node was just
+marked) but <code>he</code>@2 is <em>missed</em> — <code>she</code>’s output link was never built, so the scan
+cannot walk from <code>she</code> to <code>he</code>. Rebuild, rescan: both <code>she</code>@1 and <code>he</code>@2 appear.
+(Adding <code>"her"</code> to the full shipped set would <em>not</em> show the trap — the <code>her</code> node
+already exists under <code>"hers"</code>, so pre-rebuild scans already report it.) Expected
+signal: only the rebuilt scan is shippable. <strong>Pass:</strong> release path always rebuilds
+before scanning.</li>
+</ol>
+<p><strong>Rollback / containment:</strong> pattern sets are versioned, immutable inputs; build the new
+automaton beside the old, swap by version pointer, keep the old build until in-flight scans
+drain. Never mutate a live automaton’s links — half-built failure links are silent wrong
+answers.</p>
+<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<ol>
+<li>If the hash function is trusted, why verify every hit with <code>memcmp</code> anyway? (Hint: think about who controls the input text.)</li>
+<li>You watch 50 needles in a 10 MB journal. Roughly how many bytes does BMH-style search-per-needle examine, and how many does one AC pass examine? What does AC pay instead of passes?</li>
+<li>With <code>MOD</code> small, name the failure mode: what is a window whose hash equals the needle hash but whose bytes differ called?</li>
+<li><em>Your turn:</em> add the pattern <code>"her"</code> to the experiment, predict every match on <code>"ushers"</code> (patterns ending at each byte) on paper first, then run and compare. (Prediction to check against: <code>she</code>@1, <code>he</code>@2, <code>her</code>@2, <code>hers</code>@2.)</li>
+</ol>
+<p>|—|—|—|</p>
+<ul>
+<li><input disabled="" type="checkbox"> 17.5 done — I can roll a hash window, explain why verification is mandatory, and trace an Aho-Corasick scan including output links</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="20-substring-search-naive-kmp-boyer-moore-horspool.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="22-glob-patterns-star-question-classes.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="20-substring-search-naive-kmp-boyer-moore-horspool.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="22-glob-patterns-star-question-classes.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

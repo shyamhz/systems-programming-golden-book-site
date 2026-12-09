@@ -1,0 +1,694 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>5.5 File Locking - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 5.5 File Locking (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A <strong>file lock</strong> is an advisory promise among cooperating processes: “while I hold this lock on this file (or this byte range), do not touch it” — enforced only against other processes that also take locks, never against a process that simply writes. POSIX gives you two locking personalities that share a header but almost no semantics: BSD-style <strong><code>flock</code></strong> locks a whole open file description (shared <code>LOCK_SH</code> or exclusive <code>LOCK_EX</code>, one per description, friendly to <code>dup</code>/<code>fork</code>), and <strong><code>fcntl</code> record locks</strong> lock byte ranges per <em>process</em> (<code>F_RDLCK</code>/<code>F_WRLCK</code> over <code>l_start</code>+<code>l_len</code>) with a notorious close-releases-everything quirk. Choosing between them — or mixing them, which on Linux buys you two independent lock universes over the same file — is an architectural decision, and this lesson proves each personality against a forked contender: exclusive <code>flock</code> denial, post-unlock success, <code>fcntl</code> write-lock denial with <code>F_UNLCK</code> cleanup, and the close-any-fd lock loss that has bitten every generation of Unix programmers.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 1.2: file descriptors and opens — locks attach to opens in <code>flock</code>’s world and to processes in <code>fcntl</code>’s, a distinction the experiment makes tangible.</li>
+<li>Lesson 2.2: <code>fork</code> — contenders here are forked children with their own opens, reporting lock outcomes back over a pipe (5.1’s channel as witness).</li>
+<li>Lesson 4.2: mutex thinking — file locks are the cross-process analogue, with advisory-not-mandatory as the headline caveat.</li>
+<li>Lesson 5.3: kernel-object lifetimes — locks, unlike SysV objects, need no destroy call: they evaporate at close/exit.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Advisory lock</strong>: honoured only by processes that voluntarily take it; a non-cooperating <code>write</code> sails straight through.</li>
+<li><strong><code>flock</code> (whole-file)</strong>: <code>LOCK_EX</code>/<code>LOCK_SH</code>/<code>LOCK_UN</code> via <code>&lt;sys/file.h&gt;</code>, attached to the open file description; duplicate fds share the lock, independent opens conflict — even within one process.</li>
+<li><strong><code>fcntl</code> record lock</strong>: <code>struct flock { l_type, l_whence, l_start, l_len, l_pid }</code> with <code>F_SETLK</code> (nonblocking), <code>F_SETLKW</code> (waiting), <code>F_GETLK</code> (probe who’s blocking you).</li>
+<li><strong><code>EWOULDBLOCK</code> vs <code>EACCES</code>/<code>EAGAIN</code></strong>: the denied nonblocking error differs by family — <code>flock</code> says <code>EWOULDBLOCK</code>, <code>fcntl</code> says <code>EACCES</code> or <code>EAGAIN</code>.</li>
+<li><strong>Close-releases quirk</strong>: under POSIX <code>fcntl</code> locks, closing <em>any</em> fd your process holds on that file drops <em>all</em> its locks on the file — the experiment’s act D.</li>
+<li><strong>Lock file pattern</strong>: a dedicated file whose only contents are the lock itself; the data lives elsewhere, the lock file is pure rendezvous.</li>
+</ul>
+<h2 id="bridge-from-54"><a class="header" href="#bridge-from-54">Bridge from 5.4</a></h2>
+<p>5.4’s semaphores coordinated processes through kernel counters with a name lifecycle; file locks coordinate through the filesystem object everyone already opens. The bridge idea is “a lock is state the kernel holds about an open file, released automatically” — freeing you from <code>IPC_RMID</code>-style cleanup, but entangling the lock’s lifetime with fd bookkeeping in ways semaphores never do. And the family split — <code>flock</code> whole-file per-description versus <code>fcntl</code> byte-range per-process — will follow you into every port: Linux keeps them independent (two lock universes, one file), the BSDs merge them, and Windows’ <code>LockFileEx</code> byte ranges (§5) rhyme with <code>fcntl</code>, not with <code>flock</code>. This lesson locks down each personality’s rules with a live contender, because the rules are exactly the parts you cannot guess.</p>
+<h2 id="1-flock-whole-file-locks-on-the-open-description"><a class="header" href="#1-flock-whole-file-locks-on-the-open-description">1. <code>flock</code>: whole-file locks on the open description</a></h2>
+<p>Fact-checked against <code>flock(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;sys/file.h&gt;
+int flock(int fd, int op);   /* LOCK_SH | LOCK_EX | LOCK_UN, optional LOCK_NB */
+</code></pre>
+<ul>
+<li>One lock per open file description: <code>flock</code> takes shared or exclusive over the <em>whole file</em>. A second <code>flock</code> on the same description converts the lock (conversion is <strong>not atomic</strong> on Linux/BSD semantics — the old lock drops before the new one lands, and a waiter can slip in between; the man page calls this out explicitly).</li>
+<li>Duplicate descriptors (<code>dup</code>, and the child’s copies after <code>fork</code>) refer to the <em>same</em> description and the same lock: any of them can unlock it, and it releases only when <strong>all</strong> duplicates close. But a <em>separate</em> <code>open</code> of the same file — even by the same process — is an independent description whose lock request the process’s own existing lock can deny. Act A exploits exactly this: the child’s fresh open is denied by the parent’s <code>LOCK_EX</code>, for both <code>LOCK_EX</code> and <code>LOCK_SH</code> requests.</li>
+<li><code>LOCK_NB</code> makes a failing request return <code>-1</code>/<code>EWOULDBLOCK</code> instead of sleeping — the experiment’s contender probes are all nonblocking, so the parent’s outcome is deterministic without sleeps, and the ordering guarantee comes from the pipe byte, not a timer.</li>
+<li>Locks survive <code>execve</code>, belong to no path (unlinking the file does not affect held locks), and need no permission beyond being able to open the file (shared/exclusive regardless of open mode on local filesystems).</li>
+<li>On Linux, <code>flock</code> and <code>fcntl</code> locks <strong>do not interact</strong> — separate implementations, separate universes (NFS/SMB emulation aside); on modern BSDs they do interact. Code that locks with <code>flock</code> in one binary and <code>fcntl</code> in another coordinates on Linux only by accident (i.e., it doesn’t).</li>
+</ul>
+<h2 id="2-fcntl-record-locks-byte-ranges-per-process"><a class="header" href="#2-fcntl-record-locks-byte-ranges-per-process">2. <code>fcntl</code> record locks: byte ranges per process</a></h2>
+<p>Fact-checked against <code>fcntl(2)</code> advisory record locking (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;fcntl.h&gt;
+struct flock { short l_type; short l_whence; off_t l_start; off_t l_len; pid_t l_pid; };
+/* l_type: F_RDLCK, F_WRLCK, F_UNLCK */
+fcntl(fd, F_SETLK, &amp;lk);    /* nonblocking set */
+fcntl(fd, F_SETLKW, &amp;lk);   /* wait for it (deadlock-detectable) */
+fcntl(fd, F_GETLK, &amp;lk);    /* probe: fills l_type=F_UNLCK if free */
+</code></pre>
+<ul>
+<li>Locks cover <code>[l_start, l_start+l_len)</code> from <code>l_whence</code> (usually <code>SEEK_SET</code>); <code>l_len == 0</code> means “to EOF / beyond” — an open-ended range, not an empty one.</li>
+<li>A read lock needs the fd opened for reading, a write lock for writing (Linux enforces this; the experiment opens <code>O_RDWR</code> once and uses it for everything).</li>
+<li>Locks are <strong>per-process association</strong>, not per-fd: a process never conflicts with itself, <code>F_GETLK</code> from the holder reports <code>F_UNLCK</code>, and children do <strong>not</strong> inherit <code>fcntl</code> locks across <code>fork</code>. The probe that matters is therefore always “can another opener grab this range?” — act C’s forked child, whose <code>F_SETLK</code> fails while the parent’s 8-byte write lock stands (act C proves failure while held; after <code>F_UNLCK</code> the parent’s own <code>F_GETLK</code> reports <code>F_UNLCK</code>).</li>
+<li>Denial surfaces as <code>EACCES</code> or <code>EAGAIN</code> for <code>F_SETLK</code>; <code>F_SETLKW</code> waits, with kernel <strong>deadlock detection</strong> (a wait cycle fails <code>EDEADLK</code> rather than hanging forever — a service <code>flock</code> on Linux does not offer).</li>
+<li><strong>The close-releases quirk (act D):</strong> because locks belong to the process+inode, closing <em>any</em> fd the process holds on that file — including a second, innocent <code>open</code> it never locked through — drops every <code>fcntl</code> lock the process holds there. Programs that open the same file twice (a library and its caller, a dup’d stream) can silently unlock each other. Linux’s <code>F_OFD_SETLK</code> open-file-description locks exist precisely to fix this (per-description, <code>fork</code>-shareable like <code>flock</code>, byte-ranged like <code>fcntl</code>) — non-POSIX, but the honest modern answer where available.</li>
+</ul>
+<h2 id="3-patterns-lock-files-lockf-and-stdio"><a class="header" href="#3-patterns-lock-files-lockf-and-stdio">3. Patterns: lock files, <code>lockf</code>, and stdio</a></h2>
+<ul>
+<li><strong>Dedicated lock file:</strong> lock a small purpose-built file (often <code>path.lock</code>), never the data file you might <code>rename</code> over (rename swaps the inode; your lock stays on the old, unlinked inode while newcomers lock the new one — the classic lock-vs-rename race). Hold the lock fd for the critical section’s whole life; write the data file inside it.</li>
+<li><strong><code>lockf(fd, F_LOCK/F_ULOCK, len)</code></strong> is the POSIX whole-file wrapper historically built on <code>fcntl</code> locks (per-process quirks included) — portable spelling, <code>fcntl</code> semantics. On glibc it is literally <code>fcntl</code>-based, <code>flock</code> behaviour is not what you get.</li>
+<li><strong>stdio is a third thing:</strong> <code>flockfile</code>/<code>funlockfile</code> (Part 1) lock the <code>FILE*</code> stream against <em>threads of your own process</em>. Three lock nouns (<code>flock</code>, <code>fcntl</code>, <code>flockfile</code>), three scopes (description, process, stream) — name the scope in every code review or the bug report writes itself.</li>
+<li>Ordering discipline for multi-lock programs is deadlock avoidance as in Part 4.6, exported: always lock files in one global order (canonical path order), take them nonblocking with retry/backoff when order cannot be guaranteed, and prefer one lock file per resource over byte-range cleverness until profiling says otherwise.</li>
+</ul>
+<h2 id="4-failure-modes-and-operational-rules"><a class="header" href="#4-failure-modes-and-operational-rules">4. Failure modes and operational rules</a></h2>
+<ul>
+<li><strong>Advisory means advisory:</strong> every writer must cooperate. A lock guards a protocol, not a file; hostile or legacy writers ignore it (Part 10 assumes they exist). The one mandatory-locking environment historically is System V <code>MANDLOCK</code> bits — treated as museumware, never design on it.</li>
+<li><strong>Network filesystems change the answer:</strong> NFS emulates <code>flock</code> via whole-file <code>fcntl</code> ranges (with the open-for-write requirement that implies), SMB/CIFS emulates both as byte-range locks with mandatory flavours after Linux 5.5 — lock behaviour is a property of (call × filesystem), so test on the filesystem you ship.</li>
+<li><strong>Crash behaviour is the good news:</strong> process death closes its fds and the kernel drops the locks — no stale-lock scavenger hunt. The danger window is an operation in flight at death (half-written record), which is why lock-protected sections pair with write-ahead atomic-rename patterns from Part 12.</li>
+<li><strong>Unlock explicitly anyway:</strong> relying on close-to-unlock makes fd lifetime a correctness input (act D shows how easily that goes sideways under <code>fcntl</code>); explicit <code>LOCK_UN</code>/<code>F_UNLCK</code> at section end states intent and survives refactors of the closing code.</li>
+</ul>
+<h2 id="5-the-windows-twin-lockfileex-byte-ranges"><a class="header" href="#5-the-windows-twin-lockfileex-byte-ranges">5. The Windows twin: <code>LockFileEx</code> byte ranges</a></h2>
+<p>Fact-checked against Microsoft Learn, <code>LockFileEx</code> (fileapi.h):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>flock(LOCK_EX)</code> whole file</td><td>no whole-file call needed; <code>LockFileEx(h, LOCKFILE_EXCLUSIVE_LOCK, 0, lo, hi, &amp;ovl)</code> with the length covering the file — or use <code>LockFile</code> (older, exclusive-only)</td></tr>
+<tr><td><code>fcntl</code> byte range</td><td><code>LockFileEx</code>/<code>UnlockFileEx</code> byte ranges via the file offset in <code>OVERLAPPED</code> (<code>Offset</code>/<code>OffsetHigh</code>) plus low/high length words</td></tr>
+<tr><td><code>LOCK_SH</code> shared / <code>LOCK_EX</code> exclusive</td><td>shared = omit <code>LOCKFILE_EXCLUSIVE_LOCK</code> (denies writers, allows readers); exclusive denies other readers <strong>and</strong> writers through handles</td></tr>
+<tr><td><code>LOCK_NB</code></td><td><code>LOCKFILE_FAIL_IMMEDIATELY</code> (else wait; on overlapped handles, <code>ERROR_IO_PENDING</code> (997) + signalled event/<code>GetOverlappedResult</code>)</td></tr>
+<tr><td><code>EWOULDBLOCK</code> / <code>EACCES</code></td><td><code>ERROR_LOCK_VIOLATION</code> (fail-immediately denied)</td></tr>
+<tr><td><code>flock</code>: dup shares, separate open conflicts with self</td><td>handle-based: a second open by the <strong>same process cannot</strong> access its own locked region through the new handle until unlock — self-conflict, <code>fcntl</code>-flavoured</td></tr>
+<tr><td>close-releases-all quirk</td><td>closing a handle releases its locks; no cross-handle quirk, but inherited handles do <strong>not</strong> carry lock access to children</td></tr>
+<tr><td>mapped-file interaction</td><td><code>LockFileEx</code> does <strong>not</strong> block access through mapped views (<code>MapViewOfFile</code>) — same advisory-in-spirit caveat, sharper teeth</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two porting rules follow. First, Windows locks are <code>fcntl</code>-shaped (byte ranges, per-locking-handle), so a backend must map <code>flock</code>-style whole-file intent onto a full-file byte range and accept the different self-conflict/close semantics in review, not discover them in production. Second, the mapped-view bypass means “locked” data must not be the data other processes mmap-write — lock the file, ignore the view, lose the race; the fix is protocol (views only where locks are not the guard) or mutexes from §5.4’s table for the mapped region itself.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--flock-exclusive-section-with-a-contending-witness"><a class="header" href="#card-1--flock-exclusive-section-with-a-contending-witness">Card 1 — <code>flock</code> exclusive section with a contending witness</a></h3>
+<pre><code class="language-c">int fd = open(lockpath, O_RDWR | O_CREAT, 0600);
+flock(fd, LOCK_EX);                 /* blocks until free */
+{ /* critical section: data file touched only here */ }
+flock(fd, LOCK_UN); close(fd);
+</code></pre>
+<h3 id="card-2--fcntl-byte-range-write-lock--probe"><a class="header" href="#card-2--fcntl-byte-range-write-lock--probe">Card 2 — <code>fcntl</code> byte-range write lock + probe</a></h3>
+<pre><code class="language-c">struct flock lk = { F_WRLCK, SEEK_SET, 0, 8, 0 };
+fcntl(fd, F_SETLK, &amp;lk);            /* -1/EACCES|EAGAIN if held elsewhere */
+struct flock probe = lk;
+probe.l_type = F_WRLCK;
+fcntl(fd, F_GETLK, &amp;probe);         /* another process's conflicting lock fills l_type+l_pid; from the holder itself reports F_UNLCK */
+lk.l_type = F_UNLCK; fcntl(fd, F_SETLK, &amp;lk);
+</code></pre>
+<h3 id="card-3--the-quirk-demonstrated-safely"><a class="header" href="#card-3--the-quirk-demonstrated-safely">Card 3 — the quirk, demonstrated safely</a></h3>
+<pre><code class="language-c">fcntl(fd, F_SETLK, &amp;wrlck);         /* lock via fd1 */
+int fd2 = open(path, O_RDWR);       /* innocent second open... */
+close(fd2);                         /* ...drops ALL fcntl locks on path */
+                                    /* reopen+relock, or use OFD locks */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th><code>flock</code></th><th><code>fcntl</code> locks</th><th>Windows <code>LockFileEx</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Scope</td><td>whole file, open description</td><td>byte ranges, per process</td><td>byte ranges, per handle</td></tr>
+<tr><td>Shared/exclusive</td><td><code>LOCK_SH</code>/<code>LOCK_EX</code></td><td><code>F_RDLCK</code>/<code>F_WRLCK</code></td><td>flag bit / absence</td></tr>
+<tr><td>Nonblocking error</td><td><code>EWOULDBLOCK</code></td><td><code>EACCES</code> or <code>EAGAIN</code></td><td><code>ERROR_LOCK_VIOLATION</code></td></tr>
+<tr><td>Self-conflict via 2nd open</td><td>yes, independent description</td><td>no (same process never conflicts)</td><td>yes (new handle locked out)</td></tr>
+<tr><td><code>fork</code> inheritance</td><td>shared via duplicated description</td><td>not inherited; child’s close/exit does not drop parent’s (different process association)</td><td>not granted via inherited handles</td></tr>
+<tr><td>Deadlock detection</td><td>none (Linux)</td><td><code>EDEADLK</code> on wait cycles</td><td>none documented</td></tr>
+<tr><td>Interop with each other</td><td>Linux: independent; BSD: merged</td><td>Linux: independent; BSD: merged</td><td>single mechanism</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Four acts against one lock file, every contender a forked child reporting over a pipe so ordering is deterministic: parent’s <code>flock LOCK_EX</code> denies both exclusive and shared nonblocking attempts from a fresh-open child; after <code>LOCK_UN</code> a fresh child succeeds; an <code>fcntl</code> 8-byte write lock denies a child’s <code>F_SETLK</code>, then unlocks cleanly (<code>F_GETLK</code> reports <code>F_UNLCK</code>); and closing a second fd drops the parent’s <code>fcntl</code> lock so the child can now take it. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. The lock file is unlinked at the end.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _DEFAULT_SOURCE 1
+/* Lesson 5.5: file locking miniature.
+   A: flock LOCK_EX in parent blocks a child's LOCK_EX|LOCK_NB (EWOULDBLOCK).
+   B: after LOCK_UN a fresh child can take the exclusive flock.
+   C: fcntl F_SETLK write-lock on bytes [0,8); child F_GETLK reports it,
+      then after unlock F_GETLK reports F_UNLCK.
+   D: POSIX close-releases-locks quirk: closing a second fd of the same
+      file in the same process drops the fcntl lock held via the first. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;sys/file.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;sys/wait.h&gt;
+
+#define VERSION "part5.5 miniature v1"
+#define LOCK_PATH "/tmp/gpb55_lockfile"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static int get_byte(int fd)
+{
+    char b = 0;
+    ssize_t r = read(fd, &amp;b, 1);
+    return r == 1 ? (unsigned char)b : -1;
+}
+
+/* Fork a child that tries flock() on its OWN open of the lock file
+   and reports '1' (got it) or '0' (denied) on the pipe. Parent keeps
+   its lock (or not) exactly as arranged by the caller. */
+static int child_tries_flock(int mode)
+{
+    int p[2];
+    pid_t pid;
+    int got;
+    if (pipe(p) != 0) return -1;
+    pid = fork();
+    if (pid == 0) {
+        int fd, ok;
+        close(p[0]);
+        fd = open(LOCK_PATH, O_RDWR);
+        if (fd &lt; 0) _exit(2);
+        ok = flock(fd, mode | LOCK_NB) == 0;
+        if (ok) (void)flock(fd, LOCK_UN);
+        /* Hold nothing while reporting: byte first, exit second. */
+        {
+            char b = ok ? '1' : '0';
+            ssize_t w = write(p[1], &amp;b, 1);
+            (void)w;
+        }
+        close(fd);
+        close(p[1]);
+        _exit(10);
+    }
+    close(p[1]);
+    got = get_byte(p[0]);
+    close(p[0]);
+    {
+        int st = 0;
+        (void)waitpid(pid, &amp;st, 0);
+    }
+    return got;
+}
+
+int main(void)
+{
+    int fd;
+    printf("part5.5 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    (void)unlink(LOCK_PATH);
+    fd = open(LOCK_PATH, O_RDWR | O_CREAT | O_TRUNC, 0600);
+    if (fd &lt; 0) {
+        printf("[ ] open-lockfile FAILED\n");
+        printf("part5.5 checks=%d failed=%d\n", g_checks, g_failed + 1);
+        return 1;
+    }
+    {
+        ssize_t w = write(fd, "lockdata", 8);
+        (void)w;
+    }
+
+    /* A: parent holds exclusive flock; child denied (EX and SH). */
+    {
+        int held_ex = flock(fd, LOCK_EX | LOCK_NB) == 0;
+        int child_ex = child_tries_flock(LOCK_EX);
+        int child_sh = child_tries_flock(LOCK_SH);
+        printf("flock-held=%d child-ex-denied=%d child-sh-denied=%d\n",
+               held_ex, child_ex == '0', child_sh == '0');
+        report("flock-ex-denies-other-opener",
+               held_ex &amp;&amp; child_ex == '0' &amp;&amp; child_sh == '0');
+
+        /* B: unlock, fresh child now succeeds. */
+        (void)flock(fd, LOCK_UN);
+        {
+            int child_after = child_tries_flock(LOCK_EX);
+            printf("child-after-unlock=%d\n", child_after == '1');
+            report("flock-after-unlock-child-succeeds",
+                   held_ex &amp;&amp; child_after == '1');
+        }
+    }
+
+    /* C: fcntl byte-range write lock over [0,8). */
+    {
+        struct flock lk;
+        struct flock probe;
+        int set_ok, unlocked, probe_after;
+        memset(&amp;lk, 0, sizeof lk);
+        lk.l_type = F_WRLCK;
+        lk.l_whence = SEEK_SET;
+        lk.l_start = 0;
+        lk.l_len = 8;
+        set_ok = fcntl(fd, F_SETLK, &amp;lk) == 0;
+
+        /* A process never conflicts with its own locks, so F_GETLK
+           from THIS process would report F_UNLCK even while we hold
+           the lock. The reportable fact instead: a forked child's
+           F_SETLK on its own fd fails while we hold ours. */
+        {
+            int p[2];
+            pid_t pid;
+            int child_got = -1;
+            int child_ok = 0;
+            if (pipe(p) == 0) {
+                pid = fork();
+                if (pid == 0) {
+                    int cfd, ok2;
+                    struct flock clk;
+                    close(p[0]);
+                    cfd = open(LOCK_PATH, O_RDWR);
+                    if (cfd &lt; 0) _exit(2);
+                    memset(&amp;clk, 0, sizeof clk);
+                    clk.l_type = F_WRLCK;
+                    clk.l_whence = SEEK_SET;
+                    clk.l_start = 0;
+                    clk.l_len = 8;
+                    ok2 = fcntl(cfd, F_SETLK, &amp;clk) == 0;
+                    {
+                        char b = ok2 ? '1' : '0';
+                        ssize_t wr = write(p[1], &amp;b, 1);
+                        (void)wr;
+                    }
+                    close(cfd);
+                    close(p[1]);
+                    _exit(11);
+                }
+                close(p[1]);
+                child_got = get_byte(p[0]);
+                close(p[0]);
+                {
+                    int st = 0;
+                    child_ok = waitpid(pid, &amp;st, 0) == pid &amp;&amp; WIFEXITED(st) &amp;&amp;
+                               WEXITSTATUS(st) == 11;
+                }
+            }
+            lk.l_type = F_UNLCK;
+            unlocked = fcntl(fd, F_SETLK, &amp;lk) == 0;
+            memset(&amp;probe, 0, sizeof probe);
+            probe.l_type = F_WRLCK;
+            probe.l_whence = SEEK_SET;
+            probe.l_start = 0;
+            probe.l_len = 8;
+            probe_after = fcntl(fd, F_GETLK, &amp;probe) == 0 &amp;&amp;
+                          probe.l_type == F_UNLCK;
+            printf("fcntl-lock-set=%d child-denied=%d fcntl-unlocked=%d getlk-unlck=%d\n",
+                   set_ok, child_got == '0', unlocked, probe_after);
+            report("fcntl-wrlck-denies-child",
+                   set_ok &amp;&amp; child_got == '0' &amp;&amp; child_ok &amp;&amp;
+                   unlocked &amp;&amp; probe_after);
+        }
+    }
+
+    /* D: closing ANY fd releases POSIX locks (the famous quirk). */
+    {
+        struct flock lk;
+        int fd2, set_ok, child_after_close;
+        memset(&amp;lk, 0, sizeof lk);
+        lk.l_type = F_WRLCK;
+        lk.l_whence = SEEK_SET;
+        lk.l_start = 0;
+        lk.l_len = 8;
+        set_ok = fcntl(fd, F_SETLK, &amp;lk) == 0;
+        fd2 = open(LOCK_PATH, O_RDWR);
+        if (fd2 &gt;= 0) close(fd2);   /* drops the lock held via fd */
+        /* Child now tries flock? No: flock locks are independent
+           on Linux. Use a child's fcntl F_SETLK via a tiny fork. */
+        {
+            int p[2];
+            pid_t pid;
+            child_after_close = -1;
+            if (pipe(p) == 0) {
+                pid = fork();
+                if (pid == 0) {
+                    int cfd, ok2 = 0;
+                    struct flock clk;
+                    close(p[0]);
+                    cfd = open(LOCK_PATH, O_RDWR);
+                    if (cfd &gt;= 0) {
+                        memset(&amp;clk, 0, sizeof clk);
+                        clk.l_type = F_WRLCK;
+                        clk.l_whence = SEEK_SET;
+                        clk.l_start = 0;
+                        clk.l_len = 8;
+                        ok2 = fcntl(cfd, F_SETLK, &amp;clk) == 0;
+                        if (ok2) {
+                            clk.l_type = F_UNLCK;
+                            (void)fcntl(cfd, F_SETLK, &amp;clk);
+                        }
+                        close(cfd);
+                    }
+                    {
+                        char b = ok2 ? '1' : '0';
+                        ssize_t wr = write(p[1], &amp;b, 1);
+                        (void)wr;
+                    }
+                    close(p[1]);
+                    _exit(12);
+                }
+                close(p[1]);
+                child_after_close = get_byte(p[0]);
+                close(p[0]);
+                {
+                    int st = 0;
+                    (void)waitpid(pid, &amp;st, 0);
+                }
+            }
+        }
+        printf("close-any-fd-released-lock=%d\n", child_after_close == '1');
+        report("fcntl-close-any-fd-drops-lock",
+               set_ok &amp;&amp; child_after_close == '1');
+    }
+
+    close(fd);
+    (void)unlink(LOCK_PATH);
+    printf("part5.5 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part5.5 part5.5 miniature v1
+[x] version-string
+flock-held=1 child-ex-denied=1 child-sh-denied=1
+[x] flock-ex-denies-other-opener
+child-after-unlock=1
+[x] flock-after-unlock-child-succeeds
+fcntl-lock-set=1 child-denied=1 fcntl-unlocked=1 getlk-unlck=1
+[x] fcntl-wrlck-denies-child
+close-any-fd-released-lock=1
+[x] fcntl-close-any-fd-drops-lock
+part5.5 checks=5 failed=0
+</code></pre>
+<ul>
+<li><code>flock-held=1 child-ex-denied=1 child-sh-denied=1</code>: the parent’s exclusive whole-file lock refused both exclusive and shared requests from an independent open — §1’s description scoping.</li>
+<li><code>child-after-unlock=1</code>: the same probe succeeds the moment <code>LOCK_UN</code> lands — locks are state, released by the call, not by close alone.</li>
+<li><code>fcntl-lock-set=1 child-denied=1 fcntl-unlocked=1 getlk-unlck=1</code>: the 8-byte write lock denied the child’s <code>F_SETLK</code>; explicit <code>F_UNLCK</code> freed it and the probe agrees.</li>
+<li><code>close-any-fd-released-lock=1</code>: after opening and closing a second fd in the parent, the child’s write lock succeeded — the §2 quirk, live.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Setup: create <code>/tmp/gpb55_lockfile</code> (<code>0600</code>), write <code>lockdata</code>. Act A: parent <code>flock(LOCK_EX|LOCK_NB)</code> → held; fork child → own <code>open</code>, <code>flock(EX|NB)</code> fails, pipe <code>'0'</code>; fork again → <code>flock(SH|NB)</code> fails, <code>'0'</code>. Act B: parent <code>flock(LOCK_UN)</code>; fresh child <code>flock(EX|NB)</code> succeeds, unlocks, <code>'1'</code>. Act C: parent <code>F_SETLK</code> write-lock <code>[0,8)</code> on its fd; child <code>F_SETLK</code> on its own fd fails, <code>'0'</code>; parent <code>F_UNLCK</code>; <code>F_GETLK</code> → <code>F_UNLCK</code>. Act D: parent re-locks via <code>F_SETLK</code>, then <code>open</code>+<code>close</code> a second fd — kernel drops the process’s locks on the inode; child <code>F_SETLK</code> now succeeds, <code>'1'</code>. Parent closes, unlinks. <code>checks=5 failed=0</code> counts behaviours: version, <code>flock</code> denial, post-unlock success, <code>fcntl</code> denial/unlock, close-quirk.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>In act A, make the child <code>dup</code> the parent’s inherited fd instead of opening fresh: its <code>LOCK_SH|LOCK_NB</code> now <em>succeeds</em> (shared description, same lock — convertible) where the fresh open was denied. That contrast is §1’s sentence “independent opens conflict, duplicates share”, felt in one change.</li>
+<li>Convert: parent holds <code>LOCK_SH</code>, calls <code>flock(LOCK_EX|LOCK_NB)</code> on the same fd while a child holds <code>LOCK_SH</code> — conversion fails <code>EWOULDBLOCK</code> and (per §1) the parent’s shared lock was already dropped in the attempt; verify by re-probing from a child. Non-atomic conversion is not trivia.</li>
+<li>Replace <code>F_SETLK</code> contention with <code>F_SETLKW</code> in the child while the parent holds the lock for one second (pipe-synchronised release): the child blocks, then acquires — timestamps prove the wait. Then arrange a two-process, two-range circular wait and watch <code>EDEADLK</code> rescue exactly one of them.</li>
+<li>Point the lock file at an NFS mount (or a FUSE filesystem if available) and rerun: note which acts change behaviour (open-mode requirements, merged lock universes) and record them as your deployment’s lock contract — §4’s filesystem-dependence, measured.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Mixing <code>flock</code> and <code>fcntl</code> expecting coordination:</strong> on Linux they are independent universes; pick one syscall family per resource, everywhere, and say so in the header comment.</li>
+<li><strong>Locking the data file you rename/replace:</strong> inode swap orphans the lock (§3). Dedicated, never-renamed lock files; rename the data <em>inside</em> the section.</li>
+<li><strong>The act-D surprise in real code:</strong> any library close on the same path silently drops your <code>fcntl</code> locks. Prefer <code>flock</code> (description-scoped) or OFD locks when fd hygiene is not fully yours.</li>
+<li><strong>Assuming advisory = enforced:</strong> every process touching the resource must take the lock, including the ones in other languages and the shell script someone adds later. Document the protocol at the resource, not just in the locker.</li>
+<li><strong>Holding locks across blocking I/O you do not control:</strong> a lock held through a slow network read serialises everyone behind your latency. Keep sections (§3) short, local, and ordered.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>File locks are the workhorse single-writer guard for daemons, build tools, and package managers (flock(1) wrapping a command is the shell spelling). Production rules from this lesson: one lockfile per resource, <code>flock</code> unless byte ranges are provably needed, explicit unlock, global lock ordering, and a nonblocking probe with your own retry/logging so contention is observable rather than a silent hang. In Part 12’s crash-safe designs the lock pairs with atomic rename inside the section; in Part 6’s servers, locks guard startup/election, not per-request paths (that is what 5.4’s semaphores and queues are for). Test the lock contract on the deployment filesystem — lab 4 is not optional homework, it is the acceptance test.</p>
+<h2 id="production-readiness-checklist--file-locking-one-universe-per-resource-bounded-waits-deployment-filesystem-proof"><a class="header" href="#production-readiness-checklist--file-locking-one-universe-per-resource-bounded-waits-deployment-filesystem-proof">Production readiness checklist — file locking: one universe per resource, bounded waits, deployment-filesystem proof</a></h2>
+<p>The locking contract is only as good as its least-cooperating participant: mixed <code>flock</code>/<code>fcntl</code>
+universes, a renamed lockfile, or an untested NFS mount each silently void mutual exclusion. The
+gate therefore tests the <em>deployment</em> filesystem, not just the call.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>One family per resource, everywhere</td><td>Header contract per resource naming the family (<code>flock</code> default per §Production notes, or <code>fcntl</code> byte-ranges, or Linux OFD <code>F_OFD_*</code>), plus the conversion rule for changing it</td><td>No resource is ever locked by two families from two participants (on Linux they are independent universes — §Pitfalls); shell/python/other-language participants named in the contract</td></tr>
+<tr><td>Dedicated never-renamed lockfile</td><td>Audit (pitfall): the data file is renamed inside the lock (§3 pattern); the lock file itself is never the rename target</td><td>Inode swap cannot orphan the lock; <code>flock(1)</code>-style wrappers in ops docs take the same lockfile path</td></tr>
+<tr><td>Bounded, interruption-aware waits</td><td>Lab-3 replay: 1-second <code>F_SETLKW</code> block released by pipe synchronisation; man-pages 6.19 (<code>fcntl_locking(2)</code>): <code>F_SETLKW</code> returns <code>EINTR</code> on signal, <code>EDEADLK</code> on detected circular wait; <code>F_SETLK</code> contention is <code>EACCES</code> <em>or</em> <code>EAGAIN</code> (check both)</td><td>Blocking waits loop on <code>EINTR</code> against a monotonic absolute deadline; <code>EDEADLK</code> drops locks in rank order and retries by policy; nonblocking probes log contention instead of hanging silently</td></tr>
+<tr><td>Conversion treated as non-atomic</td><td>Lab-2 replay: shared→exclusive conversion failure already dropped the shared lock; re-probe proves it</td><td>After any conversion attempt, state is re-validated/re-acquired before use; no code assumes the old lock survived a failed conversion</td></tr>
+<tr><td>fd hygiene around <code>fcntl</code> locks</td><td>Act D + lab-1 replays: closing <em>any</em> fd of the file drops process-associated locks; <code>dup</code> shares the description (child probe succeeds), fresh <code>open</code> conflicts</td><td><code>fcntl</code> locking is used only where fd ownership is fully ours, or <code>flock</code>/OFD (description-scoped, <code>fcntl_locking(2)</code>) is chosen deliberately and recorded — OFD’s lack of kernel deadlock detection noted in that choice</td></tr>
+<tr><td>Deployment-filesystem acceptance (mandatory)</td><td>Lab-4 replay on the actual target filesystem (local/ext4, NFS, FUSE as applicable): acts A–D behaviour recorded as the deployment lock contract</td><td>Every act’s behaviour on the deployment FS matches the contract or the contract is rewritten for that FS; “worked on ext4” is not acceptance for an NFS deployment (§Production notes)</td></tr>
+<tr><td>Short, local, ordered sections</td><td>Hold-time audit (§3 patterns): no network/blocking I/O under lock; global ordering when multiple resources are locked</td><td>Lock hold p99 within budget; a slow holder is a measured regression, not a shrug</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Emit lock-wait duration (monotonic) per resource, nonblocking-probe
+contention counts (<code>EWOULDBLOCK</code>/<code>EACCES</code>/<code>EAGAIN</code> class), <code>EDEADLK</code> occurrences, <code>EINTR</code> retry
+counts, and holder identity where the protocol records it (pid in a sidecar, never as the lock
+itself). Dashboard: wait p99 per lockfile, contention rate. Alert on wait-duration slope —
+contention or a stuck holder announces itself there before it becomes a hang.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Dup vs fresh open (lab 1):</em> inherited fd shares the lock (probe succeeds); fresh open is denied.
+Expected shipped: discipline matches the chosen family, tested both ways. Fail: a library <code>close</code>
+of an unrelated fd silently dropping the production lock (Act D shape).</li>
+<li><em>Lost conversion (lab 2):</em> failed <code>LOCK_EX|LOCK_NB</code> conversion drops the shared lock. Expected
+shipped: re-validation after conversion. Fail: code proceeding on a lock it no longer holds.</li>
+<li><em>Circular wait (lab 3):</em> two-process/two-range cycle ⇒ <code>EDEADLK</code> rescues exactly one <code>F_SETLKW</code>
+waiter (man-page algorithm limits noted). Expected shipped: the victim backs off in rank order
+and retries; the survivor proceeds. Fail: both wait forever, or <code>EDEADLK</code> treated as fatal.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Changing lock family or protocol is an all-participants upgrade: every
+process (including scripts and ops tooling that take the lock) must move together, because a mixed
+deployment is two universes and no lock at all. The lockfile path and protocol version are recorded
+beside the resource; rollback restores the previous protocol only when the old participants are the
+only ones live. OFD locks (Linux-specific, no kernel deadlock detection per <code>fcntl_locking(2)</code>) roll
+back to process-associated locks only with the Act D fd-hygiene audit re-run.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state <code>flock</code> vs <code>fcntl</code> scope, association, and error differences without notes; (2) explain act D’s quirk and design around it; (3) justify the dedicated-lock-file pattern; (4) predict self-conflict behaviour for a second open under each family; (5) map the rules onto <code>LockFileEx</code>, including the mapped-view bypass. If (2) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 5.5: File Locking — <code>flock</code> descriptions, <code>fcntl</code> ranges, and the close-releases quirk.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="104-posix-ipc.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="106-shared-memory.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="104-posix-ipc.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="106-shared-memory.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

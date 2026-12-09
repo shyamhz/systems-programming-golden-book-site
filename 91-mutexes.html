@@ -1,0 +1,564 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 4.2 Mutexes: Mutual Exclusion (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A mutex is a lock with exactly one owner at a time: whoever holds it may touch the guarded data, everyone else waits at the door. That single sentence is the entire fix for the lost-update race of 4.6’s model — wrap “read, increment, store” in lock/unlock and the read-modify-write becomes atomic with respect to every other holder. This lesson builds that wrap: static and dynamic initialisation, the <code>trylock</code> probe, and the two specialised kinds (recursive, error-checking) that turn two classic bugs — accidental relock and wrong-thread unlock — from silent hangs into diagnosable behaviour. As in 4.1, <code>pthread_mutex_*</code> returns error numbers; <code>errno</code> is never the channel.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 4.1: thread creation and joins — every act here creates and joins its workers.</li>
+<li>Lesson 4.3’s pattern in miniature: the experiment uses one mutex+condition pair to hear “the trylock already happened”, so the trylock test is deterministic instead of timed.</li>
+<li>Lesson 3.1: the counter is plain shared memory; the mutex, not the storage, is what makes the increments exact.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Mutex</strong>: a mutual-exclusion lock; states are unlocked and locked-by-one-thread. No queueing fairness is promised.</li>
+<li><strong>Critical section</strong> (threading sense): the code between <code>lock</code> and <code>unlock</code> — not to be confused with Windows’ <code>CRITICAL_SECTION</code> object in §5, though they rhyme.</li>
+<li><strong><code>trylock</code></strong>: <code>pthread_mutex_trylock</code> — acquire if free, else return <code>EBUSY</code> immediately. The building block of lock-ordering backoff (4.6).</li>
+<li><strong>Fast/normal mutex</strong>: the default; relocking by the owner is undefined (in practice, deadlock), and unlocking by a non-owner is undefined.</li>
+<li><strong>Recursive mutex</strong>: the owner may lock again, counting acquisitions; each lock needs a matching unlock. A debugging and legacy-code tool, not a default.</li>
+<li><strong>Error-checking mutex</strong>: relock by the owner returns <code>EDEADLK</code>; unlock by a non-owner returns <code>EPERM</code>. Slow, honest, invaluable while developing.</li>
+</ul>
+<h2 id="bridge-from-41"><a class="header" href="#bridge-from-41">Bridge from 4.1</a></h2>
+<p>4.1’s workers each wrote to their <em>own</em> slot, so no synchronisation was needed — deliberately. Real programs share one counter, one queue, one cache, and threads arrive at it simultaneously. The mutex is the smallest synchronisation primitive that covers shared mutable state, and every larger primitive in Part 4 (condition variables, rwlocks, queues, pools) is built by composing it with something else.</p>
+<h2 id="1-lock-unlock-and-the-guarded-invariant"><a class="header" href="#1-lock-unlock-and-the-guarded-invariant">1. Lock, unlock, and the guarded invariant</a></h2>
+<p>Fact-checked against <code>pthread_mutex_init(3)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;pthread.h&gt;
+pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;   /* static form */
+int pthread_mutex_init(pthread_mutex_t *m, const pthread_mutexattr_t *a);
+int pthread_mutex_lock(pthread_mutex_t *m);      /* blocks until owned */
+int pthread_mutex_unlock(pthread_mutex_t *m);
+int pthread_mutex_destroy(pthread_mutex_t *m);   /* m must be unlocked */
+</code></pre>
+<ul>
+<li>The contract is a discipline, not a mechanism: <em>every</em> access to the guarded data, by <em>every</em> thread, happens between <code>lock</code> and <code>unlock</code> on the <em>same</em> mutex. One unguarded access voids the guarantee, invisibly, intermittently.</li>
+<li><code>pthread_mutex_lock</code> on a mutex held by another thread suspends the caller until the owner unlocks. There is no timeout, no fairness promise, and no priority inheritance in a default mutex (a real-time concern, named here and parked).</li>
+<li>Static <code>PTHREAD_MUTEX_INITIALIZER</code> suits file-scope mutexes; <code>pthread_mutex_init</code> with attributes suits runtime-created ones. Destroy only when unlocked and no thread can still reference it (<code>EBUSY</code> otherwise).</li>
+<li>None of the mutex functions is a cancellation point, even while <code>lock</code> blocks indefinitely — a deliberate design so that cancellation handlers (4.10) always run at known lock states.</li>
+</ul>
+<h2 id="2-trylock-asking-instead-of-waiting"><a class="header" href="#2-trylock-asking-instead-of-waiting">2. <code>trylock</code>: asking instead of waiting</a></h2>
+<pre><code class="language-c">int pthread_mutex_trylock(pthread_mutex_t *m);  /* 0, or EBUSY if held */
+</code></pre>
+<p><code>trylock</code> never blocks: it returns <code>0</code> with the mutex owned, or <code>EBUSY</code> if another thread (or, for a fast mutex, the caller itself) holds it. Its uses are (a) avoiding deadlock by backing off and retrying in a canonical order (4.6), (b) skipping work that someone else is already doing, and (c) tests and diagnostics. The experiment’s middle act holds the gate mutex in <code>main</code>, spawns a worker whose <code>trylock</code> must fail <code>EBUSY</code>, and has the worker announce that failure on a condition variable <em>before</em> <code>main</code> unlocks — the ordering is proven by synchronisation, never by a sleep. After the join, the same probe on a free mutex succeeds.</p>
+<h2 id="3-kinds-fast-recursive-error-checking"><a class="header" href="#3-kinds-fast-recursive-error-checking">3. Kinds: fast, recursive, error-checking</a></h2>
+<p>Fact-checked against the same manual page’s DESCRIPTION of mutex kinds:</p>
+<ul>
+<li>The <strong>kind</strong> is selected with <code>pthread_mutexattr_settype</code> (or the corresponding static initializer). The default, normal/fast kind, does no ownership checking: relock-by-owner deadlocks, unlock-by-non-owner silently corrupts the lock state. Both are undefined behaviour by the standard.</li>
+<li>A <strong>recursive</strong> mutex counts acquisitions by its owner: lock, lock, unlock, unlock is legal, and the mutex frees only at count zero. This makes refactoring easier and hides accidental double-locking — use it where a callback genuinely re-enters, and say so in a comment.</li>
+<li>An <strong>error-checking</strong> mutex turns the two classic bugs into return codes: second lock by the owner returns <code>EDEADLK</code>; unlock by a non-owner returns <code>EPERM</code>. The experiment demonstrates both: recursive relock succeeds twice, error-check self-lock returns <code>EDEADLK</code> (<code>35</code> on this Linux). Develop with error-checking, ship with fast — after the checks have passed.</li>
+<li>The experiment sets the kind through <code>pthread_mutexattr_t</code>, initialises two private mutexes with it, and destroys them unlocked; attribute objects are likewise destroyed after use.</li>
+</ul>
+<h2 id="4-what-a-mutex-does-not-give-you"><a class="header" href="#4-what-a-mutex-does-not-give-you">4. What a mutex does not give you</a></h2>
+<ul>
+<li><strong>No fairness, no FIFO.</strong> Waiters are woken in unspecified order; a hot lock can starve a waiter under contention. If order matters, that is a queue’s job (4.8), not a mutex’s.</li>
+<li><strong>No protection against forgetting.</strong> The lock guards only the threads that agree to use it. A raw pointer stored before locking and dereferenced after unlocking is a race with extra steps (4.6).</li>
+<li><strong>No signal-handler safety.</strong> Mutex functions are not async-signal-safe; locking in a handler over a mutex the interrupted code held is a self-deadlock (2.5’s rules apply).</li>
+<li><strong>No cross-process sharing by default.</strong> A <code>PTHREAD_PROCESS_PRIVATE</code> mutex (the default) guards threads of one process. Process-shared mutexes exist (<code>pshared</code> attributes, shared memory) but are an IPC topic (Part 5), not this lesson.</li>
+<li><strong>Hold times are critical-section lengths.</strong> Long holds serialise the program and invite priority inversion; keep the locked region to the data touch, as the experiment’s three-line increment does — lock, <code>g_counter++</code>, unlock, thousands of times.</li>
+</ul>
+<h2 id="5-the-windows-twin-critical_section-and-kernel-mutexes"><a class="header" href="#5-the-windows-twin-critical_section-and-kernel-mutexes">5. The Windows twin: <code>CRITICAL_SECTION</code> and kernel mutexes</a></h2>
+<p>Windows offers two different objects that both translate the word “mutex”, and choosing between them is the Windows half of this lesson. Fact-checked against Microsoft Learn’s <em>Critical Section Objects</em>:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pthread_mutex_t</code> (fast, per-process)</td><td><strong><code>CRITICAL_SECTION</code></strong> — <code>InitializeCriticalSection</code>, <code>EnterCriticalSection</code>, <code>LeaveCriticalSection</code>, <code>DeleteCriticalSection</code>; single-process only, fastest, recursive by design (re-entering increments a count)</td></tr>
+<tr><td><code>pthread_mutex_trylock</code></td><td><code>TryEnterCriticalSection</code> (BOOL result)</td></tr>
+<tr><td>held-by-another-thread wait</td><td><code>EnterCriticalSection</code> blocks indefinitely; no timeout form</td></tr>
+<tr><td>process-shared mutex</td><td><strong>kernel mutex object</strong> — <code>CreateMutex</code>/<code>OpenMutex</code>, <code>WaitForSingleObject</code>/<code>ReleaseMutex</code>, close with <code>CloseHandle</code>; shareable across processes by name</td></tr>
+<tr><td>error-checking kind</td><td>no direct twin; kernel mutexes offer <code>WAIT_ABANDONED</code> detection when an owner thread dies holding it — critical sections famously cannot tell</td></tr>
+<tr><td>ownership discipline</td><td>a critical section <em>can</em> be left by a non-owner on Windows (undefined, like POSIX fast) — error-checking exists to catch exactly this on POSIX</td></tr>
+</tbody>
+</table>
+</div>
+<p>Slim Reader/Writer locks (<code>SRWLock</code>, 4.5) are the modern fast path when a critical section is not enough, and <code>std::mutex</code> in C++ wraps <code>CRITICAL_SECTION</code> on MSVC. The spec to carry across: recursive-by-default and spin-counted on Windows (uncontended acquisition is a single test-and-set with a spin), checked-by-request on POSIX. <code>InitializeCriticalSectionAndSpinCount</code> even lets Windows code tune how long a waiter spins before sleeping — no portable POSIX equivalent.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--guard-the-invariant-nothing-else"><a class="header" href="#card-1--guard-the-invariant-nothing-else">Card 1 — guard the invariant, nothing else</a></h3>
+<pre><code class="language-c">pthread_mutex_lock(&amp;g_mu);
+g_counter++;                       /* the whole critical section */
+pthread_mutex_unlock(&amp;g_mu);
+</code></pre>
+<h3 id="card-2--probe-a-held-lock-deterministically"><a class="header" href="#card-2--probe-a-held-lock-deterministically">Card 2 — probe a held lock deterministically</a></h3>
+<pre><code class="language-c">/* main holds &amp;g_gate; worker: */
+rc = pthread_mutex_trylock(&amp;g_gate);   /* must be EBUSY */
+/* worker announces rc on a condvar BEFORE main unlocks (4.3),
+   so the EBUSY observation is ordered, not timed.            */
+</code></pre>
+<h3 id="card-3--pick-a-kind-while-developing"><a class="header" href="#card-3--pick-a-kind-while-developing">Card 3 — pick a kind while developing</a></h3>
+<pre><code class="language-c">pthread_mutexattr_settype(&amp;attr, PTHREAD_MUTEX_RECURSIVE);
+pthread_mutex_init(&amp;recmu, &amp;attr);      /* locks twice, unlocks twice */
+pthread_mutexattr_settype(&amp;attr, PTHREAD_MUTEX_ERRORCHECK);
+pthread_mutex_init(&amp;errmu, &amp;attr);      /* second lock -&gt; EDEADLK    */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Fast path</td><td><code>PTHREAD_MUTEX_INITIALIZER</code>, futex-backed on Linux</td><td><code>CRITICAL_SECTION</code>, test-and-set + spin count</td></tr>
+<tr><td>Recursion</td><td>opt-in kind (<code>PTHREAD_MUTEX_RECURSIVE</code>)</td><td>built-in: re-enter freely, count releases</td></tr>
+<tr><td>Self-deadlock report</td><td>error-checking kind returns <code>EDEADLK</code></td><td>none; it recurses instead of reporting</td></tr>
+<tr><td>Trylock</td><td><code>pthread_mutex_trylock</code> → <code>EBUSY</code></td><td><code>TryEnterCriticalSection</code> → <code>FALSE</code></td></tr>
+<tr><td>Cross-process</td><td><code>PTHREAD_PROCESS_SHARED</code> mutex in shared memory</td><td>named kernel mutex object</td></tr>
+<tr><td>Owner-died detection</td><td>robust mutexes (<code>EOWNERDEAD</code>, Part 5 territory)</td><td><code>WAIT_ABANDONED</code> from wait functions</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Act A: four threads each increment one shared counter 25,000 times under a mutex — the total must be exactly 100,000. Act B: <code>main</code> holds a gate mutex while a worker’s <code>trylock</code> fails with <code>EBUSY</code> (announced over a condition variable before the unlock), then succeeds on a free mutex after the join. Act C: a recursive mutex locks twice under one owner; an error-checking mutex reports <code>EDEADLK</code> on self-relock. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 4.2: mutexes miniature.
+   A: four threads increment one counter 25000 times each under a mutex.
+   B: trylock on a held mutex fails EBUSY; after unlock it succeeds.
+   C: recursive mutex locks twice; error-check mutex reports EDEADLK. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;errno.h&gt;
+
+#define VERSION "part4.2 miniature v1"
+#define NWORK 4
+#define PER 25000
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+static long g_counter;
+static pthread_mutex_t g_gate = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_done_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_done_cv = PTHREAD_COND_INITIALIZER;
+static int g_try_done, g_try_rc;
+static int g_try_after_rc;
+static pthread_mutex_t g_after_mu = PTHREAD_MUTEX_INITIALIZER;
+
+static void *counter_worker(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i &lt; PER; i++) {
+        pthread_mutex_lock(&amp;g_mu);
+        g_counter++;
+        pthread_mutex_unlock(&amp;g_mu);
+    }
+    return NULL;
+}
+
+static void *try_worker(void *arg)
+{
+    int rc;
+    (void)arg;
+    rc = pthread_mutex_trylock(&amp;g_gate);
+    pthread_mutex_lock(&amp;g_done_mu);
+    g_try_rc = rc;
+    g_try_done = 1;
+    pthread_cond_signal(&amp;g_done_cv);
+    pthread_mutex_unlock(&amp;g_done_mu);
+    if (rc == 0) pthread_mutex_unlock(&amp;g_gate);
+    return NULL;
+}
+
+static void *after_worker(void *arg)
+{
+    int rc;
+    (void)arg;
+    rc = pthread_mutex_trylock(&amp;g_after_mu);
+    g_try_after_rc = rc;
+    if (rc == 0) pthread_mutex_unlock(&amp;g_after_mu);
+    return NULL;
+}
+
+int main(void)
+{
+    pthread_t th[NWORK], tw, taw;
+    int i, crc_ok = 1, jrc_ok = 1;
+    pthread_mutexattr_t attr;
+    pthread_mutex_t recmu, errmu;
+    int rec_ok, err_rc, gut_ok;
+
+    printf("part4.2 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    for (i = 0; i &lt; NWORK; i++)
+        if (pthread_create(&amp;th[i], NULL, counter_worker, NULL) != 0)
+            crc_ok = 0;
+    for (i = 0; i &lt; NWORK; i++)
+        if (pthread_join(th[i], NULL) != 0) jrc_ok = 0;
+    printf("counter=%ld\n", g_counter);
+    report("mutex-counter-exact-100000",
+           crc_ok &amp;&amp; jrc_ok &amp;&amp; g_counter == (long)NWORK * PER);
+
+    pthread_mutex_lock(&amp;g_gate);
+    if (pthread_create(&amp;tw, NULL, try_worker, NULL) != 0) crc_ok = 0;
+    pthread_mutex_lock(&amp;g_done_mu);
+    while (!g_try_done)
+        pthread_cond_wait(&amp;g_done_cv, &amp;g_done_mu);
+    pthread_mutex_unlock(&amp;g_done_mu);
+    printf("trylock-held-rc=%d\n", g_try_rc);
+    printf("trylock-held-is-ebusy=%d\n", g_try_rc == EBUSY);
+    report("trylock-held-ebusy", g_try_rc == EBUSY);
+    pthread_mutex_unlock(&amp;g_gate);
+    if (pthread_join(tw, NULL) != 0) jrc_ok = 0;
+
+    if (pthread_create(&amp;taw, NULL, after_worker, NULL) != 0) crc_ok = 0;
+    if (pthread_join(taw, NULL) != 0) jrc_ok = 0;
+    printf("trylock-free-rc=%d\n", g_try_after_rc);
+    report("trylock-free-succeeds", g_try_after_rc == 0 &amp;&amp; crc_ok &amp;&amp; jrc_ok);
+
+    pthread_mutexattr_init(&amp;attr);
+    pthread_mutexattr_settype(&amp;attr, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&amp;recmu, &amp;attr);
+    rec_ok = pthread_mutex_lock(&amp;recmu) == 0 &amp;&amp;
+             pthread_mutex_lock(&amp;recmu) == 0;
+    pthread_mutex_unlock(&amp;recmu);
+    pthread_mutex_unlock(&amp;recmu);
+    pthread_mutexattr_settype(&amp;attr, PTHREAD_MUTEX_ERRORCHECK);
+    pthread_mutex_init(&amp;errmu, &amp;attr);
+    pthread_mutex_lock(&amp;errmu);
+    err_rc = pthread_mutex_lock(&amp;errmu);
+    pthread_mutex_unlock(&amp;errmu);
+    printf("recursive-twice=%d\n", rec_ok);
+    printf("errorcheck-selflock-rc=%d\n", err_rc);
+    report("recursive-mutex-relocks", rec_ok);
+    report("errorcheck-reports-edeadlk", err_rc == EDEADLK);
+    pthread_mutex_destroy(&amp;recmu);
+    pthread_mutex_destroy(&amp;errmu);
+    pthread_mutexattr_destroy(&amp;attr);
+
+    gut_ok = crc_ok &amp;&amp; jrc_ok;
+    printf("part4.2 checks=%d failed=%d\n", g_checks, g_failed);
+    (void)gut_ok;
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part4.2 part4.2 miniature v1
+[x] version-string
+counter=100000
+[x] mutex-counter-exact-100000
+trylock-held-rc=16
+trylock-held-is-ebusy=1
+[x] trylock-held-ebusy
+trylock-free-rc=0
+[x] trylock-free-succeeds
+recursive-twice=1
+errorcheck-selflock-rc=35
+[x] recursive-mutex-relocks
+[x] errorcheck-reports-edeadlk
+part4.2 checks=6 failed=0
+</code></pre>
+<ul>
+<li><code>counter=100000</code>: 4 × 25,000 locked increments, none lost — contrast 4.6’s unlocked model, which loses one update with only two threads.</li>
+<li><code>trylock-held-rc=16</code>: <code>EBUSY</code> observed while <code>main</code> provably still held the gate (the worker’s announcement precedes <code>main</code>’s unlock by construction).</li>
+<li><code>trylock-free-rc=0</code>: the same probe succeeds once the mutex is free.</li>
+<li><code>recursive-twice=1</code>, <code>errorcheck-selflock-rc=35</code>: the recursive kind accepts the second lock; the error-checking kind refuses it with <code>EDEADLK</code>.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Act A: the four workers contend on <code>g_mu</code>; each critical section is a single increment, so the counter advances by exactly one per section and by 25,000 per worker regardless of interleaving — 100,000 at the joins. Act B: <code>main</code> locks <code>g_gate</code>, creates the probe worker; the worker’s <code>trylock</code> finds the mutex held, stores <code>EBUSY</code> under the done-mutex, signals, exits. <code>main</code> wakes on that signal, unlocks the gate, joins. A second worker then <code>trylock</code>s a never-locked mutex: <code>0</code>. Act C: owner locks the recursive mutex twice (count 2), unlocks twice (count 0); owner locks the error-checking mutex, tries again, gets <code>EDEADLK</code>, unlocks once. <code>checks=6 failed=0</code> counts: version, exact counter, held-EBUSY, free-trylock, recursive, error-check.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Remove the mutex from act A’s increment and run it: the total lands below 100,000, differently each run. That nondeterminism <em>is</em> the race — then restore the lock and watch the number pin itself.</li>
+<li>Switch the counter mutex to error-checking and have a worker unlock it without locking: observe <code>EPERM</code> instead of silent corruption. Then switch back to fast and repeat — no error, wrong state. This is why §3 says develop checked.</li>
+<li>Hold the experiment’s gate mutex and call plain <code>pthread_mutex_lock</code> on it from a worker: the program hangs forever and must be killed. <code>trylock</code> exists precisely so this probe is safe.</li>
+<li>Lock the recursive mutex three times and unlock twice, then have another thread <code>trylock</code>: still <code>EBUSY</code> — the count, not the first unlock, frees it. Print the count behaviour in your own variant to feel §3.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Guarding the data in some places and not others — one bare read of <code>g_counter</code> from a writer thread reintroduces every race the lock removed.</li>
+<li>Returning early (or jumping via <code>goto</code>/longjmp) with the mutex held: the lock leaks and every later locker hangs. Centralise the unlock on every path.</li>
+<li>Unlocking a mutex you do not own, or that was never locked: undefined for fast mutexes, <code>EPERM</code> only under error-checking. Pair lock/unlock by construction, not by memory.</li>
+<li>Copying a <code>pthread_mutex_t</code> by assignment after initialisation: mutexes are not values to memcpy around; the copy aliases neither state nor ownership correctly.</li>
+<li>Holding the lock across a blocking call (I/O, join, allocation that can fail-slow): the critical section becomes the program’s serial bottleneck (see §4).</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s connection table (Part 6/11) will live behind exactly this pattern: a fast mutex around a hash-table touch, held for microseconds. The <code>trylock</code>-or-skip shape appears in its accept path to avoid piling workers onto a contended table. Error-checking mutexes behind a debug build flag are the cheapest race-hunting tool this book owns — Part 16 wires them into the test-suite build. Remember §4’s async-signal rule when signal handling (2.5) meets locked tables: handlers set flags, threads take locks.</p>
+<h2 id="production-readiness-checklist--mutex-discipline-invariants-kinds-and-hold-time-budgets"><a class="header" href="#production-readiness-checklist--mutex-discipline-invariants-kinds-and-hold-time-budgets">Production readiness checklist — mutex discipline: invariants, kinds, and hold-time budgets</a></h2>
+<p>The experiment proves a mutex makes a counter exact; production needs the surrounding law: what
+invariant each mutex guards, which kind, how long it is held, and what happens on every error path
+out of the critical section.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Invariant documented per mutex</td><td>Header comment per mutex: guarded data, lock-order rank (4.6), and the no-blocking-calls rule (§4)</td><td>A reviewer can state what may never be touched without the lock; unguarded accesses fail review (pitfall: one bare read reintroduces the race)</td></tr>
+<tr><td>Every path unlocks</td><td>Early-return/<code>goto</code> audit of each critical section; single unlock funnel where feasible</td><td>No return, <code>longjmp</code>, or error branch exits holding the lock; lab-2-style wrong-owner unlock is caught by the checked build (below)</td></tr>
+<tr><td>Kind chosen deliberately</td><td><code>PTHREAD_MUTEX_ERRORCHECK</code> in debug/dev builds (Act C, lab 2); fast/recursive justified in writing where used</td><td>Debug builds report <code>EPERM</code>/<code>EDEADLK</code> instead of corrupting silently; recursive kind only where recount semantics are required and tested (lab 4)</td></tr>
+<tr><td><code>trylock</code> contract tested</td><td>Act B replay: <code>EBUSY</code> while held, success after unlock; every <code>trylock</code> caller has an <code>EBUSY</code> policy</td><td>No caller retries <code>trylock</code> in a tight loop; the shed/skip decision is counted (see Observability)</td></tr>
+<tr><td>Hold time bounded</td><td>Hold-time instrumentation or TSan-run review (§4): no I/O, join, callback, or blocking allocation under the lock</td><td>Worst observed hold fits the latency budget for the guarded path; a slow callee under lock is a release blocker</td></tr>
+<tr><td>Sanitiser + stress gate</td><td>TSan CI (<code>TSAN_OPTIONS=halt_on_error=1</code>; flag verified against the runtime <code>help=1</code> listing) plus Act A’s exact-total stress (4 × 25,000 = 100,000) over repeated runs</td><td>TSan clean and the total exact on every run — one lucky run is not evidence (§Pitfalls, 4.6)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Where contention matters, emit hold-time and wait-time histograms per
+mutex id, <code>trylock</code> <code>EBUSY</code> counts, and (error-checking builds) wrong-owner-unlock <code>EPERM</code>
+occurrences. Dashboard: p99 hold time per hot mutex, <code>EBUSY</code> rate as the contention signal. Alert on
+hold-time regression after a change — that is usually a blocking call that wandered into a critical
+section.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Lock removal (lab 1, throwaway):</em> total lands nondeterministically below 100,000; under TSan the
+racing line is named. Expected shipped behaviour: exact total under both stress and TSan. Fail:
+any variance quoted as “probably fine”.</li>
+<li><em>Wrong-thread unlock (lab 2/lab 4 shapes):</em> error-checking build reports <code>EPERM</code>; fast build
+corrupts silently — the contrast is the drill. Expected: shipped debug builds run error-checking.
+Fail: ownership bugs reachable only in release.</li>
+<li><em>Hold-and-block:</em> a variant performing a slow call under the lock under a timeout. Expected:
+shipped code copies out, unlocks, then calls (§4). Fail: other threads’ lock waits stretch with
+the callee’s latency.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Mutex kind and any <code>trylock</code> policy sit behind the initialisation
+wrapper: changing kind (e.g. fast → error-checking in a debug flavour) is a build/config rollback,
+but changing recursive semantics while callers rely on recounting is a code change requiring the
+lab-4 audit. The guarded invariant and its lock-order rank are versioned in the header comment with
+the code — a rollback that restores code must restore its lock-order documentation with it.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state the every-access-every-thread rule and what one violation costs; (2) explain why the experiment’s EBUSY observation needs a condition variable, not a sleep; (3) contrast fast, recursive, and error-checking kinds by their failure behaviour; (4) name the Windows critical-section lifecycle and its recursion difference; (5) predict the result of unlocking an unheld fast mutex (nothing good — undefined). If (3) is fuzzy, lab 2 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 4.2: Mutexes: Mutual Exclusion — one owner, guarded invariants, trylock, and the three kinds.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="90-threads-create-join.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="92-condition-variables.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="90-threads-create-join.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="92-condition-variables.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

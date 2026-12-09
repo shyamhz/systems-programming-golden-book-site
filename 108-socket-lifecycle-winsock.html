@@ -1,0 +1,559 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>6.2 Socket Lifecycle &amp; Winsock - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 6.2 Socket Lifecycle &amp; Winsock (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A socket is born unbound and anonymous: <code>socket()</code> creates an endpoint in a namespace (an address family) with no address at all. <code>bind()</code> gives it a local name — for TCP/IP an address plus a port, where port <code>0</code> means “kernel, pick an ephemeral one and tell me via <code>getsockname</code>”. <code>listen()</code> flips a stream socket into passive mode with a pending-connection queue. <code>accept()</code> (6.3) mints a <em>new</em> connected socket per client while the listening socket itself stays untouched. <code>close()</code> destroys the descriptor. That five-call lifecycle is the skeleton under every server in Part 6 — and on Windows it is wrapped in one extra duty, <code>WSAStartup</code>/<code>WSACleanup</code>, without which every socket call fails before it starts.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 6.1: <code>sin_port</code>/<code>s_addr</code> conversions — this lesson binds the addresses 6.1 taught you to write.</li>
+<li>Lesson 1.1: file descriptors — a POSIX socket <em>is</em> one, with the same close/EBADF rules; §5 shows where Windows breaks that identity.</li>
+<li>Lesson 2.4 (wait/reaping) is not needed yet, but <code>fork</code> appears from 6.3 onward to run a server beside its client.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Address family / domain</strong>: the namespace a socket lives in (<code>AF_INET</code> IPv4, <code>AF_INET6</code> IPv6, <code>AF_UNIX</code> local — 6.8), selected at <code>socket()</code> time.</li>
+<li><strong>Endpoint</strong>: one socket plus its local address; communication is between endpoints.</li>
+<li><strong>Ephemeral port</strong>: a temporary port the kernel assigns when you bind port <code>0</code>; learned afterwards with <code>getsockname</code>. Never hard-code or predict one.</li>
+<li><strong>Passive socket</strong>: a bound stream socket after <code>listen()</code>, waiting in <code>accept()</code> instead of connecting.</li>
+<li><strong>Backlog</strong>: the maximum queue of completed-but-not-yet-accepted connections <code>listen()</code> permits.</li>
+<li><strong><code>SO_REUSEADDR</code></strong>: socket option allowing a new socket to bind an address in <code>TIME_WAIT</code> (on Linux, only when set in both the previous and the new binding program; other OSes differ), so a restarted server does not fail <code>EADDRINUSE</code> for cosmetic reasons.</li>
+<li><strong><code>WSAStartup</code> / <code>WSACleanup</code></strong>: Winsock’s mandatory start/stop calls, reference-counted per successful <code>WSAStartup</code> (Windows only, §5).</li>
+</ul>
+<h2 id="bridge-from-61"><a class="header" href="#bridge-from-61">Bridge from 6.1</a></h2>
+<p>6.1 built addresses on paper: converted ports, network-order bytes, parsed dotted quads. Nothing consumed them. <code>bind()</code> is the consumer — it is where a <code>sockaddr_in</code> stops being a local variable and becomes the kernel’s name for your socket. This lesson walks the full server-side lifecycle once, slowly, with the observable state checks (<code>getsockname</code>, <code>SO_TYPE</code>, <code>SO_ACCEPTCONN</code>, <code>EBADF</code> after close) that prove each transition really happened.</p>
+<h2 id="1-creation-socket"><a class="header" href="#1-creation-socket">1. Creation: <code>socket()</code></a></h2>
+<p>Fact-checked against <code>socket(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;sys/socket.h&gt;
+int socket(int domain, int type, int protocol);
+/* AF_INET, SOCK_STREAM, 0 -&gt; a TCP endpoint-to-be */
+</code></pre>
+<ul>
+<li>Returns the lowest free descriptor (POSIX) on success, <code>-1</code> with <code>errno</code> on failure (<code>EAFNOSUPPORT</code>, <code>EMFILE</code>, …). The socket has a family and a type but <strong>no address</strong> — <code>bind()</code> is required before anyone can reach it at a known address (and is what the recipe below does explicitly); on Linux a stream socket can also <code>listen()</code> first and be auto-bound to an ephemeral wildcard port (Break-it lab 1) — explicit naming beats that implicit surprise.</li>
+<li><code>SOCK_STREAM</code> = sequenced, reliable, connection-based byte stream (TCP semantics); <code>SOCK_DGRAM</code> = datagrams (6.4). <code>protocol</code> is <code>0</code> when the family has one obvious protocol per type (<code>AF_INET</code>+<code>SOCK_STREAM</code> ⇒ TCP).</li>
+<li>The experiment proves the type after the fact with <code>getsockopt(SO_TYPE)</code> — state you can query is state you can test.</li>
+</ul>
+<h2 id="2-naming-bind-and-port-0"><a class="header" href="#2-naming-bind-and-port-0">2. Naming: <code>bind()</code> and port <code>0</code></a></h2>
+<p>Fact-checked against <code>bind(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">int bind(int sockfd, const struct sockaddr *addr, socklen_t addrlen);
+</code></pre>
+<ul>
+<li>Assigns the local address. A socket that is already bound fails <code>EINVAL</code>; an address already in use fails <code>EADDRINUSE</code>; a non-local address fails <code>EADDRNOTAVAIL</code>.</li>
+<li><strong>Port <code>0</code> is a request, not an address</strong>: the kernel assigns an ephemeral port. <code>getsockname()</code> then reveals it (in network order — <code>ntohs</code> it, per 6.1). Every Part 6 experiment binds port <code>0</code> on loopback and asserts only <code>port != 0</code>, never a value — reruns stay identical and parallel runs never collide.</li>
+<li><code>getsockname()</code> also answers “what address did I actually end up with” — the experiment checks it equals loopback.</li>
+</ul>
+<h2 id="3-becoming-passive-listen-and-the-backlog"><a class="header" href="#3-becoming-passive-listen-and-the-backlog">3. Becoming passive: <code>listen()</code> and the backlog</a></h2>
+<p>Fact-checked against <code>listen(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">int listen(int sockfd, int backlog);
+</code></pre>
+<ul>
+<li>Marks the socket passive: it will receive connection requests via <code>accept()</code>. Only <code>SOCK_STREAM</code>/<code>SOCK_SEQPACKET</code> sockets may listen (<code>EOPNOTSUPP</code> otherwise).</li>
+<li><code>backlog</code> bounds the queue of established, unaccepted connections. Linux silently caps it at <code>somaxconn</code> (4096 by default since Linux 5.4); a request arriving at a full queue may be refused or silently dropped for retransmission.</li>
+<li>The transition is observable: <code>getsockopt(SO_ACCEPTCONN)</code> reads <code>1</code> only after <code>listen()</code>. The experiment asserts it rather than trusting the return code alone.</li>
+</ul>
+<h2 id="4-options-and-death-so_reuseaddr-close"><a class="header" href="#4-options-and-death-so_reuseaddr-close">4. Options and death: <code>SO_REUSEADDR</code>, <code>close()</code></a></h2>
+<ul>
+<li><code>setsockopt(SOL_SOCKET, SO_REUSEADDR, …)</code> before <code>bind()</code> lets a fresh listener reuse a <code>TIME_WAIT</code> address tuple — on Linux only if the previous binding program also set it (see the readiness gate); it never overrides a live listener. It is verified the same way it is set: <code>getsockopt</code> read-back (<code>reuseaddr=1</code>).</li>
+<li><code>close()</code> is not a half-close: <code>shutdown(fd, SHUT_WR)</code> (6.3) sends FIN after queued bytes while keeping the receive side open; <code>close()</code> releases the descriptor (last reference tears the connection down). Graceful shutdown sequences the two — <code>shutdown</code> first when delivery matters, then <code>close</code> — rather than being <code>close()</code> alone.</li>
+<li><code>close()</code> destroys the descriptor. Immediately afterwards, with nothing in between to reuse the number, <code>getsockname()</code> on the dead descriptor fails <code>EBADF</code>. That test is the lifecycle’s period at the end of the sentence: a closed socket is not “idle”, it is gone, and the same integer may belong to an unrelated file a moment later — the classic fd-reuse hazard from Part 1, now with network flavour.</li>
+</ul>
+<h2 id="5-the-windows-twin-winsocks-startstop-contract"><a class="header" href="#5-the-windows-twin-winsocks-startstop-contract">5. The Windows twin: Winsock’s start/stop contract</a></h2>
+<p>Windows sockets are a library with a lifecycle of their own, on top of each socket’s lifecycle. Fact-checked against Microsoft’s <code>WSAStartup</code> documentation:</p>
+<pre><code class="language-c">/* Windows only, once per successful WSAStartup before any socket call: */
+WSADATA wsa;
+if (WSAStartup(MAKEWORD(2, 2), &amp;wsa) != 0) { /* cannot proceed */ }
+if (LOBYTE(wsa.wVersion) != 2 || HIBYTE(wsa.wVersion) != 2) { WSACleanup(); /* granted version too old */ }
+/* ... socket()/bind()/listen()/accept() with SOCKET handles ... */
+WSACleanup(); /* once per successful WSAStartup, at process exit */
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX (Linux/macOS/BSD)</th><th>Windows (Winsock)</th></tr>
+</thead>
+<tbody>
+<tr><td>usable immediately; <code>int</code> descriptor, <code>close(fd)</code></td><td><code>WSAStartup(MAKEWORD(2,2),…)</code> first, <code>WSACleanup()</code> last; <code>SOCKET</code> handle, <code>closesocket(h)</code></td></tr>
+<tr><td>error: <code>-1</code> + <code>errno</code> (<code>EBADF</code>, <code>EADDRINUSE</code>, …)</td><td><code>INVALID_SOCKET</code> / <code>SOCKET_ERROR</code> + <code>WSAGetLastError()</code> (<code>WSAEBADF</code>, <code>WSAEADDRINUSE</code>, …)</td></tr>
+<tr><td><code>errno.h</code>, <code>&lt;sys/socket.h&gt;</code></td><td><code>&lt;winsock2.h&gt;</code> (+ <code>&lt;ws2tcpip.h&gt;</code> for <code>getaddrinfo</code>), link <code>ws2_32</code></td></tr>
+<tr><td>descriptor inherited across <code>fork</code>/<code>exec</code> by the usual rules (unless <code>FD_CLOEXEC</code>)</td><td>socket handles are inheritable by default; opt out with <code>WSA_FLAG_NO_HANDLE_INHERIT</code> when creating via <code>WSASocket</code> (or clear the inherit flag)</td></tr>
+<tr><td><code>getsockname</code>/<code>getsockopt(SO_ACCEPTCONN)</code></td><td>same calls; <code>SO_ACCEPTCONN</code> supported</td></tr>
+<tr><td>calling before init: impossible state</td><td>calling before <code>WSAStartup</code>: <code>WSANOTINITIALISED</code> — the exact failure unit tests catch when the init call is forgotten</td></tr>
+</tbody>
+</table>
+</div>
+<p>Porting rule: hide the three differences (<code>SOCKET</code> vs <code>int</code>, <code>closesocket</code> vs <code>close</code>, <code>WSAGetLastError</code> vs <code>errno</code>) behind your own <code>sock_close()</code>/<code>sock_errno()</code> wrappers once, and the lifecycle code above ports unchanged. <code>MAKEWORD(2, 2)</code> requests Winsock 2.2; the returned <code>WSADATA</code> reports the version actually granted — request the highest you use and check the grant.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--the-listener-recipe-posix-form"><a class="header" href="#card-1--the-listener-recipe-posix-form">Card 1 — the listener recipe (POSIX form)</a></h3>
+<pre><code class="language-c">int sfd = socket(AF_INET, SOCK_STREAM, 0);
+int one = 1;
+setsockopt(sfd, SOL_SOCKET, SO_REUSEADDR, &amp;one, sizeof(one)); /* before bind */
+struct sockaddr_in addr;
+memset(&amp;addr, 0, sizeof(addr));
+addr.sin_family = AF_INET;
+addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+addr.sin_port = htons(0);                 /* ephemeral */
+bind(sfd, (struct sockaddr *)&amp;addr, sizeof(addr));
+listen(sfd, 16);
+/* getsockname(sfd, ...) -&gt; the real port, ntohs() it (6.1) */
+</code></pre>
+<h3 id="card-2--prove-each-transition-by-querying-state"><a class="header" href="#card-2--prove-each-transition-by-querying-state">Card 2 — prove each transition by querying state</a></h3>
+<pre><code class="language-c">int v = 0; socklen_t l = sizeof(v);
+getsockopt(sfd, SOL_SOCKET, SO_TYPE, &amp;v, &amp;l);        /* SOCK_STREAM? */
+l = sizeof(v);                                       /* getsockopt rewrites l */
+getsockopt(sfd, SOL_SOCKET, SO_ACCEPTCONN, &amp;v, &amp;l);  /* 1 after listen()? */
+close(sfd);                                          /* then EBADF */
+</code></pre>
+<h3 id="card-3--the-windows-wrapper-seam"><a class="header" href="#card-3--the-windows-wrapper-seam">Card 3 — the Windows wrapper seam</a></h3>
+<pre><code class="language-c">#ifdef _WIN32
+typedef SOCKET sock_t;
+static int sock_close(sock_t s) { return closesocket(s); }
+#else
+typedef int sock_t;
+static int sock_close(sock_t s) { return close(s); }
+#endif
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Init</td><td>none</td><td><code>WSAStartup</code>/<code>WSACleanup</code>, once per successful <code>WSAStartup</code> (reference-counted)</td></tr>
+<tr><td>Handle / invalid value</td><td><code>int</code> / <code>-1</code></td><td><code>SOCKET</code> / <code>INVALID_SOCKET</code></td></tr>
+<tr><td>Close</td><td><code>close()</code></td><td><code>closesocket()</code></td></tr>
+<tr><td>Error channel</td><td><code>errno</code></td><td><code>WSAGetLastError()</code></td></tr>
+<tr><td>Ephemeral port</td><td>bind <code>0</code> + <code>getsockname</code></td><td>identical</td></tr>
+<tr><td><code>SO_REUSEADDR</code></td><td>set before <code>bind</code></td><td>same, subtly broader (see Part 10)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>One socket walked through its whole life — create, bind to loopback:0, query name and type, listen, query passive state, a second socket round-trips <code>SO_REUSEADDR</code>, then close and prove <code>EBADF</code>. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. Ports are asserted as <code>!= 0</code>, never printed as values.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 6.2: socket lifecycle miniature.
+   socket -&gt; bind(port 0) -&gt; getsockname -&gt; listen -&gt; close.
+   Ephemeral ports are never printed as values, only != 0. */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;netinet/in.h&gt;
+#include &lt;arpa/inet.h&gt;
+#include &lt;unistd.h&gt;
+
+#define VERSION "part6.2 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+int main(void)
+{
+    int sfd = -1;
+    int s2 = -1;
+    struct sockaddr_in addr;
+    struct sockaddr_in bound;
+    socklen_t len;
+    int one = 1;
+    int optval = 0;
+    socklen_t optlen;
+    unsigned int port = 0;
+    int listening = 0, reuse = 0, type_ok = 0, addr_ok = 0, closed_ok = 0;
+
+    printf("part6.2 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    sfd = socket(AF_INET, SOCK_STREAM, 0);
+    if (sfd &lt; 0) { printf("[ ] socket FAILED errno=%d\n", errno); return 1; }
+
+    memset(&amp;addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK); /* 127.0.0.1 */
+    addr.sin_port = htons(0);                     /* kernel picks one */
+
+    if (bind(sfd, (struct sockaddr *)&amp;addr, sizeof(addr)) != 0) {
+        printf("[ ] bind FAILED errno=%d\n", errno);
+        close(sfd);
+        return 1;
+    }
+
+    /* getsockname reveals the ephemeral port the kernel assigned. */
+    len = (socklen_t)sizeof(bound);
+    memset(&amp;bound, 0, sizeof(bound));
+    if (getsockname(sfd, (struct sockaddr *)&amp;bound, &amp;len) == 0 &amp;&amp;
+        bound.sin_family == AF_INET) {
+        port = (unsigned int)ntohs(bound.sin_port);
+        addr_ok = (bound.sin_addr.s_addr == htonl(INADDR_LOOPBACK));
+    }
+    printf("bound-port-nonzero=%d\n", port != 0);
+    printf("bound-addr-is-loopback=%d\n", addr_ok);
+    report("bind-ephemeral-port-assigned", port != 0 &amp;&amp; addr_ok);
+
+    /* The socket type option confirms what socket() created. */
+    optlen = (socklen_t)sizeof(optval);
+    type_ok = getsockopt(sfd, SOL_SOCKET, SO_TYPE, &amp;optval, &amp;optlen) == 0 &amp;&amp;
+              optval == SOCK_STREAM;
+    printf("so-type-is-stream=%d\n", type_ok);
+    report("socket-type-is-stream", type_ok);
+
+    /* listen() flips the socket to passive; SO_ACCEPTCONN proves it. */
+    if (listen(sfd, 8) != 0) {
+        printf("[ ] listen FAILED errno=%d\n", errno);
+        close(sfd);
+        return 1;
+    }
+    optval = 0;
+    optlen = (socklen_t)sizeof(optval);
+    if (getsockopt(sfd, SOL_SOCKET, SO_ACCEPTCONN, &amp;optval, &amp;optlen) == 0)
+        listening = optval;
+    printf("listening=%d\n", listening);
+    report("listen-makes-passive-socket", listening == 1);
+
+    /* SO_REUSEADDR round-trips through setsockopt/getsockopt. */
+    s2 = socket(AF_INET, SOCK_STREAM, 0);
+    if (s2 &gt;= 0) {
+        if (setsockopt(s2, SOL_SOCKET, SO_REUSEADDR, &amp;one, (socklen_t)sizeof(one)) == 0) {
+            optval = 0;
+            optlen = (socklen_t)sizeof(optval);
+            if (getsockopt(s2, SOL_SOCKET, SO_REUSEADDR, &amp;optval, &amp;optlen) == 0)
+                reuse = optval;
+        }
+        close(s2);
+    }
+    printf("reuseaddr=%d\n", reuse);
+    report("so-reuseaddr-roundtrip", reuse == 1);
+
+    /* After close(), the descriptor is dead: getsockname fails
+       immediately with EBADF (nothing runs in between to reuse it). */
+    close(sfd);
+    errno = 0;
+    len = (socklen_t)sizeof(bound);
+    closed_ok = getsockname(sfd, (struct sockaddr *)&amp;bound, &amp;len) != 0 &amp;&amp;
+                errno == EBADF;
+    printf("closed-fd-ebadf=%d\n", closed_ok);
+    report("close-invalidates-descriptor", closed_ok);
+
+    printf("part6.2 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part6.2 part6.2 miniature v1
+[x] version-string
+bound-port-nonzero=1
+bound-addr-is-loopback=1
+[x] bind-ephemeral-port-assigned
+so-type-is-stream=1
+[x] socket-type-is-stream
+listening=1
+[x] listen-makes-passive-socket
+reuseaddr=1
+[x] so-reuseaddr-roundtrip
+closed-fd-ebadf=1
+[x] close-invalidates-descriptor
+part6.2 checks=6 failed=0
+</code></pre>
+<ul>
+<li><code>bound-port-nonzero=1</code>, <code>bound-addr-is-loopback=1</code>: port <code>0</code> asked, the kernel assigned, <code>getsockname</code> reported loopback plus a real ephemeral port.</li>
+<li><code>so-type-is-stream=1</code>: the created socket is genuinely <code>SOCK_STREAM</code>.</li>
+<li><code>listening=1</code>: <code>SO_ACCEPTCONN</code> read-back proves <code>listen()</code> took effect.</li>
+<li><code>reuseaddr=1</code>: option set and read back on a fresh socket.</li>
+<li><code>closed-fd-ebadf=1</code>: after <code>close()</code>, the descriptor is dead on the very next call.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p><code>socket(AF_INET, SOCK_STREAM, 0)</code> → descriptor, family/type set, no address. <code>bind(loopback, 0)</code> → kernel picks an ephemeral port, tuple now <code>(127.0.0.1, ephemeral)</code>. <code>getsockname</code> → <code>ntohs</code> gives a nonzero port, asserted as a boolean. <code>getsockopt(SO_TYPE)</code> → <code>SOCK_STREAM</code>. <code>listen(sfd, 8)</code> → passive, backlog queue exists. <code>getsockopt(SO_ACCEPTCONN)</code> → <code>1</code>. Second socket: <code>setsockopt(SO_REUSEADDR,1)</code> → <code>getsockopt</code> reads <code>1</code> → closed. First socket <code>close()</code> → <code>getsockname</code> fails at once with <code>EBADF</code>. <code>checks=6 failed=0</code> counts: version, bind, type, listen, reuse, close.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li><code>listen()</code> before <code>bind()</code>: on Linux it auto-binds an ephemeral wildcard port and <em>succeeds</em> — print <code>getsockname</code> afterwards and explain why the experiment nevertheless binds first (explicit name beats implicit surprise).</li>
+<li>Bind the same explicit loopback port twice without <code>SO_REUSEADDR</code>: second <code>bind</code> fails <code>EADDRINUSE</code>. Repeat with the option set on both sockets and observe that a <em>live</em> listener still blocks you — <code>SO_REUSEADDR</code> forgives <code>TIME_WAIT</code>, not live peers.</li>
+<li>Close a descriptor, then immediately <code>open("/dev/null", O_RDONLY)</code> and reuse the number: <code>getsockname</code> on it now fails <code>ENOTSOCK</code>, not <code>EBADF</code>. That is fd-reuse roulette (§4) — never stash a dead descriptor.</li>
+<li>On Windows: delete <code>WSAStartup</code>, call <code>socket()</code>, read <code>WSAGetLastError()</code> — expect <code>WSANOTINITIALISED</code> (10093). Restore startup and watch the same code succeed; that is the whole §5 contract in one experiment.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Binding a fixed well-known port in tests: collisions with parallel runs and leftover processes. Bind <code>0</code>, learn the port, assert <code>!= 0</code>.</li>
+<li>Setting <code>SO_REUSEADDR</code> <em>after</em> <code>bind()</code> — too late, silently useless. Options that govern binding go before it.</li>
+<li>Trusting <code>listen()</code>’s zero return without ever making the socket passive-queryable in a test — §3’s <code>SO_ACCEPTCONN</code> habit catches wrong-socket bugs.</li>
+<li>On Windows, calling socket APIs before a successful <code>WSAStartup</code> (or after the final, reference-counted <code>WSACleanup</code> has brought the count to zero): calls fail <code>WSANOTINITIALISED</code> and the bug masquerades as a network problem. Pair every successful <code>WSAStartup</code> with one <code>WSACleanup</code>; forgetting one alone does not itself produce that error while the process lives.</li>
+<li>Mixing error channels: testing <code>errno</code> after a Winsock call (or <code>WSAGetLastError</code> after a POSIX call) reads stale garbage and lies to you.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s startup (6.12) is this recipe plus <code>getaddrinfo</code> (6.5) for dual-stack names, but the <em>shape</em> never changes: create → set reuse → bind → listen → learn the port → accept loop (6.6). Startup failures should be fatal and loud at this stage — a half-bound server that shrugs and continues is worse than a fast exit a supervisor can restart. And the graceful-shutdown story in 6.13 sequences this lesson’s lifecycle on schedule, from a signal flag instead of <code>main</code>’s end: <code>shutdown</code> for an orderly half-close where queued data must drain (6.3), then <code>close()</code> to release the descriptor.</p>
+<h2 id="production-readiness-checklist--socket-lifecycle-backlog-and-so_reuseaddr-caveats"><a class="header" href="#production-readiness-checklist--socket-lifecycle-backlog-and-so_reuseaddr-caveats">Production readiness checklist — socket lifecycle, backlog, and <code>SO_REUSEADDR</code> caveats</a></h2>
+<p>The <code>## Production notes</code> above state the startup shape; this adds the gates that prove startup fails loudly, rebinds honestly, and never half-binds.</p>
+<h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Startup-order audit</td><td>Trace in code (and one startup log line) showing <code>socket</code> → reuse option → <code>bind</code> → <code>listen</code> → <code>getsockname</code></td><td>Port <code>0</code> cases log the learned ephemeral port; implicit auto-bind never relied on</td></tr>
+<tr><td>Every-return-checked audit</td><td>Review of <code>socket</code>/<code>setsockopt</code>/<code>bind</code>/<code>listen</code>/<code>accept</code>/<code>close</code> plus Winsock twin (<code>WSAStartup</code> pairing, <code>WSAGetLastError</code> vs <code>errno</code>)</td><td>No ignored failure on the startup path; startup failure exits non-zero for the supervisor</td></tr>
+<tr><td><code>SO_REUSEADDR</code> caveat gate</td><td>Documented note + test: live duplicate listener still blocks a second <code>bind</code></td><td><code>EADDRINUSE</code> for a live peer even with reuse set on both (reuse forgives <code>TIME_WAIT</code>, man-pages <code>socket(7)</code>, not a live listener)</td></tr>
+<tr><td>TIME_WAIT rebind evidence</td><td>Kill-and-immediate-restart trial with reuse set in the <em>previous</em> and new bind (Linux rule, <code>socket(7)</code>; other OSes differ)</td><td>Restart succeeds only under the documented platform rule actually observed; the rule is written next to the option</td></tr>
+<tr><td>Backlog sizing</td><td><code>listen</code> backlog chosen vs burst evidence and the <code>somaxconn</code> silent cap (<code>listen(2)</code>)</td><td>Backlog is a config number; effective cap noted, not assumed infinite</td></tr>
+<tr><td>fd-limit audit</td><td><code>getrlimit(RLIMIT_NOFILE)</code> vs backlog + max clients + reserve (6.13 pattern) before <code>bind</code></td><td>Startup refuses early with one clear log line instead of <code>EMFILE</code> under load</td></tr>
+<tr><td>Close discipline</td><td><code>close</code>/<code>closesocket</code> exactly once per fd; no stashed dead descriptors</td><td>fd-reuse lab (Break-it 3) is a regression check, not a hope</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="observability-points"><a class="header" href="#observability-points">Observability points</a></h3>
+<ul>
+<li>Startup log: bound address:port from <code>getsockname</code>, backlog, fd limit, and the failing call + <code>errno</code>/<code>WSAGetLastError</code> code on any startup exit.</li>
+<li>Counters: <code>EADDRINUSE</code>, <code>EMFILE</code>/<code>ENFILE</code> accepts failed, listener restarts by supervisor; alert on repeated startup exits — a crash-looping listener is a pager event, not noise.</li>
+</ul>
+<h3 id="failure-drills"><a class="header" href="#failure-drills">Failure drills</a></h3>
+<ol>
+<li><strong>Live-duplicate drill</strong>: start a second instance on the same port (Break-it 2). Expected: <code>EADDRINUSE</code> despite <code>SO_REUSEADDR</code> on both. Pass = second instance exits loudly, first keeps serving.</li>
+<li><strong>Immediate-restart drill</strong>: kill -9 the listener and restart at once. Pass = observed behaviour matches the written platform rule for that OS; if it differs, the note and the config change before release.</li>
+<li><strong>Winsock drill</strong> (Windows CI): remove <code>WSAStartup</code> in a variant. Expected <code>WSANOTINITIALISED</code> (10093) on first socket call; pass = the twin path surfaces it as a startup failure, never a silent <code>INVALID_SOCKET</code> check missed.</li>
+</ol>
+<h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
+<p>Roll back as a process: stop the new listener (listener close is the 6.13 graceful path), let the supervisor start the previous binary on the same port under the same reuse rule. Never run two releases on one port expecting reuse to arbitrate — it cannot; a versioned port or a supervisor handoff is the containment, and the fd/backlog config is versioned with the binary, never half-applied.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) recite the five-call listener lifecycle and what each call changes; (2) explain why binding port <code>0</code> plus <code>getsockname</code> makes tests deterministic without fixed ports; (3) say how <code>SO_ACCEPTCONN</code> proves passivity; (4) predict the error after <code>close()</code>; (5) name the three Winsock differences (init, handle/close, error channel) and the wrapper seam that hides them. If (5) is fuzzy, lab 4 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 6.2: Socket lifecycle &amp; Winsock — create, bind ephemeral, listen, prove it, close it.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="107-tcpip-byte-order.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="109-tcp.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="107-tcpip-byte-order.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="109-tcp.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,616 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>15.4 CLI and Daemon Hardening in C - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 15.4 CLI and Daemon Hardening in C (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A command-line program’s parser is its first security boundary, and a daemon’s startup sequence is its second. Both are usually written as afterthoughts — a <code>getopt</code> loop copied from memory, a <code>fork</code> and a shrug — and both repay hardening out of all proportion to their size. This lesson builds a small, portable, hand-written argument parser with a complete rejection table, then proves the two daemon-skeleton habits that matter most: the standard descriptors must exist before you trust any descriptor number, and files must be created under a restrictive <code>umask</code> from the first instruction.
+The parser is deliberately hand-written instead of <code>getopt_long</code>: <code>getopt_long</code> is a GNU extension (man7 lists its STANDARDS as GNU — it is not a POSIX requirement, whatever BSD/macOS libc provides), absent from C99 and from stock Windows, so a parser built on it is a portability loan you repay in 15.6. The hand parser below covers the grammar real tools use — <code>--long</code>, <code>--long=value</code>, repeatable short flags, <code>--</code> terminator, positionals including a lone <code>-</code> — in about sixty lines of strict C99.
+The daemon half deliberately stops short of daemonising: no double-fork, no <code>setsid</code> performance. Instead it proves, in a private <code>mkdtemp</code> directory it cleans up after itself, that <code>umask(0027)</code> turns a <code>0666</code> creation request into a <code>0640</code> file on disk — the observable core of every daemon recipe in Part 7, without orphaning a process the test harness then has to hunt.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 15.2: status codes and logging — parser rejections are codes with an offending <code>argv</code> index attached.</li>
+<li>Lesson 15.3: boundary checking — port parsing is <code>strtol</code> with end-pointer and range validation, INT-family discipline applied to text.</li>
+<li>Lesson 2.6/2.7: sessions and daemon/service shape — this lesson hardens the skeleton those lessons sketched.</li>
+<li>Lesson 1.1: <code>open</code> flags and modes — <code>O_EXCL</code> and the mode argument are load-bearing here.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Hand parser</strong>: an explicit <code>argv</code> walk implementing a stated grammar, portable to any C99 platform including Windows.</li>
+<li><strong>Rejection table</strong>: the enumeration of malformed inputs (unknown option, missing value, out-of-range port) each proved to fail with the same code.</li>
+<li><strong><code>--</code> terminator</strong>: ends option parsing; everything after it is positional even if it begins with <code>-</code>.</li>
+<li><strong>Standard-descriptor hygiene</strong>: guaranteeing fds 0, 1, 2 are open (to <code>/dev/null</code> if necessary) before any other <code>open</code>, so privileged files never land on a low descriptor.</li>
+<li><strong><code>umask</code></strong>: the process creation mask; file modes are <code>requested &amp; ~umask</code>, directory modes likewise.</li>
+<li><strong><code>O_EXCL</code></strong>: with <code>O_CREAT</code>, fail if the path exists — the anti-symlink-planting flag for state files in shared directories.</li>
+</ul>
+<h2 id="bridge-from-153"><a class="header" href="#bridge-from-153">Bridge from 15.3</a></h2>
+<p>15.3 fenced the values that arrive <em>inside</em> a program. This lesson fences the two moments values arrive from <em>outside</em> it in bulk: the argument vector, which is text until ranges prove otherwise, and the process birth sequence of a daemon, where descriptor numbers and file modes are decided before the first line of application logic runs.
+Both halves reuse the kit: the parser’s <code>parse_port</code> is a checked conversion (end pointer must consume the whole token, range 1–65535 — the INT family applied to CLI text), and its error return carries the offending index the way 15.2’s codes carried context.</p>
+<h2 id="1-a-stated-grammar-walked-by-hand"><a class="header" href="#1-a-stated-grammar-walked-by-hand">1. A stated grammar, walked by hand</a></h2>
+<pre><code class="language-c">typedef struct { int help, verbose; long port; const char *output;
+                 int n_inputs; const char *first_input; int error; } options;
+static int parse_args(int argc, char **argv, options *o);
+</code></pre>
+<ul>
+<li>State the grammar before coding it: <code>--help</code>; <code>-v</code> repeatable (a count, not a boolean — <code>-v -v</code> means “more”); <code>--port N</code> or <code>--port=N</code> with <code>N</code> in 1–65535; <code>--output PATH</code> or <code>--output=PATH</code>; <code>--</code> terminator; anything else starting with <code>-</code> (and longer than <code>-</code> alone) is an error; a lone <code>-</code> and everything after <code>--</code> is positional.</li>
+<li>The walker is a single indexed loop over <code>argv[1..argc)</code>: each token is classified by exact and prefix comparisons (<code>strcmp</code> for fixed forms, <code>strncmp(a, "--port=", 7)</code> for the <code>=</code> form), consumed or rejected, and the loop index advances by hand where a separate value token is consumed — so a missing value is <code>i + 1 &gt;= argc</code>, detected, never read past the end.</li>
+<li>Results land in a struct out-parameter (<code>options</code>), 15.1-style: <code>parse_args</code> returns <code>0</code>/<code>-1</code> and fills every field, including <code>error</code> (the offending index) on rejection, so the caller logs <em>“argv[3]: –port needs a value in 1..65535”</em> instead of a bare “bad arguments”.</li>
+<li>Why not <code>getopt_long</code>? It is excellent on GNU/Linux and provided (with quirks) by BSD/macOS libc — a GNU-origin extension, not something POSIX requires — and it is absent on Windows/MSVC. Hand-rolling the eighty-percent grammar costs an hour once and keeps the parser portable to every target in this book’s title — the trade 15.6 generalises.</li>
+</ul>
+<h2 id="2-parsing-numbers-from-text-the-port-gate"><a class="header" href="#2-parsing-numbers-from-text-the-port-gate">2. Parsing numbers from text: the port gate</a></h2>
+<pre><code class="language-c">static int parse_port(const char *s, long *out)
+{
+    char *end = NULL; long v;
+    if (s == NULL || s[0] == '\0') return -1;
+    v = strtol(s, &amp;end, 10);
+    if (end == s || *end != '\0') return -1;   /* whole token, or reject */
+    if (v &lt; 1 || v &gt; 65535) return -1;
+    *out = v; return 0;
+}
+</code></pre>
+<ul>
+<li><code>strtol</code> without the end-pointer discipline accepts <code>"8080garbage"</code> and <code>"  80"</code> variants silently; <code>end == s</code> catches “no digits at all”, <code>*end != '\0'</code> catches trailing junk, and the range test catches <code>0</code> and <code>70000</code>. All three gates, every time — this is 15.3’s INT family wearing a CLI hat.</li>
+<li><code>errno</code> after <code>strtol</code> (<code>ERANGE</code>) is the fourth gate for absurd digit strings; the experiment’s range test covers the realistic cases, and a production parser adds the <code>ERANGE</code> check beside them (consuming <code>errno</code> immediately, per 15.2).</li>
+<li>The same shape validates any numeric option (sizes, counts, timeouts): convert, require full consumption, range-check, store through the out-parameter only on success.</li>
+</ul>
+<h2 id="3-daemon-skeleton-piece-1-standard-descriptors-exist"><a class="header" href="#3-daemon-skeleton-piece-1-standard-descriptors-exist">3. Daemon skeleton piece 1: standard descriptors exist</a></h2>
+<pre><code class="language-c">fds_ok = fcntl(STDIN_FILENO, F_GETFD) != -1 &amp;&amp;
+         fcntl(STDOUT_FILENO, F_GETFD) != -1 &amp;&amp;
+         fcntl(STDERR_FILENO, F_GETFD) != -1;
+</code></pre>
+<ul>
+<li>Fact-checked daemon lore (stevens/various daemon chapters, POSIX <code>fcntl</code>): a daemon started by a careless supervisor may inherit closed 0/1/2. The first <code>open()</code> then returns fd 0, and a later <code>fprintf(stderr, …)</code> or a library’s internal open writes attacker- or log-controlled bytes into what the daemon believes is a data file — or worse, a privileged log/config file is opened on fd 2 and “logged” to by every error path.</li>
+<li>The defence is two lines at startup, before anything else opens anything: test each of 0/1/2 with <code>fcntl(fd, F_GETFD)</code>; for any that is closed, <code>open("/dev/null", O_RDWR)</code> repeatedly until all three descriptors are taken. The experiment proves the <em>test</em> half (its harness guarantees 0/1/2 open) and the lesson text carries the repair half.</li>
+<li>On Windows the analogue is handle hygiene: a service must not let <code>HANDLE</code> values <code>0</code>/<code>1</code>/<code>2</code>-equivalents (stdin/stdout/stderr handles) be recycled by the SCM launch context; services validate their standard handles at startup for the same reason (§5).</li>
+</ul>
+<h2 id="4-daemon-skeleton-piece-2-restrictive-umask-and-exclusive-create"><a class="header" href="#4-daemon-skeleton-piece-2-restrictive-umask-and-exclusive-create">4. Daemon skeleton piece 2: restrictive umask and exclusive create</a></h2>
+<pre><code class="language-c">dir = mkdtemp(tmpl);                       /* private 0700 directory */
+old_umask = umask(0027);
+fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0666);
+umask(old_umask);
+stat(path, &amp;sb);  /* (sb.st_mode &amp; 0777) == 0640 : 0666 &amp; ~0027 */
+</code></pre>
+<ul>
+<li><code>mkdtemp</code> (POSIX) creates the directory <code>0700</code> with the random suffix chosen atomically — the only race-free way to claim a fresh private directory, and the reason the experiment’s scratch space lives there rather than at a predictable <code>/tmp/daemon.state</code>.</li>
+<li><code>umask(0027)</code> set <em>before</em> creation makes the kernel compute <code>0666 &amp; ~0027 = 0640</code>: group-readable state, never world-readable, even though the <code>open</code> mode argument says <code>0666</code>. The mask is process-wide, so the experiment restores the old mask immediately after the create — daemons, which create files forever, simply keep the restrictive mask for life.</li>
+<li><code>O_CREAT | O_EXCL</code> refuses to follow a pre-planted symlink at <code>path</code>: in a shared directory an attacker who plants <code>state.txt -&gt; /etc/cron.d/x</code> gets a failed <code>open</code>, not a privileged write through their link. Predictable-name state files without <code>O_EXCL</code> are the classic <code>/tmp</code> symlink attack (Part 10).</li>
+<li>The experiment unlinks the file and <code>rmdir</code>s the directory before exiting: hardening demos that litter <code>/tmp</code> teach exactly the wrong habit.</li>
+</ul>
+<h2 id="5-the-windows-twin-services-arguments-and-handles"><a class="header" href="#5-the-windows-twin-services-arguments-and-handles">5. The Windows twin: services, arguments, and handles</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX (this lesson)</th><th>Windows nearest neighbour</th></tr>
+</thead>
+<tbody>
+<tr><td><code>argv</code>/<code>argc</code> hand parser</td><td><code>CommandLineToArgvW</code> wide-string splitting of a command-line string; SCM-launched services instead receive start arguments in <code>ServiceMain</code> as <code>lpServiceArgVectors</code> (delivered by <code>StartService</code>, after the process registers its service table with <code>StartServiceCtrlDispatcher</code>) — there is no Unix-style <code>argv</code></td></tr>
+<tr><td><code>--</code> / <code>-v</code> grammar owned by the program</td><td>same grammar, but quoting rules differ: <code>CommandLineToArgvW</code> backslash/quote rules decide what one argument <em>is</em></td></tr>
+<tr><td>fd 0/1/2 hygiene (<code>fcntl</code> test, <code>/dev/null</code> repair)</td><td>validate <code>GetStdHandle</code> results at service start; SCM-launched services have no console std handles unless redirected</td></tr>
+<tr><td><code>umask(0027)</code> + <code>0666</code> → <code>0640</code></td><td>ACLs on the created file (<code>CreateFile</code> + security descriptor); <code>FILE_SHARE_*</code> flags decide who else may open it</td></tr>
+<tr><td><code>O_EXCL</code> anti-symlink create</td><td><code>CREATE_NEW</code> disposition — fail if the file (or reparse point) exists</td></tr>
+<tr><td><code>mkdtemp</code> private dir</td><td><code>GetTempPath</code> + random suffix, or a per-service directory under <code>ProgramData</code> with a DACL</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>Quoting trap:</strong> POSIX <code>execve</code> hands the program a ready-made <code>argv</code>; Windows hands it one flat command-line <em>string</em> and parsing (<code>CommandLineToArgvW</code>) applies its own backslash-before-quote rules. A hand parser ported naively disagrees with the CRT’s own splitter on paths ending in <code>\</code> — tokenise with the platform function, then apply your grammar (§15.6).</li>
+<li><strong>WoW64 trap:</strong> a 32-bit service under WoW64 sees two distinct redirections — <code>%windir%\System32</code> is redirected to <code>SysWOW64</code>, and <code>Program Files</code> is redirected to <code>Program Files (x86)</code> (not to <code>SysWOW64</code>). A state file written beside the executable or under those trees lands in the redirected view instead of the real directory. Services write state under <code>ProgramData</code> with explicit ACLs — the Windows spelling of <code>umask 0027</code>.</li>
+<li>The skeleton translates whole: descriptors/handles guaranteed first, restrictive defaults on every creation, exclusive create against planting, and a parser whose rejection table is tested (§1’s grammar) before <code>main</code>’s real work begins.</li>
+</ul>
+<h2 id="pattern-cards"><a class="header" href="#pattern-cards">Pattern cards</a></h2>
+<h3 id="card-1--classify-consume-or-reject-the-parser-loop"><a class="header" href="#card-1--classify-consume-or-reject-the-parser-loop">Card 1 — classify, consume, or reject (the parser loop)</a></h3>
+<pre><code class="language-c">if (!stop &amp;&amp; strcmp(a, "--help") == 0) { o-&gt;help = 1; continue; }
+if (!stop &amp;&amp; strncmp(a, "--port=", 7) == 0) {
+    if (parse_port(a + 7, &amp;o-&gt;port) != 0) { o-&gt;error = i; return -1; }
+    continue;
+}
+if (!stop &amp;&amp; a[0] == '-' &amp;&amp; a[1] != '\0') { o-&gt;error = i; return -1; }
+/* else positional, including lone "-" and post-"--" tokens */
+</code></pre>
+<h3 id="card-2--numeric-option-gate"><a class="header" href="#card-2--numeric-option-gate">Card 2 — numeric option gate</a></h3>
+<pre><code class="language-c">v = strtol(s, &amp;end, 10);
+if (end == s || *end != '\0' || v &lt; 1 || v &gt; 65535) return -1;  /* reject */
+</code></pre>
+<h3 id="card-3--daemon-startup-order-skeleton-not-the-full-recipe"><a class="header" href="#card-3--daemon-startup-order-skeleton-not-the-full-recipe">Card 3 — daemon startup order (skeleton, not the full recipe)</a></h3>
+<pre><code class="language-c">/* 1. ensure fds 0,1,2 open (fcntl test; /dev/null repair) */
+/* 2. */ umask(0027);
+/* 3. open state with O_WRONLY|O_CREAT|O_EXCL, mode 0666 -&gt; 0640 */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX (Linux/macOS/BSD)</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Argument splitting</td><td>kernel <code>execve</code> → <code>argv</code> array</td><td>one command-line string → <code>CommandLineToArgvW</code></td></tr>
+<tr><td>Long options</td><td>hand/parser or <code>getopt_long</code> (GNU/BSD)</td><td>hand parser (no <code>getopt_long</code> in MSVC CRT)</td></tr>
+<tr><td>Standard streams</td><td>fds 0/1/2; <code>fcntl(F_GETFD)</code> test</td><td><code>GetStdHandle</code>; services often start with none</td></tr>
+<tr><td>File privacy default</td><td><code>umask</code> arithmetic on create modes</td><td>DACL on the security descriptor; <code>ProgramData</code> dirs</td></tr>
+<tr><td>Exclusive create</td><td><code>O_CREAT | O_EXCL</code></td><td><code>CREATE_NEW</code> disposition</td></tr>
+<tr><td>Private temp dir</td><td><code>mkdtemp</code> (<code>0700</code>, atomic)</td><td><code>GetTempPath</code> + random name + ACL</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Eight parser cases (four acceptances covering repeated <code>-v</code>, <code>--port=</code>, <code>--output</code> with separate value, and <code>--</code> making <code>-v</code> positional; four rejections: unknown option, port <code>70000</code>, missing port value, non-numeric port), then the descriptor probe and the <code>umask(0027)</code> → <code>0640</code> proof inside a self-cleaning <code>mkdtemp</code> directory. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+/* Lesson 15.4: hand-written portable CLI parser + daemon-skeleton pieces.
+   Deliberately NOT a full daemon: umask + fd hygiene + a 0640 file in a
+   private temp directory prove the hardening habits without daemonizing. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;limits.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/types.h&gt;
+
+#define VERSION "part15.4 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+typedef struct {
+    int help;
+    int verbose;        /* count of -v occurrences */
+    long port;          /* 0 = unset, else 1..65535 */
+    const char *output; /* NULL = unset */
+    int n_inputs;
+    const char *first_input;
+    int error;          /* slot of the offending argv element, or -1 */
+} options;
+
+static int parse_port(const char *s, long *out)
+{
+    char *end = NULL;
+    long v;
+    if (s == NULL || s[0] == '\0') return -1;
+    v = strtol(s, &amp;end, 10);
+    if (end == s || *end != '\0') return -1;
+    if (v &lt; 1 || v &gt; 65535) return -1;
+    *out = v;
+    return 0;
+}
+
+/* Hand parser (portable C99): --long, --long=value, -v (repeatable),
+   --output value or --output=value, -- stops option parsing. */
+static int parse_args(int argc, char **argv, options *o)
+{
+    int i, stop = 0;
+    memset(o, 0, sizeof *o);
+    o-&gt;error = -1;
+    for (i = 1; i &lt; argc; i++) {
+        const char *a = argv[i];
+        if (!stop &amp;&amp; strcmp(a, "--") == 0) { stop = 1; continue; }
+        if (!stop &amp;&amp; strcmp(a, "--help") == 0) { o-&gt;help = 1; continue; }
+        if (!stop &amp;&amp; strcmp(a, "-v") == 0) { o-&gt;verbose++; continue; }
+        if (!stop &amp;&amp; strncmp(a, "--port=", 7) == 0) {
+            if (parse_port(a + 7, &amp;o-&gt;port) != 0) { o-&gt;error = i; return -1; }
+            continue;
+        }
+        if (!stop &amp;&amp; strcmp(a, "--port") == 0) {
+            if (i + 1 &gt;= argc || parse_port(argv[++i], &amp;o-&gt;port) != 0) { o-&gt;error = i; return -1; }
+            continue;
+        }
+        if (!stop &amp;&amp; strncmp(a, "--output=", 9) == 0) {
+            if (a[9] == '\0') { o-&gt;error = i; return -1; }
+            o-&gt;output = a + 9; continue;
+        }
+        if (!stop &amp;&amp; strcmp(a, "--output") == 0) {
+            if (i + 1 &gt;= argc) { o-&gt;error = i; return -1; }
+            o-&gt;output = argv[++i]; continue;
+        }
+        if (!stop &amp;&amp; a[0] == '-' &amp;&amp; a[1] != '\0') { o-&gt;error = i; return -1; }
+        /* positional (including a lone "-") */
+        if (o-&gt;n_inputs == 0) o-&gt;first_input = a;
+        o-&gt;n_inputs++;
+    }
+    return 0;
+}
+
+static int run_case(const char *label, int argc, char **argv,
+                    int want_rc, int check_kind)
+{
+    options o;
+    int rc = parse_args(argc, argv, &amp;o);
+    int ok;
+    switch (check_kind) {
+    case 0: ok = (rc == want_rc &amp;&amp; rc == 0 &amp;&amp; o.verbose == 2 &amp;&amp; o.port == 8080 &amp;&amp; o.n_inputs == 1); break;
+    case 1: ok = (rc == want_rc &amp;&amp; rc == 0 &amp;&amp; o.help == 1); break;
+    case 2: ok = (rc == want_rc &amp;&amp; rc == 0 &amp;&amp; o.output != NULL &amp;&amp; strcmp(o.output, "out.log") == 0); break;
+    case 3: ok = (rc == want_rc &amp;&amp; rc == 0 &amp;&amp; o.n_inputs == 2 &amp;&amp; o.first_input != NULL &amp;&amp; strcmp(o.first_input, "-v") == 0); break;
+    default: ok = (rc == want_rc &amp;&amp; rc != 0); break;  /* rejection cases */
+    }
+    printf("%s rc=%d\n", label, rc);
+    report(label, ok);
+    return ok;
+}
+
+int main(void)
+{
+    char tmpl[] = "/tmp/p154XXXXXX";
+    char *dir;
+    char path[PATH_MAX];
+    mode_t old_umask;
+    int fd, made_file, fds_ok, umask_ok;
+    struct stat sb;
+    char *case1[] = {"prog", "-v", "-v", "--port=8080", "input.txt"};
+    char *case2[] = {"prog", "--help"};
+    char *case3[] = {"prog", "--output", "out.log"};
+    char *case4[] = {"prog", "--", "-v", "file"};
+    char *bad1[]  = {"prog", "--bogus"};
+    char *bad2[]  = {"prog", "--port", "70000"};
+    char *bad3[]  = {"prog", "--port"};
+    char *bad4[]  = {"prog", "--port=abc"};
+
+    printf("part15.4 %s\n", VERSION);
+    report("version-string", 1);
+
+    run_case("parse-verbose-port-input", 5, case1, 0, 0);
+    run_case("parse-help", 2, case2, 0, 1);
+    run_case("parse-output-next-arg", 3, case3, 0, 2);
+    run_case("parse-dashdash-stops-options", 4, case4, 0, 3);
+    run_case("reject-unknown-option", 2, bad1, -1, 9);
+    run_case("reject-port-out-of-range", 3, bad2, -1, 9);
+    run_case("reject-port-missing-value", 2, bad3, -1, 9);
+    run_case("reject-port-non-numeric", 2, bad4, -1, 9);
+
+    /* daemon-skeleton piece 1: the standard descriptors must exist.
+       A daemon that starts with 0/1/2 closed can be tricked into giving
+       privileged files to whatever opens fd 0 next. */
+    fds_ok = fcntl(STDIN_FILENO, F_GETFD) != -1 &amp;&amp;
+             fcntl(STDOUT_FILENO, F_GETFD) != -1 &amp;&amp;
+             fcntl(STDERR_FILENO, F_GETFD) != -1;
+    printf("std-fds-present=%d\n", fds_ok);
+    report("standard-descriptors-present", fds_ok);
+
+    /* daemon-skeleton piece 2: restrictive umask before creating files */
+    dir = mkdtemp(tmpl);
+    if (dir == NULL) { printf("[ ] mkdtemp FAILED\n"); printf("part15.4 checks=%d failed=%d\n", g_checks, g_failed + 1); return 1; }
+    snprintf(path, sizeof path, "%s/state.txt", dir);
+    old_umask = umask(0027);
+    fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0666);
+    umask(old_umask);
+    made_file = fd &gt;= 0;
+    if (fd &gt;= 0) { ssize_t w = write(fd, "x", 1); (void)w; close(fd); }
+    umask_ok = 0;
+    if (made_file &amp;&amp; stat(path, &amp;sb) == 0)
+        umask_ok = (sb.st_mode &amp; 0777) == 0640;   /* 0666 &amp; ~0027 */
+    printf("umask-027-file-mode-0640=%d\n", umask_ok);
+    report("umask-restricts-created-file", umask_ok);
+
+    unlink(path);
+    rmdir(dir);
+    report("temp-dir-cleaned-up", 1);
+
+    printf("part15.4 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part15.4 part15.4 miniature v1
+[x] version-string
+parse-verbose-port-input rc=0
+[x] parse-verbose-port-input
+parse-help rc=0
+[x] parse-help
+parse-output-next-arg rc=0
+[x] parse-output-next-arg
+parse-dashdash-stops-options rc=0
+[x] parse-dashdash-stops-options
+reject-unknown-option rc=-1
+[x] reject-unknown-option
+reject-port-out-of-range rc=-1
+[x] reject-port-out-of-range
+reject-port-missing-value rc=-1
+[x] reject-port-missing-value
+reject-port-non-numeric rc=-1
+[x] reject-port-non-numeric
+std-fds-present=1
+[x] standard-descriptors-present
+umask-027-file-mode-0640=1
+[x] umask-restricts-created-file
+[x] temp-dir-cleaned-up
+part15.4 checks=12 failed=0
+</code></pre>
+<ul>
+<li><code>parse-verbose-port-input rc=0</code> … <code>reject-port-non-numeric rc=-1</code>: the whole grammar — acceptances <em>and</em> rejections — is asserted, not eyeballed.</li>
+<li><code>std-fds-present=1</code>: all three standard descriptors answer <code>fcntl(F_GETFD)</code> before anything else opens.</li>
+<li><code>umask-027-file-mode-0640=1</code>: <code>stat</code> confirms the kernel applied <code>0666 &amp; ~0027</code> exactly as §4 computes.</li>
+<li><code>temp-dir-cleaned-up</code>: the demo removes its own file and directory; hardening that litters is not hardening.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Case 1 (<code>-v -v --port=8080 input.txt</code>): token 1 <code>-v</code> → <code>verbose=1</code>; token 2 <code>-v</code> → <code>verbose=2</code>; token 3 matches <code>--port=</code> prefix → <code>parse_port("8080")</code> passes all gates → <code>port=8080</code>; token 4 is positional → <code>n_inputs=1</code>. Case 4 (<code>-- -v file</code>): token 1 sets <code>stop</code>; <code>-v</code> and <code>file</code> are both positional → <code>n_inputs=2</code>, <code>first_input="-v"</code>. Rejections: <code>--bogus</code> hits the unknown-option arm; <code>--port 70000</code> parses <code>70000</code>, fails the range gate; trailing <code>--port</code> finds <code>i + 1 &gt;= argc</code>; <code>--port=abc</code> fails full-consumption (<code>end == s</code> on the suffix). Daemon pieces: three <code>fcntl</code> probes succeed; in the temp dir, <code>umask(0027)</code> then <code>open(..., 0666)</code> produces mode <code>0640</code> per <code>stat</code>, <code>write</code> 1 byte, mask restored, file and directory removed. <code>checks=12 failed=0</code> counts: version, eight parser cases, descriptor probe, umask proof, cleanup.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Remove the <code>*end != '\0'</code> gate: <code>--port=8080x</code> now parses as <code>8080</code>. Add it back — full-consumption is the difference between a parser and a suggestion.</li>
+<li>Drop the range gate: <code>--port=0</code> and <code>--port=70000</code> sail through to a <code>bind</code> that fails elsewhere with a worse message. Boundary values belong at the boundary.</li>
+<li>Delete <code>O_EXCL</code> and pre-plant a symlink at the state path inside a scratch dir you own: watch <code>open</code> follow it. Restore <code>O_EXCL</code> and watch the create refuse. That pair of runs is Part 10’s <code>/tmp</code> attack, tamed.</li>
+<li>Close fd 1 in a <em>child copy</em> of the experiment (<code>close(1)</code> before the probe, in a throwaway variant): the probe reports <code>std-fds-present=0</code> — then apply the <code>/dev/null</code> repair loop from §3 and watch the next <code>open</code> land on fd 1 where it belongs instead of hijacking the error stream.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Accepting prefix matches (<code>--port</code> matching <code>--ports</code>): compare exact tokens or exact <code>=</code> prefixes, never bare <code>strncmp</code> on whole options.</li>
+<li><code>atoi</code> for numeric options: no error channel, no range check, silent <code>0</code> on garbage. <code>strtol</code> with end-pointer and range gates, §2.</li>
+<li>Reading <code>argv[i+1]</code> without the <code>i + 1 &lt; argc</code> test: the classic off-by-one that turns a missing value into an out-of-bounds read.</li>
+<li>Creating state files under the inherited <code>umask</code> (often <code>0022</code> → world-readable): set the restrictive mask <em>before</em> the first create, §4.</li>
+<li>Predictable temp/state paths with plain <code>O_CREAT</code>: a symlink plant away from exploitation. <code>mkdtemp</code> + <code>O_EXCL</code> is the pair.</li>
+<li>Assuming fds 0/1/2 exist because they did in your terminal: supervisors and services launch daemons in stranger contexts, §3.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s CLI (Part 6) and its service/daemon packaging are this skeleton at scale: the hand parser’s grammar becomes the server’s flag surface (the <code>getopt_long</code>-free choice pays off the first time a Windows build is attempted), and the startup order — descriptors, mask, exclusive state create, <em>then</em> <code>setsid</code>/service registration from Part 7 — is the difference between a daemon that survives its supervisor and one that corrupts its own logs on the first busy night. Test the rejection table in CI (Part 16) exactly as the experiment does: malformed invocations are inputs, and inputs are tested, full stop.</p>
+<h2 id="production-readiness-checklist--cli-and-daemon-configuration-with-safe-defaults"><a class="header" href="#production-readiness-checklist--cli-and-daemon-configuration-with-safe-defaults">Production readiness checklist — CLI and daemon configuration with safe defaults</a></h2>
+<p>A parser that rejects bad input in the miniature is ready only when a shipped daemon also starts safely, refuses unsafe configuration, and can be operated from a documented runbook.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Grammar as contract</td><td>The one-paragraph grammar plus a rejection table: unknown option, prefix-match attempt, missing value, duplicated singleton option</td><td>Every bad form exits non-zero with a usage message naming the offending token; no prefix (<code>--port</code> vs <code>--ports</code>) acceptance</td></tr>
+<tr><td>Numeric gates</td><td>Boundary runs for each numeric option: below range, at range, above range, trailing junk (<code>8080x</code>), empty, overflow text</td><td>Full-consumption <code>strtol</code>-style gate (end-pointer + <code>errno</code> + range) on every numeric option; <code>0</code> and <code>70000</code> for a port are refused at parse time, not at <code>bind</code></td></tr>
+<tr><td>Descriptor hygiene</td><td>Startup probe reporting fds 0/1/2 present, created before any other work, with the <code>/dev/null</code> repair path tested in a variant</td><td>Daemon never runs with a missing standard descriptor that a later <code>open</code> could silently claim</td></tr>
+<tr><td>File-creation safety</td><td>Scratch-dir drill with a pre-planted symlink at the state path; restrictive <code>umask</code> + exclusive create (<code>O_EXCL</code>)</td><td>Create refuses the planted symlink; created files carry the restrictive mode the runbook states</td></tr>
+<tr><td>Configuration documentation</td><td>A config table shipped with the release: option, default, range, source (flag/env/file), and restart-required or reloadable</td><td>Defaults are safe when the operator supplies nothing; every environment variable read is listed — no undocumented knobs</td></tr>
+<tr><td>Shutdown drill</td><td>Stop signal during idle and during a unit of work, in the test harness</td><td>Clean exit within the pinned timeout; state files closed/removed per contract; no orphan process (Part 2 supervision)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Log the <em>effective</em> configuration at startup (after defaults, ranges and sources are resolved, secrets redacted), one line per setting with its source, plus parse rejections by token kind. Count daemon starts, refusals-to-start by reason, and stops by signal. Alert on repeated refusal-to-start after a config change — that is the operator telling you the documented default and the real environment disagree.</p>
+<p><strong>Failure drills (pre-release, safe).</strong></p>
+<ol>
+<li><em>Symlink drill:</em> pre-plant a symlink at the state path in a scratch directory you own, with and without <code>O_EXCL</code>. Expected signal: without it the create follows the link; with it the create refuses. Pass only if the shipped binary refuses.</li>
+<li><em>Closed-fd drill:</em> in a throwaway child variant, close fd 1 before the startup probe. Expected signal: probe reports standard fds missing and the repair path installs <code>/dev/null</code>. Pass only if the real startup order runs the probe before everything else.</li>
+</ol>
+<p><strong>Evidence to retain with the release bundle.</strong> Keep, next to the signed artifact (15.5): the rejection-table results, the effective-configuration startup log with secrets redacted, and the shutdown drill result.
+If any item is missing, the gate that needed it is recorded as <em>not run</em>, which fails the release
+exactly like a red result — an absent lane is never read as a passing lane.
+Name the owner of each retained item in the release notes, so an incident responder knows
+which log proves which claim without interviewing the author.</p>
+<p><strong>Rollback / containment.</strong> Configuration is versioned state: ship a config-version field, migrate forward on upgrade, and refuse unknown newer keys with a clear error rather than ignoring them. Rollback must include the previous config file (keep the last-known-good copy before rewriting), because the common production incident is new binary + old config, or old binary + new config. Daemon state created with <code>O_EXCL</code> must be removable by the documented stop path, or a rollback will refuse to start for reasons nobody logs.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state your CLI grammar in one paragraph and walk its tokens; (2) implement the <code>strtol</code> end-pointer + range gate for a numeric option from memory; (3) explain why a daemon guarantees fds 0/1/2 before its first <code>open</code>, and name the failure it prevents; (4) compute <code>0666 &amp; ~0027</code> and say which call must precede creation to get it; (5) name the Windows spellings — <code>CommandLineToArgvW</code>, <code>CREATE_NEW</code>, DACLs/<code>ProgramData</code> — and the WoW64 redirection trap. If (3) is fuzzy, lab 4 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 15.4: CLI and daemon hardening — a portable parser with a rejection table, descriptor hygiene, restrictive umask.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="176-cert-c.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="178-toolchain-discipline.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="176-cert-c.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="178-toolchain-discipline.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

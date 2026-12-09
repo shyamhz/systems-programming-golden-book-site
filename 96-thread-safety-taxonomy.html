@@ -1,0 +1,556 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 4.7 Thread-Safety Taxonomy: What You May Call Where (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Not every library function may be called from every thread, and the manual pages say so — in the ATTRIBUTES table most programmers never read. POSIX sorts functions into classes: <strong>MT-Safe</strong> (callable from any thread), <strong>MT-Unsafe</strong> (needs your lock or avoidance), <strong>MT-Unsafe race</strong> (a race on internal state), and <strong>async-signal-safe</strong> (callable from a handler, 2.5’s list) — plus this book’s shorthand “MT-Unsafe use” (not a man7 ATTRIBUTES value) for correct calls corrupted by a second thread misusing shared arguments. This lesson teaches the taxonomy and then proves the three fixes that matter daily: the <code>_r</code> reentrant variants that take caller-owned buffers (<code>gmtime_r</code>, <code>strerror_r</code>), <code>strtok_r</code>’s explicit save-pointer replacing <code>strtok</code>’s hidden static, and <code>errno</code> itself — per-thread by design, which the experiment demonstrates by giving four threads four different <code>errno</code> values at once.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 4.1: threads — four workers here run independent classifications concurrently into private result slots.</li>
+<li>Lesson 0.7 (errors/<code>errno</code>): the taxonomy’s most important row is that <code>errno</code> is thread-local, a fact the experiment turns into an assertion.</li>
+<li>Lesson 2.5: async-signal-safety is the neighbouring taxonomy; the same caution shape applies with different severity.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>MT-Safe</strong>: may be called concurrently from multiple threads, including recursively, with no caller synchronisation.</li>
+<li><strong>MT-Unsafe</strong>: concurrent calls can interfere; serialise with your own lock, or avoid.</li>
+<li><strong>MT-Unsafe race</strong>: interference manifests as a data race on internal state (two callers corrupt each other’s results).</li>
+<li><strong>MT-Unsafe use</strong> (this book’s shorthand, <em>not</em> a man7 ATTRIBUTES value): a second thread <em>misusing</em> shared arguments (e.g. driving one <code>FILE*</code> both ways) breaks the first caller; man7 writes the underlying features (<code>race:</code>, <code>const:</code>, <code>env</code>, …) instead.</li>
+<li><strong>Reentrant (<code>_r</code>) variant</strong>: takes caller-provided state/buffers instead of statics; almost always MT-Safe.</li>
+<li><strong>Async-signal-safe</strong>: may be called from a signal handler (2.5’s short table); the strictest class in C.</li>
+</ul>
+<h2 id="bridge-from-46"><a class="header" href="#bridge-from-46">Bridge from 4.6</a></h2>
+<p>4.6 taught you to guard <em>your</em> data. The taxonomy is the guard labelled for <em>the library’s</em> data: every function either keeps its state in caller buffers (safe), in a lock (safe-caller’s-problem), in TLS (safe, like <code>errno</code>), or in a plain static (unsafe, like <code>strtok</code> and <code>gmtime</code>). Reading a function’s ATTRIBUTES row tells you which world you are calling into — before the race, not after.</p>
+<h2 id="1-the-classes-and-where-they-are-written"><a class="header" href="#1-the-classes-and-where-they-are-written">1. The classes, and where they are written</a></h2>
+<p>Fact-checked against the Linux manual-pages ATTRIBUTES convention (visible on <code>pthread_create(3)</code>, <code>sem_init(3)</code> in earlier lessons):</p>
+<pre><code class="language-text">Interface            Attribute     Value
+pthread_create()     Thread safety MT-Safe
+</code></pre>
+<ul>
+<li><strong>MT-Safe</strong>: no shared mutable state, or fully internal locking. Call freely. Most <code>pthread_*</code> functions, the syscalls-as-functions, and all <code>_r</code> variants live here.</li>
+<li><strong>MT-Unsafe</strong>: shared static state without internal protection — <code>strtok</code> (one hidden cursor for the whole process), <code>gmtime</code>/<code>asctime</code>/<code>localtime</code> (one static <code>struct tm</code>), <code>gethostbyname</code> classically. Concurrent calls overwrite each other’s results: the classic “two threads, one tokeniser” bug. (<code>strerror</code> sat here before glibc 2.32; see §2.)</li>
+<li><strong>MT-Unsafe race</strong>: the unsafe functions <em>also</em> race internally — two concurrent <code>strtok</code> calls corrupt the shared cursor itself, not merely return each other’s tokens. The distinction matters for detectors: TSan flags these functions’ internals.</li>
+<li><strong>MT-Unsafe use</strong> (book shorthand, not an ATTRIBUTES value): correct calls corrupted by concurrent <em>misuse of shared arguments</em> — e.g. two threads driving one <code>FILE*</code> in opposite directions, or <code>setlocale</code> changing the locale under another thread’s <code>strtod</code>. The shared object needs your lock.</li>
+<li><strong>Async-signal-safe</strong> (2.5’s territory, the strictest): a short POSIX list (<code>write</code>, <code>_exit</code>, <code>sem_post</code> among the honourable mentions). Anything not on it — emphatically including every <code>pthread_mutex_*</code> — must never be called from a handler.</li>
+</ul>
+<p>The practical rule: before calling a non-obvious library function from a worker thread, read its ATTRIBUTES row. The man page is the contract; folklore (“glibc’s <code>rand</code> is locked internally anyway”) is not.</p>
+<h2 id="2-the-_r-pattern-caller-owned-buffers"><a class="header" href="#2-the-_r-pattern-caller-owned-buffers">2. The <code>_r</code> pattern: caller-owned buffers</a></h2>
+<pre><code class="language-c">char *strtok_r(char *s, const char *delim, char **saveptr);  /* cursor in *saveptr */
+struct tm *gmtime_r(const time_t *tp, struct tm *result);    /* result in caller buf */
+int strerror_r(int errnum, char *buf, size_t buflen);        /* XSI form: message in buf */
+</code></pre>
+<ul>
+<li><code>strtok_r</code> replaces <code>strtok</code>’s process-wide static cursor with a <code>char **</code> the caller owns: one cursor per tokenisation, zero sharing. The experiment gives each worker its own input string, its own <code>save</code> pointer, and its own result slot; all four tokenise concurrently and each reports its own second token (<code>w0b</code>, <code>w1b</code>, …).</li>
+<li><code>gmtime_r</code> writes into a caller-supplied <code>struct tm</code> instead of a shared static. Worker <em>i</em> converts time <code>i*3600</code> and must see hour <code>i</code> — a deterministic check that no other thread’s conversion overwrote its result (the <code>gmtime</code> version would clobber: all four would read whichever conversion ran last, nondeterministically).</li>
+<li><code>strerror_r</code> (the XSI/POSIX form used here, returning <code>int</code>) fills a caller buffer. Plain <code>strerror</code> is version-dependent: MT-Safe on glibc ≥ 2.32 (the returned string has per-thread lifetime, invalidated by a later <code>strerror</code>/<code>strerror_l</code> in the <em>same</em> thread or by thread exit), MT-Unsafe race via a shared static buffer before 2.32, and unspecified portably — so prefer <code>strerror_r</code>, or copy the returned string promptly in the calling thread.</li>
+<li>The <code>_r</code> suffix is a naming convention with a contract: <em>reentrant</em> — no hidden mutable state. Where an <code>_r</code> variant exists, prefer it; where it does not, wrap the unsafe original in your own mutex and say so in the function’s comment.</li>
+</ul>
+<h2 id="3-errno-is-per-thread-the-good-citizen"><a class="header" href="#3-errno-is-per-thread-the-good-citizen">3. <code>errno</code> is per-thread: the good citizen</a></h2>
+<p>POSIX requires <code>errno</code> to be a thread-local object: each thread sees its own value, set by its own failing calls, undisturbed by siblings. The experiment demonstrates this as an assertion: <code>main</code> sets <code>errno = EDOM</code>, each worker sets its own distinct value (<code>EINVAL</code>, <code>ENOENT</code>, <code>EACCES</code>, <code>EPERM</code>) and reads its own back, and <code>main</code>’s <code>EDOM</code> survives all four workers untouched.</p>
+<p>Two consequences. First, the 4.1 rule inverts sanely: <code>pthread_*</code> never set <code>errno</code>, so a thread’s <code>errno</code> after a pthread call is simply whatever it was before — read returns, not <code>errno</code>, there. Second, error paths that carry <code>errno</code> across a join must copy it into a slot <em>inside</em> the thread (errno is not transferred by joining); the result-struct pattern of 4.1 is the vehicle.</p>
+<p><code>errno</code> is also why “MT-Unsafe” folklore misleads: functions that are MT-Safe <em>because</em> they report via TLS <code>errno</code> feel magical until you meet the functions that report via statics instead.</p>
+<h2 id="4-the-functions-this-book-bans-guards-or-blesses"><a class="header" href="#4-the-functions-this-book-bans-guards-or-blesses">4. The functions this book bans, guards, or blesses</a></h2>
+<p>A working shortlist for the ForgeServe/BuildForge rules (Part 15 codifies it):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Function family</th><th>Class</th><th>Book rule</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pthread_*</code>, <code>sem_*</code> (4.1–4.5)</td><td>MT-Safe</td><td>call freely; check returns</td></tr>
+<tr><td><code>strtok_r</code>, <code>gmtime_r</code>, <code>localtime_r</code>, <code>strerror_r</code>, <code>asctime_r</code>, <code>ctime_r</code>-family</td><td>MT-Safe (<code>_r</code>)</td><td>prefer always in threaded code</td></tr>
+<tr><td><code>strtok</code>, <code>gmtime</code>, <code>localtime</code>, <code>asctime</code></td><td>MT-Unsafe race</td><td>never from worker threads; wrap in a dedicated mutex if unavoidable</td></tr>
+<tr><td><code>strerror</code> (plain)</td><td>MT-Safe on glibc ≥ 2.32; MT-Unsafe race before 2.32, unspecified portably</td><td>prefer <code>strerror_r</code>; or copy the returned string promptly in the same thread</td></tr>
+<tr><td><code>rand</code>/<code>srand</code></td><td>implementation-locked on glibc, unspecified portably</td><td>per-thread PRNG state (4.9/15) or <code>rand_r</code> with a caller seed</td></tr>
+<tr><td><code>getpwnam</code>/<code>gethostbyname</code> class</td><td>MT-Unsafe <code>race:pwnam</code> / <code>race:hostbyname</code> (plus <code>locale</code>/<code>env</code>)</td><td><code>_r</code> forms (<code>getpwnam_r</code>) per Part 7</td></tr>
+<tr><td><code>setlocale</code>, <code>tzset</code></td><td><code>setlocale</code> MT-Unsafe <code>const:locale env</code>; <code>tzset</code> MT-Safe <code>env locale</code></td><td>startup-only, before threads spawn</td></tr>
+<tr><td>stdio on a shared <code>FILE*</code></td><td>MT-Unsafe use</td><td>one owner thread per stream, or lock per operation (Part 1)</td></tr>
+<tr><td>signal-handler candidates</td><td>async-signal-safe list only (2.5)</td><td>handlers set flags; threads act</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>readdir</code> deserves its honourable mention: the <code>DIR*</code>-cursor form (“MT-Unsafe race:dirstream” if two threads share one <code>DIR*</code>) vs the POSIX.2008 <code>readdir_r</code>-deprecated-in-favour-of-plain rule is a reminder that the taxonomy itself evolves — check the page for the platform in hand, every time the stakes are real.</p>
+<h2 id="5-the-windows-twin-crt-thread-safety-and-tls"><a class="header" href="#5-the-windows-twin-crt-thread-safety-and-tls">5. The Windows twin: CRT thread-safety and TLS</a></h2>
+<p>Windows splits the same taxonomy three ways. Fact-checked against Microsoft Learn’s CRT threading documentation family:</p>
+<pre><code class="language-c">/* Windows: the CRT is thread-safe in its modern (post-2005) form;
+   per-thread state is explicit where POSIX leaves it implicit.   */
+unsigned tid; uintptr_t h = _beginthreadex(NULL, 0, fn, arg, 0, &amp;tid); /* 4.1 twin; multithreaded CRT only */
+errno = EINVAL;   /* CRT errno is per-thread on Windows too          */
+char buf[64];     /* strerror_s below; strtok_s keeps strtok_r's order (context last) */
+gmtime_s(&amp;tmv, &amp;timebuf);
+strerror_s(buf, sizeof buf, errnum);
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>strtok_r(buf, delim, &amp;save)</code></td><td><code>strtok_s(str, delim, &amp;save)</code> — context LAST, exactly as <code>strtok_r</code>; same caller-owned-cursor fix; returns <code>NULL</code> on failure</td></tr>
+<tr><td><code>gmtime_r(tp, &amp;tm)</code></td><td><code>gmtime_s(&amp;tm, &amp;tp)</code> — buffer first, error-code return (<code>gmtime_s</code>/<code>strerror_s</code> invert vs <code>_r</code>; <code>strtok_s</code> does not)</td></tr>
+<tr><td><code>strerror_r(err, buf, n)</code> → int (XSI)</td><td><code>strerror_s(buf, n, err)</code></td></tr>
+<tr><td><code>errno</code> thread-local</td><td>CRT <code>errno</code> is per-thread (TLS-backed); Win32 thread errors use <code>GetLastError</code>, also per-thread</td></tr>
+<tr><td>Legacy CRT statics (<code>strtok</code>…)</td><td>MSVC’s <code>strtok</code> uses a <em>thread-local</em> static: simultaneous calls from different threads are fine, interleaving calls within one thread still corrupts the cursor — use the <code>_s</code> variants in threaded code</td></tr>
+<tr><td>TLS (<code>pthread_key</code>, 4.10)</td><td><code>TlsAlloc</code>/<code>TlsSetValue</code> slots, or compiler <code>__declspec(thread)</code> / C11 <code>_Thread_local</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The Windows lesson inside the lesson: argument order flips for <code>gmtime_s</code>/<code>strerror_s</code> (destination first) but not for <code>strtok_s</code>, whose context stays last and which returns <code>NULL</code> on failure like <code>strtok_r</code>; other return conventions differ (<code>NULL</code> on failure vs error code). Portability layers (Part 8) hide exactly this seam behind internal <code>x_gmtime()</code>/<code>x_strerror()</code> wrappers — one place that knows both orders. <code>rand</code>’s Windows twin <code>rand_s</code> fills a caller buffer from the OS CSPRNG (define <code>_CRT_RAND_S</code> before <code>&lt;stdlib.h&gt;</code>): MT-Safe by construction, the taxonomy’s ideal. (<code>_beginthreadex</code> additionally requires linking a multithreaded CRT.)</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--tokenise-privately"><a class="header" href="#card-1--tokenise-privately">Card 1 — tokenise privately</a></h3>
+<pre><code class="language-c">strcpy(buf, input); char *save = NULL;
+tok = strtok_r(buf, " ", &amp;save);          /* cursor in save, not global */
+while ((tok = strtok_r(NULL, " ", &amp;save)) != NULL) { /* ... */ }
+</code></pre>
+<h3 id="card-2--time-into-your-own-struct"><a class="header" href="#card-2--time-into-your-own-struct">Card 2 — time into your own struct</a></h3>
+<pre><code class="language-c">if (gmtime_r(&amp;t, &amp;tmv) != NULL) hour = tmv.tm_hour;  /* tmv is caller buf */
+</code></pre>
+<h3 id="card-3--errno-is-yours-alone"><a class="header" href="#card-3--errno-is-yours-alone">Card 3 — errno is yours alone</a></h3>
+<pre><code class="language-c">errno = kErrnos[idx];               /* worker-local by design */
+seen = errno;                       /* reads back its own value */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Safe pattern</td><td><code>_r</code> suffix, POSIX argument order</td><td><code>_s</code> suffix (order flips for <code>gmtime_s</code>/<code>strerror_s</code>, not <code>strtok_s</code>)</td></tr>
+<tr><td><code>strerror</code> safe form</td><td><code>strerror_r</code> (XSI int form here)</td><td><code>strerror_s(buf, n, err)</code></td></tr>
+<tr><td><code>errno</code> scope</td><td>thread-local (required)</td><td>per-thread in the CRT; <code>GetLastError</code> per-thread in Win32</td></tr>
+<tr><td>Locale</td><td>process-wide <code>setlocale</code>; per-thread locales are an extension</td><td><code>_configthreadlocale</code> gives per-thread locale (startup opt-in)</td></tr>
+<tr><td>Random</td><td><code>rand_r(caller_seed)</code></td><td><code>rand_s(caller_buf)</code> (needs <code>_CRT_RAND_S</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Four workers run concurrently, each into a private result slot: <code>strtok_r</code> over its own string (must report its own second token), <code>gmtime_r</code> into its own <code>struct tm</code> (must report hour == index for epochs 0/3600/7200/10800), <code>strerror_r</code> into its own buffer, and its own distinct <code>errno</code> value read back — while <code>main</code>’s <code>errno == EDOM</code> must survive untouched. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 4.7: thread-safety taxonomy miniature.
+   Four threads run concurrently, each on its own buffers:
+   A: strtok_r tokenises a private string (strtok would share state).
+   B: gmtime_r fills a private struct tm (gmtime would share a static).
+   C: strerror_r fills a private buffer (strerror shares a static).
+   D: errno keeps a different value in every thread and in main. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;time.h&gt;
+
+#define VERSION "part4.7 miniature v1"
+#define NWORK 4
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+struct result {
+    int idx;
+    char tok2[16];
+    int ntok;
+    int hour;
+    char errbuf[64];
+    int err_seen;
+};
+
+static const char *const kInputs[NWORK] = {
+    "w0a w0b w0c", "w1a w1b w1c", "w2a w2b w2c", "w3a w3b w3c"
+};
+static const time_t kTimes[NWORK] = { 0, 3600, 7200, 10800 };
+static const int kErrnos[NWORK] = { EINVAL, ENOENT, EACCES, EPERM };
+
+static void *worker(void *arg)
+{
+    struct result *r = (struct result *)arg;
+    char buf[32];
+    char *save = NULL, *tok;
+    struct tm tmv;
+    int n = 0;
+
+    strcpy(buf, kInputs[r-&gt;idx]);
+    tok = strtok_r(buf, " ", &amp;save);
+    while (tok != NULL) {
+        if (n == 1) strcpy(r-&gt;tok2, tok);
+        n++;
+        tok = strtok_r(NULL, " ", &amp;save);
+    }
+    r-&gt;ntok = n;
+    if (gmtime_r(&amp;kTimes[r-&gt;idx], &amp;tmv) != NULL)
+        r-&gt;hour = tmv.tm_hour;
+    strerror_r(kErrnos[r-&gt;idx], r-&gt;errbuf, sizeof r-&gt;errbuf);
+    errno = kErrnos[r-&gt;idx];
+    r-&gt;err_seen = errno;
+    return NULL;
+}
+
+int main(void)
+{
+    pthread_t th[NWORK];
+    struct result res[NWORK];
+    int i, cok = 1, all_ok = 1;
+    char expect[16];
+
+    printf("part4.7 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    errno = EDOM;
+    for (i = 0; i &lt; NWORK; i++) {
+        memset(&amp;res[i], 0, sizeof res[i]);
+        res[i].idx = i;
+        if (pthread_create(&amp;th[i], NULL, worker, &amp;res[i]) != 0) cok = 0;
+    }
+    for (i = 0; i &lt; NWORK; i++)
+        pthread_join(th[i], NULL);
+
+    for (i = 0; i &lt; NWORK; i++) {
+        int hour_ok = (res[i].hour == i);
+        int err_ok = (res[i].err_seen == kErrnos[i]);
+        int main_errno_ok = (errno == EDOM);
+        printf("worker%d-tok2=%s\n", i, res[i].tok2);
+        printf("worker%d-hour-eq-idx=%d\n", i, hour_ok);
+        printf("worker%d-errno-own=%d\n", i, err_ok);
+        sprintf(expect, "w%db", i);
+        if (!(cok &amp;&amp; res[i].ntok == 3 &amp;&amp;
+              strcmp(res[i].tok2, expect) == 0 &amp;&amp;
+              hour_ok &amp;&amp; err_ok &amp;&amp; main_errno_ok &amp;&amp;
+              res[i].errbuf[0] != '\0'))
+            all_ok = 0;
+    }
+    printf("worker0-errbuf-gt0=%d\n", res[0].errbuf[0] != '\0');
+    report("per-thread-token-time-errno", all_ok);
+
+    printf("part4.7 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part4.7 part4.7 miniature v1
+[x] version-string
+worker0-tok2=w0b
+worker0-hour-eq-idx=1
+worker0-errno-own=1
+worker1-tok2=w1b
+worker1-hour-eq-idx=1
+worker1-errno-own=1
+worker2-tok2=w2b
+worker2-hour-eq-idx=1
+worker2-errno-own=1
+worker3-tok2=w3b
+worker3-hour-eq-idx=1
+worker3-errno-own=1
+worker0-errbuf-gt0=1
+[x] per-thread-token-time-errno
+part4.7 checks=2 failed=0
+</code></pre>
+<ul>
+<li><code>workerN-tok2=wNb</code>: four concurrent tokenisations, four private cursors — <code>strtok</code>’s shared static would interleave the streams nondeterministically.</li>
+<li><code>hour-eq-idx=1</code> ×4: each <code>gmtime_r</code> result lived in its owner’s struct; the static-buffer version would show whichever hour ran last to all.</li>
+<li><code>errno-own=1</code> ×4 plus <code>main</code>’s check inside the same report: TLS <code>errno</code>, four values concurrently, <code>main</code> undisturbed.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Each worker copies its input, tokenises with its own <code>save</code> pointer (3 tokens; records the middle), converts its epoch into its own <code>tmv</code> (hours 0–3 by index), renders its error string into its own buffer, sets and re-reads its own <code>errno</code>. Nothing is shared except the read-only input tables, so every interleaving yields the same result structs. <code>main</code>’s <code>EDOM</code> is set before spawning and verified after joining — thread-local storage means the workers never touched it. <code>checks=2 failed=0</code> counts: version, and the four-worker bundle (tokens + hours + errnos + main’s). Four workers, one verdict line — the per-worker evidence is in the <code>workerN-…</code> prints.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Replace <code>strtok_r</code> with <code>strtok</code> in the workers (each with its own buffer, sharing the hidden cursor): second tokens come back wrong or <code>NULL</code>, varying per run. That nondeterminism is MT-Unsafe race, §1 — then restore <code>_r</code>.</li>
+<li>Replace <code>gmtime_r</code> with <code>gmtime</code> and read <code>tm_hour</code> through the returned shared pointer after a <code>sched_yield</code>-free delay loop: all workers tend to read the same final hour. The fix is Card 2, not a lock around a bad API.</li>
+<li>On a pre-2.32 glibc (or a portability target without the guarantee), set <code>errno = EINVAL</code> in the workers and have <code>main</code> print <code>strerror(errno)</code> <em>concurrently</em> under the plain <code>strerror</code>: messages garble between threads (shared static buffer). On current glibc ≥ 2.32 the strings are per-thread and will <em>not</em> garble — the lab then demonstrates only why the version note matters. Switch both to <code>strerror_r</code>/<code>strerror_s</code> and copy promptly; the garbling dies everywhere.</li>
+<li>Call <code>setlocale(LC_ALL, "C")</code> from inside a worker while another worker formats a double: behaviour is implementation-defined territory (§1’s shared-argument misuse). Move locale setup to before the first <code>pthread_create</code> and the class of bug vanishes.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Reading a man page’s SYNOPSIS but not its ATTRIBUTES: the taxonomy lives there (§1).</li>
+<li>Believing “it worked in the test” settles safety: unsafe functions fail by schedule, and schedules in tests are thin (4.6 §3).</li>
+<li>Using the <code>_r</code> variant but sharing its buffer/cursor across threads anyway: the variant removes <em>library</em> state, not <em>your</em> sharing.</li>
+<li>Carrying a bare <code>errno</code> across a thread boundary (join, queue): copy it into a result slot first (§3).</li>
+<li>Mixing up <code>_r</code> and <code>_s</code> argument orders at a portability seam (§5): one wrapper, tested both ways.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Part 15’s coding standard adopts §4’s table as policy: <code>_r</code> forms mandatory in threaded code, a grep gate (<code>strtok\(</code>, <code>gmtime\(</code>, <code>strerror\(</code> without suffixes flagged in review) in CI, and locale/TZ setup fenced to startup. ForgeServe’s request threads tokenise headers and format dates on every request — §2’s patterns are on its hottest path, which is why the book teaches them as taxonomy rather than trivia. When a new library function enters the codebase, its ATTRIBUTES row goes into the commit message next to the call.</p>
+<h2 id="production-readiness-checklist--thread-safety-taxonomy-as-a-ci-gate"><a class="header" href="#production-readiness-checklist--thread-safety-taxonomy-as-a-ci-gate">Production readiness checklist — thread-safety taxonomy as a CI gate</a></h2>
+<p>§4’s table is policy in this book’s standard (§Production notes): the gate below turns “read the
+ATTRIBUTES row” into an auditable, grep-able release requirement, because unsafe functions fail by
+schedule and test schedules are thin.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>ATTRIBUTES row per new call</td><td>Commit-message/process evidence (per §Production notes): each newly used library function classified MT-Safe / MT-Unsafe (with its ATTRIBUTES feature keywords: <code>race:</code>, <code>const:</code>, <code>init</code>, <code>env</code>, …) / <code>_r</code> variant before the call lands</td><td>No function enters threaded code unclassified; the classification names the man page section it came from</td></tr>
+<tr><td><code>_r</code> mandatory, grep-enforced</td><td>CI grep gate for the banned unsuffixed forms in threaded code (<code>strtok(</code>, <code>gmtime(</code>, <code>strerror(</code> class, §Production notes)</td><td>Zero hits on threaded paths; hits fail CI, not review comments</td></tr>
+<tr><td>Buffers/cursors still per-thread</td><td>Lab-1/2 replays: <code>_r</code> variant with a <em>shared</em> buffer/cursor still races</td><td>Every <code>_r</code> call’s state arguments are thread-private by construction (alloca/heap/TLS slots), audited per call site</td></tr>
+<tr><td><code>errno</code> copied before crossing threads</td><td>Act D shape: <code>errno</code> set per thread, copied into the result slot before join/queue handoff (pitfall)</td><td>No bare <code>errno</code> read after a join or queue pop; the slot value is what logs and dashboards see</td></tr>
+<tr><td>Init-feature calls fenced to startup</td><td>Lab-4 replay: <code>setlocale</code> moved before the first <code>pthread_create</code>; locale/TZ setup inventoried</td><td>All <code>init</code>-feature calls (locale/TZ and other startup-only init) happen before any thread spawn, on the main thread, once</td></tr>
+<tr><td>Signal-handler intersection</td><td>Handler call audit: only async-signal-safe functions (<code>signal-safety(7)</code>) reachable from handlers</td><td>No taxonomy-unsafe or stdio function reachable in handler context (extends 3.6’s handler gate)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> The gate’s metric is structural: count of banned-form call sites (target
+zero, gated in CI), wrapped-unsafe call sites (the containment count — see Rollback), and
+startup-init inventory size. Runtime-side, per-thread <code>errno</code> slots surface in error logs with the
+thread’s own value (Act D), so a garbled <code>strerror</code> in the field is immediately recognisable as a
+taxonomy regression, not a mystery.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Shared cursor (lab 1):</em> <code>strtok</code> swapped in under stress — wrong/<code>NULL</code> second tokens, varying
+per run. Expected shipped: <code>_r</code> with private buffers exact under the same stress. Fail: any
+nondeterminism accepted as environment noise.</li>
+<li><em>Shared static <code>tm</code> (lab 2):</em> <code>gmtime</code> variant collapses all workers to one hour. Expected
+shipped: per-thread <code>struct tm</code>, hour == index (Act B). Fail: a “works on my run” pass.</li>
+<li><em>Locale in worker (lab 4):</em> <code>setlocale</code> from inside a worker while another formats — in a
+throwaway, then moved to startup in shipped code. Expected: the class is unrepresentable after
+the move (grep/audit). Fail: init calls reachable from worker threads.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> If an unsafe function is genuinely needed on a hot path, contain it: one
+global guard mutex around the single call site, counted as a wrapped-unsafe site in the inventory,
+with a removal condition — this is containment, not absolution, and the count is a dashboard number
+that should trend to zero. Never roll back a <code>_r</code> conversion because a test passed once; schedules
+differ (4.6). The <code>_r</code>/<code>_s</code> argument-order seam (§5 pitfall) is wrapped in exactly one internal
+function per concept, tested on both platforms.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) name the man7 classes (MT-Safe; MT-Unsafe with its feature keywords; async-signal-safe — plus this book’s “use” shorthand) and give an example of each; (2) explain what state <code>strtok_r</code>/<code>gmtime_r</code> move to the caller and why that fixes the race; (3) state why <code>errno</code> survives concurrent workers, and how to carry an errno across a join correctly; (4) list three banned-in-workers functions from §4 and their safe replacements; (5) describe the POSIX <code>_r</code> vs Windows <code>_s</code> argument-order seam (flips for <code>gmtime_s</code>/<code>strerror_s</code>, not <code>strtok_s</code>). If (2) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 4.7: Thread-Safety Taxonomy: What You May Call Where — MT classes, <code>_r</code> buffers, and thread-local <code>errno</code>.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="95-races-deadlock.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="97-producer-consumer.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="95-races-deadlock.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="97-producer-consumer.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

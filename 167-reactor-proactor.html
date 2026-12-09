@@ -1,0 +1,595 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>14.1 Reactor vs Proactor - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 14.1 Reactor vs Proactor (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Two sentences describe almost every event-driven program ever written. <strong>Reactor:</strong> “tell me when a descriptor is <em>ready</em>, and I will do the I/O myself.” <strong>Proactor:</strong> “here is a buffer, do the I/O for me, and tell me when it is <em>done</em>.” POSIX readiness APIs — <code>poll</code>, <code>epoll</code>, <code>kqueue</code> — are reactors: the kernel notification carries no data, so the callback still has to call <code>read</code> or <code>write</code>. Windows I/O Completion Ports are proactors: you hand the kernel an overlapped operation and a buffer up front, and the completion packet that comes back already carries the status and the byte count. This lesson builds both halves of the experiment on one Linux host — a <code>poll</code> reactor whose callbacks perform the reads, and a completion queue whose buffers arrive pre-filled, exactly as a proactor consumer receives them. Part 14 then spends six lessons inside the reactor world (the portable C99 world), returning to the proactor contrast whenever it sharpens a decision.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 2.5: signals and the self-pipe idea — a reactor loop is what a signal handler wishes it could be: work deferred to normal context.</li>
+<li>Part 5 (pipes/IPC): pipes and socketpairs as readable descriptors; the experiment uses one of each.</li>
+<li>Part 6 (sockets, §6.7 readiness APIs, §6.9 nonblocking I/O): the vocabulary of readiness this lesson formalises.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Reactor</strong>: readiness notification first (“you may read now”), application performs the I/O afterwards.</li>
+<li><strong>Proactor</strong>: asynchronous initiation first (“read into this buffer”), completion notification after the I/O has already happened.</li>
+<li><strong>Completion</strong>: the proactor’s answer packet — operation identity, success/error, bytes transferred, and the buffer itself.</li>
+<li><strong>Initiation</strong>: posting an operation (a read with a buffer) before any readiness exists.</li>
+<li><strong>Demultiplexer</strong>: the kernel facility (<code>poll</code>/<code>epoll_wait</code>/<code>kevent</code>/<code>GetQueuedCompletionStatus</code>) that merges many sources into one wait.</li>
+<li><strong>Dispatch</strong>: turning one demultiplexer result into application callbacks, in loop context, one source at a time (§14.2).</li>
+</ul>
+<h2 id="bridge-from-part-13"><a class="header" href="#bridge-from-part-13">Bridge from Part 13</a></h2>
+<p>Part 13 ends with a terminal dashboard that must redraw, resize, and read keys without blocking. Every such program faces the same fork: block on one input, or be notified about many. The reactor is how POSIX programs answer — Part 13’s backend and this part’s servers share the skeleton. The proactor is the answer Windows built into its I/O manager. Naming both patterns now prevents the most common beginner confusion: expecting <code>epoll_wait</code> to hand you bytes (it hands you permission), or expecting an IOCP completion to need one more <code>ReadFile</code> (the bytes are already there).</p>
+<h2 id="1-the-reactor-contract-readiness-then-your-own-read"><a class="header" href="#1-the-reactor-contract-readiness-then-your-own-read">1. The reactor contract: readiness, then your own read</a></h2>
+<p>Fact-checked against <code>poll(2)</code> (man-pages 6.19). <code>poll</code> watches a <code>struct pollfd</code> array; the kernel fills <code>revents</code> with bits such as <code>POLLIN</code> (“there is data to read”) and <code>POLLOUT</code> (“writing is now possible”). Three contract points matter:</p>
+<ul>
+<li><strong>Notification is not data.</strong> <code>POLLIN</code> tells you a read will not block. The bytes move only when your callback calls <code>read</code>. Skip the read and the data stays in the pipe for the next loop iteration.</li>
+<li><strong><code>revents</code> can exceed your request.</strong> <code>POLLERR</code>, <code>POLLHUP</code>, and <code>POLLNVAL</code> are reported whether or not you asked for them. A hangup with data still buffered means: drain first, then treat the following zero-length read as EOF (§14.2 pits this against behaviour).</li>
+<li><strong>Timeout discipline is part of the contract.</strong> <code>0</code> returns immediately; a negative timeout waits forever. A correct loop computes its timeout from its nearest timer deadline (§14.4) instead of guessing.</li>
+</ul>
+<p>The experiment’s reactor half is deliberately the smallest honest version: three sources (two pipe read ends, one socketpair end), all pre-written, one loop that polls with timeout 0, dispatches per-source callbacks, and stops when a poll returns 0. The callbacks count hits and bytes. Output proves the contract: <code>reactor-hits=111</code>, <code>reactor-bytes=231</code> — three sources fired once each, and the asserted byte counts (2, 3, 1) are exactly what the callbacks’ own <code>read</code> calls moved.</p>
+<h2 id="2-the-proactor-contract-initiation-then-completion"><a class="header" href="#2-the-proactor-contract-initiation-then-completion">2. The proactor contract: initiation, then completion</a></h2>
+<p>Fact-checked against Microsoft Learn, “I/O Completion Ports”. <code>CreateIoCompletionPort</code> creates a port and associates file handles with it. An overlapped operation (<code>ReadFile</code>, <code>WSARecv</code>, <code>AcceptEx</code>, …) is <em>initiated</em> with a buffer and an <code>OVERLAPPED</code> context; when the operation completes, a completion packet is queued FIFO to the port. <code>GetQueuedCompletionStatus</code> dequeues a packet carrying the byte count, the per-file completion key supplied to <code>CreateIoCompletionPort</code>, and the <code>lpOverlapped</code> pointer identifying the completed operation, and the application processes the <em>already-filled</em> buffer. Microsoft’s own summary of the split is worth memorising: threads block in <code>GetQueuedCompletionStatus</code> “rather than waiting directly for the asynchronous I/O to complete.”</p>
+<p>Consequences that follow from the contract, not from taste:</p>
+<ul>
+<li><strong>The application never issues the read that the completion reports.</strong> Reactor code paths (<code>wait → read</code>) collapse into one (<code>wait → process</code>).</li>
+<li><strong>One outstanding operation per buffer.</strong> To read again you must initiate again — typically from inside the completion handler. Forgetting to re-post is the proactor’s version of forgetting to re-arm an edge-triggered descriptor (§14.3).</li>
+<li><strong>The queue is the demultiplexer.</strong> Many handles, one port, one wait — but completions can signal threads in LIFO wake order, and packets queued FIFO “may be dequeued in a different order” across threads. Order is a per-handle illusion you maintain yourself if you need it.</li>
+<li><strong>Custom packets exist.</strong> <code>PostQueuedCompletionStatus</code> lets your own threads inject events (shutdown, timers) through the same queue — the proactor’s deferred-job channel (§14.2).</li>
+</ul>
+<p>The experiment simulates the <em>consumer-visible</em> half of this contract on Linux: a producer function plays the kernel, filling <code>data[]</code> before posting the completion; the dequeue loop asserts tag order <code>12</code>, byte total <code>3</code>, and payload <code>hiZ</code> while performing zero reads on data descriptors.</p>
+<h2 id="3-choosing-the-honest-trade-off-table"><a class="header" href="#3-choosing-the-honest-trade-off-table">3. Choosing: the honest trade-off table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Question</th><th>Reactor (<code>poll</code>/<code>epoll</code>/<code>kqueue</code>)</th><th>Proactor (IOCP)</th></tr>
+</thead>
+<tbody>
+<tr><td>Who moves the bytes?</td><td>Your callback, after readiness</td><td>Kernel/device, before completion</td></tr>
+<tr><td>Buffer lifetime</td><td>Yours at read time; can reuse one scratch buffer</td><td>Must stay valid from initiation to completion</td></tr>
+<tr><td>Partial progress</td><td>Natural: read 1 byte, keep state (§14.6)</td><td>Completion reports whole-operation result; chunking is your buffer sizing</td></tr>
+<tr><td>Threads</td><td>Usually one loop thread; scale by instances</td><td>Port concurrency value caps runnable workers; kernel wakes few threads</td></tr>
+<tr><td>POSIX portability</td><td><code>poll</code> everywhere; <code>epoll</code> Linux, <code>kqueue</code> BSD</td><td>Windows only (POSIX AIO, limited on Linux and macOS/BSD, and <code>io_uring</code> on Linux, are not IOCP equivalents)</td></tr>
+<tr><td>Failure shape</td><td><code>EAGAIN</code> loops, stale ready lists</td><td>Lost re-posts, overlapped-op lifetime bugs</td></tr>
+</tbody>
+</table>
+</div>
+<p>Neither pattern is “faster” in the abstract — Part 14’s position is that the reactor is the portable C99 baseline you can reason about identically on Linux, macOS, BSD, and (via <code>WSAPoll</code> for sockets, §14.3) Windows, while the proactor is the native Windows shape you must recognise when reading or writing IOCP code. A portable codebase therefore <em>models</em> its core as a reactor and adapts Windows behind it — or accepts IOCP semantics wholesale on Windows.</p>
+<h2 id="4-the-loop-shaped-summary"><a class="header" href="#4-the-loop-shaped-summary">4. The loop-shaped summary</a></h2>
+<p>Strip both patterns to their skeleton and the same four beats appear:</p>
+<ol>
+<li><strong>Wait</strong> on the demultiplexer (bounded by the nearest deadline).</li>
+<li><strong>Collect</strong> a snapshot of ready sources or completed operations.</li>
+<li><strong>Dispatch</strong> each item to its handler — reactor handlers <em>do</em> I/O; proactor handlers <em>consume</em> completed I/O.</li>
+<li><strong>Re-arm</strong>: nothing needs re-arming in level-triggered reactors; edge-triggered descriptors and proactor reads must be re-posted explicitly (§14.3), and timers must be reinserted (§14.4).</li>
+</ol>
+<p>Every lesson in Part 14 is one beat examined closely. Keep the four beats in mind and the APIs stop looking like four unrelated inventions.</p>
+<h2 id="5-the-windows-twin-iocp-is-the-proactor-fully-formed"><a class="header" href="#5-the-windows-twin-iocp-is-the-proactor-fully-formed">5. The Windows twin: IOCP is the proactor, fully formed</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Reactor (POSIX)</th><th>Proactor (Windows IOCP)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>poll</code>/<code>epoll_wait</code>/<code>kevent</code> returns “ready”</td><td><code>GetQueuedCompletionStatus</code> returns a completed operation</td></tr>
+<tr><td>Callback calls <code>read(fd, buf, n)</code></td><td>Buffer was filled by the initiated <code>ReadFile</code>/<code>WSARecv</code></td></tr>
+<tr><td>Register interest with <code>epoll_ctl</code>/<code>EV_ADD</code></td><td>Associate handle once with <code>CreateIoCompletionPort</code></td></tr>
+<tr><td>Re-arm edge-triggered fds with <code>EPOLL_CTL_MOD</code></td><td>Initiate the next overlapped read from the completion handler</td></tr>
+<tr><td>Self-pipe / <code>signalfd</code> for signals</td><td><code>PostQueuedCompletionStatus</code> packets from any thread</td></tr>
+<tr><td>One loop thread is the norm</td><td>Concurrency value (≈ CPU count) limits runnable completions</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two cautions belong in every C99-portable design doc. First, IOCP file/socket handles support overlapped I/O only — console and some device handles do not complete through a port, which is why portable layers often still carry a reactor backend on Windows. Second, the simpler modern route Microsoft now recommends for moderate concurrency is <code>CreateThreadpoolIo</code>, which runs an IOCP internally; the pattern distinction in this lesson is unchanged.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--reactor-collect--dispatch-portable-c99"><a class="header" href="#card-1--reactor-collect--dispatch-portable-c99">Card 1 — reactor collect + dispatch (portable C99)</a></h3>
+<pre><code class="language-c">struct pollfd pf[3];
+/* fill pf[i].fd / pf[i].events from the registry each iteration */
+n = poll(pf, 3, 0);
+if (n &gt; 0) {
+    for (i = 0; i &lt; 3; i++)
+        if ((pf[i].revents &amp; POLLIN) != 0)
+            reactor_cb(&amp;src[i]);   /* the callback performs read() */
+}
+</code></pre>
+<h3 id="card-2--proactor-consumption-the-experiments-simulation"><a class="header" href="#card-2--proactor-consumption-the-experiments-simulation">Card 2 — proactor consumption (the experiment’s simulation)</a></h3>
+<pre><code class="language-c">/* producer (the simulated kernel) fills BEFORE posting: */
+compq_post(&amp;cq, 1, "hi", 2);
+/* consumer: no read() syscall exists on this path */
+while (compq_dequeue(&amp;cq, &amp;c))
+    process_completed(c.data, c.nbytes);   /* bytes already arrived */
+</code></pre>
+<h3 id="card-3--iocp-shape-windows-for-contrast"><a class="header" href="#card-3--iocp-shape-windows-for-contrast">Card 3 — IOCP shape (Windows, for contrast)</a></h3>
+<pre><code class="language-c">/* once:  CreateIoCompletionPort(handle, port, key, concurrency);
+/* per op: ReadFile(handle, buf, cap, NULL, &amp;overlapped);        */
+/* wait:  GetQueuedCompletionStatus(port, &amp;bytes, &amp;key, &amp;ovl, INFINITE); */
+/* then process buf[0..bytes); initiate the next read.            */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux</th><th>macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Reactor API</td><td><code>poll</code>, <code>epoll</code></td><td><code>poll</code>, <code>kqueue</code></td><td><code>WSAPoll</code> (sockets)</td></tr>
+<tr><td>Proactor API</td><td>POSIX AIO, limited (glibc user-space) and <code>io_uring</code>, native but outside the portable C99 reactor baseline; no IOCP-for-sockets equivalent</td><td>POSIX AIO, limited</td><td>IOCP + threadpool I/O</td></tr>
+<tr><td>Notification carries data?</td><td>No — readiness only</td><td>No — readiness only</td><td>Yes — status + byte count</td></tr>
+<tr><td>Re-arm duty</td><td>ET fds only</td><td><code>EV_ONESHOT</code>/<code>EV_CLEAR</code> fds</td><td>Every completed read</td></tr>
+<tr><td>Portable C99 baseline</td><td><code>poll</code></td><td><code>poll</code></td><td>reactor shim or IOCP backend</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>One program, two halves, all input pre-written so every wait is <code>poll(…, 0)</code>: the reactor fires three callbacks that perform their own reads; the proactor half dequeues completions whose buffers were filled before posting. No sleeps, no raw descriptor numbers in the output. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 14.1: reactor vs proactor miniature.
+   Reactor: poll() says "ready", the callback then performs read().
+   Proactor: a completion queue hands back buffers the (simulated)
+   kernel has ALREADY filled; the callback performs no read at all.
+   All input is pre-written, every wait uses timeout 0. */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;poll.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;unistd.h&gt;
+
+#define VERSION "part14.1 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static void put_bytes(int fd, const char *b, int n)
+{
+    ssize_t r = write(fd, b, (size_t)n);
+    (void)r;
+}
+
+/* --- reactor side --- */
+struct rsrc {
+    int fd;
+    int hits;
+    int bytes;
+};
+
+static void reactor_cb(struct rsrc *s)
+{
+    char buf[8];
+    ssize_t r = read(s-&gt;fd, buf, sizeof(buf));
+    s-&gt;hits++;
+    if (r &gt; 0) s-&gt;bytes += (int)r;
+}
+
+/* --- proactor side: completion queue (the GetQueuedCompletionStatus
+   analogue). The producer below plays the kernel: it fills the
+   buffer BEFORE posting the completion. --- */
+struct completion {
+    int tag;
+    int nbytes;
+    char data[4];
+};
+
+struct compq {
+    struct completion q[4];
+    int head, tail, count;
+};
+
+static void compq_post(struct compq *cq, int tag, const char *fill, int n)
+{
+    struct completion *c = &amp;cq-&gt;q[cq-&gt;tail % 4];
+    int i;
+    c-&gt;tag = tag;
+    c-&gt;nbytes = n;
+    for (i = 0; i &lt; n &amp;&amp; i &lt; 4; i++) c-&gt;data[i] = fill[i];
+    cq-&gt;tail++;
+    cq-&gt;count++;
+}
+
+static int compq_dequeue(struct compq *cq, struct completion *out)
+{
+    if (cq-&gt;count == 0) return 0;
+    *out = cq-&gt;q[cq-&gt;head % 4];
+    cq-&gt;head++;
+    cq-&gt;count--;
+    return 1;
+}
+
+int main(void)
+{
+    int p1[2], p2[2], sv[2];
+    struct rsrc src[3];
+    struct pollfd pf[3];
+    struct compq cq;
+    struct completion c;
+    int iterations = 0, last_ready = -1;
+    int pro_tags = 0, pro_bytes = 0, pro_failed_reads = 0;
+    char pro_data[8];
+    int pro_ndata = 0, i, n;
+
+    printf("part14.1 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    if (pipe(p1) != 0 || pipe(p2) != 0 || socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0) {
+        printf("[ ] setup FAILED\n");
+        printf("part14.1 checks=%d failed=%d\n", g_checks + 1, g_failed + 1);
+        return 1;
+    }
+    src[0].fd = p1[0]; src[0].hits = 0; src[0].bytes = 0;
+    src[1].fd = p2[0]; src[1].hits = 0; src[1].bytes = 0;
+    src[2].fd = sv[0]; src[2].hits = 0; src[2].bytes = 0;
+
+    /* pre-write all reactor input before the loop starts */
+    put_bytes(p1[1], "AB", 2);
+    put_bytes(p2[1], "xyz", 3);
+    put_bytes(sv[1], "Q", 1);
+
+    /* reactor loop: collect with poll (timeout 0), then dispatch.
+       The callback, not the kernel notification, does the read. */
+    for (iterations = 0; iterations &lt; 8; iterations++) {
+        for (i = 0; i &lt; 3; i++) {
+            pf[i].fd = src[i].fd;
+            pf[i].events = POLLIN;
+            pf[i].revents = 0;
+        }
+        n = poll(pf, 3, 0);
+        last_ready = n;
+        if (n &lt;= 0) break;
+        for (i = 0; i &lt; 3; i++)
+            if ((pf[i].revents &amp; POLLIN) != 0) reactor_cb(&amp;src[i]);
+    }
+    printf("reactor-hits=%d%d%d\n", src[0].hits, src[1].hits, src[2].hits);
+    printf("reactor-bytes=%d%d%d\n", src[0].bytes, src[1].bytes, src[2].bytes);
+    printf("reactor-iterations=%d\n", iterations + 1);
+    report("reactor-all-sources-fired-once",
+           src[0].hits == 1 &amp;&amp; src[1].hits == 1 &amp;&amp; src[2].hits == 1);
+    report("reactor-read-exact-bytes",
+           src[0].bytes == 2 &amp;&amp; src[1].bytes == 3 &amp;&amp; src[2].bytes == 1);
+    report("reactor-loop-ends-on-empty-poll",
+           last_ready == 0 &amp;&amp; iterations + 1 == 2);
+
+    /* proactor side: completions are posted with buffers pre-filled. */
+    memset(&amp;cq, 0, sizeof(cq));
+    compq_post(&amp;cq, 1, "hi", 2);
+    compq_post(&amp;cq, 2, "Z", 1);
+    while (compq_dequeue(&amp;cq, &amp;c)) {
+        /* no read() here: c.data arrived with the completion */
+        pro_tags = pro_tags * 10 + c.tag;
+        pro_bytes += c.nbytes;
+        for (i = 0; i &lt; c.nbytes; i++) {
+            pro_data[pro_ndata++] = c.data[i];
+            if (c.data[i] == 0) pro_failed_reads++;
+        }
+    }
+    pro_data[pro_ndata] = 0;
+    printf("proactor-order=%d\n", pro_tags);
+    printf("proactor-bytes=%d\n", pro_bytes);
+    printf("proactor-data=%s\n", pro_data);
+    report("proactor-completions-fifo-order", pro_tags == 12);
+    report("proactor-buffers-arrive-filled",
+           pro_bytes == 3 &amp;&amp; strcmp(pro_data, "hiZ") == 0 &amp;&amp; pro_failed_reads == 0);
+    report("proactor-queue-drained", cq.count == 0);
+
+    close(p1[0]); close(p1[1]);
+    close(p2[0]); close(p2[1]);
+    close(sv[0]); close(sv[1]);
+
+    printf("part14.1 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part14.1 part14.1 miniature v1
+[x] version-string
+reactor-hits=111
+reactor-bytes=231
+reactor-iterations=2
+[x] reactor-all-sources-fired-once
+[x] reactor-read-exact-bytes
+[x] reactor-loop-ends-on-empty-poll
+proactor-order=12
+proactor-bytes=3
+proactor-data=hiZ
+[x] proactor-completions-fifo-order
+[x] proactor-buffers-arrive-filled
+[x] proactor-queue-drained
+part14.1 checks=7 failed=0
+</code></pre>
+<ul>
+<li><code>reactor-hits=111</code>, <code>reactor-bytes=231</code>: each source dispatched once; the callbacks’ own reads moved exactly 2, 3, and 1 bytes.</li>
+<li><code>reactor-iterations=2</code>: iteration 1 drained everything; iteration 2’s empty poll ended the loop — termination by quiescence, not by a counter guessed in advance.</li>
+<li><code>proactor-order=12</code>, <code>proactor-data=hiZ</code>: completions arrived FIFO with buffers pre-filled; the consumer performed no data reads at all.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Reactor act: bytes are written to both pipes and the socketpair before the loop starts. Iteration 1: <code>poll(…, 0)</code> returns 3; callbacks read 2 + 3 + 1 bytes. Iteration 2: <code>poll</code> returns 0 and the loop breaks after incrementing its counter to the printed 2. Proactor act: two completions are posted (<code>"hi"</code>, <code>"Z"</code>); the drain loop records tags 1 then 2 and concatenates the pre-filled payloads into <code>hiZ</code>. <code>checks=7 failed=0</code> counts: version, three reactor assertions, three proactor assertions.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Delete the reactor callbacks’ <code>read</code> calls: hits stay <code>111</code> but bytes drop to <code>000</code> and the loop never sees the empty poll — readiness without consumption is a livelock you can watch. Restore the reads.</li>
+<li>Post the proactor completions in reverse tag order and assert <code>proactor-order=21</code>: the consumer contract (FIFO of posting) is about queue order, not about source identity.</li>
+<li>Close a pipe’s write end before the loop (keep the data): <code>poll</code> now reports data <em>and</em> <code>POLLHUP</code>. Add <code>POLLHUP</code> handling to the callback: read returns the buffered bytes first, then 0 — the reactor EOF rule of §14.2.</li>
+<li>On Windows, write the same shape against a real IOCP: initiate <code>ReadFile</code> into a buffer, block in <code>GetQueuedCompletionStatus</code>, and check that <code>bytes</code> and the buffer agree without any second read.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Believing readiness delivers data — it delivers permission (§1). Half the stuck reactors in the wild are loops that forgot the read after the event.</li>
+<li>Believing a completion needs a follow-up read — the proactor bug twin: the second read blocks or steals the next operation’s bytes.</li>
+<li>Forgetting to re-post: edge-triggered reactor fds (§14.3) and every proactor read (§2).</li>
+<li>Treating the simulation in this experiment as a Linux proactor API — POSIX has no IOCP; the queue models the consumer contract only.</li>
+<li>Assuming <code>POLLIN</code> excludes <code>POLLHUP</code>: with buffered data both bits arrive together.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>TailForge’s event core (§14.7) is written as a reactor because its sources — files, pipes, sockets, signals — must behave identically on every POSIX target. When a Windows build needs the proactor shape, the same core sits behind an IOCP backend whose completion handler translates packets back into the reactor’s read/callback vocabulary. Keep the translation at the backend boundary: mixing “buffer already filled” bugs into portable code is how double-reads are born.</p>
+<h2 id="production-readiness-checklist--reactorproactor-contract-chosen-by-measurement-not-by-fashion"><a class="header" href="#production-readiness-checklist--reactorproactor-contract-chosen-by-measurement-not-by-fashion">Production readiness checklist — reactor/proactor contract chosen by measurement, not by fashion</a></h2>
+<p>Beyond the Production notes above, the contract choice is a capacity decision: readiness-without-read livelocks and double-reads after completions are both budget failures that show up as latency, not as errors.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Consumption proven</td><td>Reactor drill counters: hits and bytes per iteration over a recorded run</td><td>Every readiness is followed by its read; the empty-poll termination is reached (Break-it 1 inverted)</td></tr>
+<tr><td>Completion trusted once</td><td>Proactor/IOCP-shaped drill: bytes reported with the completion (<code>GetQueuedCompletionStatus</code> sets <code>lpNumberOfBytesTransferred</code> — Microsoft Learn)</td><td>Buffer and byte count agree with no second read; a double-read build fails the drill</td></tr>
+<tr><td><code>POLLHUP</code> with data handled</td><td>Pipe write-end closed with buffered data (Break-it 3)</td><td>Callback reads buffered bytes first, then sees EOF; <code>POLLIN</code>+<code>POLLHUP</code> together is a tested case, per <code>poll(2)</code></td></tr>
+<tr><td>Re-post discipline</td><td>Edge-triggered fd and proactor read both re-armed in the shipped path</td><td>No source is registered once and forgotten</td></tr>
+<tr><td>Contract boundary kept</td><td>Translation between completion packets and reactor vocabulary confined to the backend</td><td>Portable handler code contains no “already filled” assumptions; POSIX simulation never claimed as a Linux proactor API</td></tr>
+<tr><td>Budget recorded</td><td>Per-iteration latency histogram (<code>CLOCK_MONOTONIC</code>, <code>clock_gettime(2)</code>) for the sim/core</td><td>p50/p95/p99 written into the release notes with the sample size and method (sorted durations, nearest-rank)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Counters: polls/contexts collected, callbacks dispatched, bytes moved per source tag, empty polls, <code>POLLHUP</code> hits, completions consumed. Dashboard: hit-without-byte iterations are the livelock signature — alert on their rate, not on CPU alone.</li>
+<li>Iteration duration histogram feeds the p95 latency budget; a rising p99 with flat p50 usually means one source is starving the loop (14.2 owns the per-source bound).</li>
+<li>Log-volume budget: aggregate per run/interval; per-event logging of readiness would dwarf the data it describes.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>No-read livelock drill: delete the callback reads in a scratch build. Expected signal: hits stay high, bytes stay zero, loop never quiesces. Pass = shipped build consumes and terminates; the drill’s counter signature is written into the runbook.</li>
+<li><code>POLLHUP</code>-with-data drill: close the write end after queueing bytes. Expected signal: data delivered, then EOF. Pass = all buffered bytes read before EOF handling; fail = discarded tail bytes.</li>
+</ol>
+<p>Rollback / containment: keep the model switch at the backend boundary (reactor core, optional proactor backend) so rollback is a configuration/build selection, not a handler rewrite. No persisted state changes. Never half-apply: a handler must not assume completion-filled buffers in the reactor build, and must not re-read in the proactor build — one vocabulary per backend, enforced in review.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state who moves the bytes in each pattern; (2) explain why a reactor iteration can end with an empty poll while a proactor loop ends with an empty queue; (3) name the re-arm duty in each pattern; (4) describe <code>GetQueuedCompletionStatus</code>’s payload and <code>PostQueuedCompletionStatus</code>’s role; (5) argue when a portable C99 core should still choose reactor semantics. If (1) is fuzzy, rerun the experiment with lab 1 applied.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 14.1: Reactor vs Proactor — readiness vs completion, and who moves the bytes.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="166-tailforge-dashboard.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="168-loop-anatomy.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="166-tailforge-dashboard.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="168-loop-anatomy.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

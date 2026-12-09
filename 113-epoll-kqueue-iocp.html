@@ -1,0 +1,593 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>6.7 epoll/kqueue/IOCP - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 6.7 epoll/kqueue/IOCP (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>6.6’s iterative loop blocked in <code>recv</code>, and its children cost a process or thread each. Readiness notification dissolves both costs: register the sockets you care about with the kernel once, then sleep in one call (<code>epoll_wait</code>, <code>kevent</code>, <code>poll</code>) until <em>something</em> is readable, and service only what woke you. Linux’s <code>epoll</code>, the BSDs’/macOS’s <code>kqueue</code>, and Windows’ IOCP are three answers to that one need — two are readiness (reactor) APIs, one is a completion (proactor) API — and this lesson proves the reactor shape with a single portable <code>wait_readable</code> wrapper whose Linux branch is real <code>epoll</code> and whose fallback is <code>poll</code>.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 6.6: the accept loop whose blocking behaviour this lesson removes; the backlog queue is what a readable listener means.</li>
+<li>Lesson 6.3: <code>recv</code> short counts — readiness says “try now”, never “this much is available”; the loops from 6.3 still own the data.</li>
+<li>Lesson 6.9 preview: <code>EAGAIN</code> semantics — edge-triggered mode (§1) cannot be understood without them; the experiment uses level-triggered defaults plus explicit timeouts.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Reactor</strong>: readiness model — kernel reports “this fd can proceed”, user code performs the I/O (epoll/kqueue/poll).</li>
+<li><strong>Proactor</strong>: completion model — user code posts I/O intentions, kernel reports “done, here are the bytes” (IOCP).</li>
+<li><strong>Level-triggered (LT)</strong>: readiness is re-reported on every wait while data remains (epoll default).</li>
+<li><strong>Edge-triggered (ET)</strong>: readiness reported only on the empty→non-empty transition; the handler must drain to <code>EAGAIN</code> or it stalls (<code>EPOLLET</code>).</li>
+<li><strong><code>epoll_ctl</code> interest set</strong>: the kernel-side set of (fd, events, userdata) triples one epoll instance watches.</li>
+<li><strong><code>kevent</code> changelist/eventlist</strong>: <code>kqueue</code>’s single-call batch of registrations and returned events.</li>
+<li><strong>Completion port</strong>: an IOCP queue of finished overlapped operations, drained by worker threads.</li>
+</ul>
+<h2 id="bridge-from-66"><a class="header" href="#bridge-from-66">Bridge from 6.6</a></h2>
+<p>6.6 ended with a choice among schedulers for blocking handlers. Readiness asks a different question: why block at all, per connection, when one wait can watch the listener and every client at once? The experiment is deliberately one-process and single-threaded — connect, observe the listener become readable, accept, time out cleanly on an empty socket, send, observe readability, receive — the exact rhythm an event loop (Part 14) repeats forever. ForgeServe’s shipped core (6.12) keeps threaded workers; this lesson is the map of the road it does not take, and of everything Part 14 builds on.</p>
+<h2 id="1-epoll-one-instance-many-watched-fds-linux"><a class="header" href="#1-epoll-one-instance-many-watched-fds-linux">1. epoll: one instance, many watched fds (Linux)</a></h2>
+<p>Fact-checked against <code>epoll(7)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;sys/epoll.h&gt;
+int epoll_create1(int flags);
+int epoll_ctl(int epfd, int op, int fd, struct epoll_event *event);
+int epoll_wait(int epfd, struct epoll_event *events, int maxevents, int timeout);
+</code></pre>
+<ul>
+<li><code>epoll_ctl(EPOLL_CTL_ADD, fd, {events = EPOLLIN, data.fd = fd})</code> registers interest; <code>epoll_wait</code> returns the ready subset. An <em>instance</em> is a kernel object holding the whole interest set — production code creates <strong>one</strong> instance per loop and reuses it (the experiment’s per-call instance is a teaching miniature, §4’s caveat).</li>
+<li><strong>Level-triggered</strong> is the default: while a socket holds unread data, every <code>epoll_wait</code> reports it. Writing LT code is like writing blocking code with a permission slip: when told readable, <code>recv</code> once (or loop until you choose to stop) — you will be told again next round if data remains.</li>
+<li><strong>Edge-triggered</strong> (<code>EPOLLIN | EPOLLET</code>) reports only the transition. Correct ET handlers must loop <code>accept</code>/<code>recv</code> until <code>EAGAIN</code>, because no second wakeup is coming for data already present. ET is faster in theory (fewer wakeups) and a favourite source of stalls in practice; choose LT unless measurements say otherwise.</li>
+<li>Readable listener ⟺ at least one completed connection is queued (6.2’s backlog). That equivalence is the experiment’s first assertion: after <code>connect</code>, <code>wait_readable(listener)</code> fires without any <code>accept</code> having run.</li>
+</ul>
+<h2 id="2-kqueue-the-bsdmacos-twin-same-reactor"><a class="header" href="#2-kqueue-the-bsdmacos-twin-same-reactor">2. kqueue: the BSD/macOS twin (same reactor)</a></h2>
+<p>Fact-checked against the BSD <code>kqueue(2)</code> manual family:</p>
+<pre><code class="language-c">#include &lt;sys/event.h&gt;
+#include &lt;sys/time.h&gt;
+int kqueue(void);
+int kevent(int kq, const struct kevent *changelist, int nchanges,
+           struct kevent *eventlist, int nevents,
+           const struct timespec *timeout);
+EV_SET(&amp;kev, fd, EVFILT_READ, EV_ADD, 0, 0, NULL);  /* register readable */
+</code></pre>
+<ul>
+<li>One call both <em>changes</em> the interest set (<code>changelist</code>) and <em>waits</em> (<code>eventlist</code> + timeout) — registration and waiting are fused, unlike epoll’s split.</li>
+<li><code>EVFILT_READ</code> on a socket: readable, same level-triggered spirit as epoll LT. Timers and file events ride the same mechanism (<code>EVFILT_TIMER</code>, <code>EVFILT_VNODE</code>) — generality beyond sockets that Part 14 exploits.</li>
+<li>The reactor rhythm is identical: register listener, wait, accept, register connection, wait, read. A <code>wait_readable</code> wrapper with three branches (epoll / kqueue / poll) covers Linux, BSD/macOS and everything else — §4’s code is that wrapper with the middle branch represented by its portable fallback.</li>
+</ul>
+<h2 id="3-iocp-the-proactor-outlier-windows"><a class="header" href="#3-iocp-the-proactor-outlier-windows">3. IOCP: the proactor outlier (Windows)</a></h2>
+<p>Windows’ I/O Completion Port inverts the question: instead of asking “what can I read?”, you <em>post</em> reads/writes (overlapped operations associated with a socket via <code>CreateIoCompletionPort</code>) and worker threads block in <code>GetQueuedCompletionStatus</code> collecting <em>finished</em> operations with their byte counts. <code>AcceptEx</code>/<code>WSARecv</code> are the socket spellings.</p>
+<ul>
+<li>No readiness race exists: the kernel completes the operation and guarantees the buffer contents are valid when the completion is dequeued — the ET-style “drain until <code>EAGAIN</code>” hazard (§1) has no analogue.</li>
+<li>The cost moves elsewhere: every in-flight operation owns its buffer lifetime (a completion, not a <code>recv</code> return, ends it), and partial-transfer framing (6.3) becomes completion-count bookkeeping. Proactor code is a state machine from the first line (Part 14).</li>
+<li>Threading shape: a small fixed set of workers drains the port — 6.6’s pool pattern with kernel-supplied jobs, which is why IOCP servers and ForgeServe’s hand-rolled pool rhyme.</li>
+</ul>
+<h2 id="4-the-portable-seam-wait_readable-and-its-honest-caveats"><a class="header" href="#4-the-portable-seam-wait_readable-and-its-honest-caveats">4. The portable seam: <code>wait_readable</code> and its honest caveats</a></h2>
+<p>The experiment’s wrapper is the whole lesson in one function:</p>
+<pre><code class="language-c">static int wait_readable(int fd, int timeout_ms)  /* &gt;0 ready, 0 timeout, -1 error */
+{
+#ifdef __linux__
+    /* epoll_create1 + EPOLL_CTL_ADD(EPOLLIN) + epoll_wait(fd, 1, timeout) */
+#else
+    /* poll(&amp;pfd, 1, timeout) with POLLIN */
+#endif
+}
+</code></pre>
+<ul>
+<li><strong>Caveat 1 (efficiency):</strong> building a fresh epoll instance per call (as the miniature does, to keep the call sites one-line) throws away epoll’s scaling point — one long-lived instance watching <em>N</em> fds. Production keeps the instance (Part 14); the miniature keeps the <em>semantics</em> identical.</li>
+<li><strong>Caveat 2 (timeout truth):</strong> <code>0</code> return means “the budget expired”, not “nothing will ever arrive” — the experiment’s <code>empty-times-out=1</code> asserts exactly that on an idle socket with a 20 ms budget.</li>
+<li><strong>Caveat 3 (readiness ≠ contents):</strong> after a readable report you must still loop <code>recv</code> (6.3); readiness licenses one attempt, data decides how much there was.</li>
+</ul>
+<h2 id="5-the-windows-twin-platform-map"><a class="header" href="#5-the-windows-twin-platform-map">5. The Windows twin: platform map</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Concern</th><th>Linux</th><th>macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Readiness API</td><td><code>epoll_create1</code>/<code>epoll_ctl</code>/<code>epoll_wait</code></td><td><code>kqueue</code>/<code>kevent</code></td><td><code>WSAPoll</code> (readiness) or IOCP (completion)</td></tr>
+<tr><td>Default trigger</td><td>level-triggered</td><td>level-triggered</td><td>n/a (completion)</td></tr>
+<tr><td>Registration</td><td>separate <code>epoll_ctl</code> calls</td><td>changelist in the same <code>kevent</code> call</td><td>associate handle at create time</td></tr>
+<tr><td>Timeout granularity</td><td>ms <code>int</code></td><td><code>timespec</code> pointer</td><td>ms <code>DWORD</code></td></tr>
+<tr><td>Portable fallback</td><td><code>poll</code> everywhere POSIX</td><td><code>poll</code></td><td><code>WSAPoll</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>poll</code> and <code>select</code> remain the lowest-common-denominator readiness calls on every POSIX system; they are what the experiment’s non-Linux branch runs, and what you reach for when epoll/kqueue setup cost is not yet justified.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--linux-branch-of-wait_readable"><a class="header" href="#card-1--linux-branch-of-wait_readable">Card 1 — Linux branch of <code>wait_readable</code></a></h3>
+<pre><code class="language-c">int ep = epoll_create1(0);                 /* miniature: per-call instance */
+struct epoll_event ev, out;
+memset(&amp;ev, 0, sizeof(ev));
+ev.events = EPOLLIN;                        /* level-triggered default */
+ev.data.fd = fd;
+epoll_ctl(ep, EPOLL_CTL_ADD, fd, &amp;ev);
+int n = epoll_wait(ep, &amp;out, 1, timeout_ms);
+close(ep);
+return n;                                   /* &gt;0 ready, 0 timeout */
+</code></pre>
+<h3 id="card-2--the-event-loop-rhythm-one-process-no-threads"><a class="header" href="#card-2--the-event-loop-rhythm-one-process-no-threads">Card 2 — the event-loop rhythm (one process, no threads)</a></h3>
+<pre><code class="language-c">if (wait_readable(listener, 500) &gt; 0) {
+    int conn = accept(listener, NULL, NULL);   /* backlog proof (6.2) */
+    /* register conn interest; next loop iteration watches it */
+}
+if (wait_readable(conn, 500) &gt; 0) {
+    ssize_t got = recv(conn, buf, sizeof(buf), 0);  /* 6.3 loops own framing */
+}
+</code></pre>
+<h3 id="card-3--registration-the-kqueue-way-twin-spelling"><a class="header" href="#card-3--registration-the-kqueue-way-twin-spelling">Card 3 — registration the kqueue way (twin spelling)</a></h3>
+<pre><code class="language-c">struct kevent kev;
+EV_SET(&amp;kev, fd, EVFILT_READ, EV_ADD, 0, 0, NULL);
+kevent(kq, &amp;kev, 1, NULL, 0, NULL);        /* changelist only: register */
+kevent(kq, NULL, 0, &amp;kev, 1, &amp;timeout);    /* eventlist only: wait */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux (epoll)</th><th>BSD/macOS (kqueue)</th><th>Windows (IOCP)</th></tr>
+</thead>
+<tbody>
+<tr><td>Model</td><td>reactor, LT default</td><td>reactor, LT default</td><td>proactor (completion)</td></tr>
+<tr><td>ET hazard</td><td><code>EPOLLET</code>: drain to <code>EAGAIN</code></td><td>analogous via <code>EV_CLEAR</code> discipline</td><td>none — completions are events by construction</td></tr>
+<tr><td>Instance lifetime</td><td>one per loop (production)</td><td>one <code>kq</code> per loop</td><td>one port per pool</td></tr>
+<tr><td>Fallback</td><td><code>poll</code></td><td><code>poll</code></td><td><code>WSAPoll</code></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>One process plays listener, client and server: bind/listen on an ephemeral loopback port, <code>connect</code> (handshake lands in the backlog), assert the <em>listener</em> reports readable; <code>accept</code>; assert an empty connection times out on a 20 ms wait; <code>send</code> ten bytes; assert readability and receive all ten. On Linux the mechanism line reports <code>epoll</code>; the <code>poll</code> fallback produces the same lines elsewhere except the <code>mechanism=</code> line. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 6.7: readiness miniature, one process.
+   wait_readable() hides epoll (Linux) behind poll() elsewhere:
+   the call site is identical on Linux/macOS/BSD. Each miniature
+   call builds a fresh wait object - production code (6.12/Part 14)
+   keeps one epoll/kqueue instance for its whole life.
+   Steps: listener becomes readable on connect, an empty socket
+   times out, then data makes the connection readable. */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;signal.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;netinet/in.h&gt;
+#include &lt;arpa/inet.h&gt;
+#include &lt;unistd.h&gt;
+#ifdef __linux__
+#include &lt;sys/epoll.h&gt;
+#else
+#include &lt;poll.h&gt;
+#endif
+
+#define VERSION "part6.7 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+/* &gt;0 readable, 0 timeout, -1 error (errno preserved where possible) */
+static int wait_readable(int fd, int timeout_ms)
+{
+#ifdef __linux__
+    int ep = epoll_create1(0);
+    struct epoll_event ev;
+    struct epoll_event out;
+    int n;
+    if (ep &lt; 0) return -1;
+    memset(&amp;ev, 0, sizeof(ev));
+    ev.events = EPOLLIN;
+    ev.data.fd = fd;
+    if (epoll_ctl(ep, EPOLL_CTL_ADD, fd, &amp;ev) != 0) {
+        int e = errno;
+        close(ep);
+        errno = e;
+        return -1;
+    }
+    n = epoll_wait(ep, &amp;out, 1, timeout_ms);
+    {
+        int e = errno;
+        close(ep);
+        errno = e;
+    }
+    return n;
+#else
+    struct pollfd pfd;
+    pfd.fd = fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    return poll(&amp;pfd, 1, timeout_ms);
+#endif
+}
+
+int main(void)
+{
+    int listener = -1, client = -1, conn = -1;
+    struct sockaddr_in addr, bound;
+    socklen_t len;
+    unsigned int port = 0;
+    char buf[32];
+    ssize_t got = -1;
+    int w;
+
+    printf("part6.7 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+    (void)signal(SIGPIPE, SIG_IGN);
+
+    listener = socket(AF_INET, SOCK_STREAM, 0);
+    if (listener &lt; 0) { printf("[ ] socket FAILED\n"); return 1; }
+    memset(&amp;addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = htons(0);
+    if (bind(listener, (struct sockaddr *)&amp;addr, sizeof(addr)) != 0 ||
+        listen(listener, 8) != 0) {
+        printf("[ ] bind/listen FAILED errno=%d\n", errno);
+        close(listener);
+        return 1;
+    }
+    len = (socklen_t)sizeof(bound);
+    memset(&amp;bound, 0, sizeof(bound));
+    if (getsockname(listener, (struct sockaddr *)&amp;bound, &amp;len) == 0)
+        port = (unsigned int)ntohs(bound.sin_port);
+
+    /* Connect in the same process: the handshake completes into
+       the listen backlog, so the listener must report readable. */
+    client = socket(AF_INET, SOCK_STREAM, 0);
+    if (client &lt; 0) { printf("[ ] client FAILED\n"); close(listener); return 1; }
+    memset(&amp;addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    addr.sin_port = htons((uint16_t)port);
+    if (connect(client, (struct sockaddr *)&amp;addr, sizeof(addr)) != 0) {
+        printf("[ ] connect FAILED errno=%d\n", errno);
+        return 1;
+    }
+    w = wait_readable(listener, 500);
+    printf("listener-ready=%d\n", w &gt; 0);
+    report("listener-readable-after-connect", w &gt; 0);
+
+    conn = accept(listener, NULL, NULL);
+    if (conn &lt; 0) { printf("[ ] accept FAILED errno=%d\n", errno); return 1; }
+
+    /* Nothing sent yet: a short wait must time out, not spin. */
+    w = wait_readable(conn, 20);
+    printf("empty-times-out=%d\n", w == 0);
+    report("empty-socket-times-out-cleanly", w == 0);
+
+    if (send(client, "ready-data", 10, 0) != 10) {
+        printf("[ ] send FAILED errno=%d\n", errno);
+        return 1;
+    }
+    w = wait_readable(conn, 500);
+    memset(buf, 0, sizeof(buf));
+    if (w &gt; 0)
+        got = recv(conn, buf, sizeof(buf), 0);
+    printf("conn-ready=%d\n", w &gt; 0);
+    printf("got-len=%d\n", (int)got);
+    report("data-makes-connection-readable",
+           w &gt; 0 &amp;&amp; got == 10 &amp;&amp; memcmp(buf, "ready-data", 10) == 0);
+
+#ifdef __linux__
+    printf("mechanism=%s\n", "epoll");
+#else
+    printf("mechanism=%s\n", "poll-fallback");
+#endif
+    report("readiness-mechanism-available", 1);
+
+    close(conn);
+    close(client);
+    close(listener);
+    printf("part6.7 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part6.7 part6.7 miniature v1
+[x] version-string
+listener-ready=1
+[x] listener-readable-after-connect
+empty-times-out=1
+[x] empty-socket-times-out-cleanly
+conn-ready=1
+got-len=10
+[x] data-makes-connection-readable
+mechanism=epoll
+[x] readiness-mechanism-available
+part6.7 checks=5 failed=0
+</code></pre>
+<ul>
+<li><code>listener-ready=1</code>: a queued connection — not data — is what makes a listener readable (§1).</li>
+<li><code>empty-times-out=1</code>: timeout <code>0</code> on an idle socket, not an error and not a spin.</li>
+<li><code>conn-ready=1</code>, <code>got-len=10</code>: after <code>send</code>, readiness preceded a full 10-byte <code>recv</code> (<code>"ready-data"</code> verified in code).</li>
+<li><code>mechanism=epoll</code>: the Linux branch ran; the same source prints <code>poll-fallback</code> off Linux with the other lines unchanged.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p><code>bind</code>/<code>listen</code> ephemeral. <code>connect</code> in-process → kernel completes handshake into backlog → <code>epoll_wait(listener)</code> returns 1 (<code>listener-ready=1</code>). <code>accept</code> → conn. <code>wait_readable(conn, 20)</code> → no data → <code>0</code> (<code>empty-times-out=1</code>). <code>send(client,"ready-data",10)</code> → <code>wait_readable(conn,500)</code> → <code>1</code>. <code>recv(conn)</code> → 10 bytes, memcmp passes. <code>checks=5 failed=0</code> counts: version, listener readiness, empty timeout, data readiness, mechanism available.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Switch the Linux branch to <code>EPOLLET</code> and, after sending 10 bytes, <code>recv</code> only 4 of them, then wait again with a short timeout: no second wakeup arrives (edge already fired) — the remaining 6 bytes sit until more data comes. That stall is §1’s ET hazard; fix it by draining to <code>EAGAIN</code> and re-run.</li>
+<li>Accept <em>two</em> connections after one readiness report on a level-triggered listener: the second <code>accept</code> on a blocking listener blocks forever (only one was queued). LT readiness says “≥1 pending”, never “exactly 1” — loop <code>accept</code> with a nonblocking listener (6.9) or accept once per wakeup knowing LT will re-report.</li>
+<li>Replace the epoll branch with <code>poll</code> on this Linux box (<code>#else</code> forced): outputs are identical except the <code>mechanism=</code> line (<code>poll-fallback</code> vs <code>epoll</code>). Then ask what breaks at 10,000 watched fds that epoll survives — <code>poll</code> rebuilds its fd list per call, epoll keeps kernel state (§4 caveat 1).</li>
+<li>Register the <em>client</em> fd and send from the server side instead: readiness is per-socket, directionless — the symmetric experiment always works. This is why one event loop can watch both ends of a proxy (Part 14).</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Treating readiness as a byte count: it licenses an attempt; <code>recv</code> decides the truth (6.3 loops still apply).</li>
+<li>Edge-triggered mode with a single <code>recv</code>/<code>accept</code> per wakeup: silent stalls (lab 1) — drain to <code>EAGAIN</code>.</li>
+<li>Creating an epoll instance per wait in production: correct miniature, wasteful server (§4) — one instance per loop.</li>
+<li>Forgetting that a <em>closed</em> peer also reports readable (EOF is readiness): handle <code>recv == 0</code> as disconnect, not as data.</li>
+<li>Assuming Windows has epoll’s LT/ET vocabulary: IOCP is a different model (§3); port the <em>state machine</em>, not the calls.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s core (6.12) deliberately stays with accept-loop + thread pool — simpler lifecycle, bounded envelope, and 6.13’s timeouts make blocking workers safe. This lesson is the map for scaling beyond it: Part 14 rebuilds the same server shape on epoll/kqueue (and the IOCP proactor on Windows), reusing 6.3 framing, 6.6 pool reasoning and 6.13 limits wholesale. The readiness call changes; the discipline does not.</p>
+<h2 id="production-readiness-checklist--event-loop-readiness-discipline-epollkqueueiocp"><a class="header" href="#production-readiness-checklist--event-loop-readiness-discipline-epollkqueueiocp">Production readiness checklist — event-loop readiness discipline (epoll/kqueue/IOCP)</a></h2>
+<p>The <code>## Production notes</code> above defer ForgeServe’s core to threads and point here for scale-out; this adds the gates without which a reactor stalls silently: edge discipline, fairness caps, and hangup handling.</p>
+<h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Trigger-discipline proof</td><td>Level-triggered: accept/read once per wakeup is safe only because LT re-reports. Edge-triggered: drain to <code>EAGAIN</code> (<code>accept</code>/<code>recv</code> loops on nonblocking fds)</td><td>ET partial-read fixture (Break-it 1: recv 4 of 10) still delivers the remaining bytes without new traffic</td></tr>
+<tr><td>Nonblocking invariant</td><td>Every fd handed to triggers is nonblocking (<code>O_NONBLOCK</code>; Win32 IOCP handles completion buffers instead)</td><td>No blocking call reachable from inside the wait loop; accepted sockets inherit/set nonblocking at accept time</td></tr>
+<tr><td>Fairness cap</td><td>Max events handled per wait batch and max bytes/accepts per fd per batch recorded in config</td><td>One flooding fd cannot starve others: second client’s latency measured under flood within budget</td></tr>
+<tr><td>Hangup/error gate</td><td><code>EPOLLERR</code>/<code>EPOLLHUP</code> (and kqueue <code>EV_EOF</code>/<code>EV_ERROR</code> equivalents) have a defined close path</td><td>Peer vanish mid-batch: fd deregistered and closed once, no spin on a permanently-ready dead fd</td></tr>
+<tr><td>Wait-timeout discipline</td><td><code>epoll_wait</code> timeout is a designed tick (shutdown check, timer scan), never indefinite <code>-1</code> unless shutdown is delivered another way</td><td>Shutdown latency measured ≤ tick + drain budget; <code>EINTR</code> distinguished from timeout and from error</td></tr>
+<tr><td>Registration lifetime</td><td><code>epoll_ctl</code> ADD/MOD/DEL paired with fd close; kqueue changelist errors checked; IOCP disconnected-completion handling</td><td>ASan/valgrind-clean churn trial (many open/close cycles); no ready-fd-after-close</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="observability-points"><a class="header" href="#observability-points">Observability points</a></h3>
+<ul>
+<li>Per-batch counters: wakeups, events returned, events actually processed, <code>EAGAIN</code> drains, <code>EPOLLHUP</code>/<code>EPOLLERR</code> closes, waits that timed out on the tick.</li>
+<li>Dashboard: events-per-wakeup distribution and tick-timeout rate; a wakeup rate near zero with connected clients is the ET-stall signature — alert on it, not just on latency.</li>
+</ul>
+<h3 id="failure-drills"><a class="header" href="#failure-drills">Failure drills</a></h3>
+<ol>
+<li><strong>ET partial-read drill</strong>: send 10 bytes, <code>recv</code> 4, wait (Break-it 1). Expected in the broken variant: stall. Pass = shipped drain-to-<code>EAGAIN</code> version reads all 10 with no new send.</li>
+<li><strong>Double-accept drill</strong>: accept twice after one LT listener wakeup on a blocking listener (Break-it 2). Expected: second <code>accept</code> blocks. Pass = shipped loop either accepts once per LT wakeup or loops on a nonblocking listener.</li>
+<li><strong>Flood-fairness drill</strong>: one fd streams continuously while a second sends one request. Pass = second reply within budget under the fairness cap.</li>
+</ol>
+<h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
+<p>Keep the portable seam (<code>wait_readable</code> and its platform twins) so rollback swaps the wait mechanism without touching framing, timeouts, or limits (6.13 travels unchanged, per the notes above). At restart: stop accepting, set the shutdown flag the tick observes, drain or time out registered fds, deregister, close. The events-per-batch cap is config — version it with the binary.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) explain what a readable listener asserts about the backlog; (2) distinguish LT from ET and state ET’s drain obligation; (3) contrast reactor registration/wait in epoll vs kqueue; (4) describe IOCP’s completion inversion and its buffer-lifetime consequence; (5) say why the miniature’s per-call epoll instance must not become production style. If (2) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 6.7: epoll/kqueue/IOCP — readiness waits, completions finish.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="112-server-patterns.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="114-unix-sockets.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="112-server-patterns.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="114-unix-sockets.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

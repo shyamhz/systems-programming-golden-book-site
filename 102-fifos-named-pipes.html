@@ -1,0 +1,549 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>5.2 FIFOs &amp; Named Pipes - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 5.2 FIFOs &amp; Named Pipes (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A <strong>FIFO</strong> (named pipe) is 5.1’s pipe with a filesystem name: <code>mkfifo(path, mode)</code> enters a FIFO special file in a directory, and from then on <em>any</em> process that knows the path — related or not, started in any order — can <code>open</code> it for reading or writing, exactly like an ordinary file it cannot <code>lseek</code>. The catch is the rendezvous: opening a FIFO for reading blocks until a writer opens it, and opening for writing blocks until a reader does, so the two ends must arrive. Once both are open, the semantics are 5.1’s byte stream verbatim — buffering, <code>PIPE_BUF</code> atomicity, EOF when the last writer closes — which is why a FIFO is the client/server rendezvous primitive underneath generations of Unix tooling, from <code>tar</code> writing into a compressing pipeline to log shippers feeding one collector process. This lesson creates one, proves <code>EEXIST</code> on a duplicate create, runs the blocking open rendezvous between parent and child, and shows the nonblocking reader that sees immediate EOF with no writer at all.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 5.1: pipe stream semantics, EOF = last writer closed, <code>SIGPIPE</code>/<code>EPIPE</code>, <code>PIPE_BUF</code> — everything here is reused unchanged once the ends are open.</li>
+<li>Lesson 1.1: <code>open</code> flags and modes; <code>O_RDONLY</code>/<code>O_WRONLY</code>/<code>O_NONBLOCK</code> on a FIFO have rendezvous meanings a regular file never shows.</li>
+<li>Lesson 1.3/1.5: <code>stat</code> file types (<code>S_ISFIFO</code>) and directory entry rules — a FIFO is a directory entry with a special inode type.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>FIFO special file</strong>: a filesystem entry of type <code>S_IFIFO</code>, created by <code>mkfifo</code> (or <code>mknod(path, S_IFIFO|mode, 0)</code>), holding no data itself — the kernel pipe buffer lives behind the name.</li>
+<li><strong>Rendezvous</strong>: the rule that a blocking <code>open</code> of read and write ends each wait for the other; I/O cannot start until both ends exist.</li>
+<li><strong><code>ENXIO</code></strong>: opening a FIFO for writing with <code>O_NONBLOCK</code> when no reader has it open — an error, not a block and not EOF.</li>
+<li><strong><code>O_RDWR</code> trick</strong>: on Linux (POSIX leaves <code>O_RDWR</code> on FIFOs undefined) opening a FIFO read–write neither blocks nor counts as a pure reader/writer pair — it keeps its own EOF away, handy for daemons that must never see spurious EOF.</li>
+<li><strong>Unlinking a live FIFO</strong>: <code>unlink(path)</code> removes the <em>name</em>; processes already holding ends keep talking, new openers cannot find it — the same name/data split as regular files.</li>
+</ul>
+<h2 id="bridge-from-51"><a class="header" href="#bridge-from-51">Bridge from 5.1</a></h2>
+<p>5.1’s pipe was anonymous and kinship-bound: only processes that inherited the descriptors could speak, and the only way to get a peer was to <code>fork</code> it yourself. A FIFO keeps the kernel buffer and every stream rule, but replaces inheritance with a <em>path</em>. That single change decouples the pair in startup order (server first, client later — or either order with nonblocking opens), in ancestry (unrelated processes), and even in lifetime (re-open after the first writer closes). The price is filesystem concerns the pipe never had: who may create the name, who may open it, and who unlinks it. This lesson is those two concerns plus proof the stream underneath is unchanged.</p>
+<h2 id="1-creating-the-name-mkfifo"><a class="header" href="#1-creating-the-name-mkfifo">1. Creating the name: <code>mkfifo</code></a></h2>
+<p>Fact-checked against <code>mkfifo(3)</code> (man-pages 6.19) and <code>fifo(7)</code>:</p>
+<pre><code class="language-c">#include &lt;sys/types.h&gt;
+#include &lt;sys/stat.h&gt;
+int mkfifo(const char *path, mode_t mode);   /* 0, or -1 with errno */
+</code></pre>
+<ul>
+<li><code>mode</code> is masked by the process umask in the usual way: created permissions are <code>mode &amp; ~umask</code>, exactly as with <code>open(O_CREAT)</code>. Practical FIFOs use <code>0600</code> (owner only) unless a group must rendezvous.</li>
+<li>The name must not already exist in any form — <code>EEXIST</code> covers a regular file, a dangling symlink, and another FIFO alike (the experiment’s second <code>mkfifo</code> proves this). Race-safe creation is therefore <code>mkfifo</code> and treat <code>EEXIST</code> as “someone else made it” — never <code>access()</code>-then-create, which is a TOCTOU hole (Part 10).</li>
+<li><code>stat</code> on the result reports <code>S_ISFIFO(st_mode)</code>; permission bits are real bits and are enforced on <code>open</code> — unlike 5.1’s inherited descriptors, which conferred access by possession.</li>
+<li>Cleanup is a producer decision: whoever owns the rendezvous unlinks the path when done (often at startup, so the name exists only while the server runs). The experiment unlinks a stale name first, creates, and unlinks again at the end, leaving nothing behind on rerun.</li>
+</ul>
+<h2 id="2-the-rendezvous-open-rules"><a class="header" href="#2-the-rendezvous-open-rules">2. The rendezvous: <code>open</code> rules</a></h2>
+<p>Fact-checked against <code>mkfifo(3)</code> / <code>fifo(7)</code> descriptions:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Open mode</th><th>Behaviour</th></tr>
+</thead>
+<tbody>
+<tr><td><code>O_RDONLY</code> (blocking)</td><td>Blocks until some process opens for writing; then both proceed</td></tr>
+<tr><td><code>O_WRONLY</code> (blocking)</td><td>Blocks until some process opens for reading</td></tr>
+<tr><td><code>O_RDONLY | O_NONBLOCK</code></td><td>Succeeds immediately; <code>read</code> returns <code>0</code> while no writer exists (the experiment’s act C)</td></tr>
+<tr><td><code>O_WRONLY | O_NONBLOCK</code></td><td>Fails <code>ENXIO</code> if no reader has it open</td></tr>
+<tr><td><code>O_RDWR</code></td><td>Succeeds immediately on Linux (POSIX leaves this behaviour undefined — check your target); the opener is simultaneously a reader and a writer, so it never blocks and never triggers its own EOF — the standard “daemon holds the FIFO open” trick</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two consequences shape real designs. First, <strong>startup order stops mattering</strong> only if at least one side opens nonblocking or both sides loop: a server that <code>open(O_RDONLY)</code>s first simply waits there for its first client — often exactly what you want. Second, <strong>EOF is per-generation</strong>: when a writer closes, the reader drains buffered bytes, sees <code>0</code>, and the FIFO is <em>not</em> dead — a new writer can open it again and the same reader (which must not have closed its end) reads the next generation. Servers either embrace that (reopen per client), or hold a dummy <code>O_RDWR</code>/<code>O_WRONLY</code> fd themselves to suppress EOF entirely. The experiment’s act B is the minimal generation: child blocks in <code>open(O_WRONLY)</code> until the parent opens <code>O_RDONLY</code>, writes 18 known bytes, closes; the parent reads to EOF.</p>
+<h2 id="3-talking-through-it-stream-rules-reused"><a class="header" href="#3-talking-through-it-stream-rules-reused">3. Talking through it: stream rules reused</a></h2>
+<p>Once both ends are open, nothing is new — deliberately:</p>
+<ul>
+<li>Bytes are a stream: <code>read</code> returns what is available; frame messages yourself (§5.1 §2). <code>write</code> of ≤ <code>PIPE_BUF</code> bytes is atomic against competing writers, which is what makes multi-writer log FIFOs viable at all: many processes append line-sized records, none interleaves mid-record below <code>PIPE_BUF</code>.</li>
+<li><code>read</code> blocks while the buffer is empty and any writer remains; returns <code>0</code> at writer-close EOF (§5.1 §3).</li>
+<li>Writing with no reader open raises <code>SIGPIPE</code>/<code>EPIPE</code> exactly as with anonymous pipes.</li>
+<li><code>lseek</code> fails <code>ESPIPE</code>; <code>stat</code> still distinguishes the inode type. A FIFO path in <code>ls -l</code> shows as <code>p</code> in the first column — the visible badge of the rendezvous point.</li>
+</ul>
+<p>The one new hazard is addressing: the path is a <em>shared namespace</em>. A predictable FIFO path in a shared directory (<code>/tmp/myfifo</code>) invites pre-creation attacks (another user <code>mkfifo</code>s it first, or symlinks it somewhere worse) — Part 10’s territory, but the habit starts here: private directory (<code>0700</code>), <code>0600</code> mode, <code>mkfifo</code>’s own <code>EEXIST</code> as your creation test.</p>
+<h2 id="4-lifetime-unlink-reopen-and-who-owns-the-name"><a class="header" href="#4-lifetime-unlink-reopen-and-who-owns-the-name">4. Lifetime: unlink, reopen, and who owns the name</a></h2>
+<ul>
+<li><code>unlink(path)</code> while ends are open: the pipe lives until the last fd closes; the name is gone, so no <em>new</em> process can join. This is precisely how a server can remove its rendezvous point at startup while keeping the channel.</li>
+<li>Closing all ends destroys the kernel buffer and any unread bytes; the FIFO file persists until unlinked — it is just a name waiting for the next pair.</li>
+<li>Multiple readers and writers are legal: every writer’s bytes go to the one shared buffer, and competing readers <em>share</em> the stream (each byte goes to exactly one reader — a FIFO is not a broadcast). Designs that need broadcast use one FIFO per consumer or a broker process.</li>
+<li>On a network filesystem the semantics degrade or vanish — FIFOs are a local-IPC object; Part 6’s sockets are the network answer.</li>
+</ul>
+<h2 id="5-the-windows-twin-named-pipes-done-properly"><a class="header" href="#5-the-windows-twin-named-pipes-done-properly">5. The Windows twin: named pipes done properly</a></h2>
+<p>Windows named pipes are the richer cousin: a true kernel IPC namespace object, not a filesystem entry. Fact-checked against Microsoft Learn, <code>CreateNamedPipeW</code> (namedpipeapi.h):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX FIFO</th><th>Windows named pipe</th></tr>
+</thead>
+<tbody>
+<tr><td><code>mkfifo(path, 0600)</code> → filesystem entry</td><td><code>CreateNamedPipeW(L"\\\\.\\pipe\\name", PIPE_ACCESS_DUPLEX, PIPE_TYPE_MESSAGE, PIPE_UNLIMITED_INSTANCES, …)</code> → server handle; name lives in the pipe namespace, not on disk</td></tr>
+<tr><td>Client <code>open(path, O_WRONLY)</code></td><td>Client <code>CreateFile(L"\\\\.\\pipe\\name", GENERIC_WRITE, …)</code> (+ <code>WaitNamedPipe</code> to wait for an instance)</td></tr>
+<tr><td>One shared buffer per FIFO</td><td><strong>Instances</strong>: each <code>CreateNamedPipe</code> call makes a new instance/endpoint; the server loops create→<code>ConnectNamedPipe</code>→serve→disconnect per client, thread per instance</td></tr>
+<tr><td>Permissions = inode mode bits &amp; umask</td><td><code>SECURITY_ATTRIBUTES</code> security descriptor (ACLs) at creation; default grants LocalSystem/admins/creator full control, read to Everyone</td></tr>
+<tr><td>Byte stream only (on POSIX pipes)</td><td><code>PIPE_TYPE_BYTE</code> <strong>or <code>PIPE_TYPE_MESSAGE</code></strong> — message boundaries preserved by the kernel; read mode selectable per handle</td></tr>
+<tr><td><code>ENXIO</code> / blocking-open rendezvous</td><td><code>ConnectNamedPipe</code> blocks the server until a client connects; <code>ERROR_PIPE_BUSY</code> (retry via <code>WaitNamedPipe</code>) when all instances are busy; <code>ReadFile</code> fails <code>ERROR_BROKEN_PIPE</code> when the client disconnects</td></tr>
+<tr><td>Local machine only</td><td>Can cross the network to SMB servers ( <code>\\server\pipe\name</code>) — subject to <code>PIPE_REJECT_REMOTE_CLIENTS</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The overlap-mode (<code>FILE_FLAG_OVERLAPPED</code>) design is the Windows event-driven answer (Part 14’s IOCP is its grown-up form). The porting moral: a FIFO is “a named pipe with one instance and a filesystem address”; a Windows named pipe is “a named rendezvous with explicit instances, message mode, and ACLs”. Code that assumes one shared buffer and <code>open</code>-by-path maps to instances-and-<code>ConnectNamedPipe</code>, not line by line.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--create-or-observe-a-fifo-safely"><a class="header" href="#card-1--create-or-observe-a-fifo-safely">Card 1 — create-or-observe a FIFO safely</a></h3>
+<pre><code class="language-c">if (mkfifo(path, 0600) &lt; 0 &amp;&amp; errno != EEXIST) { /* real failure */ }
+/* EEXIST here means: rendezvous already published. Verify with
+   stat()+S_ISFIFO before trusting it — EEXIST alone proves a name,
+   not a FIFO. */
+</code></pre>
+<h3 id="card-2--the-blocking-rendezvous-pair"><a class="header" href="#card-2--the-blocking-rendezvous-pair">Card 2 — the blocking rendezvous pair</a></h3>
+<pre><code class="language-c">/* writer side */                /* reader side */
+fd = open(path, O_WRONLY);       fd = open(path, O_RDONLY);
+/* blocks until reader opens */  /* blocks until writer opens */
+write_all(fd, rec, n);           read_loop_to_eof(fd);
+close(fd);                       /* EOF when last writer closes */
+</code></pre>
+<h3 id="card-3--the-never-eof-server-hold"><a class="header" href="#card-3--the-never-eof-server-hold">Card 3 — the never-EOF server hold</a></h3>
+<pre><code class="language-c">int hold = open(path, O_RDWR);   /* Linux: counts as writer+reader  */
+                                 /* suppresses spurious EOF and     */
+                                 /* the blocking-open rendezvous.   */
+                                 /* Keep for the server's lifetime. */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX FIFO</th><th>Windows named pipe</th></tr>
+</thead>
+<tbody>
+<tr><td>Address</td><td>filesystem path (<code>/run/app/ctl</code>)</td><td><code>\\.\pipe\name</code> kernel namespace (or <code>\\server\pipe\name</code>)</td></tr>
+<tr><td>Creation</td><td><code>mkfifo</code>; mode &amp; umask</td><td><code>CreateNamedPipeW</code>; security descriptor, instances, timeout</td></tr>
+<tr><td>Client connect</td><td><code>open</code> (+ <code>O_NONBLOCK</code>/<code>ENXIO</code> games)</td><td><code>CreateFile</code> + <code>WaitNamedPipe</code> / <code>ConnectNamedPipe</code> handshake</td></tr>
+<tr><td>Message boundaries</td><td>none (stream)</td><td>optional <code>PIPE_TYPE_MESSAGE</code></td></tr>
+<tr><td>Multiple clients</td><td>share one buffer (competing readers)</td><td>one instance per client — deliberate parallelism</td></tr>
+<tr><td>Security</td><td>directory + inode permission bits</td><td>ACL in security descriptor</td></tr>
+<tr><td>Reach</td><td>local filesystem only</td><td>local or SMB network</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Three acts: <code>mkfifo</code> creates the FIFO and <code>stat</code> proves <code>S_ISFIFO</code> while a duplicate create fails <code>EEXIST</code>; a forked writer blocks in <code>open(O_WRONLY)</code> until the parent opens <code>O_RDONLY</code>, then sends 18 known bytes to a read-to-EOF; a nonblocking reader-only open succeeds with no writer and reads EOF. The FIFO path is unlinked at start and end — nothing is left behind. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 5.2: FIFOs (named pipes) miniature.
+   A: mkfifo creates a FIFO file; a second mkfifo gets EEXIST.
+   B: unrelated ends meet by pathname: forked writer + parent reader.
+   C: O_RDONLY|O_NONBLOCK open succeeds with no writer, read gives EOF. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/wait.h&gt;
+
+#define VERSION "part5.2 miniature v1"
+#define FIFO_PATH "/tmp/gpb52_fifo"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static int write_all(int fd, const char *buf, size_t n)
+{
+    size_t off = 0;
+    while (off &lt; n) {
+        ssize_t w = write(fd, buf + off, n - off);
+        if (w &lt;= 0) return -1;
+        off += (size_t)w;
+    }
+    return 0;
+}
+
+int main(void)
+{
+    pid_t pid;
+    int st = 0;
+    struct stat sb;
+
+    printf("part5.2 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    (void)unlink(FIFO_PATH);
+
+    /* A: create, type-check, duplicate-create fails. */
+    {
+        int created = mkfifo(FIFO_PATH, 0600) == 0;
+        int is_fifo = created &amp;&amp; stat(FIFO_PATH, &amp;sb) == 0 &amp;&amp; S_ISFIFO(sb.st_mode);
+        int second_rc = mkfifo(FIFO_PATH, 0600);
+        int eexist = second_rc == -1 &amp;&amp; errno == EEXIST;
+        printf("is-fifo=%d second-exists-errno=%d\n", is_fifo, eexist);
+        report("mkfifo-creates-fifo-file", is_fifo &amp;&amp; eexist);
+        if (!created) {
+            printf("part5.2 checks=%d failed=%d\n", g_checks, g_failed + 1);
+            return 1;
+        }
+    }
+
+    /* B: writer child blocks in open(O_WRONLY) until the parent
+       opens for reading; then 18 known bytes flow by pathname. */
+    pid = fork();
+    if (pid == (pid_t)-1) { printf("[ ] fork FAILED\n"); return 1; }
+    if (pid == 0) {
+        int fd = open(FIFO_PATH, O_WRONLY);
+        if (fd &lt; 0) _exit(2);
+        (void)write_all(fd, "fifo-bytes-arrive!", 18);
+        close(fd);
+        _exit(44);
+    }
+    {
+        int fd = open(FIFO_PATH, O_RDONLY);
+        char buf[64];
+        ssize_t total = 0, r;
+        int ok_wait;
+        if (fd &gt;= 0) {
+            while ((r = read(fd, buf + total, sizeof buf - 1 - (size_t)total)) &gt; 0)
+                total += r;
+            close(fd);
+        }
+        if (total &gt;= 0 &amp;&amp; total &lt; (ssize_t)(sizeof buf - 1)) buf[total] = '\0';
+        ok_wait = waitpid(pid, &amp;st, 0) == pid &amp;&amp; WIFEXITED(st) &amp;&amp;
+                  WEXITSTATUS(st) == 44;
+        printf("received=%zd match=%d\n", total,
+               total == 18 &amp;&amp; strcmp(buf, "fifo-bytes-arrive!") == 0);
+        report("fifo-writer-reader-rendezvous",
+               total == 18 &amp;&amp; strcmp(buf, "fifo-bytes-arrive!") == 0 &amp;&amp; ok_wait);
+    }
+
+    /* C: reader-only nonblocking open: succeeds with no writer,
+       and read reports EOF (0) instead of blocking or EAGAIN. */
+    {
+        int fd = open(FIFO_PATH, O_RDONLY | O_NONBLOCK);
+        char b = 'x';
+        ssize_t r = fd &gt;= 0 ? read(fd, &amp;b, 1) : -1;
+        printf("nonblock-open=%d nonblock-read=%zd\n", fd &gt;= 0, r);
+        report("nonblock-reader-eof-no-writer", fd &gt;= 0 &amp;&amp; r == 0);
+        if (fd &gt;= 0) close(fd);
+    }
+
+    (void)unlink(FIFO_PATH);
+    printf("part5.2 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part5.2 part5.2 miniature v1
+[x] version-string
+is-fifo=1 second-exists-errno=1
+[x] mkfifo-creates-fifo-file
+received=18 match=1
+[x] fifo-writer-reader-rendezvous
+nonblock-open=1 nonblock-read=0
+[x] nonblock-reader-eof-no-writer
+part5.2 checks=4 failed=0
+</code></pre>
+<ul>
+<li><code>is-fifo=1 second-exists-errno=1</code>: the created inode is a FIFO, and the second <code>mkfifo</code> on the same path failed with <code>EEXIST</code> — the race-safe create test of §1.</li>
+<li><code>received=18 match=1</code>: all 18 bytes arrived, byte-identical, through the pathname rendezvous — no inherited descriptor was involved on the parent’s side beyond the <code>open</code>.</li>
+<li><code>nonblock-open=1 nonblock-read=0</code>: <code>O_RDONLY|O_NONBLOCK</code> opened at once with no writer anywhere, and <code>read</code> reported EOF instead of blocking — §2’s third row, live.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Act A: <code>unlink</code> (stale-clean), <code>mkfifo(0600)</code> → <code>0</code>; <code>stat</code> → <code>S_ISFIFO</code> true; second <code>mkfifo</code> → <code>-1/EEXIST</code>. Act B: fork; child <code>open(O_WRONLY)</code> blocks inside the kernel FIFO open queue; parent <code>open(O_RDONLY)</code> completes both opens; child writes <code>fifo-bytes-arrive!</code> (18 bytes), closes, <code>_exit(44)</code>; parent reads until the writer-close EOF (<code>total=18</code>), <code>strcmp</code> matches, <code>waitpid</code> sees 44. Act C: with no writer ever reconnecting, <code>open(O_RDONLY|O_NONBLOCK)</code> returns an fd at once and <code>read</code> returns <code>0</code> (no writer ⇒ EOF rule). Finally <code>unlink(path)</code> removes the name. <code>checks=4 failed=0</code> counts behaviours: version, create/<code>EEXIST</code>, rendezvous payload, nonblocking EOF.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Remove the parent’s reader open in act B: the child never leaves <code>open(O_WRONLY)</code> — observe the blocked child in <code>ps</code>/<code>/proc/&lt;pid&gt;/wchan</code>, then open the FIFO for reading from a shell (<code>exec 3&lt;path</code>) and watch it proceed. That is the rendezvous, felt.</li>
+<li>Open the write side with <code>O_WRONLY|O_NONBLOCK</code> and no reader: <code>ENXIO</code>. Then open a reader first and repeat: success. <code>ENXIO</code> is the “server not up” signal your client retry loop should test for specifically.</li>
+<li>Second generation: after act B’s EOF, fork a <em>new</em> writer that opens the same path again while the parent keeps its read fd open and waits for the new generation — retrying/polling on a <code>read</code> returning <code>0</code> instead of exiting on it, since a plain <code>read</code> issued after generation-1 EOF but before the new writer opens returns <code>0</code> immediately — it receives the new generation’s bytes. Then close the parent reader between generations and note the writer now blocks/deadlocks in <code>open</code> unless a reader returns (§2’s lifecycle).</li>
+<li>Pre-create attack rehearsal: <code>touch</code> the path as a <em>regular empty file</em> before running the experiment — the experiment’s startup <code>unlink</code> (stale-clean) removes it, so act A still creates a real FIFO (<code>is-fifo=1</code>). To see <code>EEXIST</code> with <code>S_ISFIFO</code> false, apply Card 1’s no-unlink create to the planted regular file instead. This is why Card 1 verifies type, not just existence. (Clean the file up afterwards.)</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Opening both ends in one thread, blocking:</strong> <code>open(O_WRONLY)</code> then <code>open(O_RDONLY)</code> in the same process deadlocks at the first call. One side forks, uses <code>O_NONBLOCK</code>, or uses the <code>O_RDWR</code> trick.</li>
+<li><strong>Trusting <code>EEXIST</code> without <code>S_ISFIFO</code>:</strong> a pre-planted regular file or symlink at the path makes your “FIFO” a trap (§3, lab 4).</li>
+<li><strong>Predictable path in a shared directory:</strong> squatting and symlink attacks; use a private directory and <code>0600</code>.</li>
+<li><strong>Expecting broadcast:</strong> competing readers share the stream — each byte reaches exactly one reader. Broadcast needs a broker or one FIFO per consumer.</li>
+<li><strong>Forgetting who unlinks:</strong> a leftover FIFO file is a stale rendezvous; the next run’s <code>EEXIST</code> handling must decide own-vs-observe deliberately, as Card 1 shows.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>FIFOs earn their keep as local, zero-setup rendezvous points: a daemon’s control FIFO (<code>echo reload &gt; ctl</code>), <code>tail -f</code> log ingestion, Makefile-style producer→consumer plumbing without a supervisor. Their limits are the lesson’s limits: one shared stream, local filesystem only, naming security is yours to arrange. ForgeServe-era designs (Part 6) reach for Unix sockets instead when they need credentials, <code>poll</code> readiness, or bidirectional streams — but the rendezvous intuition (a name both sides open, kernel buffer behind it, EOF per generation) transfers intact, and Windows services typically land on named pipes with instances from the start.</p>
+<h2 id="production-readiness-checklist--fifos-rendezvous-ownership-path-security-and-generation-lifecycles"><a class="header" href="#production-readiness-checklist--fifos-rendezvous-ownership-path-security-and-generation-lifecycles">Production readiness checklist — FIFOs: rendezvous ownership, path security, and generation lifecycles</a></h2>
+<p>A FIFO’s name is its trust boundary and its lifetime: the production failures are a pre-planted
+path, a blocked <code>open</code> with nobody coming, and a stale name outliving its generation. Each gate
+closes one.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Path is private and type-verified</td><td>Lab-4/Card-1 replay (regular file pre-planted at the path ⇒ shipped <code>mkfifo</code> create gets <code>EEXIST</code> and <code>stat</code> is not <code>S_ISFIFO</code>): shipped create asserts <code>stat</code> type, directory is private, mode <code>0600</code></td><td>Squatting/symlink shapes refused by construction; <code>EEXIST</code> alone never accepted as “our FIFO exists”</td></tr>
+<tr><td>Rendezvous is a state machine with exits</td><td>Acts B/C shapes: blocking <code>open(O_WRONLY)</code> pairs with a reader open; <code>O_WRONLY|O_NONBLOCK</code> with no reader ⇒ <code>ENXIO</code> (lab 2)</td><td>Every blocking open has a bounded, monotonic-clock deadline and a named <code>ENXIO</code> “server not up” retry policy; no thread opens both ends blocking (deadlock pitfall)</td></tr>
+<tr><td>Interruption handled on the wait</td><td><code>EINTR</code> on <code>open</code>/<code>read</code> retried against the same absolute monotonic deadline (not a fresh interval per retry)</td><td>A signal storm cannot extend the rendezvous forever; deadline expiry is a counted, logged outcome</td></tr>
+<tr><td>Generation lifecycle owned</td><td>Lab-3 replay: EOF per generation; close-between-generations contract exercised</td><td>Exactly one owner unlinks; the next generation’s open semantics after EOF are documented and tested, and a leftover FIFO is classified stale-vs-owned deliberately at startup</td></tr>
+<tr><td>Stream sharing explicit</td><td>Competing-reader audit (pitfall: each byte reaches exactly one reader)</td><td>Single-consumer design stated, or one FIFO per consumer / a broker; “broadcast by FIFO” does not exist in shipped design</td></tr>
+<tr><td>Competing-writer framing</td><td>≤<code>PIPE_BUF</code> single-record atomicity or framed records as in 5.1</td><td>Multi-writer interleaves are framed away, not hoped away</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Count rendezvous waits and their durations (monotonic), <code>ENXIO</code> retries,
+<code>EEXIST</code>/type-mismatch refusals at startup, EOF generations, and unlink ownership events. Dashboard:
+pending-writer age (a writer blocked in <code>open</code> past budget is a missing reader alarm), refusal rate
+(squatting or stale-name signal). Alert on blocked-open age, not on FIFO traffic volume.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Missing reader (lab 1):</em> writer blocks in <code>open(O_WRONLY)</code>; observe via <code>ps</code>/<code>wchan</code>, then open
+a reader from a shell and watch it proceed. Expected shipped: the deadline fires first with the
+counted outcome. Fail: unbounded block in shipped code.</li>
+<li><em><code>ENXIO</code> contract (lab 2):</em> nonblocking write-open with no reader, then with one. Expected: retry
+loop keys on <code>ENXIO</code> specifically, succeeds when the reader arrives. Fail: generic-error retry
+that cannot distinguish “not up yet” from “broken”.</li>
+<li><em>Pre-plant attack (lab 4):</em> regular file at the path before startup. Expected: type verification
+refuses, incident logged. Fail: the regular file is used as a rendezvous.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> The FIFO control path sits behind the same named-channel abstraction as
+5.1: rollback to the Unix-socket path (§Production notes: credentials, <code>poll</code> readiness,
+bidirectionality) is a configuration switch, with the FIFO name retired by its owner. Path naming
+carries a version/owner component so an old binary’s stale FIFO is never silently adopted by a new
+one. Unlink ownership is never half-transferred: at any moment exactly one process is responsible
+for removing the name, including on crash paths (startup classification decides own-vs-observe, Card
+1).</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state the five <code>open</code>-mode rows of §2 from memory; (2) explain why <code>mkfifo</code> + <code>EEXIST</code> + <code>S_ISFIFO</code> is the race-safe publish; (3) trace who blocks where in a two-process rendezvous; (4) explain the <code>O_RDWR</code> hold and when a server wants it; (5) contrast a FIFO with a Windows named-pipe instance. If (1) is shaky, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 5.2: FIFOs &amp; Named Pipes — pathname rendezvous, open-mode rules, and stream reuse.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="101-pipes.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="103-sysv-ipc.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="101-pipes.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="103-sysv-ipc.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

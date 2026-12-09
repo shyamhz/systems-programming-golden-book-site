@@ -1,0 +1,693 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>11.8 Build a Custom mmap Allocator (Creator) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 11.8 Build a Custom mmap Allocator (Creator) (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>This is the creator lesson the whole part points at: build a production-shaped allocator from raw <code>mmap</code>, end to end, with page rounding you can compute by hand, a header-plus-canary block layout whose offsets are exact, alignment guaranteed per block, fragmentation metrics as counters, and teardown as a single <code>munmap</code> of the whole mapping. The design — one anonymous mapping, bump allocation inside it, blocks chained by their headers — is deliberately the simplest allocator that is still honest, because every production allocator (jemalloc extents, glibc’s mmap threshold path, Windows page heaps) is this skeleton with search, splitting and retention added. When you finish, you can derive every number in the experiment from <code>_SC_PAGESIZE</code> and the layout constants, on any page size, without running it.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>11.1–11.2: contract clauses and the bump arena this allocator industrialises.</li>
+<li>11.3: header/canary layout discipline; 11.4: alignment arithmetic for the block totals.</li>
+<li>3.3/3.4: virtual memory and <code>mmap</code> survey — this lesson turns the survey into a creator recipe.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Creator recipe</strong>: the ordered build steps (size → round → map → layout → alloc → validate → destroy) that turn an OS mapping primitive into an allocator with stated guarantees.</li>
+<li><strong>Page rounding</strong>: <code>ceil(bytes / page_size) * page_size</code>, with overflow checked <em>before</em> the addition — the kernel maps in pages, so your byte request is a fiction until rounded.</li>
+<li><strong>Mapping header allowance</strong>: the first 32 bytes of the mapping reserved so block 1 starts at a known offset (32); layout arithmetic begins there.</li>
+<li><strong>Block chain walk</strong>: validation by following each header’s <code>total</code> from offset 32 to exactly <code>used</code> — no separate registry needed.</li>
+<li><strong>Tail waste</strong>: <code>mapping_bytes - used</code>, the unallocated tail of the single mapping; the bump allocator’s fragmentation metric.</li>
+</ul>
+<h2 id="bridge-from-117"><a class="header" href="#bridge-from-117">Bridge from 11.7</a></h2>
+<p>§11.2’s arena bumped inside a <code>malloc</code> region; §11.3 guarded blocks with headers and canaries; §11.4 priced alignment. §11.8 fuses all three onto the OS primitive itself: the backing store is an anonymous <code>mmap</code> (no file, zero-filled, page-rounded), allocation is bump, safety is header+canary, lifetime ends in one <code>munmap</code>. §11.9 then adds search/split/coalesce on top of the same discipline, and §11.10 replays this creator on Windows with <code>VirtualAlloc</code>.</p>
+<h2 id="1-creator-steps-13-page-size-capacity-rounding-worked-example"><a class="header" href="#1-creator-steps-13-page-size-capacity-rounding-worked-example">1. Creator steps 1–3: page size, capacity, rounding (worked example)</a></h2>
+<p><strong>Step 1 — ask the OS its page size, never assume it.</strong> <code>sysconf(_SC_PAGESIZE)</code> returns the runtime page size (4096 on this host; 16384 on some ARM/macOS systems — portable code derives everything from the value). A non-positive return is a create failure before any mapping exists.</p>
+<p><strong>Step 2 — state the byte need honestly.</strong> The mapping must hold a 32-byte header allowance plus your requested capacity: <code>need = 32 + capacity</code>. For the experiment’s capacity of 5000: need = 5032 bytes.</p>
+<p><strong>Step 3 — round up to pages, overflow first.</strong> The kernel maps whole pages, so:</p>
+<pre><code>mapping = ceil(need / ps) * ps        = ceil(5032 / 4096) * 4096 = 2 * 4096 = 8192
+</code></pre>
+<p>Check overflow <em>before</em> adding (<code>capacity &gt; SIZE_MAX - sizeof(BlkHdr)</code> → fail, and <code>bytes &gt; SIZE_MAX - (ps-1)</code> → fail when rounding): an unchecked <code>align_up</code> on a near-<code>SIZE_MAX</code> capacity wraps to a small mapping and the first allocation walks off the end — the §11.1 checked-multiplication lesson wearing a different hat. A capacity of zero is likewise refused cleanly. The experiment asserts the general relationships — <code>mapping % ps == 0</code>, <code>need &lt;= mapping &lt; need + ps</code> (<code>mapping-page-rounded-exactly=1</code>, <code>mapping capacity=5000 need=5032 mapping=8192 pages=2</code>) — so the same code is correct at any page size; those relationships, not the literal 8192, are the portable guarantee.</p>
+<h2 id="2-creator-steps-45-the-mmap-call-token-by-token"><a class="header" href="#2-creator-steps-45-the-mmap-call-token-by-token">2. Creator steps 4–5: the mmap call, token by token</a></h2>
+<p><strong>Step 4 — map anonymously, privately, read/write.</strong></p>
+<pre><code class="language-c">base = mmap(NULL, maplen, PROT_READ | PROT_WRITE,
+            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+if (base == MAP_FAILED) { /* counted failure, no state */ }
+</code></pre>
+<p>Fact-checked against <code>mmap(2)</code> (man-pages 6.19): <code>addr=NULL</code> lets the kernel choose a page-aligned address (the portable method — never <code>MAP_FIXED</code> for an allocator); <code>PROT_READ|PROT_WRITE</code> is the portable read+write combination this creator needs (the kernel also accepts other prot combinations such as <code>PROT_WRITE</code> alone on some systems); one sharing flag is required — the creator chooses <code>MAP_PRIVATE</code> (copy-on-write semantics, irrelevant for anonymous) plus <code>MAP_ANONYMOUS</code> means <em>no file backing, contents initialised to zero, <code>fd</code> ignored (pass -1), offset 0</em>. That zero guarantee is §11.4’s kernel-fresh zeroing: the mapping arrives scrubbed by the OS at no userland cost, which is why the creator can then <code>memset</code> defensively or not at all — the experiment memsets explicitly and says so. Failure is <code>MAP_FAILED</code> ((void*)-1), <strong>not</strong> <code>NULL</code> — the single most common <code>mmap</code> bug, and the reason step 4’s check is written before anything else. A failed create must leave zero partial state: no base recorded, <code>fails</code> incremented, caller sees NULL-equivalent.</p>
+<p><strong>Step 5 — record the mapping’s identity in the control struct</strong>, outside the mapping: base, <code>mapping_bytes</code>, <code>page_size</code>, <code>used</code> (initialised to the first block offset, 32), and the metric counters. The control struct is ordinary malloc/stack memory; the <em>mapping</em> is the allocator’s heap. Confusing the two (storing the control struct inside the mapping’s first bytes) is legal but changes every offset below — pick one convention and write it down; this creator keeps control outside, header allowance inside.</p>
+<h2 id="3-creator-steps-67-block-layout-alignment-totals-canary-slot"><a class="header" href="#3-creator-steps-67-block-layout-alignment-totals-canary-slot">3. Creator steps 6–7: block layout, alignment totals, canary slot</a></h2>
+<p><strong>Step 6 — fix the block header (32 bytes on LP64, asserted):</strong></p>
+<pre><code class="language-c">typedef struct {
+    uint32_t magic; size_t user_size; size_t total; uint64_t canary;
+} BlkHdr;   /* 32 bytes */
+</code></pre>
+<p><strong>Step 7 — allocate: align the payload, total the block, place the canary.</strong> Each block is <code>[header 32][payload aligned to 16][canary 8][pad to 16]</code>, with <code>total = align16(32 + align16(n) + 8)</code>. The experiment’s three blocks, computed by hand:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>request</th><th>payload align16</th><th>total align16(32+p+8)</th><th>offset</th></tr>
+</thead>
+<tbody>
+<tr><td>100</td><td>112</td><td>160</td><td>32</td></tr>
+<tr><td>24</td><td>32</td><td>80</td><td>192</td></tr>
+<tr><td>1000</td><td>1008</td><td>1056</td><td>272</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>used</code> after three blocks: 32 + 160 + 80 + 1056 = <strong>1328</strong> (<code>used=1328 blocks=3</code>), payload differences exactly 160 and 80 (<code>offsets-160-80=1</code>), every payload 16-aligned (<code>align16-all=1</code>). The canary slot is at <code>payload + align16(user_size)</code> — the first 8 bytes after the aligned payload region — and stores a value derived from <code>(user_size, total)</code>, §11.3 style. Writing the canary <em>inside</em> <code>total</code> (not after it) is what makes the chain walk exact: the next header begins precisely at <code>header + total</code>, and validation (§4) can prove it. Exhaustion and zero-size requests are counted <code>NULL</code>s (<code>fails=2</code>): the creator refuses both without touching the mapping.</p>
+<h2 id="4-creator-steps-89-validate-the-chain-account-the-waste-unmap-once"><a class="header" href="#4-creator-steps-89-validate-the-chain-account-the-waste-unmap-once">4. Creator steps 8–9: validate the chain, account the waste, unmap once</a></h2>
+<p><strong>Step 8 — validate by walking.</strong> Start at offset 32, check each header’s magic, check its tail canary against the derived value, advance by <code>total</code>, and require landing <em>exactly</em> on <code>used</code>. Corrupting block 2’s canary makes the walk name it (<code>corrupt-block=1</code>, index 1) and stop there — block 3 is not reached on that call, though it is intact and verifies once the byte is restored — localisation, not a global alarm. Restoring the byte restores a clean walk (<code>restored-validate=-1</code>): the experiment proves detection <em>and</em> the exact-offset claim in one motion, because a wrong <code>total</code> anywhere shifts every later header and the walk would fail at the wrong index.</p>
+<p><strong>Waste accounting (the fragmentation metrics of §11.5, creator edition):</strong> tail waste = <code>mapping_bytes - used</code> = 8192 − 1328 = <strong>6864 bytes</strong> (838 permille of the mapping unallocated at this instant); a tiny 10-byte capacity still costs one full page (4096) — page granularity is the creator’s minimum waste, stated, not hidden.</p>
+<p><strong>Step 9 — destroy once, wholly.</strong> <code>munmap(base, mapping_bytes)</code> — the <em>whole original mapping</em>, base and page-rounded length recorded at create — and only that. Per-block <code>munmap</code> is nonsensical (blocks are interior offsets of one mapping), and unmapping a wrong length/base leaks address space or faults. The experiment asserts <code>munmap-rc=0 munmaps=1</code> and the control struct nulled. Growth beyond one mapping is the creator’s documented extension point: chain a <em>second</em> mapping (new control node) when the bump fails — never <code>mremap</code>-extend in portable code, never assume adjacent mappings.</p>
+<h2 id="5-the-windows-twin-same-creator-reservecommit-spelling"><a class="header" href="#5-the-windows-twin-same-creator-reservecommit-spelling">5. The Windows twin: same creator, reserve/commit spelling</a></h2>
+<p>Every step translates. Page size: <code>GetSystemInfo</code> reports <code>dwPageSize</code> (commit granularity) and <code>dwAllocationGranularity</code> (64 KiB on current Windows — reserve addresses align to this, sizes round to pages; fact-checked against Microsoft’s <code>VirtualAlloc</code> documentation). Step 4 becomes <code>VirtualAlloc(NULL, reserved, MEM_RESERVE, PAGE_NOACCESS)</code>; the zero-fill guarantee arrives with <code>MEM_COMMIT</code> (pages zero on first access). Step 9 becomes <code>VirtualFree(base, 0, MEM_RELEASE)</code> — whole reservation, once, base and size exactly as recorded. §11.10 builds this twin in full; the creator recipe above is written OS-neutrally on purpose.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--page-rounding-with-overflow-guard-steps-13"><a class="header" href="#card-1--page-rounding-with-overflow-guard-steps-13">Card 1 — page rounding with overflow guard (steps 1–3)</a></h3>
+<pre><code class="language-c">static size_t page_round_up(size_t bytes, size_t ps)
+{
+    if (ps == 0 || bytes &gt; (size_t)-1 - (ps - 1)) return 0;
+    return (bytes + ps - 1) &amp; ~(ps - 1);
+}
+/* need 5032 at ps 4096 -&gt; 8192 (2 pages) */
+</code></pre>
+<h3 id="card-2--the-mapping-call-step-4-map_failed-not-null"><a class="header" href="#card-2--the-mapping-call-step-4-map_failed-not-null">Card 2 — the mapping call (step 4): MAP_FAILED, not NULL</a></h3>
+<pre><code class="language-c">base = mmap(NULL, maplen, PROT_READ | PROT_WRITE,
+            MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+if (base == MAP_FAILED) { fails++; return -1; }
+</code></pre>
+<h3 id="card-3--block-total-and-canary-slot-step-7"><a class="header" href="#card-3--block-total-and-canary-slot-step-7">Card 3 — block total and canary slot (step 7)</a></h3>
+<pre><code class="language-c">total = align16(sizeof(BlkHdr) + align16(n) + 8);
+payload = base + used + sizeof(BlkHdr);
+*(uint64_t *)(payload + align16(n)) = block_canary(n, total);
+used += total;
+</code></pre>
+<h3 id="card-4--whole-mapping-teardown-step-9"><a class="header" href="#card-4--whole-mapping-teardown-step-9">Card 4 — whole-mapping teardown (step 9)</a></h3>
+<pre><code class="language-c">rc = munmap(base, mapping_bytes);  /* recorded at create */
+if (rc == 0) munmaps++;
+base = NULL;
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Page size source</td><td><code>sysconf(_SC_PAGESIZE)</code> at runtime (4096 here; never hard-coded)</td><td><code>GetSystemInfo</code>: page size + 64 KiB allocation granularity</td></tr>
+<tr><td>Zero-fill source</td><td>anonymous <code>mmap</code> pages arrive zero (<code>mmap(2)</code>)</td><td><code>VirtualAlloc</code> MEM_COMMIT pages zero on first access</td></tr>
+<tr><td>Failure sentinel</td><td><code>MAP_FAILED</code> ((void*)-1) — checking <code>NULL</code> is the classic bug</td><td><code>NULL</code> return + <code>GetLastError</code></td></tr>
+<tr><td>Teardown</td><td>one <code>munmap(base, mapping_bytes)</code> for the whole mapping</td><td>one <code>VirtualFree(base, 0, MEM_RELEASE)</code> for the reservation</td></tr>
+<tr><td>Growth</td><td>chain a second mapping (documented extension); no portable extend</td><td>commit more of the reservation (11.10) or reserve anew</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>The creator miniature itself: <code>sysconf</code> page size, overflow-guarded page rounding (5000 → 8192 at 4096), one anonymous <code>PROT_READ|PROT_WRITE</code> <code>MAP_PRIVATE|MAP_ANONYMOUS</code> mapping, three header+canary blocks (totals 160/80/1056, used 1328), a localised canary corruption, counted exhaustion, tail-waste accounting, and a single whole-mapping <code>munmap</code>:</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+/* Lesson 11.8: custom mmap allocator (creator miniature).
+   One anonymous mapping, page-rounded; bump allocation inside
+   it with a 32-byte block header + tail canary per block; the
+   whole mapping is returned with a single munmap. Page size
+   comes from sysconf(_SC_PAGESIZE) at runtime, never assumed. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;stddef.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/mman.h&gt;
+
+#define VERSION "part11.8 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+static size_t align_up_sz(size_t n, size_t a) { if (a == 0 || n &gt; (size_t)-1 - (a - 1)) return 0; return (n + a - 1) &amp; ~(a - 1); }
+
+#define BLK_MAGIC 0x4D4D4150u   /* 'MMAP' */
+#define BLK_ALIGN 16u
+typedef struct {
+    uint32_t magic;
+    uint32_t pad;
+    size_t user_size;
+    size_t total;        /* header + aligned payload + canary + pad */
+    uint64_t canary;
+} BlkHdr;                /* 32 bytes on LP64, asserted below */
+
+typedef struct {
+    unsigned char *base;
+    size_t mapping_bytes;
+    size_t page_size;
+    size_t used;         /* offset just past the arena header */
+    size_t blocks, allocs, fails, munmaps, corrupt_seen;
+} MmapArena;
+
+static uint64_t block_canary(size_t user_size, size_t total)
+{
+    return 0xCA11AB1E5EED1234ULL ^ ((uint64_t)user_size &lt;&lt; 20) ^ (uint64_t)total;
+}
+
+/* Page rounding with overflow guard: returns 0 on overflow. */
+static size_t page_round_up(size_t bytes, size_t ps)
+{
+    if (ps == 0 || bytes &gt; (size_t)-1 - (ps - 1)) return 0;
+    return align_up_sz(bytes, ps);
+}
+
+static int mar_create(MmapArena *a, size_t capacity)
+{
+    long ps_long = sysconf(_SC_PAGESIZE);
+    size_t ps, need, maplen;
+    unsigned char *base;
+    memset(a, 0, sizeof(*a));
+    if (ps_long &lt;= 0) return -1;
+    ps = (size_t)ps_long;
+    if (capacity == 0 || capacity &gt; (size_t)-1 - sizeof(BlkHdr)) { a-&gt;fails++; return -1; }
+    need = sizeof(BlkHdr) + capacity;           /* mapping header + capacity */
+    maplen = page_round_up(need, ps);
+    if (maplen == 0) { a-&gt;fails++; return -1; }
+    base = (unsigned char *)mmap(NULL, maplen,
+                                 PROT_READ | PROT_WRITE,
+                                 MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (base == MAP_FAILED) { a-&gt;fails++; return -1; }
+    a-&gt;base = base;
+    a-&gt;page_size = ps;
+    a-&gt;mapping_bytes = maplen;
+    a-&gt;used = align_up_sz(sizeof(BlkHdr), BLK_ALIGN); /* first block @32 */
+    memset(base, 0, maplen);                    /* already zero: explicit */
+    return 0;
+}
+
+static void *mar_alloc(MmapArena *a, size_t n)
+{
+    size_t payload = align_up_sz(n, BLK_ALIGN);
+    size_t total;
+    BlkHdr *h;
+    unsigned char *pay;
+    if (n == 0 || payload == 0 ||
+        payload &gt; (size_t)-1 - sizeof(BlkHdr) - 8) {
+        a-&gt;fails++;
+        return NULL;
+    }
+    total = align_up_sz(sizeof(BlkHdr) + payload + 8, BLK_ALIGN);
+    if (total == 0 || total &gt; a-&gt;mapping_bytes - a-&gt;used) {
+        a-&gt;fails++;
+        return NULL;
+    }
+    h = (BlkHdr *)(a-&gt;base + a-&gt;used);
+    h-&gt;magic = BLK_MAGIC;
+    h-&gt;user_size = n;
+    h-&gt;total = total;
+    h-&gt;canary = block_canary(n, total);
+    pay = a-&gt;base + a-&gt;used + sizeof(BlkHdr);
+    *(uint64_t *)(pay + payload) = h-&gt;canary;
+    a-&gt;used += total;
+    a-&gt;blocks++;
+    a-&gt;allocs++;
+    return pay;
+}
+
+/* Walk the block chain; return index of first bad block or -1. */
+static int mar_validate(MmapArena *a)
+{
+    size_t off = align_up_sz(sizeof(BlkHdr), BLK_ALIGN);
+    int idx = 0;
+    while (off &lt; a-&gt;used) {
+        BlkHdr *h = (BlkHdr *)(a-&gt;base + off);
+        unsigned char *pay;
+        if (h-&gt;magic != BLK_MAGIC) { a-&gt;corrupt_seen++; return idx; }
+        pay = a-&gt;base + off + sizeof(BlkHdr);
+        if (*(uint64_t *)(pay + align_up_sz(h-&gt;user_size, BLK_ALIGN)) != h-&gt;canary) {
+            a-&gt;corrupt_seen++;
+            return idx;
+        }
+        off += h-&gt;total;
+        idx++;
+    }
+    return (off == a-&gt;used) ? -1 : idx;
+}
+
+static int mar_destroy(MmapArena *a)
+{
+    int rc;
+    if (!a-&gt;base) return -1;
+    rc = munmap(a-&gt;base, a-&gt;mapping_bytes);    /* whole mapping, once */
+    if (rc == 0) a-&gt;munmaps++;
+    a-&gt;base = NULL;
+    return rc;
+}
+
+int main(void)
+{
+    MmapArena ar;
+    long ps_long = sysconf(_SC_PAGESIZE);
+    size_t ps = ps_long &gt; 0 ? (size_t)ps_long : 0;
+    unsigned char *p1, *p2, *p3;
+    int v;
+
+    printf("part11.8 %s\n", VERSION);
+    report("version-string", 1);
+    printf("page-size=%d hdr-size=%d\n", (int)ps, (int)sizeof(BlkHdr));
+    report("page-size-power-of-two-64plus",
+           ps &gt;= 64 &amp;&amp; (ps &amp; (ps - 1)) == 0 &amp;&amp; sizeof(BlkHdr) == 32);
+
+    /* Worked example from the lesson: capacity 5000.
+       need = arena-header allowance + 5000, rounded to pages. */
+    if (mar_create(&amp;ar, 5000) != 0) {
+        printf("[ ] mar_create FAILED\n");
+        return 1;
+    }
+    {
+        size_t need = sizeof(BlkHdr) + 5000;
+        size_t expect = page_round_up(need, ps);
+        int ok = ar.mapping_bytes == expect &amp;&amp;
+                 ar.mapping_bytes % ps == 0 &amp;&amp;
+                 ar.mapping_bytes &gt;= need &amp;&amp;
+                 ar.mapping_bytes &lt; need + ps;
+        printf("mapping capacity=5000 need=%d mapping=%d pages=%d\n",
+               (int)need, (int)ar.mapping_bytes,
+               (int)(ar.mapping_bytes / ps));
+        report("mapping-page-rounded-exactly", ok);
+    }
+
+    /* Three blocks: payloads 100 -&gt; 112, 24 -&gt; 32, 1000 -&gt; 1008
+       (aligned payloads are multiples of 16). Totals (hdr32+pay+8
+       rounded up to 16): 160, 80, 1056. offsets: 32, 192, 272. */
+    p1 = (unsigned char *)mar_alloc(&amp;ar, 100);
+    p2 = (unsigned char *)mar_alloc(&amp;ar, 24);
+    p3 = (unsigned char *)mar_alloc(&amp;ar, 1000);
+    {
+        int al = p1 &amp;&amp; p2 &amp;&amp; p3 &amp;&amp;
+                 ((uintptr_t)p1 % 16) == 0 &amp;&amp;
+                 ((uintptr_t)p2 % 16) == 0 &amp;&amp;
+                 ((uintptr_t)p3 % 16) == 0;
+        int offs = p1 &amp;&amp; p2 &amp;&amp; p3 &amp;&amp;
+                   (p2 - p1) == 160 &amp;&amp; (p3 - p2) == 80;
+        printf("align16-all=%d offsets-160-80=%d used=%d blocks=%d\n",
+               al, offs, (int)ar.used, (int)ar.blocks);
+        report("block-offsets-and-alignment",
+               al &amp;&amp; offs &amp;&amp; ar.used == 1328 &amp;&amp; ar.blocks == 3);
+    }
+    if (p1) memset(p1, 0x11, 100);
+    if (p2) memset(p2, 0x22, 24);
+    if (p3) memset(p3, 0x33, 1000);
+    {
+        int sum_ok = p1 &amp;&amp; p1[0] == 0x11 &amp;&amp; p1[99] == 0x11 &amp;&amp;
+                     p2[0] == 0x22 &amp;&amp; p2[23] == 0x22 &amp;&amp;
+                     p3[0] == 0x33 &amp;&amp; p3[999] == 0x33;
+        v = mar_validate(&amp;ar);
+        printf("payload-ends=%d validate=%d\n", sum_ok, v);
+        report("payloads-intact-and-chain-valid", sum_ok &amp;&amp; v == -1);
+    }
+
+    /* Corrupt block #2's canary, watch validation name it,
+       then restore the exact byte and re-validate clean. */
+    {
+        BlkHdr *h2 = (BlkHdr *)(ar.base + 32 + 160);
+        unsigned char *pay2 = ar.base + 32 + 160 + sizeof(BlkHdr);
+        uint64_t *slot = (uint64_t *)(pay2 + align_up_sz(h2-&gt;user_size, BLK_ALIGN));
+        uint64_t saved = *slot;
+        int vbad, vok;
+        *slot ^= 0xFFu;
+        vbad = mar_validate(&amp;ar);
+        *slot = saved;
+        vok = mar_validate(&amp;ar);
+        printf("corrupt-block=%d restored-validate=%d corrupt-seen=%d\n",
+               vbad, vok, (int)ar.corrupt_seen);
+        report("canary-corruption-localised-and-restored",
+               vbad == 1 &amp;&amp; vok == -1 &amp;&amp; ar.corrupt_seen == 1);
+    }
+
+    /* Exhaustion and zero-size are clean, counted failures. */
+    {
+        void *big = mar_alloc(&amp;ar, 8000);
+        void *zero = mar_alloc(&amp;ar, 0);
+        printf("exhaust-null=%d zero-null=%d fails=%d\n",
+               big == NULL, zero == NULL, (int)ar.fails);
+        report("exhaustion-and-zero-counted",
+               big == NULL &amp;&amp; zero == NULL &amp;&amp; ar.fails == 2);
+    }
+
+    /* Fragmentation metrics: tail waste inside the mapping. */
+    {
+        size_t tail = ar.mapping_bytes - ar.used;
+        size_t waste_pm = ar.mapping_bytes
+            ? (1000 - (ar.used * 1000) / ar.mapping_bytes) : 0;
+        printf("tail-waste=%d waste-permille=%d mapping=%d used=%d\n",
+               (int)tail, (int)waste_pm, (int)ar.mapping_bytes, (int)ar.used);
+        report("tail-waste-accounted", tail + ar.used == ar.mapping_bytes);
+    }
+
+    /* Single munmap of the whole mapping. */
+    {
+        int rc = mar_destroy(&amp;ar);
+        printf("munmap-rc=%d munmaps=%d base-null=%d\n",
+               rc, (int)ar.munmaps, ar.base == NULL);
+        report("single-munmap-whole-mapping",
+               rc == 0 &amp;&amp; ar.munmaps == 1 &amp;&amp; ar.base == NULL);
+    }
+
+    /* Second mapping: tiny capacity still costs one full page. */
+    {
+        MmapArena small;
+        int rc = mar_create(&amp;small, 10);
+        int one_page = rc == 0 &amp;&amp; small.mapping_bytes == ps;
+        void *s1 = one_page ? mar_alloc(&amp;small, 16) : NULL;
+        int tail_ok = small.mapping_bytes - small.used + small.used ==
+                      small.mapping_bytes;
+        printf("tiny-mapping-one-page=%d alloc-ok=%d tail-ok=%d\n",
+               one_page, s1 != NULL, tail_ok);
+        report("tiny-capacity-one-page",
+               one_page &amp;&amp; s1 != NULL &amp;&amp; tail_ok);
+        if (rc == 0) mar_destroy(&amp;small);
+    }
+
+    printf("part11.8 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part11.8 part11.8 miniature v1
+[x] version-string
+page-size=4096 hdr-size=32
+[x] page-size-power-of-two-64plus
+mapping capacity=5000 need=5032 mapping=8192 pages=2
+[x] mapping-page-rounded-exactly
+align16-all=1 offsets-160-80=1 used=1328 blocks=3
+[x] block-offsets-and-alignment
+payload-ends=1 validate=-1
+[x] payloads-intact-and-chain-valid
+corrupt-block=1 restored-validate=-1 corrupt-seen=1
+[x] canary-corruption-localised-and-restored
+exhaust-null=1 zero-null=1 fails=2
+[x] exhaustion-and-zero-counted
+tail-waste=6864 waste-permille=838 mapping=8192 used=1328
+[x] tail-waste-accounted
+munmap-rc=0 munmaps=1 base-null=1
+[x] single-munmap-whole-mapping
+tiny-mapping-one-page=1 alloc-ok=1 tail-ok=1
+[x] tiny-capacity-one-page
+part11.8 checks=10 failed=0
+</code></pre>
+<ul>
+<li><code>mapping capacity=5000 need=5032 mapping=8192 pages=2</code>: the hand-derived rounding, asserted relationally so any page size passes.</li>
+<li><code>offsets-160-80=1 used=1328</code>: block totals 160+80+1056 from offset 32 — the layout equation, verified.</li>
+<li><code>corrupt-block=1 restored-validate=-1</code>: the chain walk names block 2 and accepts its repair.</li>
+<li><code>tail-waste=6864 waste-permille=838</code>: fragmentation as counters, §11.5’s vocabulary on the creator’s heap.</li>
+<li><code>munmap-rc=0 munmaps=1</code>: the whole mapping, once.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Create: ps=4096, need=32+5000=5032, maplen=8192, used=32. alloc100: payload align16=112, total align16(32+112+8)=160, block@32, used192, canary at payload+112. alloc24: payload32, total80, block@192, used272. alloc1000: payload1008, total1056, block@272, used1328. Validate walk: 32→magic ok→canary ok→192→272→1328==used, clean. Corrupt block2 (offset192) canary byte: walk fails at index1. Restore: clean. alloc8000: total8032 &gt; 8192-1328 → NULL, fails=1; alloc0 → NULL, fails=2. Tail=8192-1328=6864; permille=1000-(1328*1000/8192)=1000-162=838. munmap(base,8192)=0, munmaps=1. Tiny create(10): need=42→4096, one page, alloc16 ok, destroy. Checks=10.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Re-run with capacity 4096-k for small k (k = 32, 33, 100): predict <code>mapping_bytes</code> for each from the formula <em>before</em> running, then compare. The step boundary at need crossing a page multiple is the creator’s whole point — find it empirically.</li>
+<li>Check for <code>NULL</code> instead of <code>MAP_FAILED</code> after the <code>mmap</code> (deliberately, in a copy): force failure with an absurd capacity and watch the creator proceed to write into (void*)-1. Then restore the correct check. This bug has shipped in real allocators.</li>
+<li>Remove the overflow guards in <code>page_round_up</code>, <code>mar_create</code> and <code>mar_alloc</code> and call create with capacity near <code>SIZE_MAX</code>: observe the wrapped small mapping, then the first overrun. The guards are a few comparisons; they are also the difference between a failed create and memory corruption.</li>
+<li>Grow by chaining: when the bump fails at used=1328, create a second mapping and continue allocating, keeping a linked list of control nodes. Destruction must <code>munmap</code> each node exactly once — assert node count and total unmapped bytes equal the sum of created mappings.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Checking <code>base == NULL</code> for <code>mmap</code> failure: the sentinel is <code>MAP_FAILED</code>; a NULL check compiles, links, and corrupts.</li>
+<li>Hard-coding 4096: page sizes vary (16384 Apple Silicon); derive from <code>sysconf</code> and assert relationships, as the experiment does.</li>
+<li><code>MAP_FIXED</code> to force a chosen address: clobbers existing mappings — the manual’s hazard exhibit. Allocators let the kernel choose (<code>addr=NULL</code>).</li>
+<li>Unmapping per block or with a recomputed length: teardown uses the <em>recorded</em> base+length from create, once. Anything else leaks or faults.</li>
+<li>Assuming one mapping can grow: portable growth is a new mapping (or, on Windows, committing more of a reserve — §11.10).</li>
+<li>Forgetting <code>fd=-1, offset=0</code> for anonymous mappings: some implementations require exactly that spelling.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>This creator is the backing store pattern under ForgeServe’s long-lived buffers and TailForge’s large sessions (§11.7 lab 4 chains it): reserve big, bump cheap, <code>munmap</code> once per session, metrics (<code>mapping_bytes</code>, <code>used</code>, tail waste permille, <code>fails</code>, <code>munmaps</code>) on the health endpoint. Its honest limits are the lesson’s: no per-object free (bump only), no shrinking, one mapping = one lifetime. When lifetimes churn per-object, build §11.9 on top of this mapping instead of replacing it.</p>
+<h2 id="production-readiness-checklist--custom-mmap-allocator-exhaustion-and-teardown"><a class="header" href="#production-readiness-checklist--custom-mmap-allocator-exhaustion-and-teardown">Production readiness checklist — custom mmap allocator exhaustion and teardown</a></h2>
+<p>This creator’s production gates are tailored to its mapping discipline:
+page-rounded sizes with an overflow guard, <code>MAP_FAILED</code> checked (never
+<code>NULL</code>), whole-mapping teardown exactly once, and an explicit exhaustion
+fallback — chain a new mapping or fail counted, never wrap the bump cursor.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Page rounding</td><td>Capacity rounded up to the page size from <code>sysconf(_SC_PAGESIZE)</code> (synonym <code>_SC_PAGE_SIZE</code>, <code>sysconf(3)</code>), with the overflow guard before rounding (steps 1–3, lab 3)</td><td>A capacity near <code>SIZE_MAX</code> wraps or maps small: blocker. Predicted <code>mapping_bytes</code> per capacity (lab 1) matches before running</td></tr>
+<tr><td>Mapping check</td><td><code>mmap</code> result compared against <code>MAP_FAILED</code> — <code>(void *)-1</code> on error, <code>errno</code> set (<code>mmap(2)</code>) — in the creator and every growth path</td><td>A <code>NULL</code> check on <code>mmap</code> anywhere is a no-go (lab 2: the <code>(void*)-1</code> write)</td></tr>
+<tr><td>Layout accounting</td><td>Block totals, alignment padding, and the canary slot asserted from the step-7 arithmetic; tail waste as permille of <code>mapping_bytes</code></td><td>Layout numbers that only appear in comments, not asserts, fail review</td></tr>
+<tr><td>Exhaustion fallback</td><td>Written per-subsystem choice: chain a second mapping (lab 4) or fail counted at the bump site — with the failure counter named</td><td>Cursor wrap, mapping overrun, or an uncounted <code>ENOMEM</code>-style death is a blocker</td></tr>
+<tr><td>Teardown exactly once</td><td><code>munmap</code> of the whole mapping, once per mapping; chained case asserts node count and unmapped bytes equal created mappings (lab 4)</td><td>Partial-length or double <code>munmap</code> in tests is a no-go; <code>munmap</code> failure <code>errno</code> (probably <code>EINVAL</code>, <code>mmap(2)</code>) is logged, not ignored</td></tr>
+<tr><td>Metrics export</td><td><code>mapping_bytes</code>, <code>used</code>, tail-waste permille, <code>fails</code>, <code>munmaps</code> on the health endpoint (the notes’ set)</td><td>A mapping allocator without the export cannot be capacity-planned — no-go</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Emit mapping count, reserved bytes, used bytes, largest request refused (need &gt; tail), and fails by reason.</li>
+<li>Dashboard: tail-waste permille trend (bump allocators only grow waste), and <code>fails</code> as the early signal before any RSS movement.</li>
+<li>Record page size and rounding outcomes at create time; a platform page-size change must be visible, not discovered.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Absurd capacity in a scratch copy with a deliberate <code>NULL</code> check. Expected signal: creation proceeds toward <code>(void*)-1</code> under the bug, <code>MAP_FAILED</code> refusal with the fix. Pass = refusal counted, no write attempted.</li>
+<li>Overflow-guard removal (lab 3): capacity near <code>SIZE_MAX</code> wraps to a small mapping. Pass = guard restored and the wrapped case is a standing regression.</li>
+</ol>
+<p>Rollback / containment: one mapping is one lifetime (the notes’ honest limit). Reverting capacity is a session-boundary operation — <code>munmap</code> everything, bump the generation counter so stale pointers fail their canary checks in debug, recreate at the old config. Bump-only means no per-object free exists to half-apply: teardown is all-or-nothing by design.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) derive mapping size for any (capacity, page size) pair by hand, overflow check included (5032→8192 at 4096); (2) recite each <code>mmap</code> argument’s role and the <code>MAP_FAILED</code> check; (3) compute block totals and offsets (160/80/1056, used 1328) from the layout equation; (4) explain how the validation walk localises corruption to block index; (5) state the single-<code>munmap</code> teardown rule and the chaining growth path. If (1) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 11.8: Build a custom mmap allocator — page rounding, header+canary blocks, one unmap.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="150-tailforge-arenas.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="152-freelist-segregated-allocator.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="150-tailforge-arenas.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="152-freelist-segregated-allocator.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

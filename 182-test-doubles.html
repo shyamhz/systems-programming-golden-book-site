@@ -1,0 +1,571 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>16.3 Test Doubles: Fakes, Stubs and Spies - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 16.3 Test Doubles: Fakes, Stubs and Spies (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Real clocks tick, real entropy sources surprise, and real files fail at the worst moment — all three make tests flaky or slow. A <strong>test double</strong> replaces a dependency with a controllable stand-in behind the <em>same interface</em>: a <strong>fake clock</strong> that only advances when the test says so, <strong>scripted entropy</strong> that deals known bytes, an <strong>in-memory store</strong> behind the storage interface, a <strong>failing store</strong> that proves errors propagate, and <strong>spies</strong> that count calls so interactions can be asserted. This lesson wires all five through function pointers and asserts behaviour at each boundary — including the exact expiry instant.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 16.1: the harness and its exit-code contract.</li>
+<li>Lesson 16.2: isolation — doubles are fixtures for <em>dependencies</em>, arranged per test.</li>
+<li>Lesson 15.1: API design — §2’s function-pointer interfaces are that lesson’s dependency-injection pattern.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Test double</strong>: any stand-in for a real dependency, used only in tests.</li>
+<li><strong>Fake</strong>: a working miniature with simplified behaviour (in-memory store, scriptable clock).</li>
+<li><strong>Stub</strong>: canned answers (scripted entropy bytes; a store that always fails).</li>
+<li><strong>Spy</strong>: a double that records how it was called, asserted after the fact.</li>
+<li><strong>Mock</strong> (strict sense): a double with <em>expectations</em> asserted during the interaction; this lesson uses spies, the smaller tool.</li>
+<li><strong>Dependency injection</strong>: passing the dependency (here, a struct of function pointers + context) instead of calling globals.</li>
+</ul>
+<h2 id="bridge-from-162"><a class="header" href="#bridge-from-162">Bridge from 16.2</a></h2>
+<p>16.2 isolated tests from each other via the filesystem. 16.3 isolates a test from its <em>environment</em>: time, randomness, and storage stop being weather the test endures and become inputs the test controls.</p>
+<h2 id="1-taxonomy-fake-stub-spy--pick-the-smallest-double-that-proves-the-claim"><a class="header" href="#1-taxonomy-fake-stub-spy--pick-the-smallest-double-that-proves-the-claim">1. Taxonomy: fake, stub, spy — pick the smallest double that proves the claim</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Double</th><th>Answers</th><th>Proves</th></tr>
+</thead>
+<tbody>
+<tr><td>Fake clock</td><td><code>now()</code> returns a test-settable <code>t</code></td><td>expiry logic at, before, and after the deadline</td></tr>
+<tr><td>Scripted entropy (stub)</td><td>bytes from a fixed script, <code>-1</code> when exhausted</td><td>token bytes are exactly the script’s bytes, hex-encoded</td></tr>
+<tr><td>Memory store (fake)</td><td>write/read a RAM buffer</td><td>round-trip behaviour of the storage consumer</td></tr>
+<tr><td>Failing store (stub)</td><td>every call returns <code>-1</code></td><td>errors propagate instead of being swallowed</td></tr>
+<tr><td>Spy counters</td><td><code>calls</code>/<code>writes</code>/<code>reads</code> fields bumped per call</td><td>the consumer called the right operations, the right number of times</td></tr>
+</tbody>
+</table>
+</div>
+<p>The discipline is minimality: assert through a spy only when the <em>interaction itself</em> is the claim (16.4’s fuzz-lite asserts outcomes, not calls). A suite full of mock-style expectations breaks on every refactor; a suite of behaviour checks behind fakes survives them.</p>
+<h2 id="2-injection-via-function-pointers-one-interface-swapped-doubles"><a class="header" href="#2-injection-via-function-pointers-one-interface-swapped-doubles">2. Injection via function pointers: one interface, swapped doubles</a></h2>
+<p>Fact-checked against the C99 function-pointer rules this book has used since Part 14:</p>
+<pre><code class="language-c">struct clock_if { long (*now)(void *ctx); void *ctx; };
+struct store_if {
+    int (*write)(void *ctx, const char *data);
+    int (*read)(void *ctx, char *buf, size_t cap);
+    void *ctx;
+};
+</code></pre>
+<p>The subject (<code>is_expired</code>, <code>make_token</code>) knows only the interface; production wires <code>clock_gettime</code>/<code>getrandom</code>/real files, tests wire the doubles — <em>the same subject code runs in both</em>. No linker <code>--wrap</code>, no preprocessor redefinition of <code>time()</code>, no <code>#ifdef TEST</code> inside the subject. The <code>void *ctx</code> is the instance: the fake clock’s <code>t</code> and <code>calls</code>, the script’s <code>pos</code>, the memory store’s buffer all live in test-owned structs, which is also why two doubles never share state (16.2’s isolation, for dependencies).</p>
+<p>Alternatives exist — weak symbols overridden at link time, <code>--wrap</code> at link time — but they couple the whole binary to one double per symbol. Function pointers scope the double to one call site, per test.</p>
+<h2 id="3-the-fake-clock-and-the-boundary-that-matters"><a class="header" href="#3-the-fake-clock-and-the-boundary-that-matters">3. The fake clock and the boundary that matters</a></h2>
+<pre><code class="language-c">static int is_expired(const struct clock_if *clk, long deadline)
+{
+    return clk-&gt;now(clk-&gt;ctx) &gt;= deadline;
+}
+</code></pre>
+<p>The experiment sets <code>t=100</code>, checks deadline 150 (not expired), sets <code>t=150</code>, checks again (<strong>expired</strong> — <code>&gt;=</code> is the boundary decision), sets <code>t=999</code>, checks again. <code>clock-before=1 at=1 after=1 calls=3</code>. Two claims are pinned: the boundary semantics you <em>chose</em> (a spec decision, made visible), and determinism — the clock only waits for the test. No <code>sleep</code>, no tolerance windows, no flake at 02:00 on a loaded CI runner.</p>
+<p>Scripted entropy follows the same shape: script <code>{0xDE,0xAD,0xBE,0xEF}</code> → token <code>"deadbeef"</code>, <code>script-used=4</code>, and exhaustion returns <code>-1</code> loudly — a test that consumes more entropy than it scripted is a buggy test, and it should fail like one, not improvise.</p>
+<h2 id="4-failing-doubles-and-spies-errors-propagate-interactions-are-countable"><a class="header" href="#4-failing-doubles-and-spies-errors-propagate-interactions-are-countable">4. Failing doubles and spies: errors propagate, interactions are countable</a></h2>
+<p>The memory store round-trips <code>"spool-data"</code>; the failing store returns <code>-1</code> from both operations and the consumer <em>sees</em> <code>-1</code> (<code>failing-backend-propagates=1</code>). Swallowed errors are the failure mode this half exists to catch: a consumer that ignores its backend’s return value passes against the good fake and corrupts data against the failing one.</p>
+<p>Spies close the loop: <code>spy-writes=1 reads=1 fail-calls=2</code> is asserted exactly. Counting calls catches “read twice, wrote never” bugs that produce correct-looking output from stale buffers. Keep spy assertions to interactions that are themselves requirements (audit writes, single-read caches); asserting every call of every collaborator is mock-expectation creep (§1).</p>
+<h2 id="5-the-windows-twin-identical-c99-doubles-platform-services-behind-the-interface"><a class="header" href="#5-the-windows-twin-identical-c99-doubles-platform-services-behind-the-interface">5. The Windows twin: identical C99 doubles, platform services behind the interface</a></h2>
+<p>Nothing in this lesson is POSIX: function pointers, structs, and <code>snprintf</code> are C99 on every target. What differs is only what production wires in:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Interface</th><th>POSIX production wiring</th><th>Windows production wiring</th></tr>
+</thead>
+<tbody>
+<tr><td><code>clock_if.now</code></td><td><code>clock_gettime(CLOCK_MONOTONIC)</code></td><td><code>GetTickCount64</code> (ms, wraps at 584M years) or <code>QueryPerformanceCounter</code> for sub-ms</td></tr>
+<tr><td><code>entropy_if.next</code></td><td><code>getrandom(2)</code> / <code>arc4random_buf</code> (BSD/macOS)</td><td><code>BCryptGenRandom</code> (CNG)</td></tr>
+<tr><td><code>store_if</code> (real)</td><td><code>open</code>/<code>read</code>/<code>write</code> (Part 1)</td><td><code>CreateFileW</code>/<code>ReadFile</code>/<code>WriteFile</code>, or <code>fopen_s</code></td></tr>
+<tr><td>Test runner</td><td>CTest / shell exit code</td><td>CTest identically; Visual Studio’s <strong>Microsoft Test Platform</strong> (VSTest / Microsoft.Testing.Platform, §16.1) for adapter-based native tests, plain <code>.exe</code> + exit code otherwise</td></tr>
+</tbody>
+</table>
+</div>
+<p>Microsoft’s own shims/fakes machinery (detours, <code>Microsoft.QualityTools.Testing.Fakes</code> for managed code) exists for code that <em>cannot</em> take injected interfaces; the lesson’s point is to design C interfaces so you never need it. On <code>windows-latest</code> runners the doubles compile unchanged — only the three production wirings above are <code>#ifdef _WIN32</code>.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--fake-clock-behind-the-interface"><a class="header" href="#card-1--fake-clock-behind-the-interface">Card 1 — fake clock behind the interface</a></h3>
+<pre><code class="language-c">struct fake_clock { long t; long calls; };
+static long fake_now(void *ctx)
+{
+    struct fake_clock *c = (struct fake_clock *)ctx;
+    c-&gt;calls++; return c-&gt;t;   /* also a spy */
+}
+</code></pre>
+<h3 id="card-2--scripted-entropy-loud-exhaustion"><a class="header" href="#card-2--scripted-entropy-loud-exhaustion">Card 2 — scripted entropy, loud exhaustion</a></h3>
+<pre><code class="language-c">static int scripted_next(void *ctx)
+{
+    struct scripted_entropy *e = (struct scripted_entropy *)ctx;
+    if (e-&gt;pos &gt;= e-&gt;n) return -1;    /* test bug: fail loudly */
+    return e-&gt;bytes[e-&gt;pos++];
+}
+</code></pre>
+<h3 id="card-3--swap-the-backend-keep-the-consumer"><a class="header" href="#card-3--swap-the-backend-keep-the-consumer">Card 3 — swap the backend, keep the consumer</a></h3>
+<pre><code class="language-c">good.write = mem_write;  good.read = mem_read;  good.ctx = &amp;ms;
+bad.write  = fail_write; bad.read  = fail_read; bad.ctx  = &amp;fs;
+/* identical subject code drives either store */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Clock source (prod)</td><td><code>clock_gettime(CLOCK_MONOTONIC)</code></td><td><code>GetTickCount64</code> / <code>QueryPerformanceCounter</code></td></tr>
+<tr><td>Entropy source (prod)</td><td><code>getrandom</code> / <code>arc4random_buf</code></td><td><code>BCryptGenRandom</code></td></tr>
+<tr><td>File backend (prod)</td><td><code>open</code>/<code>read</code>/<code>write</code></td><td><code>CreateFileW</code>/<code>ReadFile</code>/<code>WriteFile</code></td></tr>
+<tr><td>Doubles themselves</td><td>pure C99</td><td>pure C99 — unchanged</td></tr>
+<tr><td>Fake libraries</td><td>hand-rolled (this lesson)</td><td>hand-rolled; MS Fakes exists for un-injectable managed code</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Seven checks: version, fake-clock boundary at <code>&gt;= deadline</code>, clock-as-spy count, scripted-entropy token, memory round-trip, failing-double propagation, and exact spy counts. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 16.3: test doubles.
+   A fake clock and a scripted entropy source replace time/rand via
+   function pointers; an in-memory backend replaces the file backend
+   behind the same interface; a failing backend and a call-counting
+   spy prove errors propagate and interactions can be asserted. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+#define VERSION "part16.3 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+/* --- fake clock: scripted, advances only when the test says so --- */
+struct clock_if { long (*now)(void *ctx); void *ctx; };
+struct fake_clock { long t; long calls; };
+static long fake_now(void *ctx)
+{
+    struct fake_clock *c = (struct fake_clock *)ctx;
+    c-&gt;calls++;
+    return c-&gt;t;
+}
+static int is_expired(const struct clock_if *clk, long deadline)
+{
+    return clk-&gt;now(clk-&gt;ctx) &gt;= deadline;
+}
+
+/* --- scripted entropy: bytes come from a fixed script --- */
+struct entropy_if { int (*next)(void *ctx); void *ctx; };
+struct scripted_entropy { const unsigned char *bytes; size_t n, pos; };
+static int scripted_next(void *ctx)
+{
+    struct scripted_entropy *e = (struct scripted_entropy *)ctx;
+    if (e-&gt;pos &gt;= e-&gt;n) return -1; /* exhausted: a test bug, say so */
+    return e-&gt;bytes[e-&gt;pos++];
+}
+static int make_token(const struct entropy_if *ent, char *out, size_t cap)
+{
+    static const char hexd[] = "0123456789abcdef";
+    size_t i;
+    if (cap &lt; 5) return -1;
+    for (i = 0; i &lt; 4; i++) {
+        int b = ent-&gt;next(ent-&gt;ctx);
+        if (b &lt; 0) return -1;
+        out[2 * i] = hexd[(b &gt;&gt; 4) &amp; 0xF];
+        out[2 * i + 1] = hexd[b &amp; 0xF];
+    }
+    out[8] = '\0';
+    return 0;
+}
+
+/* --- storage backend double: same interface, memory or failure --- */
+struct store_if {
+    int (*write)(void *ctx, const char *data);
+    int (*read)(void *ctx, char *buf, size_t cap);
+    void *ctx;
+};
+struct mem_store { char data[64]; long writes, reads; };
+static int mem_write(void *ctx, const char *data)
+{
+    struct mem_store *m = (struct mem_store *)ctx;
+    m-&gt;writes++;
+    snprintf(m-&gt;data, sizeof m-&gt;data, "%s", data);
+    return 0;
+}
+static int mem_read(void *ctx, char *buf, size_t cap)
+{
+    struct mem_store *m = (struct mem_store *)ctx;
+    m-&gt;reads++;
+    snprintf(buf, cap, "%s", m-&gt;data);
+    return 0;
+}
+struct fail_store { long calls; };
+static int fail_write(void *ctx, const char *data)
+{
+    struct fail_store *f = (struct fail_store *)ctx;
+    (void)data; f-&gt;calls++; return -1;
+}
+static int fail_read(void *ctx, char *buf, size_t cap)
+{
+    struct fail_store *f = (struct fail_store *)ctx;
+    (void)buf; (void)cap; f-&gt;calls++; return -1;
+}
+
+int main(void)
+{
+    struct fake_clock fc;
+    struct clock_if clk;
+    static const unsigned char script[] = {0xDE, 0xAD, 0xBE, 0xEF};
+    struct scripted_entropy se;
+    struct entropy_if ent;
+    struct mem_store ms;
+    struct fail_store fs;
+    struct store_if good, bad;
+    char token[16], buf[64];
+    int before_ok, at_ok, after_ok, token_ok, rt_ok, fail_ok, spy_ok;
+
+    printf("part16.3 %s\n", VERSION);
+    report("version-string", 1);
+
+    fc.t = 100; fc.calls = 0;
+    clk.now = fake_now; clk.ctx = &amp;fc;
+    before_ok = !is_expired(&amp;clk, 150);
+    fc.t = 150;
+    at_ok = is_expired(&amp;clk, 150);       /* boundary: &gt;= deadline */
+    fc.t = 999;
+    after_ok = is_expired(&amp;clk, 150);
+    printf("clock-before=%d at=%d after=%d calls=%ld\n",
+           before_ok, at_ok, after_ok, fc.calls);
+    report("fake-clock-boundary", before_ok &amp;&amp; at_ok &amp;&amp; after_ok);
+    report("fake-clock-is-a-spy", fc.calls == 3);
+
+    se.bytes = script; se.n = sizeof script; se.pos = 0;
+    ent.next = scripted_next; ent.ctx = &amp;se;
+    token[0] = '\0';
+    token_ok = make_token(&amp;ent, token, sizeof token) == 0 &amp;&amp;
+               strcmp(token, "deadbeef") == 0 &amp;&amp; se.pos == 4;
+    printf("token=%s script-used=%d\n", token, (int)se.pos);
+    report("scripted-entropy-token", token_ok);
+
+    memset(&amp;ms, 0, sizeof ms);
+    fs.calls = 0;
+    good.write = mem_write; good.read = mem_read; good.ctx = &amp;ms;
+    bad.write = fail_write; bad.read = fail_read; bad.ctx = &amp;fs;
+    buf[0] = '\0';
+    rt_ok = good.write(good.ctx, "spool-data") == 0 &amp;&amp;
+            good.read(good.ctx, buf, sizeof buf) == 0 &amp;&amp;
+            strcmp(buf, "spool-data") == 0;
+    printf("mem-roundtrip=%d\n", rt_ok);
+    report("memory-backend-roundtrip", rt_ok);
+
+    fail_ok = bad.write(bad.ctx, "x") != 0 &amp;&amp; bad.read(bad.ctx, buf, sizeof buf) != 0;
+    printf("failing-backend-propagates=%d\n", fail_ok);
+    report("failing-double-propagates", fail_ok);
+
+    spy_ok = (ms.writes == 1 &amp;&amp; ms.reads == 1 &amp;&amp; fs.calls == 2);
+    printf("spy-writes=%ld reads=%ld fail-calls=%ld\n", ms.writes, ms.reads, fs.calls);
+    report("spy-call-counts", spy_ok);
+
+    printf("part16.3 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part16.3 part16.3 miniature v1
+[x] version-string
+clock-before=1 at=1 after=1 calls=3
+[x] fake-clock-boundary
+[x] fake-clock-is-a-spy
+token=deadbeef script-used=4
+[x] scripted-entropy-token
+mem-roundtrip=1
+[x] memory-backend-roundtrip
+failing-backend-propagates=1
+[x] failing-double-propagates
+spy-writes=1 reads=1 fail-calls=2
+[x] spy-call-counts
+part16.3 checks=7 failed=0
+</code></pre>
+<ul>
+<li><code>clock-before=1 at=1 after=1 calls=3</code>: the boundary instant is a <em>chosen, asserted</em> semantic, not a race outcome.</li>
+<li><code>token=deadbeef script-used=4</code>: the stub’s script is the oracle; exhaustion would have failed the check loudly.</li>
+<li><code>spy-writes=1 reads=1 fail-calls=2</code>: interactions are asserted exactly where they are the requirement, and nowhere else.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Clock: <code>t=100</code> → not expired; <code>t=150</code> (= deadline) → expired; <code>t=999</code> → expired; three <code>now()</code> calls counted. Entropy: four scripted bytes → <code>DE AD BE EF</code> → hex <code>"deadbeef"</code>, <code>pos</code> ends at 4. Store: memory write+read round-trips <code>"spool-data"</code> (<code>writes=1 reads=1</code>); failing store returns <code>-1</code> twice (<code>fail-calls=2</code>) and the test records propagation. <code>checks=7 failed=0</code>.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Change <code>&gt;=</code> to <code>&gt;</code> in <code>is_expired</code>: the <code>at</code> claim flips and <code>fake-clock-boundary</code> fails — one character, one named failure. This is why the boundary is tested at the instant, not “around” it with sleeps.</li>
+<li>Script only three entropy bytes for a four-byte token: <code>make_token</code> returns <code>-1</code> and <code>scripted-entropy-token</code> fails. Loud exhaustion (§3) doing its job.</li>
+<li>Make the memory store’s <code>read</code> return the <em>previous</em> buffer contents: the round-trip check still passes if you wrote the same data first — then change the written value between write and read and watch it fail. Fakes must faithfully implement the interface, stubs are where canned answers belong.</li>
+<li>Wire the real clock (<code>clock_gettime</code>) into <code>clk</code> and delete the <code>t=</code> sets: the boundary check becomes timing-dependent. Run it 100× and count flakes on a loaded machine; then restore the fake.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Stateful doubles shared across tests:</strong> the fake clock struct <em>is</em> fixture state (16.2) — reinitialise it per test or tests couple through <code>t</code> and <code>calls</code>.</li>
+<li><strong>Mock-expectation creep:</strong> asserting every call sequence turns refactors into test rewrites. Assert interactions only when the interaction is the requirement.</li>
+<li><strong>Silent stub exhaustion:</strong> returning <code>0</code> or repeating the last byte hides test bugs; return an error your harness records (§3).</li>
+<li><strong><code>#ifdef TEST</code> inside subjects:</strong> if production and test compile different subject code, you tested a program that never ships. Inject, don’t conditionalise.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>TailForge’s watcher debounce (16.6) is tested against this lesson’s fake clock — event timestamps are scripted, never slept through. ForgeServe’s token/session code (Part 6) takes an <code>entropy_if</code> exactly like <code>make_token</code>’s, so its expiry and token tests run in microseconds with zero flakes, on POSIX and on <code>windows-latest</code> alike.</p>
+<h2 id="production-readiness-checklist--test-doubles-fake-fidelity-and-contract-evidence"><a class="header" href="#production-readiness-checklist--test-doubles-fake-fidelity-and-contract-evidence">Production readiness checklist — test doubles, fake fidelity and contract evidence</a></h2>
+<p>A double earns its place only when the claim it proves would also hold against the real backend, or is explicitly scoped to logic that never touches the real backend. This gate separates those two claims before they are conflated in a release.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Smallest-double rule</td><td>Per-test note: fake vs stub vs spy, and the exact claim each proves</td><td>No over-built fake where a stub suffices; spies assert interaction counts, not just final state, where ordering matters</td></tr>
+<tr><td>Boundary exactness</td><td>Fake-clock tests at the expiry instant (<code>at</code>, one tick before, one after)</td><td><code>&gt;=</code> vs <code>&gt;</code> is decided by the spec and asserted at the instant; a one-character flip fails a named check</td></tr>
+<tr><td>Loud exhaustion</td><td>Scripted entropy/clock sequences one element short</td><td>Subject returns its documented failure (<code>-1</code> shape) and the test names exhaustion — doubles never invent data silently</td></tr>
+<tr><td>No shared double state</td><td>Fresh fake per test (16.2 fixture), with <code>t</code>/<code>calls</code> reinitialised</td><td>Shuffling test order changes nothing; a shared fake across tests is a fixture bug, caught by the isolation probe</td></tr>
+<tr><td>Contract evidence</td><td>At least one test per interface running the same assertions against the real backend where one can exist (real clock with wide tolerances excluded by design; real store/file backend included)</td><td>Fake-only claims are labelled as logic-only; interface-level claims have a real-backend run in the matrix or a written reason they cannot</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Count double-driven failures by kind (exhaustion, boundary, interaction-count mismatch) in CI output, tagged by test name. A sudden rise in interaction mismatches after a subject change is a real signal about a changed call pattern; a rise in exhaustion is usually a test-scripting bug. Keep the two in separate buckets or triage will chase the wrong one.</p>
+<p><strong>Failure drills (pre-release, safe).</strong></p>
+<ol>
+<li><em>Boundary-flip drill:</em> change <code>&gt;=</code> to <code>&gt;</code> in the expiry check. Expected signal: the <code>at</code>-instant check fails by name. Pass only if that check exists in CI permanently.</li>
+<li><em>Real-clock drill:</em> wire the real clock into the fake’s interface and delete the scripted sets, run 100x on a loaded machine. Expected signal: flaky boundary outcomes. Pass only if the suite keeps scripted time; sleeps and wall-clock assertions for ordering are banned by the gate.</li>
+</ol>
+<p><strong>Evidence to retain with the release bundle.</strong> Keep, next to the signed artifact (15.5): the boundary-at-the-instant results, the exhaustion cases, and any real-backend contract run output.
+If any item is missing, the gate that needed it is recorded as <em>not run</em>, which fails the release
+exactly like a red result — an absent lane is never read as a passing lane.
+Name the owner of each retained item in the release notes, so an incident responder knows
+which log proves which claim without interviewing the author.</p>
+<p><strong>Rollback / containment.</strong> Doubles live behind the subject’s interface, so changing a double never changes shipped code — but a double weakened to make a release green invalidates the evidence for that release. If a fake is found to diverge from the real backend, the containment is to downgrade every claim made through it (re-run affected tests against the real backend or a corrected fake) before release, and record the divergence in the postmortem if it reached production.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) classify a double as fake/stub/spy and say what each proves; (2) wire a subject to doubles via function pointers without touching subject code; (3) explain the <code>&gt;= deadline</code> boundary test and why no sleeps are involved; (4) describe what the failing store and the spy counts each catch; (5) name the Windows production wirings behind the same interfaces. If (1) is fuzzy, re-read §1’s table against the experiment code.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 16.3: Test doubles — fake clock, scripted entropy, memory/failing stores, spies.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="181-fixtures-isolation.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="183-fuzz-golden.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="181-fixtures-isolation.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="183-fuzz-golden.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

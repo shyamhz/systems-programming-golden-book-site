@@ -1,0 +1,823 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1715-production-text-formats-csv-json-subsets-logs-config--line-diffs-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1715-production-text-formats-csv-json-subsets-logs-config--line-diffs-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 17.2 slices · 17.9 lexing · 17.10 recursive-descent grammars · 17.12 diagnostics (depth limits, error flags).</p>
+<p><strong>New words in this lesson</strong> — <em>record</em> (one CSV row) · <em>field</em> (one cell of a record, after unquoting) · <em>escape</em> (two source bytes standing for one data byte) · <em>round-trip</em> (escape then unescape returns the original) · <em>hunk</em> (one changed region of a diff) · <em>subset</em> (a deliberately smaller grammar than the full standard, with the cut lines documented).</p>
+<p><strong>Bridge:</strong> 17.10–17.14 built a language of our own design. Production systems work is the reverse: formats already exist — CSV files exported by spreadsheets, JSON from APIs, log lines from servers, <code>key = value</code> configs — and each is a small grammar with sharp edges (quoted commas, escaped quotes, CRLF, comments). This lesson parses all four with the same toolkit and adds the two utilities every text tool needs: escape round-tripping and line diffing.</p>
+<p><strong>1-line essence:</strong> Every text format is a grammar plus a diagnostics policy; parse into slices/buffers, print with brackets and lengths so quoting is visible, and never trust a format you have not traced by hand.</p>
+<h2 id="1-csv-quotes-protect-commas-doubled-quotes-escape"><a class="header" href="#1-csv-quotes-protect-commas-doubled-quotes-escape">1. CSV: quotes protect commas, doubled quotes escape</a></h2>
+<p>RFC 4180 in one paragraph: a record is fields separated by commas; a field may be wrapped in double quotes, inside which commas are data; inside a quoted field, <code>""</code> means one literal quote. Lines end CRLF (<code>\r\n</code>) in the standard — production files also arrive with bare LF. Ingestion contract for <code>csv_parse</code>, stated exactly: pass <em>one record</em> (do not line-split a quoted field that contains an embedded line break — that case works only when the whole record, embedded LF included, reaches the parser in one buffer). The parser strips one trailing terminator — LF, CRLF, CR, or none — so a record still carrying its <code>\r\n</code> does not glue <code>\r</code> to the last field (Break-it 4), and it skips one leading UTF-8 BOM (<code>EF BB BF</code>) if present instead of gluing it to field 0. Rules the experiment enforces: a quote inside an <em>unquoted</em> field is an error; after a closing quote only <code>,</code> or end-of-record may follow; a trailing comma means one final empty field.</p>
+<p>Hand-trace <code>alpha,"beta, gamma","say ""hi""",42</code> + CR:</p>
+<pre><code>field0  unquoted          -&gt; alpha        (stops at first comma)
+field1  quoted            -&gt; beta, gamma  (comma inside quotes is data)
+field2  quoted, "" -&gt; "   -&gt; say "hi"   (2 source bytes -&gt; 1 data byte)
+field3  unquoted          -&gt; 42           (trailing CR stripped first)
+</code></pre>
+<h2 id="2-json-subset-recursive-descent-with-a-depth-cap"><a class="header" href="#2-json-subset-recursive-descent-with-a-depth-cap">2. JSON subset: recursive descent with a depth cap</a></h2>
+<p>JSON is a tree grammar — objects/arrays/strings/numbers/<code>true</code>/<code>false</code>/<code>null</code> — so 17.10’s recursive descent fits exactly: one function per production, <code>parse_value</code> dispatching on the first byte. The experiment prints the tree as it parses (teaching shortcut; production builds nodes or streams). Three production decisions are visible even in miniature:</p>
+<ul>
+<li><strong>Depth cap (32).</strong> Input <code>[[[[...</code> a million deep must error, not smash the C stack. A <code>depth</code> parameter checked on entry is the whole fix — the same step-budget idea as 17.14’s VM, applied to parsing.</li>
+<li><strong>String escapes resolved into a buffer.</strong> <code>\n</code>, <code>\t</code>, <code>\r</code>, <code>\"</code>, <code>\\</code>, <code>\/</code>, <code>\b</code>, and <code>\f</code> are handled; <code>\uXXXX</code> is <em>rejected</em> in this subset (documented cut line). Raw control bytes (below <code>0x20</code>, including a literal TAB or LF inside a string) are likewise rejected, per RFC 8259 §7 — they must arrive escaped. A full parser decodes <code>\uXXXX</code> to UTF-8 bytes — note the subset boundary instead of silently mishandling it.</li>
+<li><strong>Numbers kept as text, grammar per RFC 8259 §6.</strong> The parser slices the number token and prints it verbatim: optional <code>-</code>, then <code>0</code> <em>or</em> a non-zero digit followed by digits (leading zeros such as <code>0123</code> are a grammar error, not a conversion problem), optional fraction (<code>.</code> + digits), optional exponent (<code>e</code>/<code>E</code>, optional sign, digits — so <code>1e5</code> and <code>2.5e+3</code> parse and are kept as text). Converting the sliced text to <code>double</code>/<code>int</code> is the separate, range-checked step; <em>validating the token’s shape</em> is grammar, and the shipped parser does it.</li>
+<li><strong>Whole input, unique keys.</strong> The caller pattern checks for trailing data (<code>json_ws</code> then <code>pos == len</code>): <code>{"a":1}xyz</code> and <code>123abc</code> are errors, not a value plus ignored garbage. Duplicate object keys (<code>{"a":1,"a":2}</code>) are an error in this subset (RFC 8259 §4 says names SHOULD be unique; the experiment makes it a diagnostic, capped at 32 keys per object) — never silently first-wins or last-wins.</li>
+</ul>
+<h2 id="3-log-lines-and-config-split-trim-classify"><a class="header" href="#3-log-lines-and-config-split-trim-classify">3. Log lines and config: split, trim, classify</a></h2>
+<p>Logs and configs need no tree — they need disciplined splitting. Log: split at the first two spaces into timestamp/level/rest; <code>strchr</code> twice, check for NULL, done. The level slice is later matched against an enum (<code>INFO</code>, <code>WARN</code>, <code>ERROR</code>) with <code>slice_eq_str</code> (17.13), never <code>strcmp</code> on a non-terminated slice.</p>
+<p>Config: per line, skip blanks and <code>#</code> comments, trim both ends, split at the <em>first</em> <code>=</code>, trim key and value again. <code>host = localhost</code> and <code>port=8080</code> both work because trimming happens after splitting, not instead of it. A non-comment line without <code>=</code> is a diagnostic (17.12), not a silent skip.</p>
+<h2 id="4-escapes-round-trip-and-line-diffs"><a class="header" href="#4-escapes-round-trip-and-line-diffs">4. Escapes round-trip, and line diffs</a></h2>
+<p>Escaping is a promise: <code>unescape(escape(x)) == x</code> for every x. The experiment proves it on <code>a"b\c&lt;TAB&gt;d</code> (7 bytes → 10 escaped bytes → back to 7, <code>roundtrip=OK</code>). If your escape table and unescape table ever disagree, the round-trip test catches it instantly — keep one in every test suite (Part 16).</p>
+<p>Line diff, teaching version: trim the common prefix, then the common suffix, then print the middle as <code>-</code> old lines and <code>+</code> new lines. It is exact for single-hunk changes and trivially hand-traceable — and its weakness is on display in the experiment: because the new file <em>ends</em> with an appended <code>five</code>, the common suffix is empty, so <code>three</code>/<code>four</code> show as removed+added even though they never moved. Production diffs (Git, TailForge snapshots in Part 19) use Myers’ algorithm or an LCS dynamic program to find the <em>minimal</em> edit; the prefix/suffix trim is still their standard first step. Duplicate lines make every diff algorithm ambiguous — another reason to state which one you ship.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<p><strong><code>void csv_parse(const char *line, csv_t *c)</code></strong> — Parses one record into fixed field buffers with lengths; sets <code>c-&gt;error</code> on unterminated quote, quote in unquoted field, garbage after closing quote, or overflow. Strips one trailing LF/CRLF/CR terminator and one leading UTF-8 BOM; a quoted field containing an embedded LF works only if the whole record arrives in one call (see §1). Ownership: decoded bytes live in <code>c</code> (already unescaped) — the caller may free/reuse the input line immediately (contrast 17.13 Lab 3). Thread-safe: yes, all state in <code>c</code>.</p>
+<p><strong><code>void json_value(json_t *j, int depth)</code></strong> — The recursive-descent core: whitespace skip, dispatch on first byte, depth checked before recursing, RFC 8259 §6 number grammar, <code>\b</code>/<code>\f</code> string escapes (no <code>\uXXXX</code>, no raw control bytes), duplicate-key rejection per object. Sets <code>j-&gt;error</code> and returns void on any malformed input; the caller must additionally check trailing data (<code>json_ws</code> + <code>pos == len</code>, as <code>main</code>’s pattern and the sentinel checks do). Production variants return a node or write to a streaming sink instead of printing. Thread-safe: yes with per-call <code>json_t</code>.</p>
+<p><strong><code>int escape_text(...)</code> / <code>int unescape_text(...)</code></strong> — Mirror-image tables: <code>\n \t \r \" \\</code> in both directions. Return decoded length or -1 on overflow/unknown escape. The contract to test is the round-trip equality, not either function alone.</p>
+<p><strong><code>void line_diff(old, on, new, nn)</code></strong> — Prefix/suffix trim + middle repaint. O(n) comparisons, O(1) extra memory; minimal-edit guarantees: none. Fine for snapshot summaries and single-hunk patches; use Myers/LCS DP when move-detection matters.</p>
+<h2 id="experiment-five-formats-one-toolkit--verified-experiment"><a class="header" href="#experiment-five-formats-one-toolkit--verified-experiment">Experiment: five formats, one toolkit — Verified experiment</a></h2>
+<p>Compile with <code>gcc -std=c99 -Wall -Wextra -Wpedantic exp1715.c</code> (also clean under <code>-fsanitize=address,undefined</code>).</p>
+<pre><code class="language-c">/* 17.15 experiment: production text formats - CSV, JSON subset, logs, config, escapes, line diff */
+#include &lt;ctype.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+typedef struct { const unsigned char *data; size_t len; } slice_t;
+
+static void print_bracketed(const char *label, slice_t s)
+{
+    printf("%s=[%.*s] len=%zu\n", label, (int)s.len, s.data, s.len);
+}
+
+/* ---------- CSV: one record, quoted fields, "" escapes a quote ---------- */
+#define CSV_MAXF 8
+#define CSV_FMAX 64
+typedef struct { char text[CSV_MAXF][CSV_FMAX]; size_t len[CSV_MAXF]; int n; int error; } csv_t;
+
+static void csv_parse(const char *line, csv_t *c)
+{
+    size_t i = 0, n = strlen(line);
+    memset(c, 0, sizeof *c);
+    if (n &gt;= 3 &amp;&amp; (unsigned char)line[0] == 0xEF &amp;&amp;
+        (unsigned char)line[1] == 0xBB &amp;&amp; (unsigned char)line[2] == 0xBF)
+        i = 3; /* one leading UTF-8 BOM: skip, never glue to field 0 */
+    if (n &gt; i &amp;&amp; line[n - 1] == '\n') n--; /* LF terminator */
+    if (n &gt; i &amp;&amp; line[n - 1] == '\r') n--; /* CRLF/CR: strip the CR */
+    for (;;) {
+        int f = c-&gt;n;
+        size_t w = 0;
+        if (f &gt;= CSV_MAXF) { c-&gt;error = 1; return; }
+        if (i &lt; n &amp;&amp; line[i] == '"') {
+            i++;
+            for (;;) {
+                if (i &gt;= n) { c-&gt;error = 1; return; }
+                if (line[i] == '"') {
+                    if (i + 1 &lt; n &amp;&amp; line[i + 1] == '"') {
+                        if (w + 1 &gt;= CSV_FMAX) { c-&gt;error = 1; return; }
+                        c-&gt;text[f][w++] = '"'; i += 2;
+                    } else { i++; break; }
+                } else {
+                    if (w + 1 &gt;= CSV_FMAX) { c-&gt;error = 1; return; }
+                    c-&gt;text[f][w++] = line[i++];
+                }
+            }
+            if (i &lt; n &amp;&amp; line[i] != ',') { c-&gt;error = 1; return; }
+        } else {
+            while (i &lt; n &amp;&amp; line[i] != ',') {
+                if (line[i] == '"') { c-&gt;error = 1; return; }
+                if (w + 1 &gt;= CSV_FMAX) { c-&gt;error = 1; return; }
+                c-&gt;text[f][w++] = line[i++];
+            }
+        }
+        c-&gt;text[f][w] = '\0';
+        c-&gt;len[f] = w;
+        c-&gt;n++;
+        if (i &gt;= n) break;
+        i++; /* skip comma */
+        if (i &gt;= n) { /* trailing comma: one empty last field */
+            int f2 = c-&gt;n;
+            if (f2 &gt;= CSV_MAXF) { c-&gt;error = 1; return; }
+            c-&gt;text[f2][0] = '\0'; c-&gt;len[f2] = 0; c-&gt;n++;
+            break;
+        }
+    }
+}
+/* ---------- JSON subset: print the tree as you parse it ---------- */
+typedef struct { const unsigned char *src; size_t len, pos; int error; } json_t;
+
+static void json_ws(json_t *j)
+{
+    while (j-&gt;pos &lt; j-&gt;len &amp;&amp; isspace(j-&gt;src[j-&gt;pos])) j-&gt;pos++;
+}
+
+static int g_quiet = 0;   /* sentinel checks set this to test silently */
+
+static void print_indent(int d)
+{
+    int i;
+    if (g_quiet) return;
+    for (i = 0; i &lt; d; i++) fputs("  ", stdout);
+}
+
+static void print_escaped(const char *s, size_t n)
+{
+    size_t i;
+    if (g_quiet) return;
+    putchar('"');
+    for (i = 0; i &lt; n; i++) {
+        unsigned char ch = (unsigned char)s[i];
+        if (ch == '\n') fputs("\\n", stdout);
+        else if (ch == '\t') fputs("\\t", stdout);
+        else if (ch == '"') fputs("\\\"", stdout);
+        else if (ch == '\\') fputs("\\\\", stdout);
+        else putchar(ch);
+    }
+    putchar('"');
+}
+
+/* Parse one JSON string into buf (escapes resolved). Returns length or -1. */
+static int json_string(json_t *j, char *buf, size_t cap)
+{
+    size_t w = 0;
+    if (j-&gt;pos &gt;= j-&gt;len || j-&gt;src[j-&gt;pos] != '"') return -1;
+    j-&gt;pos++;
+    while (j-&gt;pos &lt; j-&gt;len) {
+        unsigned char ch = j-&gt;src[j-&gt;pos++];
+        if (ch == '"') { buf[w] = '\0'; return (int)w; }
+        if (ch &lt; 0x20) return -1; /* RFC 8259 \u00a77: controls must be escaped */
+        if (ch == '\\') {
+            unsigned char e;
+            if (j-&gt;pos &gt;= j-&gt;len) return -1;
+            e = j-&gt;src[j-&gt;pos++];
+            if (e == 'n') ch = '\n';
+            else if (e == 't') ch = '\t';
+            else if (e == 'r') ch = '\r';
+            else if (e == 'b') ch = '\b';
+            else if (e == 'f') ch = '\f';
+            else if (e == '"') ch = '"';
+            else if (e == '\\') ch = '\\';
+            else if (e == '/') ch = '/';
+            else return -1; /* subset: no \uXXXX in this parser */
+        }
+        if (w + 1 &gt;= cap) return -1;
+        buf[w++] = (char)ch;
+    }
+    return -1;
+}
+
+
+static void json_value(json_t *j, int depth);
+
+static void json_value(json_t *j, int depth)
+{
+    json_ws(j);
+    if (j-&gt;error) return;
+    if (depth &gt; 32) { j-&gt;error = 1; if (!g_quiet) printf("error: nesting too deep\n"); return; }
+    if (j-&gt;pos &gt;= j-&gt;len) { j-&gt;error = 1; return; }
+    if (j-&gt;src[j-&gt;pos] == '{') {
+        char seen[32][64];
+        int nseen = 0;
+        j-&gt;pos++;
+        if (!g_quiet) printf("{\n");
+        json_ws(j);
+        if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == '}') {
+            j-&gt;pos++; print_indent(depth); if (!g_quiet) printf("}\n"); return;
+        }
+        for (;;) {
+            char key[64];
+            int klen;
+            json_ws(j);
+            klen = json_string(j, key, sizeof key);
+            if (klen &lt; 0) { j-&gt;error = 1; return; }
+            {
+                int dup = 0, di;
+                for (di = 0; di &lt; nseen; di++)
+                    if (strcmp(seen[di], key) == 0) dup = 1;
+                if (dup || nseen &gt;= 32) { j-&gt;error = 1; return; }
+                memcpy(seen[nseen], key, (size_t)klen + 1);
+                nseen++;
+            }
+            json_ws(j);
+            if (j-&gt;pos &gt;= j-&gt;len || j-&gt;src[j-&gt;pos] != ':') { j-&gt;error = 1; return; }
+            j-&gt;pos++;
+            print_indent(depth + 1);
+            print_escaped(key, (size_t)klen);
+            if (!g_quiet) printf(": ");
+            json_value(j, depth + 1);
+            if (j-&gt;error) return;
+            json_ws(j);
+            if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == ',') { j-&gt;pos++; continue; }
+            if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == '}') { j-&gt;pos++; break; }
+            j-&gt;error = 1; return;
+        }
+        print_indent(depth); if (!g_quiet) printf("}\n");
+        return;
+    }
+    if (j-&gt;src[j-&gt;pos] == '[') {
+        j-&gt;pos++;
+        if (!g_quiet) printf("[\n");
+        json_ws(j);
+        if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == ']') {
+            j-&gt;pos++; print_indent(depth); if (!g_quiet) printf("]\n"); return;
+        }
+        for (;;) {
+            print_indent(depth + 1);
+            json_value(j, depth + 1);
+            if (j-&gt;error) return;
+            json_ws(j);
+            if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == ',') { j-&gt;pos++; continue; }
+            if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == ']') { j-&gt;pos++; break; }
+            j-&gt;error = 1; return;
+        }
+        print_indent(depth); if (!g_quiet) printf("]\n");
+        return;
+    }
+    if (j-&gt;src[j-&gt;pos] == '"') {
+        char buf[128];
+        int blen = json_string(j, buf, sizeof buf);
+        if (blen &lt; 0) { j-&gt;error = 1; return; }
+        print_escaped(buf, (size_t)blen);
+        if (!g_quiet) printf("\n");
+        return;
+    }
+    if (j-&gt;src[j-&gt;pos] == 't' || j-&gt;src[j-&gt;pos] == 'f' || j-&gt;src[j-&gt;pos] == 'n') {
+        const char *word = (j-&gt;src[j-&gt;pos] == 't') ? "true" : (j-&gt;src[j-&gt;pos] == 'f') ? "false" : "null";
+        size_t wl = strlen(word);
+        if (j-&gt;pos + wl &gt; j-&gt;len || memcmp(j-&gt;src + j-&gt;pos, word, wl) != 0) { j-&gt;error = 1; return; }
+        j-&gt;pos += wl;
+        if (!g_quiet) printf("%s\n", word);
+        return;
+    }
+    if (j-&gt;src[j-&gt;pos] == '-' || isdigit(j-&gt;src[j-&gt;pos])) {
+        size_t b = j-&gt;pos;
+        if (j-&gt;src[j-&gt;pos] == '-') j-&gt;pos++;
+        if (j-&gt;pos &gt;= j-&gt;len || !isdigit(j-&gt;src[j-&gt;pos])) { j-&gt;error = 1; return; }
+        if (j-&gt;src[j-&gt;pos] == '0') {
+            j-&gt;pos++; /* single zero: a following digit is a leading-zero error below */
+            if (j-&gt;pos &lt; j-&gt;len &amp;&amp; isdigit(j-&gt;src[j-&gt;pos])) { j-&gt;error = 1; return; }
+        } else {
+            while (j-&gt;pos &lt; j-&gt;len &amp;&amp; isdigit(j-&gt;src[j-&gt;pos])) j-&gt;pos++;
+        }
+        if (j-&gt;pos &lt; j-&gt;len &amp;&amp; j-&gt;src[j-&gt;pos] == '.') {
+            j-&gt;pos++;
+            if (j-&gt;pos &gt;= j-&gt;len || !isdigit(j-&gt;src[j-&gt;pos])) { j-&gt;error = 1; return; }
+            while (j-&gt;pos &lt; j-&gt;len &amp;&amp; isdigit(j-&gt;src[j-&gt;pos])) j-&gt;pos++;
+        }
+        if (j-&gt;pos &lt; j-&gt;len &amp;&amp; (j-&gt;src[j-&gt;pos] == 'e' || j-&gt;src[j-&gt;pos] == 'E')) {
+            j-&gt;pos++;
+            if (j-&gt;pos &lt; j-&gt;len &amp;&amp; (j-&gt;src[j-&gt;pos] == '+' || j-&gt;src[j-&gt;pos] == '-'))
+                j-&gt;pos++;
+            if (j-&gt;pos &gt;= j-&gt;len || !isdigit(j-&gt;src[j-&gt;pos])) { j-&gt;error = 1; return; }
+            while (j-&gt;pos &lt; j-&gt;len &amp;&amp; isdigit(j-&gt;src[j-&gt;pos])) j-&gt;pos++;
+        }
+        if (!g_quiet) printf("%.*s\n", (int)(j-&gt;pos - b), j-&gt;src + b);
+        return;
+    }
+    j-&gt;error = 1;
+}
+
+/* ---------- log lines: split at the first two spaces ---------- */
+static void log_parse(const char *line)
+{
+    const char *s1 = strchr(line, ' ');
+    const char *s2 = s1 ? strchr(s1 + 1, ' ') : NULL;
+    slice_t ts, lvl, msg;
+    if (!s1 || !s2) { printf("log error: need ts level message\n"); return; }
+    ts.data = (const unsigned char *)line; ts.len = (size_t)(s1 - line);
+    lvl.data = (const unsigned char *)s1 + 1; lvl.len = (size_t)(s2 - s1 - 1);
+    msg.data = (const unsigned char *)s2 + 1; msg.len = strlen(s2 + 1);
+    print_bracketed("log ts", ts);
+    print_bracketed("log level", lvl);
+    print_bracketed("log msg", msg);
+}
+
+/* ---------- config: key = value, # comments, trim whitespace ---------- */
+static slice_t trim_slice(slice_t s)
+{
+    while (s.len &gt; 0 &amp;&amp; isspace(s.data[0])) { s.data++; s.len--; }
+    while (s.len &gt; 0 &amp;&amp; isspace(s.data[s.len - 1])) s.len--;
+    return s;
+}
+
+static void config_parse(const char *text)
+{
+    const char *p = text;
+    while (*p) {
+        const char *eol = strchr(p, '\n');
+        slice_t line, body;
+        size_t n = eol ? (size_t)(eol - p) : strlen(p);
+        line.data = (const unsigned char *)p; line.len = n;
+        body = trim_slice(line);
+        if (body.len &gt; 0 &amp;&amp; body.data[0] != '#') {
+            size_t i;
+            int found = 0;
+            for (i = 0; i &lt; body.len; i++) {
+                if (body.data[i] == '=') {
+                    slice_t k, v;
+                    k.data = body.data; k.len = i;
+                    v.data = body.data + i + 1; v.len = body.len - i - 1;
+                    k = trim_slice(k); v = trim_slice(v);
+                    printf("config ");
+                    print_bracketed("key", k);
+                    printf("config ");
+                    print_bracketed("val", v);
+                    found = 1;
+                    break;
+                }
+            }
+            if (!found) printf("config error: no '=' in [%.*s]\n", (int)body.len, body.data);
+        }
+        if (!eol) break;
+        p = eol + 1;
+    }
+}
+
+/* ---------- escape / unescape round-trip ---------- */
+static int escape_text(const char *in, size_t n, char *out, size_t cap)
+{
+    size_t i, w = 0;
+    for (i = 0; i &lt; n; i++) {
+        unsigned char ch = (unsigned char)in[i];
+        const char *rep = NULL;
+        char one[2];
+        one[0] = (char)ch; one[1] = '\0';
+        if (ch == '\n') rep = "\\n";
+        else if (ch == '\t') rep = "\\t";
+        else if (ch == '\r') rep = "\\r";
+        else if (ch == '"') rep = "\\\"";
+        else if (ch == '\\') rep = "\\\\";
+        else rep = one;
+        {
+            size_t rl = strlen(rep);
+            if (w + rl + 1 &gt; cap) return -1;
+            memcpy(out + w, rep, rl); w += rl;
+        }
+    }
+    out[w] = '\0';
+    return (int)w;
+}
+
+static int unescape_text(const char *in, size_t n, char *out, size_t cap)
+{
+    size_t i = 0, w = 0;
+    while (i &lt; n) {
+        unsigned char ch = (unsigned char)in[i++];
+        if (ch == '\\') {
+            unsigned char e;
+            if (i &gt;= n) return -1;
+            e = (unsigned char)in[i++];
+            if (e == 'n') ch = '\n';
+            else if (e == 't') ch = '\t';
+            else if (e == 'r') ch = '\r';
+            else if (e == '"') ch = '"';
+            else if (e == '\\') ch = '\\';
+            else return -1;
+        }
+        if (w + 1 &gt;= cap) return -1;
+        out[w++] = (char)ch;
+    }
+    out[w] = '\0';
+    return (int)w;
+}
+
+/* ---------- line diff: common prefix, changed middle, common suffix ---------- */
+static void line_diff(const char *const *oldl, int on, const char *const *newl, int nn)
+{
+    int pre = 0, suf = 0, i;
+    while (pre &lt; on &amp;&amp; pre &lt; nn &amp;&amp; strcmp(oldl[pre], newl[pre]) == 0) pre++;
+    while (suf &lt; on - pre &amp;&amp; suf &lt; nn - pre &amp;&amp;
+           strcmp(oldl[on - 1 - suf], newl[nn - 1 - suf]) == 0) suf++;
+    printf("diff:\n");
+    for (i = 0; i &lt; pre; i++) printf(" %s\n", oldl[i]);
+    for (i = pre; i &lt; on - suf; i++) printf("-%s\n", oldl[i]);
+    for (i = pre; i &lt; nn - suf; i++) printf("+%s\n", newl[i]);
+    for (i = on - suf; i &lt; on; i++) printf(" %s\n", oldl[i]);
+}
+
+static int json_ok(const char *text)
+{
+    json_t jj;
+    jj.src = (const unsigned char *)text;
+    jj.len = strlen(text);
+    jj.pos = 0;
+    jj.error = 0;
+    g_quiet = 1;
+    json_value(&amp;jj, 0);
+    if (!jj.error) {
+        json_ws(&amp;jj);
+        if (jj.pos != jj.len) jj.error = 1;  /* trailing data is an error */
+    }
+    g_quiet = 0;
+    return !jj.error;
+}
+
+int main(void)
+{
+    csv_t c;
+    json_t j;
+    const char *oldl[] = { "one", "two", "three", "four" };
+    const char *newl[] = { "one", "TWO", "three", "four", "five" };
+    const char *orig = "a\"b\\c\td";
+    char esc[64], back[64];
+    int elen, blen;
+    slice_t s;
+
+    csv_parse("alpha,\"beta, gamma\",\"say \"\"hi\"\"\",42\r", &amp;c);
+    if (c.error) printf("csv error\n");
+    else {
+        int i;
+        for (i = 0; i &lt; c.n; i++) {
+            char label[32];
+            snprintf(label, sizeof label, "csv field%d", i);
+            s.data = (const unsigned char *)c.text[i]; s.len = c.len[i];
+            print_bracketed(label, s);
+        }
+    }
+
+    j.src = (const unsigned char *)"{\"name\":\"forge\",\"n\":3,\"ok\":true,\"tags\":[\"a\",\"b\\nc\"],\"x\":null}";
+    j.len = strlen((const char *)j.src); j.pos = 0; j.error = 0;
+    printf("json:\n");
+    json_value(&amp;j, 0);
+    if (!j.error) {
+        json_ws(&amp;j);
+        if (j.pos != j.len) j.error = 1;  /* trailing data is an error */
+    }
+    if (j.error) printf("json error\n");
+
+    log_parse("2026-12-09T10:15:30 INFO server ready");
+
+    config_parse("# build settings\nhost = localhost\nport=8080\n\nmode = fast\n");
+
+    elen = escape_text(orig, strlen(orig), esc, sizeof esc);
+    blen = (elen &gt;= 0) ? unescape_text(esc, (size_t)elen, back, sizeof back) : -1;
+    s.data = (const unsigned char *)esc; s.len = (size_t)(elen &gt; 0 ? elen : 0);
+    print_bracketed("escaped", s);
+    if (blen &gt;= 0 &amp;&amp; (size_t)blen == strlen(orig) &amp;&amp; memcmp(back, orig, (size_t)blen) == 0)
+        printf("roundtrip=OK\n");
+    else
+        printf("roundtrip=FAIL\n");
+
+    line_diff(oldl, 4, newl, 5);
+    {
+        int g_checks = 0, g_failed = 0;
+        csv_t tc;
+        g_checks++; if (!json_ok("{\"n\":1e5}")) g_failed++;
+        g_checks++; if (!json_ok("[2.5e+3]")) g_failed++;
+        g_checks++; if (json_ok("[0123]")) g_failed++;
+        g_checks++; if (json_ok("{\"a\":1}xyz")) g_failed++;
+        g_checks++; if (json_ok("123abc")) g_failed++;
+        g_checks++; if (!json_ok("[\"\\b\\f\"]")) g_failed++;
+        g_checks++; if (json_ok("[\"a\tb\"]")) g_failed++;
+        g_checks++; if (json_ok("{\"a\":1,\"a\":2}")) g_failed++;
+        csv_parse("x,42\r\n", &amp;tc);
+        g_checks++; if (!(!tc.error &amp;&amp; tc.n == 2 &amp;&amp; tc.len[1] == 2 &amp;&amp;
+                          strcmp(tc.text[1], "42") == 0)) g_failed++;
+        csv_parse("\xEF\xBB\xBF" "alpha,1", &amp;tc);
+        g_checks++; if (!(!tc.error &amp;&amp; tc.n == 2 &amp;&amp; tc.len[0] == 5 &amp;&amp;
+                          strcmp(tc.text[0], "alpha") == 0)) g_failed++;
+        csv_parse("\"a\nb\",c", &amp;tc);
+        g_checks++; if (!(!tc.error &amp;&amp; tc.n == 2 &amp;&amp; tc.len[0] == 3)) g_failed++;
+        csv_parse("a,b,", &amp;tc);
+        g_checks++; if (!(!tc.error &amp;&amp; tc.n == 3 &amp;&amp; tc.len[2] == 0)) g_failed++;
+        printf("part17.15 checks=%d failed=%d\n", g_checks, g_failed);
+        return g_failed ? 1 : 0;
+    }
+}
+</code></pre>
+<p><strong>Expected output:</strong></p>
+<pre><code>csv field0=[alpha] len=5
+csv field1=[beta, gamma] len=11
+csv field2=[say "hi"] len=8
+csv field3=[42] len=2
+json:
+{
+  "name": "forge"
+  "n": 3
+  "ok": true
+  "tags": [
+    "a"
+    "b\nc"
+  ]
+  "x": null
+}
+log ts=[2026-12-09T10:15:30] len=19
+log level=[INFO] len=4
+log msg=[server ready] len=12
+config key=[host] len=4
+config val=[localhost] len=9
+config key=[port] len=4
+config val=[8080] len=4
+config key=[mode] len=4
+config val=[fast] len=4
+escaped=[a\"b\\c\td] len=10
+roundtrip=OK
+diff:
+ one
+-two
+-three
+-four
++TWO
++three
++four
++five
+part17.15 checks=12 failed=0
+</code></pre>
+<p>Read the diff with §4 eyes: prefix=1 (only <code>one</code> matches at the top), suffix=0 because the new file ends in <code>five</code> while the old ends in <code>four</code> — so the naive algorithm repaints the whole middle even where lines match (<code>three</code>, <code>four</code>). That ugliness is the teaching point, not a bug: production uses Myers/LCS to keep matching lines out of the hunk.</p>
+<p>Count the escape line by hand-trace, the 17.2 way: <code>orig</code> is the 7 bytes <code>a</code>, <code>"</code>, <code>b</code>, <code>\</code>, <code>c</code>, TAB, <code>d</code> (the <code>\t</code> in the source is one TAB byte, and the final <code>d</code> is a literal letter — easy to miss). Escaping grows three of them: <code>"</code> → 2 chars, <code>\</code> → 2, TAB → 2; the other four stay 1 each: 4 + 2 + 2 + 2 = 10. That is the printed <code>len=10</code>, and <code>roundtrip=OK</code> (a <code>memcmp</code> of the unescaped copy against the original) proves escape and unescape are exact inverses. Moral: byte counts come from <code>len</code> fields and traces, never from eyeballing printed text.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<p><strong>Lab 1 — CSV quote in an unquoted field.</strong> Feed <code>csv_parse</code> the row <code>a"b,c</code>. The experiment’s parser sees a quote where a field is already in progress and errors instead of guessing. Real-world CSV has no single standard for this (RFC 4180 says quotes only at field start); the production lesson is to pick a rule, diagnose violations, and never silently reinterpret. Try it and watch <code>c.error</code> flip.</p>
+<p><strong>Lab 2 — JSON nesting bomb.</strong> Remove the <code>depth &gt; 32</code> check and parse 10,000 <code>[</code> characters: each level is a stack frame, so you get a stack overflow crash instead of a diagnostic. Re-enable the cap and the same input becomes <code>error: nesting too deep</code> at depth 33. Depth caps are a <em>security</em> control (Part 10), not style — untrusted input must never control your call-stack depth.</p>
+<p><strong>Lab 3 — duplicate lines confuse the diff.</strong> Diff old <code>[a, x, a]</code> against new <code>[a, a]</code> (delete the middle <code>x</code>). Prefix matching greedily takes the first <code>a</code>, suffix takes the last <code>a</code>, and the hunk is correct here — now try old <code>[a, a]</code> vs new <code>[a]</code> and ask <em>which</em> <code>a</code> was deleted. Both answers render identically, but with differing neighbors the naive prefix/suffix choice can paint a misleading hunk. Myers/LCS exists precisely to resolve this ambiguity optimally.</p>
+<p><strong>Lab 4 — forget the terminator strip.</strong> Delete the trailing-CR/LF handling in <code>csv_parse</code> and field 3 of the experiment row (which arrives with a trailing <code>\r</code>) becomes <code>[42\r]</code> with <code>len=3</code>. The printed brackets look almost right; the <code>len</code> gives it away. This is why every debug print in this lesson shows lengths — brackets lie, lengths don’t (17.2). On Windows, CRLF is the native text line ending (Part 1), so this lab <em>will</em> happen to you.</p>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>NUL and binary bytes.</strong> <code>strlen</code>-based line APIs stop at the first <code>\0</code>. Files read in Part 1 style (exact byte count from <code>fread</code>) may contain NULs; slices carry <code>len</code> explicitly, so prefer slice-based parsers for file content and treat plain <code>char*</code> parsing as a convenience for trusted, NUL-free text only.</li>
+<li><strong>Encoding is pass-through here.</strong> The subset never validates UTF-8: bytes ≥ 0x80 pass through strings untouched. That is safe for storage/transport of already-valid UTF-8, and wrong the moment you need validation, case-folding, or display-width logic — those need a real UTF-8 decoder (Part 1 rules, 17.1).</li>
+<li><strong><code>isspace</code>/<code>isdigit</code> need <code>unsigned char</code> values.</strong> Passing a signed <code>char</code> ≥ 0x80 (negative, except <code>EOF</code>) is undefined behaviour (17.3). In this experiment no <code>&lt;ctype.h&gt;</code> call needs a cast token: every buffer and source is already <code>unsigned char</code> (<code>j-&gt;src</code>, slice <code>data</code>), so the <em>value</em> passed is an <code>unsigned char</code> promoted to <code>int</code>. Copy the value discipline, not a cast slogan: if your buffer is plain <code>char</code>, cast each byte — <code>(unsigned char)s[i]</code> — before classifying.</li>
+<li><strong>Fixed buffers are a teaching scaffold.</strong> Fields cap at 64 bytes / 8 fields / 64-byte escapes, and overflow is an <em>error</em>, not a truncation. Production replaces fixed arrays with slice-into-source (zero copy, 17.2) or arena-grown buffers (17.11). What must never change is the failure mode: loud error, never silent cut.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li><strong>TailForge (Part 19):</strong> the log-tail engine is Lab-ready with §3’s split (ts/level/message slices), §4’s prefix/suffix diff grows into snapshot diffing between file versions, and escaped journal lines make binary-ish log bytes safe to store and replay. Per-line parsers run under step/time budgets from 17.14 so one pathological line cannot stall the watcher.</li>
+<li><strong>BuildForge (Part 18):</strong> the manifest format <em>is</em> §3’s config format (key = value, <code>#</code> comments) grown with sections and lists, and §1’s CSV shape suits dependency lists. The JSON subset is what BuildForge reads when a tool exports JSON — same recursive-descent skeleton, same depth cap.</li>
+<li><strong>Platform:</strong> Windows text mode translates <code>\n</code> ↔ CRLF on I/O (Part 1). Production parsers open files in binary mode and handle <code>\r</code> explicitly, exactly as <code>csv_parse</code> strips the trailing CR — identical behaviour on Linux, macOS, BSD, and Windows.</li>
+</ul>
+<h2 id="production-readiness-checklist--format-parsers-with-loud-caps-and-round-trip-evidence"><a class="header" href="#production-readiness-checklist--format-parsers-with-loud-caps-and-round-trip-evidence">Production readiness checklist — format parsers with loud caps and round-trip evidence</a></h2>
+<p>Existing formats arrive hostile and beloved. The gates are: caps that error loudly, escapes
+that round-trip, CRLF handled as bytes, subsets labelled.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>CSV caps</td><td>Rows exceeding <code>CSV_MAXF</code> (8) fields or <code>CSV_FMAX</code> (64) bytes; unterminated quote, quote-in-unquoted-field, garbage-after-quote fixtures; terminator rows (<code>42\r</code>, <code>42\r\n</code>, <code>42\n</code> → last-field len 2); leading-BOM row (BOM skipped, field 0 unglued); embedded-LF quoted row passed whole vs line-split</td><td>Every excess is <code>c-&gt;error</code>, never truncation; goldens are named exactly: the <em>experiment</em> row <code>alpha,"beta, gamma","say ""hi""",42</code> (4 fields, doubled-quote collapse, no empty trailing field) and the <em>Checkpoint 1</em> row <code>x,"a,""b""",</code> (3 fields, doubled-quote collapse, empty trailing field after the trailing comma)</td></tr>
+<tr><td>JSON subset boundary</td><td>Depth bomb (<code>depth &gt; 32</code> removed vs present, Lab 2); <code>\uXXXX</code> input; string escapes <code>\n \t \r \b \f \" \\ \/</code>; raw control byte in a string; number fixtures (<code>1e5</code>, <code>2.5e+3</code> valid; <code>0123</code>, <code>1.</code> invalid); trailing data (<code>{"a":1}xyz</code>, <code>123abc</code>); duplicate keys (<code>{"a":1,"a":2}</code>)</td><td>Depth cap errors at 32 with diagnostic (10,000 <code>[</code> never reaches the stack); unsupported <code>\uXXXX</code> and raw controls are rejected as documented subset, never silently mis-decoded; number shape follows RFC 8259 §6 (exponents are grammar-valid text, leading zeros are errors); trailing data and duplicate keys are diagnostics, never silently ignored</td></tr>
+<tr><td>Round-trip evidence</td><td><code>unescape(escape(x)) == x</code> property over generated byte strings including <code>"</code>, <code>\</code>, TAB, CR; overflow of the escape buffer</td><td>Round-trip holds or errors loudly; escape/unescape tables cannot drift apart without CI failing</td></tr>
+<tr><td>Encoding honesty</td><td>Bytes <code>&gt;= 0x80</code> and embedded NULs through slice-based parsers; <code>&lt;ctype.h&gt;</code> call sites audited for the <em>value</em> passed (<code>unsigned char</code> buffers here; explicit <code>(unsigned char)</code> casts wherever a buffer is plain <code>char</code>)</td><td>Pass-through behaviour is the documented contract (this subset does not validate UTF-8 — validation is 17.1’s gate, invoked by callers who need it); no signed-<code>char</code> UB</td></tr>
+<tr><td>Log/config + diff goldens</td><td><code>key = value</code> with comments/whitespace variants; single-hunk line diff fixtures</td><td>Splits/trims/diffs byte-identical to goldens; binary-mode reading with explicit <code>\r</code> handling on Windows (no text-mode translation surprises)</td></tr>
+<tr><td>Fuzz gates</td><td>LibFuzzer targets per format (CSV row, JSON text, config line), <code>clang -g -O1 -fsanitize=fuzzer,address</code>, bounded <code>-runs=</code>/<code>-max_total_time=</code></td><td>Clean; caps and error flags — not crashes — absorb hostile input</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability:</strong> per-format parse errors by kind (cap/quote/depth/escape), field-count and
+field-length high-waters, depth high-water, round-trip failures, and CR-stripped line count.
+Alert on depth/cap pressure: producers changing shape surface there first.</p>
+<p><strong>Failure drills (pre-release):</strong></p>
+<ol>
+<li>JSON nesting-bomb drill (Lab 2): 10,000 <code>[</code> with cap removed (drill build: stack overflow
+under timeout) vs cap present. Expected signal: <code>error: nesting too deep</code>, parser alive.
+<strong>Fail:</strong> crash in the capped build.</li>
+<li>Quote/CR drill: <code>a"b,c</code> errors instead of guessing, and the <code>42\r</code> fixture yields len 2.
+Expected signal: loud error + exact lengths in goldens. <strong>Fail:</strong> guessed parse or a
+phantom <code>\r</code> in the last field.</li>
+</ol>
+<p><strong>Rollback / containment:</strong> format parsers are pure slice→record functions, so rollback is
+per-format and per-version: keep the previous parser + goldens, swap by config. Fixed
+teaching buffers are replaced by slice-into-source or arena-grown storage only behind the
+same loud-error contract. Never silently truncate a field to “be compatible” — a
+half-applied format migration corrupts data downstream where nobody can see the CR.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<ol>
+<li>Predict the parse of the CSV row <code>x,"a,""b""",</code> — fields, contents, and lengths. (Sketch: field0 <code>x</code> len1; field1 quoted <code>a,"b"</code> len5 because the comma is inside quotes and each <code>""</code> collapses to one <code>"</code>; field2 is the empty field after the trailing comma, len0. Total 3 fields — the trailing comma is not decoration.)</li>
+<li>Why is the JSON depth cap a security control, and what exactly does an attacker control without it? (Sketch: nesting depth = call-stack depth; attacker-controlled <code>[[[[...</code> converts input size into stack consumption until the process crashes — a one-packet denial of service.)</li>
+<li>Predict the diff output for old <code>[one, two, three]</code> vs new <code>[one, two, three, four]</code>. (Sketch: prefix=3, suffix=0; prints the three common lines with a leading space, then <code>+four</code>. Nothing is deleted.)</li>
+<li><strong>Your turn:</strong> extend <code>json_string</code> to resolve the six-character unicode escape (backslash-u plus four hex digits) for U+0041 into the byte <code>A</code> (full Unicode scalar handling is beyond this subset — ASCII-range only is acceptable if you diagnose escapes above 0x7F). Predict the printed output for a JSON string containing that escape followed by <code>BC</code>. (Expected: the string prints as <code>ABC</code>.)</li>
+</ol>
+<hr>
+<p>|—|—|—|</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 17.15 done — I can parse CSV/JSON-subset/log/config formats and diff lines</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="30-bytecode-vms-and-sandboxed-embedding.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="32-tailscript-a-minilang-for-tailforge.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="30-bytecode-vms-and-sandboxed-embedding.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="32-tailscript-a-minilang-for-tailforge.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

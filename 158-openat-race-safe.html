@@ -1,0 +1,815 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>12.4 Race-Safe openat - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 12.4 Race-Safe <code>openat</code> (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Path-based file access is a race you lose slowly: check a
+path, then open it, and between the two calls an attacker
+(or a careless rename) swaps a directory component or a
+symlink target. The <code>*at</code> family kills the first half of
+that race — open the <strong>directory once</strong>, get a file
+descriptor for it, and every later operation is relative to
+that pinned directory object, not to a re-resolved string.
+<code>O_NOFOLLOW</code> kills the second half for the final component.
+Linux <code>openat2</code> with <code>RESOLVE_BENEATH</code> kills the rest:
+<code>..</code> escapes, absolute paths, and symlinks that jump out
+of the tree are refused by the kernel during the same call.</p>
+<p>This lesson builds a vault directory, a safe file inside
+it, and an <code>outside.txt</code> one level up, then shows plain
+<code>openat</code> escaping through <code>../outside.txt</code> (the danger,
+kept as a passing check), <code>O_NOFOLLOW</code> refusing a symlink
+(<code>ELOOP</code>), and <code>openat2(RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS)</code>
+refusing both escapes (<code>EXDEV</code>/<code>ELOOP</code>) while still opening
+the genuine inside file.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 1.1: <code>open</code> flags (<code>O_RDONLY</code>, <code>O_CLOEXEC</code>) — the
+same flag vocabulary, now dirfd-relative.</li>
+<li>Lesson 1.5: directories and symlinks — what a link target
+<code>../outside.txt</code> actually resolves to.</li>
+<li>Lesson 10.2: TOCTOU — the check-then-open race this
+lesson removes by construction.</li>
+<li>Lesson 12.2: <code>rename</code> atomicity is the friendly side of
+pathname swapping; this lesson is the hostile side.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>dirfd</strong>: a file descriptor referring to a directory,
+used as the anchor for <code>openat</code>/<code>fstatat</code>/<code>renameat</code>/…</li>
+<li><strong>TOCTOU race</strong>: time-of-check/time-of-use gap where the
+checked pathname is swapped before the use.</li>
+<li><strong><code>O_NOFOLLOW</code></strong>: refuse if the <strong>final</strong> component is a
+symlink (<code>ELOOP</code>); earlier components still follow links.</li>
+<li><strong><code>RESOLVE_BENEATH</code></strong>: Linux <code>openat2</code> flag — resolution
+must stay a descendant of the dirfd; <code>..</code>, absolute
+paths, and escaping symlinks fail (<code>EXDEV</code>).</li>
+<li><strong><code>RESOLVE_NO_SYMLINKS</code></strong>: refuse if <strong>any</strong> component is
+a symlink (<code>ELOOP</code>); implies <code>RESOLVE_NO_MAGICLINKS</code>.</li>
+<li><strong>Magic link</strong>: procfs-style links (<code>/proc/pid/fd/*</code>) —
+<code>RESOLVE_NO_MAGICLINKS</code> refuses to traverse them.</li>
+<li><strong><code>O_RESOLVE_BENEATH</code></strong>: FreeBSD’s equivalent flag
+(replacing the insecure early <code>O_BENEATH</code>).</li>
+</ul>
+<h2 id="bridge-from-123"><a class="header" href="#bridge-from-123">Bridge from 12.3</a></h2>
+<p>12.3 moved bytes without ever naming a path more than once
+at <code>open</code>. Production servers, however, live downstream of
+user-supplied paths: a request names <code>vault/&lt;something&gt;</code> and
+the kernel resolves it under whatever the filesystem looks
+like <em>right now</em>. 12.2 taught you to swap files atomically
+for readers; 12.4 teaches you to <em>open</em> files atomically
+against writers who are swapping things at you. Same
+kernel truth — names are unstable, descriptors are pinned —
+applied to the open path instead of the save path.</p>
+<h2 id="1-openat-pin-the-directory-then-work-relative-to-it"><a class="header" href="#1-openat-pin-the-directory-then-work-relative-to-it">1. <code>openat</code>: pin the directory, then work relative to it</a></h2>
+<p>Fact-checked against <code>open(2)</code> (man-pages 6.19), <code>openat</code>
+section and rationale:</p>
+<pre><code class="language-c">#include &lt;fcntl.h&gt;   /* _POSIX_C_SOURCE &gt;= 200809L */
+int openat(int dirfd, const char *path, int flags, ...);
+</code></pre>
+<ul>
+<li>Relative <code>path</code> resolves against <code>dirfd</code> (which must be a
+directory opened <code>O_RDONLY</code> or <code>O_PATH</code>); absolute <code>path</code>
+ignores <code>dirfd</code>; <code>AT_FDCWD</code> means today’s working directory.</li>
+<li>The manual’s rationale, in one breath: between an existence
+check and a creation step, <code>dir1</code>/<code>dir2</code> (possibly symlinks)
+“could be modified to point to a different location” —
+opening the target directory first and passing its fd
+removes that race, gives a stable reference even if the
+directory is renamed, and prevents unmount under you.</li>
+<li>The same dirfd anchors the whole <code>*at</code> family
+(<code>fstatat</code>, <code>mkdirat</code>, <code>unlinkat</code>, <code>renameat</code>, <code>linkat</code>,
+<code>symlinkat</code>, <code>faccessat</code>, …): one pinned directory, many
+race-free relative operations, including a per-thread
+“current directory” without <code>chdir</code>.</li>
+<li>What <code>openat</code> alone does <strong>not</strong> do: stop <code>..</code> or a
+symlink component from leaving the tree. Act C of the
+experiment escapes with <code>../outside.txt</code> through a
+perfectly correct <code>openat</code>. Pinning the start of the
+path is necessary, not sufficient — §§2–3 add the fences.</li>
+</ul>
+<h2 id="2-o_nofollow-and-o_exclo_creat-fence-the-final-component"><a class="header" href="#2-o_nofollow-and-o_exclo_creat-fence-the-final-component">2. <code>O_NOFOLLOW</code> and <code>O_EXCL</code>+<code>O_CREAT</code>: fence the final component</a></h2>
+<p>From the same <code>open(2)</code> manual:</p>
+<ul>
+<li><code>O_NOFOLLOW</code>: “If the trailing component (basename) of
+path is a symbolic link, then the open fails, with the
+error <code>ELOOP</code>.” Earlier components are still followed —
+a symlinked <em>directory</em> in the middle is not stopped by
+this flag (that needs <code>RESOLVE_NO_SYMLINKS</code> or per-level
+dirfd walks, §3).</li>
+<li><code>O_CREAT|O_EXCL</code>: create-only; if the path already exists
+— including as a dangling symlink — the open fails
+<code>EEXIST</code> and symlinks are not followed. This is the
+create-side counterpart for temp/lock files (12.2’s
+<code>mkstemp</code> is the same instinct with a random name).</li>
+<li><code>O_DIRECTORY</code> refuses non-directories (<code>ENOTDIR</code>) — the
+way the experiment opens the vault dirfd itself, so the
+anchor is provably a directory.</li>
+<li><code>O_CLOEXEC</code> on every fd you do not mean to leak across
+<code>exec</code> (Part 2): dirfds included, or a child inherits your
+vault pin and your race window with it.</li>
+</ul>
+<p>Act B in the experiment: <code>openat(dirfd, "link", O_NOFOLLOW)</code> where <code>link → ../outside.txt</code> returns <code>-1</code>,
+<code>errno == ELOOP</code>. Clean, kernel-enforced, no <code>lstat</code>
+pre-check to race with.</p>
+<h2 id="3-openat2--resolve_beneath-fence-the-whole-resolution"><a class="header" href="#3-openat2--resolve_beneath-fence-the-whole-resolution">3. <code>openat2</code> + <code>RESOLVE_BENEATH</code>: fence the whole resolution</a></h2>
+<p>Fact-checked against <code>openat2(2)</code> (man-pages 6.19,
+Linux ≥5.6, no glibc wrapper — use <code>syscall(SYS_openat2, …)</code>):</p>
+<pre><code class="language-c">#include &lt;fcntl.h&gt;
+#include &lt;linux/openat2.h&gt;   /* struct open_how, RESOLVE_* */
+#include &lt;sys/syscall.h&gt;
+struct open_how how = { .flags = O_RDONLY | O_CLOEXEC,
+                        .mode = 0,
+                        .resolve = RESOLVE_BENEATH |
+                                   RESOLVE_NO_SYMLINKS |
+                                   RESOLVE_NO_MAGICLINKS };
+int fd = (int)syscall(SYS_openat2, dirfd, path, &amp;how, sizeof(how));
+</code></pre>
+<ul>
+<li><code>how</code> supersedes the <code>openat</code> flags+mode pair and adds
+<code>resolve</code>. Unknown bits are errors here (not ignored as
+in <code>openat</code>); zero-fill the struct (designated init does).</li>
+<li><code>RESOLVE_BENEATH</code>: resolution must never leave the dirfd
+tree — <code>..</code>, absolute paths, and escaping symlinks all
+fail, with <code>EXDEV</code> as the escape signal. The experiment’s
+<code>"../outside.txt"</code> under BENEATH returns <code>-1/EXDEV</code>.</li>
+<li><code>RESOLVE_NO_SYMLINKS</code>: any symlink component fails
+<code>ELOOP</code> (implying <code>RESOLVE_NO_MAGICLINKS</code>); the
+experiment’s <code>"link"</code> returns <code>-1/ELOOP</code>. Note the manual’s
+caution: symlinks are widely used by legitimate users —
+make this flag opt-in per use-case, not a global reflex.</li>
+<li>Siblings worth knowing: <code>RESOLVE_IN_ROOT</code> (dirfd as <code>/</code>,
+chroot-per-open), <code>RESOLVE_NO_XDEV</code> (no mount crossings,
+<code>EXDEV</code>), <code>RESOLVE_NO_MAGICLINKS</code>, <code>RESOLVE_CACHED</code>
+(fail <code>EAGAIN</code> unless fully in dcache — for fast paths).</li>
+<li>Manual history note: BENEATH semantics were modelled on
+FreeBSD’s <code>O_BENEATH</code>, avoiding its correctness bug;
+FreeBSD 13’s <code>O_RESOLVE_BENEATH</code> is “functionally
+equivalent” to Linux <code>RESOLVE_BENEATH</code> — the portable
+idea with per-OS spellings (§5).</li>
+</ul>
+<p>The race <code>openat2</code> closes that <code>openat</code>+<code>O_NOFOLLOW</code> cannot:
+an attacker swapping an <em>intermediate</em> directory for a
+symlink between your <code>openat</code> calls. One call resolves the
+whole path under the resolve rules — there is no between.</p>
+<h2 id="4-the-portable-pattern-when-openat2-is-unavailable"><a class="header" href="#4-the-portable-pattern-when-openat2-is-unavailable">4. The portable pattern when <code>openat2</code> is unavailable</a></h2>
+<p>Not every target has <code>openat2</code> (older kernels, non-Linux
+POSIX). The production degradation ladder, in order:</p>
+<ol>
+<li><code>openat2</code> with the resolve flags you actually need
+(beneath-only is often enough; add no-symlinks only
+where symlinks are never legitimate).</li>
+<li>FreeBSD <code>openat</code> + <code>O_RESOLVE_BENEATH</code> where available.</li>
+<li>Manual level-by-level walk: <code>openat</code> each component
+with <code>O_NOFOLLOW|O_DIRECTORY</code>, <code>fstat</code> each level
+(owner/mode checks on the <em>fd</em>, not the path), and
+refuse any <code>..</code>/absolute component in the input. Slower,
+fully race-free if every step is fd-relative.</li>
+<li>Never: string-prefix checks (<code>strncmp(path, vault)</code>)
+followed by plain <code>open</code> — a textbook TOCTOU plus
+<code>..</code> and symlink blindness.</li>
+</ol>
+<p>Whichever rung you ship, the invariant is identical:
+<strong>decisions are made on file descriptors (fstat, flags),
+never on re-resolved pathnames</strong>, and failure to get the
+strong primitive is a loud error or a documented weaker
+mode — never a silent downgrade.</p>
+<h2 id="5-the-windows-twin-relative-handles-and-file_flag_open_reparse_point"><a class="header" href="#5-the-windows-twin-relative-handles-and-file_flag_open_reparse_point">5. The Windows twin: relative handles and <code>FILE_FLAG_OPEN_REPARSE_POINT</code></a></h2>
+<p>At the Win32 <code>CreateFileW</code> layer, Windows has no <code>*at</code> family
+and no dirfd. The nearest mechanisms live at handle-open
+time (the native <code>NtCreateFile</code> <code>RootDirectory</code> form is
+handle-relative below Win32, but is not the portable
+spelling used here):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX/Linux</th><th>Windows nearest neighbour</th></tr>
+</thead>
+<tbody>
+<tr><td>dirfd + <code>openat</code></td><td>open the parent directory handle, then <code>CreateFileW</code> with a relative path against it is <strong>not</strong> a thing at the Win32 layer — <code>CreateFileW</code> paths are absolute or cwd-relative strings (native <code>NtCreateFile</code> <code>RootDirectory</code> is the below-Win32 exception); the race is fought differently (below)</td></tr>
+<tr><td><code>O_NOFOLLOW</code> (final component)</td><td><code>CreateFile</code> with <code>FILE_FLAG_OPEN_REPARSE_POINT</code>: opens the reparse point (symlink/junction) itself instead of following it — you then inspect/reject it via <code>GetFinalPathNameByHandle</code></td></tr>
+<tr><td><code>RESOLVE_BENEATH</code></td><td>no Win32 <code>CreateFileW</code> equivalent (native <code>NtCreateFile</code> <code>RootDirectory</code> is not <code>RESOLVE_BENEATH</code>); applications canonicalise with <code>GetFullPathNameW</code> <strong>and</strong> verify final paths — with the same TOCTOU caveat, or open with <code>FILE_FLAG_OPEN_REPARSE_POINT</code> and walk components handle-by-handle</td></tr>
+<tr><td><code>O_EXCL</code> create</td><td><code>CREATE_NEW</code> disposition in <code>CreateFile</code> — fails if the target exists, including as a link</td></tr>
+<tr><td><code>O_DIRECTORY</code> anchor check</td><td><code>GetFileAttributes</code>/<code>GetFileInformationByHandleEx</code> on directory handles (<code>FILE_FLAG_BACKUP_SEMANTICS</code> to open dirs for reading attributes)</td></tr>
+</tbody>
+</table>
+</div>
+<p>The honest summary: POSIX gives you pinned-directory
+operations as a family; Windows gives you handle-based
+inspection (<code>FILE_FLAG_OPEN_REPARSE_POINT</code>, <code>ByHandle</code>
+queries) and expects you to rebuild the walk. The invariant
+from §4 — decide on handles, not re-resolved strings —
+transfers even where the API spellings do not. <code>CopyFile2</code>
+and <code>ReplaceFile</code> (12.2/12.3) are name-based APIs and inherit
+name-based races; treat their sources as trusted paths only.</p>
+<p>Pairing note: once a race-safely opened file is written, <code>FlushFileBuffers</code> before close gives the 12.2 durability half, while the name-based publish/clone helpers <code>ReplaceFileW</code> and <code>CopyFile2</code> remain name-based APIs — treat their source paths as trusted, or resolve them through the handle discipline above first.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--pin-the-directory-once"><a class="header" href="#card-1--pin-the-directory-once">Card 1 — pin the directory once</a></h3>
+<pre><code class="language-c">int dfd = open("vault", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+/* every later op: openat(dfd, name, ...), fstatat(dfd, ...),
+   unlinkat(dfd, name, 0), renameat(dfd, a, dfd, b) */
+</code></pre>
+<h3 id="card-2--fence-the-final-component"><a class="header" href="#card-2--fence-the-final-component">Card 2 — fence the final component</a></h3>
+<pre><code class="language-c">int fd = openat(dfd, "link", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+/* symlink final component -&gt; -1, errno == ELOOP */
+int lf = openat(dfd, "new.lock", O_WRONLY | O_CREAT | O_EXCL, 0600);
+/* pre-existing name or symlink -&gt; -1, errno == EEXIST */
+</code></pre>
+<h3 id="card-3--openat2-beneath-linux"><a class="header" href="#card-3--openat2-beneath-linux">Card 3 — <code>openat2</code> beneath (Linux)</a></h3>
+<pre><code class="language-c">struct open_how how = { .flags = O_RDONLY | O_CLOEXEC, .mode = 0,
+                        .resolve = RESOLVE_BENEATH |
+                                   RESOLVE_NO_SYMLINKS |
+                                   RESOLVE_NO_MAGICLINKS };
+int fd = (int)syscall(SYS_openat2, dfd, "data.txt", &amp;how, sizeof(how));
+/* "../x" -&gt; EXDEV, any symlink -&gt; ELOOP, inside file -&gt; fd */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux</th><th>macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Pinned directory</td><td><code>openat</code> + <code>*at</code> family (POSIX.1-2008)</td><td><code>openat</code> family present; BSDs originated several <code>*at</code> calls</td><td>none — absolute/cwd-relative names</td></tr>
+<tr><td>Final-component fence</td><td><code>O_NOFOLLOW</code> → <code>ELOOP</code></td><td><code>O_NOFOLLOW</code> present</td><td><code>FILE_FLAG_OPEN_REPARSE_POINT</code></td></tr>
+<tr><td>Whole-resolution fence</td><td><code>openat2</code> <code>RESOLVE_*</code> (≥5.6)</td><td>FreeBSD <code>O_RESOLVE_BENEATH</code>; macOS relies on sandbox/<code>openat</code> discipline</td><td>none built-in; handle-by-handle walk</td></tr>
+<tr><td>Create-only</td><td>`O_CREAT</td><td>O_EXCL<code>→</code>EEXIST`</td><td>same</td></tr>
+<tr><td>Escape signal</td><td><code>EXDEV</code> (beneath)</td><td>varies</td><td>n/a</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Layout in a <code>mkdtemp</code> tree: <code>vault/data.txt</code> = <code>SAFE</code>,
+<code>outside.txt</code> = <code>ESCAPE</code> beside the vault, <code>vault/link → ../outside.txt</code>. Acts: dirfd-open the vault and read the
+inside file with <code>O_NOFOLLOW</code>; show <code>O_NOFOLLOW</code> refusing
+the link (<code>ELOOP</code>); show plain <code>openat</code> escaping via
+<code>../outside.txt</code> (asserted, as the danger made visible);
+then <code>syscall(SYS_openat2, …)</code> with BENEATH+NO_SYMLINKS+
+NO_MAGICLINKS refusing the escape (<code>EXDEV</code>) and the link
+(<code>ELOOP</code>) while opening <code>data.txt</code>. Compiled
+<code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (<code>_GNU_SOURCE</code>
+line 3 for <code>syscall</code>), ASan/UBSan clean, identical rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+#define _GNU_SOURCE
+/* Lesson 12.4: race-safe openat miniature.
+   Layout: &lt;tmp&gt;/vault/data.txt ("SAFE"), &lt;tmp&gt;/outside.txt ("ESCAPE"),
+   &lt;tmp&gt;/vault/link -&gt; ../outside.txt (symlink).
+   A: openat(dirfd, "data.txt", O_NOFOLLOW) reads SAFE.
+   B: openat(dirfd, "link", O_NOFOLLOW) fails ELOOP.
+   C: plain openat(dirfd, "../outside.txt") escapes (the danger).
+   D: openat2 RESOLVE_BENEATH blocks C (EXDEV) and B (ELOOP),
+      while still allowing the inside file. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/syscall.h&gt;
+#ifdef __linux__
+#include &lt;linux/openat2.h&gt;
+#endif
+
+#define VERSION "part12.4 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static int write_all(int fd, const void *buf, size_t n)
+{
+    const unsigned char *p = (const unsigned char *)buf;
+    size_t done = 0;
+    while (done &lt; n) {
+        ssize_t r = write(fd, p + done, n - done);
+        if (r &lt; 0) { if (errno == EINTR) continue; return -1; }
+        if (r == 0) return -1;
+        done += (size_t)r;
+    }
+    return 0;
+}
+
+static int read_fd_all(int fd, char *buf, size_t cap)
+{
+    size_t done = 0;
+    if (cap &gt; 0) buf[0] = '\0';
+    while (done + 1 &lt; cap) {
+        ssize_t r = read(fd, buf + done, cap - 1 - done);
+        if (r &lt; 0) { if (errno == EINTR) continue; return -1; }
+        if (r == 0) break;
+        done += (size_t)r;
+    }
+    if (cap &gt; 0) buf[done] = '\0';
+    return (int)done;
+}
+
+static void path_join(char *out, size_t cap, const char *dir, const char *name)
+{
+    (void)snprintf(out, cap, "%s/%s", dir, name);
+}
+
+static int seed_file(const char *path, const char *payload)
+{
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    int ok;
+    if (fd &lt; 0) return -1;
+    ok = write_all(fd, payload, strlen(payload)) == 0;
+    if (close(fd) != 0) ok = 0;
+    return ok ? 0 : -1;
+}
+
+#ifdef __linux__
+static int openat2_beneath(int dirfd, const char *path, int flags)
+{
+    struct open_how how;
+    memset(&amp;how, 0, sizeof(how));
+    how.flags = (uint64_t)flags;
+    how.mode = 0;
+    how.resolve = RESOLVE_BENEATH | RESOLVE_NO_SYMLINKS | RESOLVE_NO_MAGICLINKS;
+    return (int)syscall(SYS_openat2, dirfd, path, &amp;how, sizeof(how));
+}
+#endif
+
+int main(void)
+{
+    char dir[] = "/tmp/gold124XXXXXX";
+    char vault[512], data[512], outside[512], linkp[512];
+    int dirfd = -1;
+
+    printf("part12.4 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+    if (mkdtemp(dir) == NULL) { printf("[ ] mkdtemp FAILED\n"); return 1; }
+    path_join(vault, sizeof(vault), dir, "vault");
+    path_join(data, sizeof(data), dir, "vault/data.txt");
+    path_join(outside, sizeof(outside), dir, "outside.txt");
+    path_join(linkp, sizeof(linkp), dir, "vault/link");
+    if (mkdir(vault, 0700) != 0 ||
+        seed_file(data, "SAFE") != 0 ||
+        seed_file(outside, "ESCAPE") != 0 ||
+        symlink("../outside.txt", linkp) != 0) {
+        report("setup-vault", 0);
+        return 1;
+    }
+    printf("setup=1\n");
+
+    dirfd = open(vault, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (dirfd &lt; 0) { report("dirfd-open", 0); return 1; }
+
+    /* A: inside file via dirfd + O_NOFOLLOW */
+    {
+        char buf[64];
+        int fd = openat(dirfd, "data.txt", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+        int ok = 0;
+        if (fd &gt;= 0) {
+            int n = read_fd_all(fd, buf, sizeof(buf));
+            ok = (n == 4 &amp;&amp; strcmp(buf, "SAFE") == 0);
+            (void)close(fd);
+        }
+        printf("inside-match=%d\n", ok);
+        report("dirfd-inside-file", ok);
+    }
+
+    /* B: trailing symlink refused by O_NOFOLLOW (ELOOP) */
+    {
+        int fd;
+        int e;
+        errno = 0;
+        fd = openat(dirfd, "link", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+        e = errno;
+        if (fd &gt;= 0) (void)close(fd);
+        printf("nofollow-link-fd=%d errno-eloop=%d\n", fd, e == ELOOP);
+        report("nofollow-blocks-symlink", fd == -1 &amp;&amp; e == ELOOP);
+    }
+
+    /* C: plain openat lets ".." escape the vault (the danger) */
+    {
+        char buf[64];
+        int fd = openat(dirfd, "../outside.txt", O_RDONLY | O_CLOEXEC);
+        int escaped = 0;
+        if (fd &gt;= 0) {
+            int n = read_fd_all(fd, buf, sizeof(buf));
+            escaped = (n == 6 &amp;&amp; strcmp(buf, "ESCAPE") == 0);
+            (void)close(fd);
+        }
+        printf("plain-escape=%d\n", escaped);
+        report("plain-openat-can-escape", escaped);
+    }
+
+#ifdef __linux__
+    /* D1: openat2 BENEATH blocks the ".." escape with EXDEV */
+    {
+        int fd;
+        int e;
+        errno = 0;
+        fd = openat2_beneath(dirfd, "../outside.txt", O_RDONLY | O_CLOEXEC);
+        e = errno;
+        if (fd &gt;= 0) (void)close(fd);
+        printf("beneath-escape-fd=%d errno-exdev=%d\n", fd, e == EXDEV);
+        report("openat2-beneath-blocks-escape", fd == -1 &amp;&amp; e == EXDEV);
+    }
+    /* D2: openat2 NO_SYMLINKS blocks the link with ELOOP */
+    {
+        int fd;
+        int e;
+        errno = 0;
+        fd = openat2_beneath(dirfd, "link", O_RDONLY | O_CLOEXEC);
+        e = errno;
+        if (fd &gt;= 0) (void)close(fd);
+        printf("beneath-link-fd=%d errno-eloop=%d\n", fd, e == ELOOP);
+        report("openat2-nosymlinks-blocks-link", fd == -1 &amp;&amp; e == ELOOP);
+    }
+    /* D3: openat2 still allows a genuine inside file */
+    {
+        char buf[64];
+        int fd = openat2_beneath(dirfd, "data.txt", O_RDONLY | O_CLOEXEC);
+        int ok = 0;
+        if (fd &gt;= 0) {
+            int n = read_fd_all(fd, buf, sizeof(buf));
+            ok = (n == 4 &amp;&amp; strcmp(buf, "SAFE") == 0);
+            (void)close(fd);
+        }
+        printf("beneath-inside-match=%d\n", ok);
+        report("openat2-allows-inside", ok);
+    }
+#else
+    report("openat2-beneath-blocks-escape", 0);
+    report("openat2-nosymlinks-blocks-link", 0);
+    report("openat2-allows-inside", 0);
+#endif
+
+    (void)close(dirfd);
+    (void)unlink(linkp);
+    (void)unlink(data);
+    (void)unlink(outside);
+    (void)rmdir(vault);
+    (void)rmdir(dir);
+    printf("part12.4 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part12.4 part12.4 miniature v1
+[x] version-string
+setup=1
+inside-match=1
+[x] dirfd-inside-file
+nofollow-link-fd=-1 errno-eloop=1
+[x] nofollow-blocks-symlink
+plain-escape=1
+[x] plain-openat-can-escape
+beneath-escape-fd=-1 errno-exdev=1
+[x] openat2-beneath-blocks-escape
+beneath-link-fd=-1 errno-eloop=1
+[x] openat2-nosymlinks-blocks-link
+beneath-inside-match=1
+[x] openat2-allows-inside
+part12.4 checks=7 failed=0
+</code></pre>
+<ul>
+<li><code>nofollow-link-fd=-1 errno-eloop=1</code>: final-component fence.</li>
+<li><code>plain-escape=1</code>: <code>openat</code> alone does not fence — the
+reason §§2–3 exist, asserted rather than hidden.</li>
+<li><code>beneath-escape-fd=-1 errno-exdev=1</code> and
+<code>beneath-link-fd=-1 … eloop=1</code>, with <code>inside-match=1</code>:
+the fence blocks escapes and admits genuine files.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Setup seeds vault + outside + link (<code>setup=1</code>, auxiliary
+print). dirfd opens vault (<code>O_DIRECTORY</code>). Act A: <code>openat</code>
+<code>data.txt</code>+<code>O_NOFOLLOW</code> → fd, reads <code>SAFE</code> (4 bytes).
+Act B: <code>openat</code> <code>link</code>+<code>O_NOFOLLOW</code> → <code>-1/ELOOP</code>.
+Act C: <code>openat</code> <code>../outside.txt</code> → fd, reads <code>ESCAPE</code>
+(6 bytes) — escape proven possible without a fence.
+Act D: <code>openat2</code> BENEATH rejects <code>../outside.txt</code> (<code>EXDEV</code>),
+NO_SYMLINKS rejects <code>link</code> (<code>ELOOP</code>), and the same call
+opens <code>data.txt</code> (<code>SAFE</code>). <code>checks=7 failed=0</code> counts:
+version, inside, nofollow, plain-escape, beneath-escape,
+nosymlinks-link, beneath-inside.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Replace the symlink with a symlinked <strong>directory</strong>
+component (<code>vault/subdir → ../outside-dir</code>): show
+<code>O_NOFOLLOW</code> does <em>not</em> stop it (only the final
+component is fenced), then <code>RESOLVE_NO_SYMLINKS</code> does.</li>
+<li>Race it for real: a helper thread flips <code>vault/data.txt</code>
+between a regular file and a symlink to <code>outside.txt</code>
+while the experiment opens by path vs by <code>O_NOFOLLOW</code>
+dirfd — count how often the path version reads <code>ESCAPE</code>.</li>
+<li>Pass an absolute path as <code>openat2</code> input with BENEATH:
+<code>EXDEV</code>. Then <code>RESOLVE_IN_ROOT</code>: the same absolute path
+resolves inside the vault instead. Know which you mean.</li>
+<li>Swap the symlink target to an absolute path
+(<code>/etc</code>-style): BENEATH rejects; <code>O_NOFOLLOW</code> on the
+final component also rejects — but a mid-path absolute
+symlink is caught only by the resolve flags.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Checking with <code>stat</code>/<code>access</code> then opening by path — the
+TOCTOU §1 exists to kill; decide on the fd (<code>fstat</code>).</li>
+<li>Assuming <code>O_NOFOLLOW</code> fences intermediate components —
+it fences only the basename (§2).</li>
+<li>Assuming <code>openat</code> alone confines you to the directory —
+Act C escapes with <code>..</code>; you need BENEATH or a walk.</li>
+<li>Global <code>RESOLVE_NO_SYMLINKS</code> on user systems where links
+are legitimate — spurious <code>ELOOP</code> outages (manual warns).</li>
+<li>Forgetting <code>O_CLOEXEC</code> on dirfds — vault pins leak to
+children (Part 2’s fd hygiene applies here too).</li>
+<li>Silent fallback from <code>openat2</code> failure to plain <code>open</code> —
+a race-safe API that degrades silently is a vulnerability
+with extra steps.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe-style static/intermediate stores should keep one
+pinned dirfd per root and resolve every request through
+<code>openat2(BENEATH)</code> (or the §4 ladder), with <code>fstat</code> on the
+resulting fd for type/size decisions. BuildForge artifact
+paths get the same treatment: cache dirs are exactly where
+a stray symlink turns a build into a write-what-where bug.
+Log <code>EXDEV</code>/<code>ELOOP</code> from resolve fences as security events,
+not as 404s — someone, or some misbuilt cache, is probing
+the fence.</p>
+<h2 id="production-readiness-checklist--confinement-proven-under-an-active-symlink-race"><a class="header" href="#production-readiness-checklist--confinement-proven-under-an-active-symlink-race">Production readiness checklist — confinement proven under an active symlink race</a></h2>
+<p>Beyond the Production notes above, “uses <code>openat</code>” is not the gate. The gate is measured confinement while an attacker (or a misbuilt cache) flips names underneath you.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Final-component fence</td><td>Symlink planted at the basename, opened via dirfd + <code>O_NOFOLLOW</code></td><td><code>ELOOP</code>; outside file never opened</td></tr>
+<tr><td>Mid-path fence</td><td>Symlinked <strong>directory</strong> component in the path</td><td>Fenced by <code>RESOLVE_BENEATH</code>/<code>RESOLVE_NO_SYMLINKS</code> (<code>openat2(2)</code> where available) or the §4 portable walk — not by <code>O_NOFOLLOW</code> alone</td></tr>
+<tr><td>Decide on the fd</td><td><code>fstat</code> on the opened fd drives type/size decisions</td><td>No <code>stat</code>-then-open-by-path decision remains in the vault/request path</td></tr>
+<tr><td>No silent downgrade</td><td><code>openat2</code> unavailable or returning an error on a target</td><td>Failure is logged and refused, never a silent fallback to plain path <code>open</code></td></tr>
+<tr><td>Absolute-path policy</td><td>Absolute input to a <code>BENEATH</code> root; absolute symlink target</td><td><code>EXDEV</code> (or documented <code>RESOLVE_IN_ROOT</code> semantics) — chosen in writing, tested either way</td></tr>
+<tr><td>fd hygiene</td><td>Dirfds created with <code>O_CLOEXEC</code>; closed on every error path</td><td>No vault dirfd leaks to children; <code>EMFILE</code> drill (below) stays clean</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Log resolve failures (<code>EXDEV</code>, <code>ELOOP</code>) as <strong>security events</strong>: root id, requested relative path class, fence flag that fired, <code>errno</code>. Counters <code>resolve_blocked_total</code> by reason; dashboard alerts on rate spikes — probing looks like a burst of fence hits, not like product 404s.</li>
+<li>Never log the outside target’s contents or an unbounded attacker-controlled path at INFO; cap field length and count suppressed repeats against the log-volume budget.</li>
+<li>Tracing handoff: the vault root id + request id ride on the blocked-event record so a burst can be joined to a client.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Flipping-symlink race: helper thread swaps <code>vault/data.txt</code> between a regular file and a symlink to an outside file while the experiment opens it, path-style vs dirfd-style. Expected signal: path version occasionally reads <code>ESCAPE</code>, dirfd version never does. Pass = zero escapes in the dirfd path over the recorded run.</li>
+<li>Symlinked-directory drill: <code>vault/sub → ../outside-dir</code>. Expected signal: <code>O_NOFOLLOW</code>-only build escapes, <code>RESOLVE_…</code> build blocks. Pass = block recorded as a security event with the firing flag named.</li>
+<li>EMFILE drill: open dirfds (e.g. under a lowered <code>RLIMIT_NOFILE</code>) until <code>openat</code> fails with <code>EMFILE</code>. Expected signal: failures are clean <code>EMFILE</code> returns. Pass = every error path closes its dirfd, the descriptor count returns to baseline, and nothing leaks to children.</li>
+</ol>
+<p>Rollback / containment: stage the ladder per root behind a policy flag (<code>resolve=beneath/no_symlinks/in_root</code>), with the previous policy kept loadable for one release. No persisted state migrates — dirfds are runtime pins. Never half-apply: do not fence the writer while leaving the reader on plain path opens, and do not disable serving a vault mid-change without failing closed.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) explain the
+dirfd race <code>openat</code> removes and the <code>..</code> escape it does
+not; (2) state exactly what <code>O_NOFOLLOW</code> fences and the
+errno it yields; (3) write the <code>openat2</code> BENEATH call and
+predict <code>EXDEV</code> vs <code>ELOOP</code> vs success for escape/link/inside
+inputs; (4) describe the degradation ladder when <code>openat2</code>
+is unavailable; (5) map the pattern to Windows
+<code>FILE_FLAG_OPEN_REPARSE_POINT</code> + handle walks and name what
+does not transfer. If (2) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 12.4: Race-safe openat — pinned directories, O_NOFOLLOW, and RESOLVE_BENEATH fences.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="157-zero-copy.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="159-checkpointing.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="157-zero-copy.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="159-checkpointing.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

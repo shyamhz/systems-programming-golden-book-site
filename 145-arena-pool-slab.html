@@ -1,0 +1,575 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>11.2 Arena, Pool and Slab Allocators - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 11.2 Arena, Pool and Slab Allocators (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Three structures cover most of what hand-rolled memory management actually does. An <strong>arena</strong> (bump allocator) hands out memory in arrival order and frees it all at once — the right shape for a session, a request, a parse. A <strong>pool</strong> pre-carves fixed-size blocks behind a free list — the right shape for nodes of one size that churn forever. A <strong>slab</strong> system groups pools by size class inside a page-sized extent — jemalloc’s small-object design, and the shape every serious general allocator eventually grows. This lesson builds all three miniatures with exact offsets and counters (the slab miniature shares the arena’s backing store; the pool has its own), so you can feel their trade-offs numerically: arenas waste alignment padding but never leak a live block past reset; pools waste nothing inside a block but die at their size; slabs waste the class rounding (17 bytes into a 32-byte class) and buy O(1) everything.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>11.1: the contract these structures keep or trade — arenas deliberately drop per-object <code>free</code>, everything keeps alignment.</li>
+<li>0.6: alignment arithmetic (<code>align_up</code>) used by every bump step here.</li>
+<li>3.3/3.4: virtual memory and <code>mmap</code> — where big backing stores for these structures come from in §11.8.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Arena / bump allocator</strong>: a contiguous region allocated by advancing a cursor; freeing is resetting the cursor (or destroying the region).</li>
+<li><strong>Pool</strong>: a fixed block size, pre-carved, with an explicit free list; allocation and free are both O(1) pointer-stack operations.</li>
+<li><strong>Slab</strong>: a page (extent) carved into equal slots of one size class, tracked by a bitmap or free list; many slabs, one per class.</li>
+<li><strong>Size class</strong>: the rounded size a request is served from (32/64/128…); the gap between request and class is internal fragmentation.</li>
+<li><strong>Lifetime shape</strong>: when a family of objects is born and dies together, the allocator should be shaped like the lifetime, not like individual <code>free</code> calls.</li>
+</ul>
+<h2 id="bridge-from-111"><a class="header" href="#bridge-from-111">Bridge from 11.1</a></h2>
+<p>§11.1’s contract is a menu: keep alignment (always), keep zeroing (where promised), and now decide per data structure which remaining clauses to keep. A log line, a parsed request, a tree node — each has a lifetime <em>shape</em>. Arenas, pools and slabs are the three shapes allocation engineering actually uses; the rest of Part 11 (TailForge §11.7, the <code>mmap</code> creator §11.8, the free-list §11.9) is these three shapes with production armour (canaries, headers, metrics) bolted on.</p>
+<h2 id="1-the-arena-a-cursor-a-reset-and-honesty-about-lifetimes"><a class="header" href="#1-the-arena-a-cursor-a-reset-and-honesty-about-lifetimes">1. The arena: a cursor, a reset, and honesty about lifetimes</a></h2>
+<p>The arena in the experiment is the whole idea, in a few lines:</p>
+<pre><code class="language-c">static void *arena_alloc(size_t n)
+{
+    size_t need = align_up(n, 8);
+    if (need &gt; cap - used) { fails++; return NULL; }
+    void *r = base + used;
+    used += need; allocs++;
+    return r;
+}
+static void arena_reset(void) { used = 0; resets++; }
+</code></pre>
+<p>Three allocations of 24, 24 and 17 bytes land at offsets differing by exactly 24 and 24 (<code>arena-offsets-24-24=1</code>) because 17 aligns up to 24 — internal padding of 7 bytes, the arena’s only waste, and it is <em>visible</em> in the counters (<code>arena-used=72</code>). Exhaustion is a clean counted <code>NULL</code> (<code>arena-exhaust-null=1</code> for a 2000-byte request into 952 remaining bytes), never a silent overlap. Reset reuses the identical start address (<code>arena-reset-reuses-start=1</code>): the strongest reuse guarantee in this book, and the reason a stale pointer into a reset arena is the classic arena bug — after reset the same bytes are a <em>different</em> object’s home.</p>
+<p>Arenas win when lifetimes are nested or simultaneous (parse trees, per-request buffers, §11.7’s sessions). They lose when one long-lived object pins a region full of dead short-lived ones — the cure is marks/nested arenas, or a different shape entirely.</p>
+<h2 id="2-the-pool-fixed-size-free-list-zero-search"><a class="header" href="#2-the-pool-fixed-size-free-list-zero-search">2. The pool: fixed size, free list, zero search</a></h2>
+<p>A pool inverts the arena: the size is fixed at creation, so allocation never searches. Eight blocks of 32 bytes are carved from one <code>malloc</code>, pushed onto a free-list stack in reverse so the first hand-outs are sequential. Allocating three blocks, freeing the middle one, and allocating again returns <em>exactly</em> that middle block (<code>pool-reuses-freed-middle=1</code>, LIFO order, <code>pool-live=3</code>).</p>
+<p>The pool’s contract additions are worth stating because §11.6 and §11.9 reuse them: a <code>pool_free</code> that validates range and block alignment rejects foreign and interior pointers (<code>pool-rejects-bad=11</code>) instead of corrupting the list — one comparison pair buys real robustness. The pool’s costs are equally crisp: a request of 33 bytes into a 32-byte pool is not “slightly too big”, it is unservable; and every block is 32 bytes whether the node needs 9 or 31 (internal waste up to 23 bytes, the slab problem in miniature). Pools are for nodes: list links, connection structs, fixed records.</p>
+<h2 id="3-slabs-pools-organised-by-size-class-inside-extents"><a class="header" href="#3-slabs-pools-organised-by-size-class-inside-extents">3. Slabs: pools organised by size class inside extents</a></h2>
+<p>A slab allocator is pools with a librarian. Requests are rounded to the next size class — here 32, 64, 128 — and served from that class’s slab supply (<code>slab_alloc</code>). The experiment’s three requests show the whole policy: 17 bytes served from the 32-class (<code>slab-class-counts=1,1,0</code>), 33 from the 64-class, and 200 refused as <code>large=1</code> because no class covers it (large requests go to a different mechanism in real systems: direct <code>mmap</code>/<code>VirtualAlloc</code>, §11.8/§11.10). Arena consumption is exactly 32 + 64 = 96 bytes — the class sizes, not the requests.</p>
+<p>Fact-checked against jemalloc’s published design: small objects live in slabs inside extents (page-multiples), tracked by bitmaps; size classes below half the quantum are powers of two, then four classes per doubling, bounding internal fragmentation to roughly 20% for all but the smallest classes. That table is the engineering answer to the pool’s dilemma — too many classes waste metadata, too few waste bytes, geometric spacing is the compromise both glibc’s bins and jemalloc’s bins independently converged on.</p>
+<h2 id="4-choosing-the-shape-lifetime-first-size-second-speed-third"><a class="header" href="#4-choosing-the-shape-lifetime-first-size-second-speed-third">4. Choosing the shape: lifetime first, size second, speed third</a></h2>
+<p>Ask two questions in order. <em>When does it die?</em> All-together → arena. Independently, forever → pool or general allocator. In nested phases → arena with marks (§11.7). <em>How big and how variable?</em> One size → pool. Few sizes → segregated pools/slabs. Arbitrary sizes → general allocator or §11.9’s free-list. Speed follows: arena <code>alloc</code> is one add and a bounds check; pool is one stack pop; slab is a class lookup plus a pop; general allocation is a search. The experiment’s counters make the choice auditable: report <code>used</code>, <code>allocs</code>, <code>fails</code>, <code>live</code> for every shape, and the waste is a number, not an opinion (§11.5 turns the numbers into fragmentation metrics).</p>
+<p>The failure mode to design for is the <em>mixed-lifetime arena</em>: a session arena where one file-global string must outlive the session. The fix is never <code>free</code> — there is none — it is a second arena with the longer lifetime, which is exactly TailForge’s two-arena split in §11.7.</p>
+<h2 id="5-the-windows-twin-heaps-are-arenas-with-handles"><a class="header" href="#5-the-windows-twin-heaps-are-arenas-with-handles">5. The Windows twin: heaps are arenas with handles</a></h2>
+<p>Windows spells these shapes with <code>HeapCreate</code> (an arena you own, with handles instead of a cursor), the process heap (<code>GetProcessHeap</code>, what <code>malloc</code> rides), and the Low-Fragmentation Heap (LFH) — Microsoft’s own segregated small-block machinery, recommended in the <code>HeapAlloc</code> docs for applications allocating many sizes. <code>HeapCreate</code>’s growable/reserve/commit parameters are the arena-sizing question of §1 wearing a Win32 suit: reserve address space, commit as the bump cursor needs it — the exact discipline §11.10 builds by hand with <code>VirtualAlloc</code>. A Windows “pool” per thread is traditionally a private heap with serialization off (<code>HEAP_NO_SERIALIZE</code>) when only its owner thread touches it.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--arena-bump-with-counted-exhaustion"><a class="header" href="#card-1--arena-bump-with-counted-exhaustion">Card 1 — arena bump with counted exhaustion</a></h3>
+<pre><code class="language-c">static void *arena_alloc(size_t n)
+{
+    size_t need = align_up(n, 8);
+    if (need &gt; cap - used) { fails++; return NULL; }
+    void *r = base + used;
+    used += need; allocs++;
+    return r;
+}
+</code></pre>
+<h3 id="card-2--pool-free-list-pushpop-lifo-reuse"><a class="header" href="#card-2--pool-free-list-pushpop-lifo-reuse">Card 2 — pool free-list push/pop (LIFO reuse)</a></h3>
+<pre><code class="language-c">void *pool_alloc(void)          /* pop */
+{
+    if (top == 0) return NULL;
+    live++;
+    return free_list[--top];
+}
+int pool_free(void *p)          /* validated push */
+{
+    if (!in_range(p) || offset(p) % BLOCK != 0) return -1;
+    free_list[top++] = p; live--;
+    return 0;
+}
+</code></pre>
+<h3 id="card-3--slab-class-selection"><a class="header" href="#card-3--slab-class-selection">Card 3 — slab class selection</a></h3>
+<pre><code class="language-c">static const size_t classes[3] = {32, 64, 128};
+for (i = 0; i &lt; 3; i++)
+    if (n &lt;= classes[i]) return slab_take(i);
+large++; return NULL;   /* oversize: another mechanism's job */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Arena backing</td><td><code>malloc</code> region, <code>mmap</code> (§11.8), or static buffer — cursor identical</td><td><code>HeapCreate</code> handle, or <code>VirtualAlloc</code> reserve+commit region</td></tr>
+<tr><td>Free-list validation</td><td>range + alignment check before push (this lesson)</td><td>heap metadata validates on <code>HeapFree</code> in debug/verifier builds</td></tr>
+<tr><td>Size classes</td><td>glibc bins; jemalloc published class table (4 per doubling)</td><td>Low-Fragmentation Heap segregates internally; not app-tunable</td></tr>
+<tr><td>Oversize path</td><td><code>mmap</code>/<code>VirtualAlloc</code> direct mapping (§11.8, §11.10)</td><td><code>VirtualAlloc</code> commit — same call, same role</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>All three shapes over checked backings: a bump arena (offsets 24/24, exhaustion counted, reset reuses the start), a 32-byte pool (middle-block LIFO reuse, foreign/interior rejection), and 32/64/128 slabs (class rounding, large refusal). No addresses printed — offsets and equality booleans only, identical on rerun:</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 11.2: arena bump, fixed pool, segregated slabs miniature.
+   No raw addresses are printed; only offsets, differences and
+   equality booleans, which are identical on every rerun. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+
+#define VERSION "part11.2 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+static size_t align_up(size_t n, size_t a) { return (n + a - 1) &amp; ~(a - 1); }
+
+/* ---------- arena (bump) ---------- */
+static unsigned char *ar_base;
+static size_t ar_cap, ar_used, ar_allocs, ar_fails, ar_resets;
+static void *arena_alloc(size_t n)
+{
+    size_t need = align_up(n, 8);
+    if (need &gt; ar_cap - ar_used) { ar_fails++; return NULL; }
+    {
+        void *r = ar_base + ar_used;
+        ar_used += need;
+        ar_allocs++;
+        return r;
+    }
+}
+static void arena_reset(void) { ar_used = 0; ar_resets++; }
+
+/* ---------- pool (fixed 32-byte blocks, LIFO free list) ---------- */
+#define POOL_BLOCK 32
+#define POOL_N 8
+static unsigned char *pool_base;
+static void **pool_free_list;
+static size_t pool_free_top, pool_live;
+static void *pool_alloc(void)
+{
+    void *r;
+    if (pool_free_top == 0) return NULL;
+    r = pool_free_list[--pool_free_top];
+    pool_live++;
+    return r;
+}
+static int pool_free(void *p)
+{
+    if (!p) return -1;
+    if ((unsigned char *)p &lt; pool_base ||
+        (unsigned char *)p &gt;= pool_base + POOL_BLOCK * POOL_N) return -1;
+    if (((unsigned char *)p - pool_base) % POOL_BLOCK != 0) return -1;
+    pool_free_list[pool_free_top++] = p;
+    pool_live--;
+    return 0;
+}
+
+/* ---------- slab classes over the arena ---------- */
+static const size_t slab_classes[3] = {32, 64, 128};
+static size_t slab_used[3], slab_large;
+static void *slab_alloc(size_t n)
+{
+    int i;
+    for (i = 0; i &lt; 3; i++) {
+        if (n &lt;= slab_classes[i]) {
+            void *r = arena_alloc(slab_classes[i]);
+            if (r) slab_used[i]++;
+            return r;
+        }
+    }
+    slab_large++;
+    return NULL;
+}
+
+int main(void)
+{
+    printf("part11.2 %s\n", VERSION);
+    report("version-string", 1);
+
+    /* Arena: deterministic offsets 24,24,24 for sizes 24,24,17. */
+    ar_base = (unsigned char *)malloc(1024);
+    ar_cap = 1024; ar_used = ar_allocs = ar_fails = ar_resets = 0;
+    if (!ar_base) { printf("[ ] backing FAILED\n"); return 1; }
+    {
+        unsigned char *a = (unsigned char *)arena_alloc(24);
+        unsigned char *b = (unsigned char *)arena_alloc(24);
+        unsigned char *c = (unsigned char *)arena_alloc(17);
+        int off_ok = a &amp;&amp; b &amp;&amp; c &amp;&amp; (b - a) == 24 &amp;&amp; (c - b) == 24;
+        int al_ok = a &amp;&amp; ((uintptr_t)a % 8) == 0 &amp;&amp; ((uintptr_t)b % 8) == 0 &amp;&amp;
+                    ((uintptr_t)c % 8) == 0;
+        printf("arena-offsets-24-24=%d\n", off_ok);
+        printf("arena-used=%d allocs=%d\n", (int)ar_used, (int)ar_allocs);
+        report("arena-bump-offsets-and-used",
+               off_ok &amp;&amp; al_ok &amp;&amp; ar_used == 72 &amp;&amp; ar_allocs == 3);
+        /* Exhaustion is a clean NULL and is counted, not a crash. */
+        {
+            void *big = arena_alloc(2000);
+            printf("arena-exhaust-null=%d fails=%d\n", big == NULL, (int)ar_fails);
+            report("arena-exhaustion-null-counted", big == NULL &amp;&amp; ar_fails == 1);
+        }
+        /* Reset reuses the same start; no per-object free exists. */
+        arena_reset();
+        {
+            void *again = arena_alloc(24);
+            int same = (again == (void *)a);
+            printf("arena-reset-reuses-start=%d used=%d resets=%d\n",
+                   same, (int)ar_used, (int)ar_resets);
+            report("arena-reset-reuses-start", same &amp;&amp; ar_used == 24 &amp;&amp; ar_resets == 1);
+        }
+        arena_reset();
+    }
+
+    /* Pool: free the middle block, the next allocation reuses it. */
+    pool_base = (unsigned char *)malloc(POOL_BLOCK * POOL_N);
+    pool_free_list = (void **)malloc(sizeof(void *) * POOL_N);
+    {
+        int i;
+        void *x, *y, *z, *w;
+        int free_ok;
+        pool_free_top = 0;
+        for (i = POOL_N - 1; i &gt;= 0; i--) pool_free_list[pool_free_top++] = pool_base + (size_t)i * POOL_BLOCK;
+        pool_live = 0;
+        x = pool_alloc(); y = pool_alloc(); z = pool_alloc();
+        free_ok = pool_free(y) == 0;
+        w = pool_alloc();
+        printf("pool-reuses-freed-middle=%d\n", w == y);
+        printf("pool-live=%d free-rc-hit=%d\n", (int)pool_live, free_ok);
+        report("pool-lifo-reuse-middle",
+               x &amp;&amp; y &amp;&amp; z &amp;&amp; w == y &amp;&amp; pool_live == 3 &amp;&amp; free_ok);
+        /* Misaligned / foreign pointers are rejected, live unchanged. */
+        {
+            int bad1 = pool_free(pool_base + 1);
+            int bad2 = pool_free((void *)ar_base);
+            printf("pool-rejects-bad=%d%d live=%d\n", bad1 == -1, bad2 == -1, (int)pool_live);
+            report("pool-rejects-misaligned-foreign",
+                   bad1 == -1 &amp;&amp; bad2 == -1 &amp;&amp; pool_live == 3);
+        }
+        (void)x; (void)z;
+    }
+
+    /* Slabs: 17 -&gt; 32-class, 33 -&gt; 64-class, 200 -&gt; too large. */
+    arena_reset();
+    {
+        void *s1 = slab_alloc(17);
+        void *s2 = slab_alloc(33);
+        void *s3 = slab_alloc(200);
+        int ok = s1 &amp;&amp; s2 &amp;&amp; !s3;
+        printf("slab-class-counts=%d,%d,%d large=%d\n",
+               (int)slab_used[0], (int)slab_used[1], (int)slab_used[2],
+               (int)slab_large);
+        printf("slab-arena-used=%d\n", (int)ar_used);
+        /* arena used: 32 + 64 = 96; large request consumed nothing. */
+        report("slab-rounds-to-class-and-rejects-large",
+               ok &amp;&amp; slab_used[0] == 1 &amp;&amp; slab_used[1] == 1 &amp;&amp;
+               slab_used[2] == 0 &amp;&amp; slab_large == 1 &amp;&amp; ar_used == 96);
+    }
+
+    free(ar_base);
+    free(pool_base);
+    free(pool_free_list);
+    printf("part11.2 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part11.2 part11.2 miniature v1
+[x] version-string
+arena-offsets-24-24=1
+arena-used=72 allocs=3
+[x] arena-bump-offsets-and-used
+arena-exhaust-null=1 fails=1
+[x] arena-exhaustion-null-counted
+arena-reset-reuses-start=1 used=24 resets=1
+[x] arena-reset-reuses-start
+pool-reuses-freed-middle=1
+pool-live=3 free-rc-hit=1
+[x] pool-lifo-reuse-middle
+pool-rejects-bad=11 live=3
+[x] pool-rejects-misaligned-foreign
+slab-class-counts=1,1,0 large=1
+slab-arena-used=96
+[x] slab-rounds-to-class-and-rejects-large
+part11.2 checks=7 failed=0
+</code></pre>
+<ul>
+<li><code>arena-used=72</code>: 24 + 24 + align8(17)=24, the padding visible in the counter.</li>
+<li><code>pool-reuses-freed-middle=1</code>: LIFO is a feature — the hottest block stays cache-hot.</li>
+<li><code>pool-rejects-bad=11</code>: interior (<code>base+1</code>) and foreign pointers refused, <code>live</code> unchanged.</li>
+<li><code>slab-arena-used=96</code>: 32-class + 64-class consumed exactly; the 200-byte request consumed nothing.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Arena: <code>arena_alloc(24)</code> → offset 0, used 24. <code>arena_alloc(24)</code> → offset 24. <code>arena_alloc(17)</code> → align8 = 24, offset 48, used 72. <code>arena_alloc(2000)</code> fails (<code>fails=1</code>). Reset (used 0), <code>arena_alloc(24)</code> returns the original start. Reset again. Pool: slots pushed 7..0, pops give slot 0, 1, 2; freeing slot 1 pushes it on top; next pop is slot 1 — the middle block. Slab (arena reset): <code>slab_alloc(17)</code> takes 32; <code>slab_alloc(33)</code> takes 64; <code>slab_alloc(200)</code> → <code>large=1</code>, arena used stays 96. Checks=7.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Size the arena at 100 bytes and replay the sequence: which allocation fails, and is <code>fails</code> exactly 1? Arenas must fail visibly at the allocation site, not at the use site.</li>
+<li>Change the pool LIFO to FIFO (queue) and re-measure <code>pool-reuses-freed-middle</code>: under FIFO the freed middle block is handed out last. Explain the cache argument for LIFO in one sentence.</li>
+<li>Add a 16-byte slab class and re-run: <code>slab_alloc(17)</code> now lands in the 32-class still — find the request that changes class and the exact byte saving.</li>
+<li>Simulate the mixed-lifetime bug: keep a pointer from before <code>arena_reset</code>, write through it after a new allocation reuses the bytes, then read the “old” object. This is why reset arenas need lifetime discipline (§11.7).</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Treating arena reset as <code>free</code>: every outstanding pointer becomes dangling simultaneously — reset only at a lifetime boundary you control.</li>
+<li>Pool block size chosen for the average node: the 33rd byte sends the pool to its knees (unservable), while 31 bytes waste 23. Size pools for the maximum member, or segregate (§11.9).</li>
+<li>Skipping free-list validation in release because “our pointers are always right” — §11.6 exists because they are not.</li>
+<li>Forgetting that slab <code>large</code> requests need a home: refusing them (as here) is a miniature’s honesty; production routes them to <code>mmap</code>/<code>VirtualAlloc</code>.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>TailForge (§11.7) is this lesson with a job: one arena per tailed file, a temp mark per line. ForgeServe’s connection pools and BuildForge’s node pools are §2 at scale. The rule to carry forward: pick the shape by lifetime in code review, and make the allocator’s counters (<code>used</code>/<code>live</code>/<code>fails</code>) part of the service’s health output — a pool silently at <code>live == capacity</code> is an outage forming.</p>
+<h2 id="production-readiness-checklist--choosing-arena-pool-or-slab-by-lifetime"><a class="header" href="#production-readiness-checklist--choosing-arena-pool-or-slab-by-lifetime">Production readiness checklist — choosing arena, pool or slab by lifetime</a></h2>
+<p>The notes above give the selection rule (lifetime first, section 4). The
+gate here is per-shape evidence: exhaustion must fail visibly at the
+allocation site, and the chosen shape must match the lifetime it serves.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Selection record</td><td>Per subsystem, a written choice (arena/pool/slab/system) justified by lifetime pattern and size histogram</td><td>“Fastest” as the only justification is a no-go; lifetime evidence leads</td></tr>
+<tr><td>Arena discipline</td><td>Arena used only where all bytes die together; reset points audited, no pointer surviving <code>arena_reset</code> (lab 4)</td><td>A use-after-reset aliasing drill passing undetected is a release blocker</td></tr>
+<tr><td>Exhaustion visibility</td><td>Counted failure at the allocation site: arena <code>fails</code>, pool at-capacity, slab class-full each increment a named counter (lab 1)</td><td>Silent <code>NULL</code> propagation to a distant crash site is a no-go</td></tr>
+<tr><td>Pool capacity headroom</td><td>Measured peak live per pool; <code>live == capacity</code> treated as an outage forming (the notes’ health rule)</td><td>Capacity sized by hope or by a single quiet run fails review</td></tr>
+<tr><td>Slab waste accounting</td><td>Internal waste summed over the real size histogram per class (11.5’s method; lab 3’s class-boundary case)</td><td>A class set whose measured waste blows the 11.5 budget is redesigned, not shipped</td></tr>
+<tr><td>Pointer pairing</td><td>A pairing table: arena pointers freed by reset only, pool/slab pointers by their own free, never cross-freed</td><td>Cross-freeing in any test (even a passing one) is a no-go</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Export <code>used</code>/<code>live</code>/<code>fails</code> per arena/pool/slab (the counters the experiments already maintain) on the health endpoint.</li>
+<li>Track pool free-list depth and per-class slab occupancy; alert before <code>live == capacity</code>, not after.</li>
+<li>Record reset counts and reasons per arena — reset frequency is a lifetime-design signal.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Size the arena at 100 bytes and replay the sequence. Expected signal: exactly one counted failure at the expected allocation. Pass = <code>fails</code> matches prediction; fail = late corruption or a wrong count.</li>
+<li>Mixed-lifetime bug (lab 4): keep a pre-reset pointer, write through it after reuse. Expected signal: the aliasing is visible in the drill. Pass = review rules plus tests now forbid the pattern; fail = shipping the pattern with a comment.</li>
+</ol>
+<p>Rollback / containment: allocator shape sits behind the subsystem’s allocation interface. Falling back (arena → chained chunks, pool → system) is a config/versioned change; pointers already issued under one shape are never migrated — the boundary is a drain point where the old shape is emptied, then replaced.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state each shape’s free operation (reset, push, class-return) and its cost; (2) compute an arena’s used bytes including alignment padding; (3) explain why pools validate on free and what LIFO buys; (4) reproduce jemalloc’s size-class rationale (geometric spacing, ~20% bound); (5) route an oversize slab request to its correct mechanism. If (2) is fuzzy, redo the hand-trace with sizes 10, 10, 10.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 11.2: Arena, pool and slab — three lifetime shapes, built and counted.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="144-allocator-contracts.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="146-memory-safety.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="144-allocator-contracts.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="146-memory-safety.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,784 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>12.2 Atomic &amp; Durable Writes - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 12.2 Atomic &amp; Durable Writes (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>There are two different promises a file write can make, and
+production code needs both at once:</p>
+<ul>
+<li><strong>Atomicity</strong>: a reader (or a post-crash recovery) sees the
+old file <em>or</em> the new file — never a torn mixture, never a
+missing file halfway through an in-place overwrite.</li>
+<li><strong>Durability</strong>: once “saved” is reported, the data survives
+a crash or power loss, not just a process exit.</li>
+</ul>
+<p>Neither promise comes from <code>write</code> alone. The recipe that
+delivers both on POSIX is four steps in a fixed order:
+write a <strong>temp file in the same directory</strong>, <code>fsync</code> the
+temp, <code>rename</code> it over the target, then <code>fsync</code> the
+<strong>directory</strong>. Skip the first <code>fsync</code> and the renamed file
+can be empty after a crash; skip the second and the rename
+itself can vanish. This lesson runs the recipe, checksums
+the result, proves the temp is gone, and simulates the
+crash-before-rename orphan that must leave the target
+untouched.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 12.1: <code>write_all</code> — the temp is filled with it, so a
+short write cannot become a silently short “new” file.</li>
+<li>Lesson 1.5: directories, links, <code>rename</code> basics.</li>
+<li>Lesson 1.6: permissions — the temp is created <code>0600</code> via
+<code>mkstemp</code>, so the saved file is never world-readable by
+accident of umask.</li>
+<li>Lesson 10.2 mindset: temp names must be unpredictable and
+exclusively created, never guessed in a shared directory.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Atomic replace</strong>: <code>rename</code> over an existing path swaps
+it in one kernel step; observers see old inode or new
+inode, never a half-written name.</li>
+<li><strong>Durable</strong>: data + needed metadata have reached stable
+storage (<code>fsync</code> returned <code>0</code>), so a crash cannot undo a
+reported success.</li>
+<li><strong>Temp-in-same-directory</strong>: the staging file lives on the
+same filesystem (and directory) as the target, because
+<code>rename</code> across filesystems is <code>EXDEV</code>, not atomic.</li>
+<li><strong>Orphan temp</strong>: a staging file left by a crash between
+create and <code>rename</code>; recovery deletes it, target intact.</li>
+<li><strong>Directory <code>fsync</code></strong>: flushing the directory entry that
+the rename created/changed — the step most often forgotten.</li>
+</ul>
+<h2 id="bridge-from-121"><a class="header" href="#bridge-from-121">Bridge from 12.1</a></h2>
+<p>12.1 proved bytes can be pushed reliably from a buffer into
+the page cache. It also quoted <code>write(2)</code>: success guarantees
+nothing about disk. Overwriting the target in place with
+those reliable loops still fails both promises above: a
+crash mid-overwrite leaves a torn file, and a crash after
+<code>write</code> returns can still lose the new contents. Atomicity
+comes from <em>where</em> you write (temp + rename); durability
+comes from <em>when you stop</em> (two <code>fsync</code>s). This lesson adds
+those two mechanisms to 12.1’s loops.</p>
+<h2 id="1-rename-is-the-atomic-swap-same-filesystem-or-nothing"><a class="header" href="#1-rename-is-the-atomic-swap-same-filesystem-or-nothing">1. <code>rename</code> is the atomic swap: same filesystem or nothing</a></h2>
+<p>Fact-checked against <code>rename(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+int rename(const char *oldpath, const char *newpath);
+</code></pre>
+<ul>
+<li>“If <code>newpath</code> already exists, it will be atomically
+replaced, so that there is no point at which another
+process attempting to access <code>newpath</code> will find it
+missing.” There is briefly a window where both names refer
+to the same file — harmless, and exactly what readers want.</li>
+<li><code>oldpath</code> and <code>newpath</code> must be on the same mounted
+filesystem (<code>EXDEV</code> otherwise). Hence temp-in-target’s-
+directory is not a preference; it is the mechanism.</li>
+<li>If the rename fails, an instance of <code>newpath</code> remains in
+place — the old file is never destroyed by a failed swap.</li>
+<li><code>renameat</code>/<code>renameat2</code> (Linux <code>RENAME_NOREPLACE</code> etc.) are
+dirfd-relative and no-replace variants; 12.4 covers the
+dirfd family. The portable atomic replace is plain
+<code>rename</code> within one directory.</li>
+</ul>
+<p>The experiment proves the swap three ways: the target’s
+checksum after the rename equals the new payload exactly,
+the temp path no longer exists (<code>ENOENT</code>), and <code>stat</code> shows
+a changed inode — a new file took the name, the old file was
+not edited in place.</p>
+<h2 id="2-fsync-the-file-fsync-the-directory-durability-has-two-halves"><a class="header" href="#2-fsync-the-file-fsync-the-directory-durability-has-two-halves">2. <code>fsync</code> the file, <code>fsync</code> the directory: durability has two halves</a></h2>
+<p>Fact-checked against <code>fsync(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;unistd.h&gt;
+int fsync(int fd);
+int fdatasync(int fd);
+</code></pre>
+<ul>
+<li><code>fsync(fd)</code> flushes modified data <strong>and</strong> associated
+metadata for that file, blocks until the device reports
+completion, and is the only way to be sure (the <code>write(2)</code>
+NOTES say so explicitly). <code>EIO</code> here is where delayed
+write-back errors finally surface — check its return.</li>
+<li><code>fdatasync</code> flushes metadata only when needed to retrieve
+the data later (e.g. file size), skipping e.g. <code>mtime</code>;
+cheaper, and sufficient when timestamps may be lost.</li>
+<li>The manual’s warning this lesson is built on: “Calling
+<code>fsync()</code> does not necessarily ensure that the entry in
+the directory containing the file has also reached disk.
+For that an explicit <code>fsync()</code> on a file descriptor for
+the directory is also needed.”</li>
+</ul>
+<p>So a durable rename is ordered:</p>
+<pre><code class="language-text">write temp -&gt; fsync(temp fd) -&gt; close(temp)
+           -&gt; rename(temp, target)
+           -&gt; open(dir) -&gt; fsync(dir fd) -&gt; close(dir fd)
+</code></pre>
+<p>Reordering or omitting either <code>fsync</code> creates a distinct
+crash failure, shown in the table in §4. <code>O_SYNC</code>/<code>O_DSYNC</code>
+at <code>open</code> time (§4) fold the first flush into every write,
+at a per-write cost — for whole-file replacement the
+explicit pair above is cheaper and clearer.</p>
+<h2 id="3-the-temp-file-exclusive-unpredictable-same-directory"><a class="header" href="#3-the-temp-file-exclusive-unpredictable-same-directory">3. The temp file: exclusive, unpredictable, same directory</a></h2>
+<p>The staging file must be created so no attacker and no
+concurrent saver can pre-plant or swap it:</p>
+<ul>
+<li><code>mkstemp(dir/templateXXXXXX)</code> (or <code>mkostemp</code> with
+<code>O_CLOEXEC</code>) creates with <code>O_EXCL</code>, mode <code>0600</code>, and a
+randomised suffix — the kernel picks the name, you do
+not guess <code>+".tmp"</code> in a shared directory (the classic
+symlink-attack shape from Part 10).</li>
+<li>Fill it with 12.1’s <code>write_all</code>; a short write must abort
+the whole save and <code>unlink</code> the temp, never rename a
+truncated payload into place.</li>
+<li><code>fchmod</code> the temp to the target’s intended mode <em>before</em>
+the rename if the target mode differs from <code>0600</code>: after
+the rename the temp’s mode <strong>is</strong> the target’s mode.
+Ownership/ACL preservation is a separate, platform-shaped
+concern — see the Windows twin (§5) and §4.</li>
+<li>On startup, recovery sweeps known temp patterns in the
+directory and unlinks orphans (the experiment’s Act C
+simulates exactly that sweep; the target checksum after
+it still equals the last renamed payload).</li>
+</ul>
+<h2 id="4-crash-cases-o_sync-variants-and-honest-limits"><a class="header" href="#4-crash-cases-o_sync-variants-and-honest-limits">4. Crash cases, <code>O_SYNC</code> variants, and honest limits</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Crash moment</th><th>Without the step</th><th>With the full recipe</th></tr>
+</thead>
+<tbody>
+<tr><td>during temp write</td><td>target still old (good) if temp used; torn if in-place</td><td>target old, orphan temp to sweep</td></tr>
+<tr><td>renamed without file <code>fsync</code>, crash after rename</td><td>renamed file may be empty/size-0 after crash</td><td><code>fsync</code> before rename prevents it</td></tr>
+<tr><td>after rename, before dir <code>fsync</code></td><td>new name may revert to old (or vanish)</td><td>dir <code>fsync</code> makes the swap itself durable</td></tr>
+<tr><td>after both <code>fsync</code>s</td><td>—</td><td>new payload durable and atomic</td></tr>
+</tbody>
+</table>
+</div>
+<p>Adjacent mechanisms, and why the explicit recipe still wins
+for whole-file saves:</p>
+<ul>
+<li><code>O_SYNC</code> (file integrity) / <code>O_DSYNC</code> (data integrity) on
+<code>open</code>: every <code>write</code> waits for storage. Correct for
+journals that append record-by-record (12.6 may choose
+<code>fdatasync</code> per record instead), wasteful as a blanket
+mode for a 100 MB temp you will <code>fsync</code> once.</li>
+<li><code>fsync</code> failure (<code>EIO</code>, <code>ENOSPC</code>) must fail the save and
+keep the old target: report the error, unlink the temp,
+do <strong>not</strong> rename. A caller that ignores <code>fsync</code>’s return
+has durability theatre, not durability.</li>
+<li>Honest limits: this recipe is atomic/durable per <strong>file</strong>
+on a POSIX filesystem that honours <code>fsync</code>. Multi-file
+transactions need a journal (12.6). NFS and exotic
+filesystems weaken <code>rename</code>/<code>fsync</code> folklore — test on
+the filesystem you ship, not the one you wish you had.</li>
+</ul>
+<h2 id="5-the-windows-twin-replacefile-movefileex-flushfilebuffers"><a class="header" href="#5-the-windows-twin-replacefile-movefileex-flushfilebuffers">5. The Windows twin: <code>ReplaceFile</code>, <code>MoveFileEx</code>, <code>FlushFileBuffers</code></a></h2>
+<p>Windows splits the same two promises across named APIs:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX step</th><th>Windows nearest neighbour</th></tr>
+</thead>
+<tbody>
+<tr><td>write temp in same directory</td><td>create temp beside target, <code>CreateFile</code> + <code>WriteFile</code> loop (12.1’s twin rows)</td></tr>
+<tr><td><code>fsync(temp)</code></td><td><code>FlushFileBuffers(tempHandle)</code> — flushes buffered data to disk; handle needs <code>GENERIC_WRITE</code></td></tr>
+<tr><td><code>rename</code> over existing target</td><td><strong><code>ReplaceFileW(replaced, replacement, backup, flags, NULL, NULL)</code></strong> — replaces one file with another, optionally leaving a backup, and preserves attributes/ACLs/creation time of the original onto the replacement</td></tr>
+<tr><td>plain rename (no existing target)</td><td><code>MoveFileExW(..., MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)</code></td></tr>
+<tr><td><code>fsync(dir)</code></td><td>no direct portable twin; <code>MOVEFILE_WRITE_THROUGH</code> requests write-through behaviour for the move</td></tr>
+</tbody>
+</table>
+</div>
+<p>Fact-checked against Microsoft Learn <code>ReplaceFileW</code>
+(winbase.h), <code>CopyFile2</code> (winbase.h, 12.3’s lesson), and
+<code>FlushFileBuffers</code> (fileapi.h):</p>
+<ul>
+<li><code>ReplaceFile</code> “combines several steps within a single
+function”: it renames the original aside (to the backup
+name if given), renames the replacement into its name,
+and deletes/keeps the backup — while copying creation
+time, short name, DACLs, encryption/compression state,
+and named streams from the replaced file. POSIX <code>rename</code>
+does <strong>none</strong> of that preservation; it swaps inodes whole.</li>
+<li>All three paths (replaced, replacement, backup) must be
+on the same volume — the <code>EXDEV</code> rule in Windows dress.</li>
+<li><code>FlushFileBuffers</code> after every small write “can be
+inefficient when used after every write” (Microsoft Learn); the
+recommended shape for frequent durability is unbuffered
+I/O (<code>FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH</code>)
+— the <code>O_DSYNC</code>-like end of the spectrum in §4.</li>
+<li>Failure codes (<code>ERROR_UNABLE_TO_MOVE_REPLACEMENT</code> and
+family) tell you which side of the swap you are on; a
+POSIX <code>rename</code> failure leaves the target instance in
+place, <code>ReplaceFile</code> failures have richer three-file
+states — read <code>GetLastError</code>, do not assume.</li>
+</ul>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--the-whole-durable-replace-recipe"><a class="header" href="#card-1--the-whole-durable-replace-recipe">Card 1 — the whole durable-replace recipe</a></h3>
+<pre><code class="language-c">int fd = mkstemp(tmp);                 /* same dir, 0600, O_EXCL */
+if (write_all(fd, payload, n) != 0) goto fail;
+if (fsync(fd) != 0) goto fail;         /* durability, half 1 */
+if (close(fd) != 0) goto fail;
+fd = -1;
+if (rename(tmp, target) != 0) goto fail;   /* atomic swap */
+int dfd = open(dir, O_RDONLY);
+if (dfd &lt; 0 || fsync(dfd) != 0) { if (dfd &gt;= 0) (void)close(dfd); return -1; } /* durability, half 2; rename already ran: target is the new file, only success reporting is withheld */
+(void)close(dfd);
+</code></pre>
+<h3 id="card-2--failure-path-that-keeps-the-old-file"><a class="header" href="#card-2--failure-path-that-keeps-the-old-file">Card 2 — failure path that keeps the old file</a></h3>
+<pre><code class="language-c">fail:
+    if (fd &gt;= 0) (void)close(fd);
+    (void)unlink(tmp);   /* pre-rename failure: target untouched */
+    return -1;
+</code></pre>
+<h3 id="card-3--windows-shape-sketch-not-compiled-here"><a class="header" href="#card-3--windows-shape-sketch-not-compiled-here">Card 3 — Windows shape (sketch, not compiled here)</a></h3>
+<pre><code class="language-c">/* after writing temp and FlushFileBuffers(hTemp): */
+ReplaceFileW(L"state.txt", L"state.txt.tmp", L"state.txt.bak",
+             REPLACEFILE_IGNORE_MERGE_ERRORS, NULL, NULL);
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Atomic swap</td><td><code>rename</code> same filesystem</td><td><code>ReplaceFileW</code> / <code>MoveFileExW</code> + <code>MOVEFILE_WRITE_THROUGH</code></td></tr>
+<tr><td>File flush</td><td><code>fsync</code> / <code>fdatasync</code></td><td><code>FlushFileBuffers</code></td></tr>
+<tr><td>Directory flush</td><td><code>open(dir)</code> + <code>fsync</code> — required</td><td>no direct twin; write-through flags</td></tr>
+<tr><td>Mode/ACL after swap</td><td>temp’s <code>0600</code>/mode wins unless you <code>fchmod</code> first</td><td><code>ReplaceFile</code> merges original ACLs/attributes</td></tr>
+<tr><td>Backup of old file</td><td>manual second <code>link</code>/<code>rename</code> dance</td><td><code>lpBackupFileName</code> parameter</td></tr>
+<tr><td>Cross-volume temp</td><td><code>EXDEV</code> — must stage beside target</td><td>same-volume requirement, same lesson</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Act A seeds the target with an 18-byte <code>OLD</code> payload.
+Act B runs the full recipe (<code>mkstemp</code> in the same directory,
+<code>write_all</code>, <code>fsync</code>, <code>rename</code>, directory <code>fsync</code>) with a
+31-byte <code>NEW</code> payload and asserts checksum + content, temp
+gone (<code>ENOENT</code>), and inode changed. Act C writes an orphan
+temp and never renames it (the crash window), sweeps it, and
+asserts the target still checksums to <code>NEW</code>. Compiled
+<code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under
+ASan/UBSan, identical output on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+/* Lesson 12.2: atomic + durable writes miniature.
+   A: seed target with OLD payload.
+   B: write NEW payload to temp in same dir, fsync temp,
+      rename over target, fsync the directory.
+   C: orphan temp (crash before rename) leaves target intact. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;sys/stat.h&gt;
+
+#define VERSION "part12.2 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static uint32_t fnv(const unsigned char *p, size_t n)
+{
+    uint32_t h = 2166136261u;
+    size_t i;
+    for (i = 0; i &lt; n; i++) { h ^= (uint32_t)p[i]; h *= 16777619u; }
+    return h;
+}
+
+static int write_all(int fd, const void *buf, size_t n)
+{
+    const unsigned char *p = (const unsigned char *)buf;
+    size_t done = 0;
+    while (done &lt; n) {
+        ssize_t r = write(fd, p + done, n - done);
+        if (r &lt; 0) { if (errno == EINTR) continue; return -1; }
+        if (r == 0) return -1;
+        done += (size_t)r;
+    }
+    return 0;
+}
+
+static int read_file(const char *path, unsigned char *buf, size_t cap)
+{
+    int fd = open(path, O_RDONLY);
+    size_t done = 0;
+    if (fd &lt; 0) return -1;
+    while (done &lt; cap) {
+        ssize_t r = read(fd, buf + done, cap - done);
+        if (r &lt; 0) { if (errno == EINTR) continue; (void)close(fd); return -1; }
+        if (r == 0) break;
+        done += (size_t)r;
+    }
+    (void)close(fd);
+    return (int)done;
+}
+
+static void path_join(char *out, size_t cap, const char *dir, const char *name)
+{
+    (void)snprintf(out, cap, "%s/%s", dir, name);
+}
+
+static int fsync_dir(const char *dir)
+{
+    int fd = open(dir, O_RDONLY);
+    int rc;
+    if (fd &lt; 0) return -1;
+    rc = fsync(fd);
+    (void)close(fd);
+    return rc;
+}
+
+/* Write payload to a fresh temp in dir, fsync, rename to target,
+   fsync dir. Returns 0 on success. tmpname_out receives the temp
+   path used (already renamed away), for the gone-check. */
+static int atomic_write(const char *dir, const char *target,
+                        const char *payload, char *tmpname_out, size_t cap)
+{
+    char tmp[512];
+    int fd;
+    path_join(tmp, sizeof(tmp), dir, "tmpXXXXXX");
+    fd = mkstemp(tmp);
+    if (fd &lt; 0) return -1;
+    if (cap &gt; 0) { (void)snprintf(tmpname_out, cap, "%s", tmp); }
+    if (write_all(fd, payload, strlen(payload)) != 0) {
+        (void)close(fd); (void)unlink(tmp); return -1;
+    }
+    if (fsync(fd) != 0) { (void)close(fd); (void)unlink(tmp); return -1; }
+    if (close(fd) != 0) { (void)unlink(tmp); return -1; }
+    if (rename(tmp, target) != 0) { (void)unlink(tmp); return -1; }
+    if (fsync_dir(dir) != 0) return -1;
+    return 0;
+}
+
+int main(void)
+{
+    char dir[] = "/tmp/gold122XXXXXX";
+    char target[512];
+    char used_tmp[512];
+    const char *oldp = "OLDv1|seed-payload";
+    const char *newp = "NEWv2|atomic-payload-0123456789";
+    unsigned char buf[256];
+    ino_t ino_before = 0, ino_after = 0;
+    struct stat st;
+    int n;
+
+    printf("part12.2 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+    if (mkdtemp(dir) == NULL) { printf("[ ] mkdtemp FAILED\n"); return 1; }
+    path_join(target, sizeof(target), dir, "state.txt");
+
+    /* A: seed OLD directly */
+    {
+        int fd = open(target, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+        int ok = (fd &gt;= 0) &amp;&amp; write_all(fd, oldp, strlen(oldp)) == 0;
+        if (fd &gt;= 0) { if (fsync(fd) != 0) ok = 0; (void)close(fd); }
+        if (ok &amp;&amp; stat(target, &amp;st) == 0) ino_before = st.st_ino;
+        memset(buf, 0, sizeof(buf));
+        n = read_file(target, buf, sizeof(buf));
+        printf("seed-bytes=%d seed-match=%d\n", n,
+               (n == (int)strlen(oldp) &amp;&amp; memcmp(buf, oldp, (size_t)n) == 0));
+        report("seed-old-payload",
+               ok &amp;&amp; n == (int)strlen(oldp) &amp;&amp;
+               memcmp(buf, oldp, (size_t)n) == 0);
+    }
+
+    /* B: atomic replace OLD -&gt; NEW (temp + fsync + rename + dir fsync) */
+    {
+        int rc = atomic_write(dir, target, newp, used_tmp, sizeof(used_tmp));
+        int tmp_gone = (access(used_tmp, F_OK) == -1 &amp;&amp; errno == ENOENT);
+        memset(buf, 0, sizeof(buf));
+        n = read_file(target, buf, sizeof(buf));
+        if (stat(target, &amp;st) == 0) ino_after = st.st_ino;
+        printf("atomic-bytes=%d tmp-gone=%d inode-changed=%d\n", n,
+               tmp_gone, ino_after != ino_before &amp;&amp; ino_before != 0);
+        printf("new-match=%d\n",
+               (n == (int)strlen(newp) &amp;&amp; memcmp(buf, newp, (size_t)n) == 0));
+        report("atomic-replace-checksum",
+               rc == 0 &amp;&amp; n == (int)strlen(newp) &amp;&amp;
+               ino_before != 0 &amp;&amp; ino_after != ino_before &amp;&amp;
+               fnv(buf, (size_t)n) == fnv((const unsigned char *)newp, strlen(newp)) &amp;&amp;
+               memcmp(buf, newp, (size_t)n) == 0);
+        report("temp-gone-after-rename", rc == 0 &amp;&amp; tmp_gone);
+    }
+
+    /* C: crash-before-rename orphan must not touch the target */
+    {
+        char orphan[512];
+        int fd;
+        path_join(orphan, sizeof(orphan), dir, "orphanXXXXXX");
+        fd = mkstemp(orphan);
+        if (fd &gt;= 0) {
+            (void)write_all(fd, "PARTIAL|torn-temp-never-renamed", 30);
+            if (fsync(fd) != 0) { /* best effort simulation */ }
+            (void)close(fd);
+            (void)unlink(orphan); /* what recovery cleanup would do */
+        }
+        memset(buf, 0, sizeof(buf));
+        n = read_file(target, buf, sizeof(buf));
+        printf("after-orphan-bytes=%d\n", n);
+        report("orphan-temp-target-unchanged",
+               fd &gt;= 0 &amp;&amp; n == (int)strlen(newp) &amp;&amp;
+               memcmp(buf, newp, (size_t)n) == 0);
+    }
+
+    (void)unlink(target);
+    (void)rmdir(dir);
+    printf("part12.2 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part12.2 part12.2 miniature v1
+[x] version-string
+seed-bytes=18 seed-match=1
+[x] seed-old-payload
+atomic-bytes=31 tmp-gone=1 inode-changed=1
+new-match=1
+[x] atomic-replace-checksum
+[x] temp-gone-after-rename
+after-orphan-bytes=31
+[x] orphan-temp-target-unchanged
+part12.2 checks=5 failed=0
+</code></pre>
+<ul>
+<li><code>atomic-bytes=31 tmp-gone=1 inode-changed=1</code>: the swap
+installed a new inode and consumed the temp name.</li>
+<li><code>new-match=1</code> plus the FNV checksum in code: this verifies
+the rename and content in-process; it does not prove
+power-loss survival — that needs the §4 crash drill.</li>
+<li><code>after-orphan-bytes=31</code>: the un-renamed partial temp
+changed nothing a reader can observe.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Seed: <code>open(O_CREAT|O_TRUNC)</code>, <code>write_all</code> 18 bytes, <code>fsync</code>,
+close — target is <code>OLD…</code>, inode noted. Replace:
+<code>mkstemp(tmpXXXXXX)</code> in the same dir; <code>write_all</code> 31 bytes;
+<code>fsync</code> temp; close; <code>rename</code> temp → target (inode changes);
+<code>open(dir)</code>+<code>fsync</code>+close; <code>access(temp)</code> now <code>ENOENT</code>.
+Orphan: <code>mkstemp</code>, 30-byte partial write, close, <code>unlink</code>
+with no rename — target re-read still 31 bytes of <code>NEW</code>.
+<code>checks=5 failed=0</code> counts: version, seed, atomic-checksum,
+temp-gone, orphan-unchanged.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Delete the directory <code>fsync</code> from a copy and “crash” by
+remounting/<code>dm-flakey</code> volumes if available — or, on a
+plain disk, simply re-read §2’s table and name the exact
+lost state. Then restore the step.</li>
+<li>Stage the temp in <code>/tmp</code> while the target lives on
+another filesystem (e.g. <code>/dev/shm</code> vs disk): <code>rename</code>
+fails <code>EXDEV</code>. Move the temp beside the target; fixed.</li>
+<li>Make the temp write fail halfway (<code>RLIMIT_FSIZE</code> via
+<code>setrlimit</code> in a variant): a correct saver unlinks the
+temp and keeps the old target; a careless one renames
+the truncation into place.</li>
+<li>Ignore <code>fsync</code>’s return value in a variant and fill the
+filesystem: note how many call sites reported success
+for data that never reached storage.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><code>fsync</code> on the file only — the rename itself is not durable.</li>
+<li>Temp in <code>TMPDIR</code> on another filesystem — <code>EXDEV</code>, or a
+non-atomic copy fallback someone helpfully wrote.</li>
+<li>Guessed temp names (<code>target.tmp</code>) in shared dirs — symlink
+pre-planting; use <code>mkstemp</code> beside the target.</li>
+<li>Renaming a temp whose mode you never set — saved file
+silently becomes <code>0600</code> (or umask-shaped) in production.</li>
+<li>Reporting success before the second <code>fsync</code> returns.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>This recipe is the save path for configuration, checkpoint
+files (12.5 builds its payload), and artifact publishing:
+write temp beside the destination, flush twice, rename
+once, report. ForgeServe/TailForge recovery code should
+treat any <code>*.tmp</code>-pattern orphan at startup as Act C —
+delete it, trust the last renamed target, log the sweep.
+Never “recover” by renaming an orphan over a target whose
+checksum you have not verified (12.6’s journal exists for
+the multi-step version of this problem).</p>
+<h2 id="production-readiness-checklist--atomic-save-durability-proven-by-failure-injection"><a class="header" href="#production-readiness-checklist--atomic-save-durability-proven-by-failure-injection">Production readiness checklist — atomic-save durability proven by failure injection</a></h2>
+<p>Beyond the Production notes above, attach this evidence; “rename worked in the demo” is not a durability gate.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Two-half durability</td><td>File <code>fsync</code> <strong>and</strong> directory <code>fsync</code>, both return values checked</td><td>Success reported only after the second <code>fsync</code> returns; <code>ENOSPC</code>/<code>EIO</code> from <code>fsync(2)</code> abort the save</td></tr>
+<tr><td>Half-written temp is harmless</td><td><code>RLIMIT_FSIZE</code> fault injection (<code>setrlimit(2)</code>) failing the temp write halfway</td><td>Temp unlinked, previous target byte-identical</td></tr>
+<tr><td>Same-directory exclusive temp</td><td><code>mkstemp(3)</code> beside the target; temp mode set before rename</td><td>No guessed <code>target.tmp</code> names; no <code>EXDEV</code> in the supported matrix</td></tr>
+<tr><td>Orphan sweep at startup</td><td>Pre-planted <code>*.tmp</code>-pattern orphan from a simulated crash</td><td>Orphan deleted and logged; last renamed target trusted, orphan never renamed over it unverified</td></tr>
+<tr><td>Cross-filesystem honesty</td><td>Temp staged on a different filesystem than the target</td><td><code>EXDEV</code> fails loudly; no silent copy fallback is introduced</td></tr>
+<tr><td>Windows twin checked</td><td><code>FlushFileBuffers</code> return and <code>ReplaceFile</code> result observed on failure injection</td><td>Failure surfaces <code>GetLastError()</code>; target re-verified by checksum after replace</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>One structured record per save: <code>phase</code> (temp_write/file_fsync/rename/dir_fsync), basename, temp suffix class, <code>errno</code>, duration. Counters: <code>save_failures</code> by phase, <code>orphan_sweeps</code>, <code>rename_failures_exdev</code>.</li>
+<li>Dashboard: p95 duration of each phase; an <code>fsync</code> latency step-change pages before <code>ENOSPC</code> does. If the structure changes shape (e.g. rename returning but dir fsync failing repeatedly), that rename-success-but-not-durable split is the incident — watch it as its own counter.</li>
+<li>Log-volume budget: INFO one line per completed save; failures at WARNING with the phase included. A save-rate × line-size product that exceeds the budget is a design finding, not a logging tweak.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Half-write drill (Break-it 3, as a gate): cap file size so the temp write dies midway. Expected signal: saver unlinks temp, raises the write/<code>fsync</code> error, old config still loads. Pass = old target checksum unchanged; fail = torn target under the real name.</li>
+<li>Missing-dir-fsync drill: drop the directory <code>fsync</code> in a scratch build and crash the volume (<code>dm-flakey</code>/remount where available; otherwise a written tabletop naming the exact lost state). Pass = the release checklist names this step load-bearing for every target filesystem.</li>
+</ol>
+<p>Rollback / containment: roll out behind a save-path flag (<code>atomic_save=on/off</code>), knowing <code>off</code> must be labelled non-durable in the API contract, not silently equivalent. No format migration is needed — the file format is unchanged. Never half-apply: never rename before the file fsync, and never report success before the directory fsync; an upgrade that renames on one host class must not skip the second fsync on another.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) recite the
+four-step order and name the crash each <code>fsync</code> prevents;
+(2) explain why the temp must share the target’s directory;
+(3) state what <code>rename</code> guarantees when the target exists
+and when it fails; (4) contrast <code>fsync</code> vs <code>fdatasync</code> vs
+<code>O_SYNC</code>/<code>O_DSYNC</code> costs; (5) map the recipe to
+<code>ReplaceFileW</code> + <code>FlushFileBuffers</code> and name what Windows
+preserves that POSIX <code>rename</code> does not. If (1) is fuzzy,
+lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 12.2: Atomic &amp; durable writes — temp in place, fsync twice, rename once.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="155-robust-io.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="157-zero-copy.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="155-robust-io.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="157-zero-copy.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,714 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>The final creator lesson replays §11.8’s recipe on Windows — <code>VirtualAlloc</code> reserve-then-commit instead of <code>mmap</code>-then-<code>mprotect</code> — and then closes Part 11 with the instrument every allocator in this part has been feeding: a <strong>metrics and benchmark harness</strong> whose counters are exact, whose timings are honest, and whose workload trace (a checksum over live payloads) makes allocator changes observable without printing an address or a nanosecond. The Windows design is taught in full as labelled design code (a sketch, not compilable as printed), and marked clearly as <em>not compiled on this POSIX host</em>: the experiment compiles the POSIX twin with the same reserve/commit counter discipline, so the semantics you verify here are the semantics the Windows twin inherits.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>11.8: the <code>mmap</code> creator this lesson twins on Windows (page rounding, whole-teardown).</li>
+<li>11.5: fragmentation metrics and the op-counter discipline the harness formalises.</li>
+<li>9.6: benchmarking survey — warmup, repetition, and median methodology applied to allocators.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Reserve</strong>: claim an address range with <code>MEM_RESERVE</code> (<code>PROT_NONE</code> twin) — no physical pages, no commit charge, until committed.</li>
+<li><strong>Commit</strong>: make reserved pages usable (<code>MEM_COMMIT</code> / <code>mprotect</code> RW) — zero-filled by the OS on first access.</li>
+<li><strong>Granularity</strong>: Windows allocation granularity (64 KiB) for reserve addresses vs page size (4 KiB typical) for commits — two different roundings, both from <code>GetSystemInfo</code>.</li>
+<li><strong>Workload trace</strong>: a fixed allocation script plus a payload checksum (here 2766530261) that proves the same bytes were touched the same way on every run.</li>
+<li><strong>Metrics harness</strong>: counters first (assertable), timings second (reported with method) — never conflated in one number.</li>
+</ul>
+<h2 id="bridge-from-119"><a class="header" href="#bridge-from-119">Bridge from 11.9</a></h2>
+<p>§11.8 built the creator on <code>mmap</code>; §11.9 taught it to search, split and segregate. §11.10 asks the production questions the creator deferred: what does reserve/commit buy over map-everything (address-space economics, §1), how do you <em>prove</em> one allocator is better than another (§4’s harness), and what does the Windows twin of everything look like when a deployment target flips? Part 11 ends with an allocator you can build (11.8/11.9), place (11.7), defend (11.3/11.6), and measure (here).</p>
+<h2 id="1-reserve-vs-commit-address-space-is-the-budget-pages-are-the-spend"><a class="header" href="#1-reserve-vs-commit-address-space-is-the-budget-pages-are-the-spend">1. Reserve vs commit: address space is the budget, pages are the spend</a></h2>
+<p>Fact-checked against Microsoft’s <code>VirtualAlloc</code> documentation: <code>MEM_RESERVE</code> claims a virtual address range “without allocating any actual physical storage in memory or in the paging file”; <code>MEM_COMMIT</code> charges memory and guarantees zero contents on first access; the two combine in one call or sequence. Granularity matters twice: a reserve address rounds <em>down</em> to the allocation granularity (<code>dwAllocationGranularity</code>, 64 KiB — get it from <code>GetSystemInfo</code>, never assume), while sizes round <em>up</em> to page boundaries. The experiment’s POSIX twin makes the same two-step physical with <code>mmap(PROT_NONE)</code> (at 4 KiB pages, reserve 20480 bytes = 5 pages for a 20000 request, <strong>committed = 0</strong> at birth: <code>reserved-pages=5</code>) and page-at-a-time <code>mprotect</code> commits.</p>
+<p>The economics: reserving is cheap and committing is the spend, so the twin commits lazily — alloc100 commits exactly one page (<code>commit-calls=1</code>, committed=4096 at 4 KiB pages), alloc5000 commits to the next page boundary (8192, calls=2 at 4 KiB pages). On 32-bit Windows the reserve itself can exhaust address space, which is why jemalloc’s manual (fact-checked) notes <code>opt.retain</code> — retaining virtual memory instead of <code>munmap</code>/<code>MEM_RELEASE</code>-ing, because Windows “disallows split/merged regions with MEM_RELEASE” — is disabled by default on 32-bit. Reserve sizing is an address-space budget decision; commit sizing is a working-set decision. State both numbers, always.</p>
+<h2 id="2-the-windows-creator-taught-not-compiled-on-this-host"><a class="header" href="#2-the-windows-creator-taught-not-compiled-on-this-host">2. The Windows creator, taught (not compiled on this host)</a></h2>
+<p><strong>This section’s code is Windows design, not compiled here</strong> — the verified experiment is the POSIX twin in §3 with the same counters (<code>va_create/alloc/free/destroy</code> — the §2 sketch shows only the reserve/commit functions, not alloc/free/destroy bodies). The Windows creator, step for step against §11.8:</p>
+<pre><code class="language-c">/* Windows twin of the 11.8 creator -- design code, POSIX host */
+void *va_create_win(size_t capacity)
+{
+    SYSTEM_INFO si; GetSystemInfo(&amp;si);
+    size_t res = round_up(capacity, si.dwPageSize);
+    return VirtualAlloc(NULL, res, MEM_RESERVE, PAGE_NOACCESS);
+}
+int va_commit_win(void *base, size_t *committed, size_t need_page)
+{
+    size_t want = round_up(need_page, page_size);
+    while (*committed &lt; want) {
+        if (!VirtualAlloc((char *)base + *committed, page_size,
+                          MEM_COMMIT, PAGE_READWRITE)) return -1;
+        *committed += page_size; commit_calls++;
+    }
+    return 0;
+}
+/* destroy: VirtualFree(base, 0, MEM_RELEASE); -- whole reservation, once */
+</code></pre>
+<p>Note the three Windows-specific disciplines the POSIX twin cannot teach: (a) <code>GetLastError</code>, not <code>errno</code>, reports failure; (b) <code>VirtualFree</code> with <code>MEM_RELEASE</code> requires <code>dwSize=0</code> and the <em>original base</em> — the whole-reservation rule of §11.8 step 9, enforced by the OS; (c) committing already-committed pages is legal (the docs say so), which makes commit idempotent where the twin’s <code>mprotect</code> loop is merely careful. Executable pages additionally need <code>FlushInstructionCache</code> after writing code — out of scope for a data allocator, stated so nobody JITs into this heap by accident.</p>
+<h2 id="3-the-posix-twin-compiled-same-counters-same-discipline"><a class="header" href="#3-the-posix-twin-compiled-same-counters-same-discipline">3. The POSIX twin compiled: same counters, same discipline</a></h2>
+<p><code>va_create(capacity)</code> reserves <code>align_up(capacity, ps)</code> with <code>PROT_NONE</code>; <code>va_alloc</code> bump-allocates 16-aligned, committing pages (<code>mprotect</code> RW) until the bump end is writable; <code>va_free(p, n)</code> is accounting-only in the bump design (bytes become arena waste — the §11.2 session trade, now with page-granular commit underneath); <code>va_destroy</code> <code>munmap</code>s the whole reservation. The scripted workload leaves an exact fingerprint at 4 KiB pages: reserve 20480, commit 4096 after 100 bytes, 8192 after 5000 more, <code>live=5000</code> after freeing the first block (peak 5100), <code>live=5064</code> after a third 64-byte block, waste = committed − used = 8192 − 5184 = <strong>3008</strong>, and a payload checksum over the two live blocks of <strong>2766530261</strong> — the trace that proves identical work happened on every rerun, address-free and time-free.</p>
+<p>That checksum is the harness’s honesty device: a benchmark whose workload <em>touches different bytes</em> than last run’s is measuring a different program. Compute it in the harness, assert it in CI, and only then believe the timings.</p>
+<h2 id="4-the-metricsbenchmark-harness-counters-assert-timings-report"><a class="header" href="#4-the-metricsbenchmark-harness-counters-assert-timings-report">4. The metrics/benchmark harness: counters assert, timings report</a></h2>
+<p>Part 11’s harness has two layers, and conflating them is the §11.5 pitfall this lesson retires:</p>
+<p><strong>Layer 1 — deterministic counters (assertable, CI-green).</strong> <code>reserved, committed, used, live_bytes, peak_bytes, waste, commit_calls, allocs, frees, fails</code> plus the payload checksum. These are exact integers derived from the script — the experiment asserts them (<code>metrics-coherent-page-multiples=1</code>, oversize refusal counted, teardown rc=0). Any allocator change that moves a counter has changed behaviour, full stop; review the diff like code.</p>
+<p><strong>Layer 2 — timed comparison (reported, never asserted).</strong> The method, stated as procedure: (1) replay the <em>same traced workload</em> (checksum-verified) against each allocator variant; (2) warm up (page caches, arena growth, branch predictors), then take many repetitions and report the <strong>median</strong>, not the minimum or a single run; (3) use <code>clock_gettime(CLOCK_MONOTONIC)</code> on POSIX / <code>QueryPerformanceCounter</code> on Windows, and say which; (4) report ops/sec and ns/op <em>alongside</em> layer-1 counters (peak, waste, permille) so a faster-but-fatter allocator cannot hide its retention; (5) pin the machine state you can (frequency scaling noted, other load absent) and print the environment with the number.</p>
+<p>The experiment deliberately prints <strong>no timings</strong>: golden output must be byte-identical on rerun (every lesson in this book), and Layer 2’s numbers belong in a benchmark report attached to the change, with method §4 attached — not in a <code>checks=</code> line. Counters gate the merge; timings inform the decision.</p>
+<h2 id="5-the-windows-twin-is-the-lesson-virtualalloc-creator--harness-notes"><a class="header" href="#5-the-windows-twin-is-the-lesson-virtualalloc-creator--harness-notes">5. The Windows twin is the lesson: VirtualAlloc creator + harness notes</a></h2>
+<p>For completeness, the platform ledger of this lesson: reserve semantics (<code>MEM_RESERVE</code>/<code>PROT_NONE</code>) and commit semantics (<code>MEM_COMMIT</code>/<code>mprotect</code>) are the twin pair; zero-on-commit is documented on Windows and for anonymous POSIX mappings alike; teardown is whole-reservation <code>VirtualFree(..., MEM_RELEASE)</code> vs recorded-length <code>munmap</code>. Harness timing on Windows uses <code>QueryPerformanceCounter</code> (with its frequency from <code>QueryPerformanceFrequency</code>) where POSIX uses <code>CLOCK_MONOTONIC</code> — same layer-2 discipline, different clock spellings, identical layer-1 counters. LFH/<code>HeapCreate</code> remain the no-hand-rolling alternative (§11.9 §5); the creator path here is for when counted, traced, reserve/commit control is the requirement.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--windows-reservecommit-design-code-not-compiled-here"><a class="header" href="#card-1--windows-reservecommit-design-code-not-compiled-here">Card 1 — Windows reserve/commit (design code, not compiled here)</a></h3>
+<pre><code class="language-c">base = VirtualAlloc(NULL, reserved, MEM_RESERVE, PAGE_NOACCESS);
+if (!base) { /* GetLastError() path */ }
+/* commit on demand, page by page: */
+VirtualAlloc(base + committed, page_size, MEM_COMMIT, PAGE_READWRITE);
+/* destroy: */ VirtualFree(base, 0, MEM_RELEASE);
+</code></pre>
+<h3 id="card-2--posix-twin-commit-loop-compiled-in-the-experiment"><a class="header" href="#card-2--posix-twin-commit-loop-compiled-in-the-experiment">Card 2 — POSIX twin commit loop (compiled in the experiment)</a></h3>
+<pre><code class="language-c">while (committed &lt; want) {
+    mprotect(base + committed, page_size, PROT_READ | PROT_WRITE);
+    committed += page_size; commit_calls++;
+}
+</code></pre>
+<h3 id="card-3--checksum-verified-workload-trace-harness-honesty-device"><a class="header" href="#card-3--checksum-verified-workload-trace-harness-honesty-device">Card 3 — checksum-verified workload trace (harness honesty device)</a></h3>
+<pre><code class="language-c">h = 5381;
+for (i = 0; i &lt; 5000; i++) h = h * 33 + p2[i];
+for (i = 0; i &lt; 64;    i++) h = h * 33 + p3[i];
+/* assert h == 2766530261 before believing any timing */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Reserve primitive</td><td><code>mmap(PROT_NONE)</code> whole arena up front (POSIX twin)</td><td><code>VirtualAlloc(MEM_RESERVE, PAGE_NOACCESS)</code></td></tr>
+<tr><td>Commit primitive</td><td>`mprotect(PROT_READ</td><td>PROT_WRITE)` per page</td></tr>
+<tr><td>Granularity pair</td><td>page size only (<code>sysconf</code>)</td><td>allocation granularity (64 KiB) for addresses + page size for sizes</td></tr>
+<tr><td>Teardown</td><td><code>munmap(base, reserved)</code> once</td><td><code>VirtualFree(base, 0, MEM_RELEASE)</code> once</td></tr>
+<tr><td>Timer spelling</td><td><code>clock_gettime(CLOCK_MONOTONIC)</code></td><td><code>QueryPerformanceCounter</code> + frequency query</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>The POSIX twin of the Windows <code>VirtualAlloc</code> creator, same reserve/commit discipline and counters (<code>mmap</code> <code>PROT_NONE</code> reserve, <code>mprotect</code> page commits, whole-reservation <code>munmap</code>), driven by a checksum-verified workload — <strong>the Windows code in §2 is design code, not compiled on this POSIX host</strong>:</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+/* Lesson 11.10: VirtualAlloc-style allocator + metrics harness.
+   This POSIX twin has the same API and the same reserve/commit
+   discipline as the Windows design in the lesson:
+     reserve  = mmap(PROT_NONE) the whole arena up front
+     commit   = mprotect(PROT_READ|PROT_WRITE) page by page
+   (Windows: VirtualAlloc MEM_RESERVE, then MEM_COMMIT.)
+   Metrics are exact counters; a payload checksum makes the
+   workload observable without printing addresses or times. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;sys/mman.h&gt;
+
+#define VERSION "part11.10 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+static size_t align_up_sz(size_t n, size_t a) { return (n + a - 1) &amp; ~(a - 1); }
+
+/* ---------- reserve/commit allocator (bump with accounting) ---------- */
+typedef struct {
+    unsigned char *base;
+    size_t reserved;      /* PROT_NONE reservation */
+    size_t committed;     /* pages made RW so far */
+    size_t used;          /* bump offset */
+    size_t page_size;
+    size_t allocs, frees, live_bytes, peak_bytes, commit_calls, fails;
+} VaArena;
+
+static int va_create(VaArena *a, size_t capacity)
+{
+    long ps_long = sysconf(_SC_PAGESIZE);
+    size_t ps, res;
+    unsigned char *base;
+    memset(a, 0, sizeof(*a));
+    if (ps_long &lt;= 0) return -1;
+    ps = (size_t)ps_long;
+    res = align_up_sz(capacity, ps);
+    if (res == 0) { a-&gt;fails++; return -1; }
+    base = (unsigned char *)mmap(NULL, res, PROT_NONE,
+                                 MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (base == MAP_FAILED) { a-&gt;fails++; return -1; }
+    a-&gt;base = base;
+    a-&gt;reserved = res;
+    a-&gt;page_size = ps;
+    return 0;
+}
+/* Commit pages until `end` is writable. One mprotect per page
+   that newly joins the committed prefix. */
+static int va_commit_to(VaArena *a, size_t end)
+{
+    size_t want = align_up_sz(end, a-&gt;page_size);
+    if (want &gt; a-&gt;reserved) return -1;
+    while (a-&gt;committed &lt; want) {
+        size_t chunk = a-&gt;committed + a-&gt;page_size;
+        int rc = mprotect(a-&gt;base + a-&gt;committed, a-&gt;page_size,
+                          PROT_READ | PROT_WRITE);
+        if (rc != 0) return -1;
+        a-&gt;committed = chunk;
+        a-&gt;commit_calls++;
+    }
+    return 0;
+}
+static void *va_alloc(VaArena *a, size_t n)
+{
+    size_t need = align_up_sz(n, 16);
+    size_t start = align_up_sz(a-&gt;used, 16);
+    void *r;
+    if (n == 0 || need &gt; a-&gt;reserved - start) { a-&gt;fails++; return NULL; }
+    if (va_commit_to(a, start + need) != 0) { a-&gt;fails++; return NULL; }
+    r = a-&gt;base + start;
+    a-&gt;used = start + need;
+    a-&gt;allocs++;
+    a-&gt;live_bytes += n;
+    if (a-&gt;live_bytes &gt; a-&gt;peak_bytes) a-&gt;peak_bytes = a-&gt;live_bytes;
+    return r;
+}
+/* Bump allocator free: accounting only (bytes become arena
+   waste until a reset); the counters are the lesson. */
+static int va_free(VaArena *a, void *p, size_t n)
+{
+    if (!p) return -1;
+    if (n &gt; a-&gt;live_bytes) return -1;
+    a-&gt;live_bytes -= n;
+    a-&gt;frees++;
+    memset(p, 0xEE, n);      /* poison accounting bytes */
+    return 0;
+}
+static int va_destroy(VaArena *a)
+{
+    int rc;
+    if (!a-&gt;base) return -1;
+    rc = munmap(a-&gt;base, a-&gt;reserved);
+    a-&gt;base = NULL;
+    return rc;
+}
+
+/* ---------- deterministic workload / checksum ---------- */
+static uint32_t checksum_step(uint32_t h, unsigned char b)
+{
+    return h * 33u + (uint32_t)b;
+}
+
+int main(void)
+{
+    VaArena va;
+    long ps_long = sysconf(_SC_PAGESIZE);
+    size_t ps = ps_long &gt; 0 ? (size_t)ps_long : 0;
+    unsigned char *p1, *p2, *p3;
+    uint32_t h = 5381u;
+    size_t i;
+
+    printf("part11.10 %s\n", VERSION);
+    report("version-string", 1);
+    printf("page-size=%d\n", (int)ps);
+    report("page-size-usable", ps &gt;= 64 &amp;&amp; (ps &amp; (ps - 1)) == 0);
+
+    if (va_create(&amp;va, 20000) != 0) {
+        printf("[ ] va_create FAILED\n");
+        return 1;
+    }
+    {
+        size_t expect_res = align_up_sz(20000, ps);
+        int ok = va.reserved == expect_res &amp;&amp; va.committed == 0 &amp;&amp;
+                 va.reserved % ps == 0;
+        printf("reserved=%d expect=%d committed0=%d reserved-pages=%d\n",
+               (int)va.reserved, (int)expect_res, va.committed == 0,
+               (int)(va.reserved / ps));
+        report("reserve-only-nothing-committed", ok);
+    }
+
+    /* Alloc 100: commits exactly one page. */
+    p1 = (unsigned char *)va_alloc(&amp;va, 100);
+    {
+        int ok = p1 &amp;&amp; va.committed == ps &amp;&amp; va.commit_calls == 1 &amp;&amp;
+                 ((uintptr_t)p1 % 16) == 0;
+        printf("alloc100 committed=%d commit-calls=%d used=%d\n",
+               (int)va.committed, (int)va.commit_calls, (int)va.used);
+        report("alloc100-commits-one-page", ok);
+    }
+    if (p1) memset(p1, 0x41, 100);
+
+    /* Alloc 5000: used = 112 + 5008 = 5120 -&gt; commits up to page 2
+       when ps=4096 (8192); in general committed is the smallest
+       page multiple &gt;= used. */
+    p2 = (unsigned char *)va_alloc(&amp;va, 5000);
+    {
+        size_t expect_c = align_up_sz(va.used, ps);
+        int ok = p2 &amp;&amp; va.committed == expect_c &amp;&amp;
+                 va.committed &gt;= va.used;
+        printf("alloc5000 committed=%d expect=%d used=%d calls=%d\n",
+               (int)va.committed, (int)expect_c, (int)va.used,
+               (int)va.commit_calls);
+        report("alloc5000-commits-to-page-boundary", ok);
+    }
+    if (p2) memset(p2, 0x42, 5000);
+
+    /* Free p1 (accounting): live drops by exactly 100. */
+    {
+        int rc = va_free(&amp;va, p1, 100);
+        printf("free100-rc=%d live=%d peak=%d\n",
+               rc, (int)va.live_bytes, (int)va.peak_bytes);
+        report("free-accounting-live-5000",
+               rc == 0 &amp;&amp; va.live_bytes == 5000 &amp;&amp; va.peak_bytes == 5100);
+    }
+
+    /* Third block + checksum over p2 payload: workload trace. */
+    p3 = (unsigned char *)va_alloc(&amp;va, 64);
+    if (p3) memset(p3, 0x43, 64);
+    if (p2) for (i = 0; i &lt; 5000; i++) h = checksum_step(h, p2[i]);
+    if (p3) for (i = 0; i &lt; 64; i++) h = checksum_step(h, p3[i]);
+    printf("checksum=%u allocs=%d frees=%d live=%d\n",
+           (unsigned)h, (int)va.allocs, (int)va.frees, (int)va.live_bytes);
+    report("workload-checksum-and-counters",
+           p3 &amp;&amp; h == 2766530261u &amp;&amp; va.allocs == 3 &amp;&amp; va.frees == 1 &amp;&amp; va.live_bytes == 5064);
+
+    /* Metric coherence: committed is a page multiple inside the
+       reservation, and waste = committed - used is exact. */
+    {
+        size_t waste = va.committed - va.used;
+        int ok = va.committed % ps == 0 &amp;&amp; va.committed &lt;= va.reserved &amp;&amp;
+                 waste + va.used == va.committed;
+        printf("waste=%d committed=%d used=%d reserved=%d\n",
+               (int)waste, (int)va.committed, (int)va.used, (int)va.reserved);
+        report("metrics-coherent-page-multiples", ok);
+    }
+
+    /* Oversize request: clean failure, counters move by one. */
+    {
+        void *big = va_alloc(&amp;va, (size_t)1 &lt;&lt; 20);
+        printf("oversize-null=%d fails=%d\n", big == NULL, (int)va.fails);
+        report("oversize-fails-cleanly", big == NULL &amp;&amp; va.fails == 1);
+    }
+
+    {
+        size_t res = va.reserved;
+        int rc = va_destroy(&amp;va);
+        printf("destroy-rc=%d reserved-was=%d base-null=%d\n",
+               rc, (int)res, va.base == NULL);
+        report("destroy-releases-reservation",
+               rc == 0 &amp;&amp; va.base == NULL);
+    }
+
+    printf("part11.10 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part11.10 part11.10 miniature v1
+[x] version-string
+page-size=4096
+[x] page-size-usable
+reserved=20480 expect=20480 committed0=1 reserved-pages=5
+[x] reserve-only-nothing-committed
+alloc100 committed=4096 commit-calls=1 used=112
+[x] alloc100-commits-one-page
+alloc5000 committed=8192 expect=8192 used=5120 calls=2
+[x] alloc5000-commits-to-page-boundary
+free100-rc=0 live=5000 peak=5100
+[x] free-accounting-live-5000
+checksum=2766530261 allocs=3 frees=1 live=5064
+[x] workload-checksum-and-counters
+waste=3008 committed=8192 used=5184 reserved=20480
+[x] metrics-coherent-page-multiples
+oversize-null=1 fails=1
+[x] oversize-fails-cleanly
+destroy-rc=0 reserved-was=20480 base-null=1
+[x] destroy-releases-reservation
+part11.10 checks=10 failed=0
+</code></pre>
+<ul>
+<li><code>reserved=20480 committed0=1 reserved-pages=5</code>: reserve commits nothing — the economics of §1, measured.</li>
+<li><code>alloc100 committed=4096 commit-calls=1</code>: lazy commit, one page spent for 112 used bytes.</li>
+<li><code>checksum=2766530261</code>: the traced workload, byte-identical proof of identical work.</li>
+<li><code>waste=3008 committed=8192 used=5184</code>: committed-minus-used, exact — Layer-1 metrics, assertable.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Create(20000): ps=4096, reserved=align_up=20480, PROT_NONE mmap, committed=0. alloc100: need112, commit to 4096 (calls=1), used112, live100, peak100. alloc5000: need5008 at offset112, used5120, commit to 8192 (calls=2), live5100=peak. free(p1,100): live5000, payload poisoned 0xEE (accounting). alloc64: used5184, live5064. Checksum: h=5381; feed 5000 x 0x42 then 64 x 0x43 (h=h*33+b) -&gt; 2766530261. Waste=8192-5184=3008. alloc 1MiB: need&gt;reserved-used -&gt; NULL, fails=1. destroy: munmap(base,20480)=0. Checks=10.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Commit-policy probe: change the twin to commit in 4-page chunks. <code>commit_calls</code> falls, <code>waste</code> rises by up to 12288. Which Layer-1 numbers move, and which Layer-2 quantity (syscall count) improves? Argue the trade from both layers.</li>
+<li>Retain-vs-release: simulate jemalloc-style retention by skipping <code>munmap</code> at destroy and re-creating on the retained base. Count address-space held after the workload (reserved, committed, live) — then state the 32-bit exhaustion argument against retention in one sentence.</li>
+<li>Write the Layer-2 harness properly for the twin vs <code>malloc</code>: same traced workload (assert checksum), warmup, 31 repetitions, median ns/op, counters printed beside timings. Attach method + environment to the result; a bare number is not a benchmark.</li>
+<li>Break the whole-reservation rule in a copy: <code>VirtualFree</code>-twin <code>munmap(base, committed)</code> instead of <code>reserved</code>. The leaked tail (PROT_NONE pages) faults no test that only touches committed pages — find the Layer-1 counter (reserved-not-released) that exposes it.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Presenting the §2 Windows code as verified: it is design code on a POSIX host — the <em>twin</em> is verified, the spellings are documentation-checked. Say so, as this lesson does.</li>
+<li>Committing the whole reservation up front: you have built an expensive <code>malloc</code> and thrown away reserve/commit economics (§1). Commit on demand, count the calls.</li>
+<li>Assuming one granularity: Windows reserve addresses align to 64 KiB allocation granularity while sizes round to pages — conflating them misplaces every commit.</li>
+<li>Timing without a checksum: different bytes touched, different program measured (§3). Verify the trace, then time it.</li>
+<li>Reporting a single timing run (or a minimum) as “the” number: Layer 2 is medians over repetitions with method attached, or it is weather.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Part 11 closes with the operating rule: <strong>counters gate merges, timings inform decisions, and every allocator ships its Layer-1 fingerprint</strong> (reserved/committed/live/peak/waste/fails + trace checksum) in CI. ForgeServe’s allocator-change template literally diffs those counters; TailForge’s session arenas (§11.7) report the same shape per file. When a future part (14’s event loop, 18’s BuildForge) needs a new allocator, you now have the creator recipe (11.8), the search machinery (11.9), the Windows twin (here), and the harness to prove it earns its place.</p>
+<h2 id="production-readiness-checklist--virtualalloc-reservecommit-and-the-metrics-harness"><a class="header" href="#production-readiness-checklist--virtualalloc-reservecommit-and-the-metrics-harness">Production readiness checklist — VirtualAlloc reserve/commit and the metrics harness</a></h2>
+<p>This creator’s gates are tailored to reserve/commit discipline on the
+Windows side and its POSIX twin: address space is the budget, committed
+pages are the spend, release frees the whole reservation, and the harness
+asserts counters while timings merely report.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Granularity source</td><td>Page size and allocation granularity from <code>GetSystemInfo</code> (Microsoft Learn, <code>VirtualAlloc</code>: use it to determine both), never hard-coded 4 KiB assumptions</td><td>A literal page-size assumption in the reserve path fails review</td></tr>
+<tr><td>Reserve/commit split</td><td><code>MEM_RESERVE</code> does not commit; commit happens in measured chunks with <code>commit_calls</code> counted (lab 1’s trade: fewer calls, more waste)</td><td>Reserve==commit conflation, or a commit chunk policy with no counter evidence, is a no-go</td></tr>
+<tr><td>Failure surfaces</td><td><code>VirtualAlloc</code> returns <code>NULL</code> on failure with detail via <code>GetLastError</code> (Microsoft Learn); every reserve/commit checks it and counts the failure at the allocation site</td><td>An unchecked commit is the Windows twin of 11.8’s <code>NULL</code>-vs-<code>MAP_FAILED</code> bug</td></tr>
+<tr><td>Whole-release</td><td><code>VirtualFree(base, 0, MEM_RELEASE)</code> — base address from the reserve call and size 0 (Microsoft Learn) — releasing the entire reservation; the twin’s partial-<code>munmap</code> leak (lab 4) is caught by a reserved-not-released counter</td><td>Any release path that frees only committed bytes leaks the tail silently: blocker</td></tr>
+<tr><td>Exhaustion fallback</td><td>Written policy for commit/reserve exhaustion (fail counted, shrink session, or retain — lab 2’s 32-bit retention argument stated for this target)</td><td>Address-space exhaustion surfacing as an access violation instead of a counted failure is a no-go</td></tr>
+<tr><td>Harness honesty</td><td>Same traced workload on twin and system allocator: counter asserts (reserved/committed/live/peak/waste/fails + trace checksum, the notes’ Layer-1 fingerprint) must match; timings (warmup, repetitions, median) reported beside method and environment (lab 3)</td><td>A bare timing number, or counters that merely “look plausible”, is not a benchmark (9.6 applies)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Emit reserved, committed, live, peak, waste, fails, <code>commit_calls</code>, and reserved-not-released per allocator instance; log <code>GetLastError</code> codes on reserve/commit/release failures.</li>
+<li>Dashboard: reserved-vs-committed divergence (retention/leak signature) and waste permille after any commit-chunk policy change.</li>
+<li>Keep the POSIX twin’s counters in the identical schema so cross-platform CI diffs are meaningful.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Commit-policy probe (lab 1): switch to 4-page commit chunks. Expected signal: <code>commit_calls</code> falls, <code>waste</code> rises by at most the chunk tail. Pass = the trade is argued from both layers; fail = reporting only the improved layer.</li>
+<li>Whole-reservation break (lab 4): release only the committed length in a copy. Expected signal: no fault on touched pages, but reserved-not-released exposes the leaked tail. Pass = the counter catches it in CI.</li>
+</ol>
+<p>Rollback / containment: reserve/commit sizes are versioned config. Destroy always either releases the whole reservation or explicitly retains it under a named counter — retention is a decision with an address-space price (lab 2), never the accidental remainder of a partial free. Mixed-policy instances never share a reservation.</p>
+<h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
+<p>Part 11 builds the allocator ladder this book ships by: contracts first
+(11.1), shapes by lifetime (11.2), safety layers sized to the build
+flavour (11.3, 11.6), alignment/zeroing honesty (11.4), fragmentation
+accounted as a budget (11.5), TailForge’s session arenas as the worked
+service case (11.7), then the two creators — an <code>mmap</code> backing store
+(11.8), a free-list/segregated engine (11.9) — unified under the
+reserve/commit discipline and metrics harness of 11.10. The closing rule
+from the notes governs all of it: counters gate merges, timings inform
+decisions, and every allocator ships its Layer-1 fingerprint in CI.</p>
+<p>Architecture-in-production recap:</p>
+<ul>
+<li>11.1 is the seam: a counted, overflow-checked wrapper with failure
+paths swept per site. Every later allocator plugs in behind it; no
+later lesson can retrofit counters into uninstrumented call sites.</li>
+<li>11.2 chooses the shape by lifetime: bump arenas where bytes die
+together, pools for fixed-size churn, slabs organised by class — each
+failing visibly at its allocation site when full.</li>
+<li>11.3/11.6 layer safety by flavour: magic always, canary/poison and
+quarantine where evidence is being gathered, with <code>corrupt</code>/<code>double</code>/
+<code>bad</code> treated as page-worthy health signals, never log trivia.</li>
+<li>11.4 makes alignment and zeroing stated policy per site and per
+recycled block, with padding arithmetic verified against the compiler.</li>
+<li>11.5 turns fragmentation into an SLO-shaped number — largest hole
+against the biggest request — watched via fail counters before RSS.</li>
+<li>11.7 is the template service: per-file arenas sized by measured peak,
+temp marks per line, LIFO violations as the canary metric.</li>
+<li>11.8 supplies the backing store (reserve big, bump cheap, release the
+whole mapping once) and 11.9 the search machinery (split, coalesce,
+segregate) that sits on such extents in real general allocators.</li>
+<li>11.10’s harness is how any of it proves it earns its place:
+reserved/committed/live/peak/waste/fails diffed in CI (the miniature
+proves those counters and the checksum; reserved-not-released is a
+production gate below, not a counter this miniature emits), timings
+reported with method, never bare.</li>
+</ul>
+<p>SLO and error-budget framing (project-set targets; examples in brackets):</p>
+<ul>
+<li>Allocation-failure SLO: zero unexpected fails under the acceptance
+trace; budget burns on first counted failure, which names its site.</li>
+<li>Fragmentation SLO: largest hole ≥ 2× biggest traced request, and
+internal-waste permille inside the per-service budget (11.5).</li>
+<li>Leak SLO: zero live blocks at exit in CI debug runs (11.6 leak gate);
+production leak reports by sequence are the paging signal.</li>
+<li>Safety SLO: zero <code>double</code>/<code>corrupt</code> increments in production (11.3);
+any increment is an incident, not a metric wobble.</li>
+<li>Address-space SLO: reserved-not-released returns to zero at every
+destroy (11.10, lab 4); retention, if used, is budgeted explicitly.</li>
+</ul>
+<p>Release checklist for an allocator change (the notes’ template, expanded):</p>
+<ol>
+<li>Wrapper inventory re-grepped; overflow and zero-size drills green (11.1).</li>
+<li>Shape choice recorded with lifetime + histogram evidence (11.2).</li>
+<li>Flavour layers verified per artefact; canary forgery and quarantine
+drills green in CI (11.3, 11.6).</li>
+<li>Alignment/zeroing audit current; padding hand-check asserted (11.4).</li>
+<li>Fragmentation budget recomputed on the current trace; largest-hole
+SLO holds (11.5).</li>
+<li>TailForge-style session metrics (<code>used/peak/fails/violations</code>) in
+bounds under the soak workload (11.7).</li>
+<li>Creator invariants: page-rounding/<code>MAP_FAILED</code> (11.8) or walk/split/
+coalesce counters (11.9) asserted; exhaustion fallback exercised.</li>
+<li>Layer-1 fingerprint diffed against baseline; timing claims carry
+method + environment + manifest (11.10, 9.6).</li>
+</ol>
+<p>Rollback plan: allocator swaps happen per subsystem behind the 11.1
+wrapper seam, at drain/session boundaries — never by migrating live
+blocks between layouts or engines. Layout, shape, flavour, and
+reserve/commit policy are all versioned; rollback restores the previous
+version’s counters schema too, so before/after fingerprints stay
+comparable. A hand-rolled engine that does not win on measured counters
+is replaced by the system allocator without ceremony (the notes’ rule).</p>
+<p>On-call runbook outline:</p>
+<ol>
+<li>Allocation failures spike: read fails by site first, RSS second (11.1, 11.5).</li>
+<li>“Out of memory” with free bytes available: largest-hole graph, then
+the placement-policy record (11.5, 11.9).</li>
+<li>Corruption/<code>double</code> counter moved: flavour layers and the last
+artefact’s build record; reproduce under full debug + ASan (11.3, 11.6).</li>
+<li>Arena service degrading: <code>violations</code> nonzero means a lifetime bug,
+<code>fails</code> means sizing — fix the named one (11.7).</li>
+<li>Mapping/reservation leaks: reserved-not-released and <code>munmaps</code> count
+against created mappings (11.8, 11.10).</li>
+<li>Commit/reserve failures on Windows: <code>GetLastError</code> histogram, then
+the exhaustion-fallback record (11.10).</li>
+</ol>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) explain reserve vs commit economics and both Windows granularities; (2) translate each creator step between <code>mmap</code>/<code>mprotect</code> and <code>VirtualAlloc</code>/<code>VirtualFree</code>, marking what is verified vs design-only; (3) reproduce the twin’s counter fingerprint (20480/8192/5184/3008 at 4 KiB pages, checksum 2766530261); (4) state the two-layer harness rule (counters assert, timings report with method); (5) name the whole-reservation teardown spellings on both platforms. If (4) is fuzzy, lab 3 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 11.10: VirtualAlloc allocator + metrics harness — reserve/commit, twins, and honest benchmarks.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="152-freelist-segregated-allocator.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="155-robust-io.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="152-freelist-segregated-allocator.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="155-robust-io.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

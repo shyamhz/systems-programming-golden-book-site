@@ -1,0 +1,713 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--181-project-manifest--templates-the-build-model--manifest-design-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--181-project-manifest--templates-the-build-model--manifest-design-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 17.15 config-format parsing (key = value, trim, <code>#</code> comments, full-line and inline) · 17.2 slices · 17.12 diagnostics · 17.13 symbol lifetimes.</p>
+<p><strong>New words in this lesson</strong> — <em>manifest</em> (the text file describing a project) · <em>model</em> (the in-memory structs the manifest becomes) · <em>target</em> (one thing to build: an executable or a library) · <em>section</em> (<code>[target:name]</code> header) · <em>golden text</em> (expected printed output compared byte-for-byte in tests, 18.9) · <em>template</em> (a named starter manifest text with <code>{project}</code>-style placeholders; rendering substitutes known placeholders to produce a concrete manifest — an unknown placeholder is an error, never left in the output) · <em>schema</em> (the manifest format version field, <code>schema = 1</code> in this lesson; unknown or newer values are errors).</p>
+<p><strong>Bridge:</strong> Part 17 taught you to parse text into structures. BuildForge — the first final big project — needs exactly that: a build <em>model</em> parsed from a <em>manifest</em>. Everything later (native engine 18.5, CMake/Make export 18.6, import 18.7) reads this one model, so designing it well now pays off ten times.</p>
+<p><strong>1-line essence:</strong> The manifest is human-written text; the model is machine-ready structs of slices into that text. Parse once, validate with counted diagnostics, print deterministically — every other BuildForge mode consumes the result.</p>
+<h2 id="1-model-vs-manifest"><a class="header" href="#1-model-vs-manifest">1. Model vs manifest</a></h2>
+<ul>
+<li>
+<p><strong>Manifest (on disk):</strong> line-based text. <code>key = value</code> lines, <code>#</code> comments (17.15; full-line and inline — everything from <code>#</code> to end-of-line is comment), blank lines ignored. Project keys (<code>project</code>, <code>cc</code>, <code>cflags</code>) before any section; then <code>[target:name]</code> sections each holding <code>type</code>, <code>sources</code>, <code>deps</code>, <code>flags</code>.</p>
+</li>
+<li>
+<p><strong>Model (in memory):</strong> <code>project_t</code> holding name/cc/cflags/schema slices, up to 8 <code>target_t</code>, and error/warning counters. Each target holds name/type slices plus fixed arrays (max 16) of source/dep/flag slices with counts. Fixed capacities are the teaching scaffold; production grows them dynamically (17.11) but keeps the same failure rule: loud error, never silent truncation.</p>
+</li>
+<li>
+<p><strong>Slices, not copies:</strong> every name/item slice points into the manifest source text, so <strong>the source must outlive the model</strong> (17.13 Lab 3). That is deliberate: zero-copy parsing, and the lifetime contract is documented on <code>manifest_parse</code>. Lesson 18.3 copies names when the model must outlive the download/cache text.</p>
+</li>
+<li>
+<p><strong>Templates:</strong> a template is manifest <em>text with placeholders</em>, instantiated before parsing. For example, the <code>minimal</code> template that 18.2’s <code>init</code> renders is:</p>
+<pre><code class="language-text">schema = 1
+project = {project}
+cc = gcc
+cflags = -std=c99 -Wall
+
+[target:app]
+type = exe
+sources = main.c util.c
+</code></pre>
+<p>Substituting <code>{project}</code> yields a concrete manifest that this lesson’s parser reads; substituting an unknown placeholder such as <code>{bogus}</code> must fail at render time in <code>init</code> (18.2) — the parser never sees braces, and a template that still contains <code>{...}</code> after substitution is not a valid manifest. Same template + same substitutions therefore give byte-identical manifest text and the same model dump (the Template determinism gate below); 18.2 §1 lists the three shipped templates (<code>minimal</code>, <code>lib</code>, <code>app+core</code>).</p>
+</li>
+</ul>
+<h2 id="2-defaults-overrides-and-validation"><a class="header" href="#2-defaults-overrides-and-validation">2. Defaults, overrides, and validation</a></h2>
+<p>A new <code>[target:name]</code> section defaults <code>type</code> to <code>exe</code> (slice onto the literal <code>"exe"</code>); an explicit <code>type = lib</code> overrides it. Validation is fused into parsing with 17.12-style counted diagnostics: duplicate target is an <em>error</em> (and re-selects the existing target, so later keys land there — watch the bad manifest below), a type other than <code>exe</code>/<code>lib</code> is an <em>error</em>, an unknown key is an <em>error</em> (a typo must not silently become a different build), a malformed or empty-named section header is an <em>error</em>, a line with no <code>=</code> is an <em>error</em>, an unsupported <code>schema</code>/<code>version</code> value is an <em>error</em>, an unsafe source/dep path (absolute, drive-letter, backslash, or any <code>..</code> component) is an <em>error</em> and the item is not stored, and item overflow past a fixed cap is a counted <em>error</em> naming the cap, never a silent drop. Repeated non-<code>type</code> keys and empty values are <em>warnings</em> (last value wins — see the Function cards). Errors and warnings are counted, so callers decide: refuse to build on any error, proceed-with-warnings otherwise.</p>
+<h2 id="3-deterministic-printing--testable-model"><a class="header" href="#3-deterministic-printing--testable-model">3. Deterministic printing = testable model</a></h2>
+<p><code>model_print</code> emits the project line (including <code>schema=</code>), then targets in manifest order, items space-joined inside brackets, ending with the counters. Same manifest in → same text out, always. That boring determinism is what makes golden-file round-trip tests possible in 18.9: parse a manifest, print the model, compare bytes.</p>
+<h2 id="4-function-cards"><a class="header" href="#4-function-cards">4. Function cards</a></h2>
+<p><strong><code>void manifest_parse(project_t *p, const char *src)</code></strong> — Zeroes <code>*p</code>, walks lines (counting them for diagnostics), trims each, strips inline <code>#</code> comments, skips blanks and full-line <code>#</code> comments. <code>[target:name]</code> opens/selects a target (empty name → error; duplicate → error + select existing; &gt;8 targets → error and following keys are discarded until the next valid header, not reinterpreted as project keys). Other lines split at the first <code>=</code>; missing <code>=</code> → error. Project keys: <code>project</code>/<code>name</code>, <code>cc</code>, <code>cflags</code>, <code>schema</code>/<code>version</code> (only <code>1</code> supported; other values → error; unknown → error). Target keys: <code>type</code> (validated), <code>sources</code>, <code>deps</code>, <code>flags</code> via <code>split_items_checked</code> (unknown → error naming target and key). <code>sources</code>/<code>deps</code> items are path-checked (absolute, drive, backslash, <code>..</code> component → error, item not stored); item overflow past <code>MAX_ITEMS</code> → one counted error per key line, excess items not stored. Repeated project/<code>sources</code>/<code>deps</code>/<code>flags</code> keys keep the last value and warn <code>duplicate key</code>; empty values warn <code>empty value</code> (except <code>type =</code>, which is already a type error). All fields are slices into <code>src</code> — <code>src</code> must outlive <code>*p</code>.</p>
+<p><strong><code>int split_items_checked(project_t *p, int line, slice_t v, slice_t *items, int max, int check_paths)</code></strong> — Splits a whitespace-separated value into at most <code>max</code> item slices (no copying); returns the count stored. With <code>check_paths</code> set (sources/deps) unsafe items are reported and not stored. Items beyond <code>max</code> are not stored and are reported once per line as a counted <code>too many items</code> error naming the cap — overflow is never silent.</p>
+<p><strong><code>void model_print(const project_t *p)</code></strong> — Deterministic dump: <code>project name=.. cc=.. schema=.. cflags=[..]</code>, then per target <code>target NAME type=T</code> plus two-space-indented <code>sources=[..]</code>, <code>deps=[..]</code>, <code>flags=[..]</code>, finally <code>errors=.. warnings=..</code>. Pure read of the model; the golden-test oracle for 18.9.</p>
+<h2 id="5-verified-experiment-parse-a-good-manifest-then-diagnose-a-bad-one"><a class="header" href="#5-verified-experiment-parse-a-good-manifest-then-diagnose-a-bad-one">5. Verified experiment: parse a good manifest, then diagnose a bad one</a></h2>
+<p>Compile with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror exp181.c</code> (also clean under <code>-fsanitize=address,undefined</code>). The same text is run twice plain and twice under ASan/UBSan in a clean directory; outputs must be byte-identical and end with the <code>part18.1 checks=… failed=0</code> sentinel.</p>
+<pre><code class="language-c">/* 18.1 experiment: BuildForge internal model + manifest parser (17.15 config format) */
+#include &lt;ctype.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+typedef struct { const unsigned char *data; size_t len; } slice_t;
+
+static int slice_eq(slice_t s, const char *z)
+{
+    size_t i;
+    if (s.len != strlen(z)) return 0;
+    for (i = 0; i &lt; s.len; i++) if (s.data[i] != (unsigned char)z[i]) return 0;
+    return 1;
+}
+
+static slice_t trim_slice(slice_t s)
+{
+    while (s.len &gt; 0 &amp;&amp; isspace(s.data[0])) { s.data++; s.len--; }
+    while (s.len &gt; 0 &amp;&amp; isspace(s.data[s.len - 1])) s.len--;
+    return s;
+}
+
+static void print_slice(slice_t s) { printf("%.*s", (int)s.len, s.data); }
+
+/* ---------- the internal model: one project, fixed-capacity targets ---------- */
+#define MAX_TARGETS 8
+#define MAX_ITEMS 16
+
+typedef struct {
+    slice_t name;
+    slice_t type;                 /* store "exe" or "lib" as a slice */
+    slice_t sources[MAX_ITEMS]; int nsrc;
+    slice_t deps[MAX_ITEMS];    int ndep;
+    slice_t flags[MAX_ITEMS];   int nflag;
+} target_t;
+
+typedef struct {
+    slice_t name, cc, cflags, schema;
+    target_t targets[MAX_TARGETS]; int ntarget;
+    int errors, warnings;
+} project_t;
+
+/* A source/dep item is unsafe if it is absolute (leading '/' or '\\'),
+   a Windows drive form (X:...), contains a backslash separator, has an
+   empty component ('a//b' or a trailing '/'), or has a '..' component. */
+static int path_is_unsafe(slice_t v)
+{
+    size_t i, start = 0;
+    if (v.len == 0) return 1;
+    if (v.data[0] == '/' || v.data[0] == '\\') return 1;
+    if (v.len &gt;= 2 &amp;&amp; v.data[1] == ':') return 1;
+    for (i = 0; i &lt; v.len; i++)
+        if (v.data[i] == '\\') return 1;
+    for (i = 0; i &lt;= v.len; i++) {
+        if (i == v.len || v.data[i] == '/') {
+            size_t clen = i - start;
+            if (clen == 0) return 1;
+            if (clen == 2 &amp;&amp; v.data[start] == '.' &amp;&amp; v.data[start + 1] == '.')
+                return 1;
+            start = i + 1;
+        }
+    }
+    return 0;
+}
+
+/* Split a value slice on spaces into item slices. Returns count stored.
+   Unsafe items (when check_paths) and items past max are not stored;
+   both are counted errors (overflow reported once per line). */
+static int split_items_checked(project_t *p, int line, slice_t v,
+                               slice_t *items, int max, int check_paths)
+{
+    int n = 0, overflow_reported = 0;
+    size_t i = 0;
+    while (i &lt; v.len) {
+        size_t b;
+        slice_t item;
+        while (i &lt; v.len &amp;&amp; isspace(v.data[i])) i++;
+        if (i &gt;= v.len) break;
+        b = i;
+        while (i &lt; v.len &amp;&amp; !isspace(v.data[i])) i++;
+        item.data = v.data + b; item.len = i - b;
+        if (check_paths &amp;&amp; path_is_unsafe(item)) {
+            printf("error line %d: unsafe path '", line);
+            print_slice(item);
+            printf("'\n");
+            p-&gt;errors++;
+            continue;
+        }
+        if (n &lt; max) { items[n] = item; n++; }
+        else if (!overflow_reported) {
+            printf("error line %d: too many items (cap %d)\n", line, max);
+            p-&gt;errors++;
+            overflow_reported = 1;
+        }
+    }
+    return n;
+}
+
+static target_t *find_target(project_t *p, slice_t name)
+{
+    int i;
+    for (i = 0; i &lt; p-&gt;ntarget; i++)
+        if (p-&gt;targets[i].name.len == name.len &amp;&amp;
+            memcmp(p-&gt;targets[i].name.data, name.data, name.len) == 0)
+            return &amp;p-&gt;targets[i];
+    return NULL;
+}
+
+static void diag_error(project_t *p, int line, const char *what, slice_t arg)
+{
+    printf("error line %d: %s '", line, what);
+    print_slice(arg);
+    printf("'\n");
+    p-&gt;errors++;
+}
+
+static void diag_warning(project_t *p, int line, const char *what, slice_t arg)
+{
+    printf("warning line %d: %s '", line, what);
+    print_slice(arg);
+    printf("'\n");
+    p-&gt;warnings++;
+}
+
+/* Parse one manifest text into the model. The source text must outlive
+   the model: every name/item below is a slice into it (17.13 Lab 3). */
+static void manifest_parse(project_t *p, const char *src)
+{
+    const unsigned char *s = (const unsigned char *)src;
+    size_t len = strlen(src), pos = 0;
+    int line = 0, cur = -1;       /* cur &lt; 0 means: project-level keys */
+    memset(p, 0, sizeof *p);
+    while (pos &lt; len) {
+        size_t eol = pos;
+        slice_t ln, t;
+        line++;
+        while (eol &lt; len &amp;&amp; s[eol] != '\n') eol++;
+        ln.data = s + pos; ln.len = eol - pos;
+        pos = eol + 1;
+        t = trim_slice(ln);
+        { size_t ci; for (ci = 0; ci &lt; t.len; ci++) if (t.data[ci] == '#') { t.len = ci; break; } t = trim_slice(t); }
+        if (t.len == 0) continue;
+        if (t.data[0] == '[') {   /* section header: [target:name] */
+            slice_t inner, nm;
+            target_t *tg;
+            if (t.len &lt; 2 || t.data[t.len - 1] != ']') {
+                printf("error line %d: malformed section header\n", line);
+                p-&gt;errors++;
+                continue;
+            }
+            inner.data = t.data + 1; inner.len = t.len - 2;
+            if (inner.len &lt; 7 || memcmp(inner.data, "target:", 7) != 0) {
+                printf("error line %d: unknown section '", line);
+                print_slice(inner);
+                printf("'\n");
+                p-&gt;errors++;
+                continue;
+            }
+            nm.data = inner.data + 7; nm.len = inner.len - 7;
+            nm = trim_slice(nm);
+            if (nm.len == 0) {
+                printf("error line %d: empty target name\n", line);
+                p-&gt;errors++;
+                cur = -2;   /* discard keys until next valid header */
+                continue;
+            }
+            tg = find_target(p, nm);
+            if (tg) {
+                diag_error(p, line, "duplicate target", nm);
+                cur = (int)(tg - p-&gt;targets);
+                continue;
+            }
+            if (p-&gt;ntarget &gt;= MAX_TARGETS) {
+                printf("error line %d: too many targets\n", line);
+                p-&gt;errors++;
+                cur = -2;   /* discard keys until next valid header */
+                continue;
+            }
+            tg = &amp;p-&gt;targets[p-&gt;ntarget++];
+            memset(tg, 0, sizeof *tg);
+            tg-&gt;name = nm;
+            tg-&gt;type.data = (const unsigned char *)"exe";
+            tg-&gt;type.len = 3;
+            cur = p-&gt;ntarget - 1;
+            continue;
+        }
+        /* key = value line */
+        {
+            size_t eq = 0, ls2;
+            slice_t key, val;
+            int found = 0;
+            for (ls2 = 0; ls2 &lt; t.len; ls2++)
+                if (t.data[ls2] == '=') { eq = ls2; found = 1; break; }
+            if (!found) {
+                printf("error line %d: expected key = value\n", line);
+                p-&gt;errors++;
+                continue;
+            }
+            key.data = t.data; key.len = eq;
+            key = trim_slice(key);
+            val.data = t.data + eq + 1; val.len = t.len - eq - 1;
+            val = trim_slice(val);
+            if (cur == -2) {
+                continue;   /* keys under a rejected target are discarded */
+            } else if (cur &lt; 0) {
+                if (slice_eq(key, "name") || slice_eq(key, "project")) {
+                    if (p-&gt;name.len &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    if (val.len == 0) diag_warning(p, line, "empty value for key", key);
+                    p-&gt;name = val;
+                } else if (slice_eq(key, "cc")) {
+                    if (p-&gt;cc.len &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    if (val.len == 0) diag_warning(p, line, "empty value for key", key);
+                    p-&gt;cc = val;
+                } else if (slice_eq(key, "cflags")) {
+                    if (p-&gt;cflags.len &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    if (val.len == 0) diag_warning(p, line, "empty value for key", key);
+                    p-&gt;cflags = val;
+                } else if (slice_eq(key, "schema") || slice_eq(key, "version")) {
+                    if (p-&gt;schema.len &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    p-&gt;schema = val;
+                    if (!slice_eq(val, "1")) {
+                        printf("error line %d: unsupported schema '", line);
+                        print_slice(val);
+                        printf("' (supported: 1)\n");
+                        p-&gt;errors++;
+                    }
+                } else diag_error(p, line, "unknown project key", key);
+            } else {
+                target_t *tg = &amp;p-&gt;targets[cur];
+                if (slice_eq(key, "type")) {
+                    tg-&gt;type = val;
+                    if (!slice_eq(val, "exe") &amp;&amp; !slice_eq(val, "lib")) {
+                        printf("error line %d: type must be exe or lib in target '", line);
+                        print_slice(tg-&gt;name);
+                        printf("'\n");
+                        p-&gt;errors++;
+                    }
+                } else if (slice_eq(key, "sources")) {
+                    if (tg-&gt;nsrc &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    if (val.len == 0) diag_warning(p, line, "empty value for key", key);
+                    tg-&gt;nsrc = split_items_checked(p, line, val, tg-&gt;sources, MAX_ITEMS, 1);
+                } else if (slice_eq(key, "deps")) {
+                    if (tg-&gt;ndep &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    if (val.len == 0) diag_warning(p, line, "empty value for key", key);
+                    tg-&gt;ndep = split_items_checked(p, line, val, tg-&gt;deps, MAX_ITEMS, 1);
+                } else if (slice_eq(key, "flags")) {
+                    if (tg-&gt;nflag &gt; 0) diag_warning(p, line, "duplicate key", key);
+                    if (val.len == 0) diag_warning(p, line, "empty value for key", key);
+                    tg-&gt;nflag = split_items_checked(p, line, val, tg-&gt;flags, MAX_ITEMS, 0);
+                } else {
+                    printf("error line %d: unknown key in target '", line);
+                    print_slice(tg-&gt;name);
+                    printf("' key '");
+                    print_slice(key);
+                    printf("'\n");
+                    p-&gt;errors++;
+                }
+            }
+        }
+    }
+}
+
+static void print_items(const char *label, const slice_t *items, int n)
+{
+    int i;
+    printf("  %s=[", label);
+    for (i = 0; i &lt; n; i++) {
+        if (i) printf(" ");
+        print_slice(items[i]);
+    }
+    printf("]\n");
+}
+
+/* Deterministic print order: project fields, then targets in manifest
+   order. Golden tests (18.9) compare this text byte-for-byte. */
+static void model_print(const project_t *p)
+{
+    int i;
+    printf("project name=");
+    print_slice(p-&gt;name);
+    printf(" cc=");
+    print_slice(p-&gt;cc);
+    printf(" schema=");
+    print_slice(p-&gt;schema);
+    printf(" cflags=[");
+    print_slice(p-&gt;cflags);
+    printf("]\n");
+    for (i = 0; i &lt; p-&gt;ntarget; i++) {
+        const target_t *t = &amp;p-&gt;targets[i];
+        printf("target ");
+        print_slice(t-&gt;name);
+        printf(" type=");
+        print_slice(t-&gt;type);
+        printf("\n");
+        print_items("sources", t-&gt;sources, t-&gt;nsrc);
+        print_items("deps", t-&gt;deps, t-&gt;ndep);
+        print_items("flags", t-&gt;flags, t-&gt;nflag);
+    }
+    printf("errors=%d warnings=%d\n", p-&gt;errors, p-&gt;warnings);
+}
+
+int main(void)
+{
+    const char *good =
+        "# forgeapp manifest\n"
+        "schema = 1\n"
+        "project = forgeapp\n"
+        "cc = gcc\n"
+        "cflags = -std=c99 -Wall\n"
+        "\n"
+        "[target:app]\n"
+        "type = exe\n"
+        "sources = main.c util.c\n"
+        "deps = core\n"
+        "\n"
+        "[target:core]\n"
+        "type = lib\n"
+        "sources = core.c hash.c\n"
+        "flags = -O2\n";
+    const char *bad =
+        "project = demo\n"
+        "[target:app]\n"
+        "type = exe\n"
+        "sources = main.c\n"
+        "[target:app]\n"
+        "type = banana\n"
+        "bogus = 1\n";
+    project_t p;
+    int checks = 0, failed = 0;
+    manifest_parse(&amp;p, good);
+    model_print(&amp;p);
+    checks++; if (p.errors != 0) failed++;
+    checks++; if (p.warnings != 0) failed++;
+    checks++; if (!slice_eq(p.schema, "1")) failed++;
+    printf("--- bad manifest ---\n");
+    manifest_parse(&amp;p, bad);
+    printf("errors=%d warnings=%d\n", p.errors, p.warnings);
+    checks++; if (p.errors != 3) failed++;
+    checks++; if (p.warnings != 0) failed++;
+    printf("part18.1 checks=%d failed=%d\n", checks, failed);
+    return failed ? 1 : 0;
+}
+</code></pre>
+<p><strong>Expected output:</strong></p>
+<pre><code>project name=forgeapp cc=gcc schema=1 cflags=[-std=c99 -Wall]
+target app type=exe
+  sources=[main.c util.c]
+  deps=[core]
+  flags=[]
+target core type=lib
+  sources=[core.c hash.c]
+  deps=[]
+  flags=[-O2]
+errors=0 warnings=0
+--- bad manifest ---
+error line 5: duplicate target 'app'
+error line 6: type must be exe or lib in target 'app'
+error line 7: unknown key in target 'app' key 'bogus'
+errors=3 warnings=0
+part18.1 checks=5 failed=0
+</code></pre>
+<p>Read the bad manifest with §2 eyes: the second <code>[target:app]</code> is an error, but parsing continues <em>into that same target</em> — so <code>type = banana</code> overwrites app’s type and errors, then <code>bogus = 1</code> errors as an unknown key. Counters (3 errors, 0 warnings) let the caller refuse to build while still telling the user everything that is wrong in one pass (17.12). The driver then checks those exact counters, prints the <code>part18.1 checks=5 failed=0</code> sentinel, and returns non-zero only if a check fails — the bad manifest itself is the expected fixture, not a driver failure. The good manifest is the golden text: same input, same bytes, every run — 18.9 will diff against exactly this shape.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<p><strong>Lab 1 — duplicate source.</strong> Add <code>sources = main.c main.c</code>: parsing <em>succeeds</em> and model_print shows the duplicate twice. The parser’s job is syntax + key validation; duplicate-source rejection is a <em>validation</em> pass (18.2 doctor). Predict: does any diagnostic fire at parse time? No — and that separation is deliberate.</p>
+<p><strong>Lab 2 — unknown type.</strong> <code>type = banana</code> is error line 6 above. Try <code>type = EXE</code> (uppercase): also an error — slice comparison is case-sensitive, like filenames on Linux/macOS/BSD (Pitfalls).</p>
+<p><strong>Lab 3 — missing ‘=’.</strong> A line <code>justtext</code> (no ‘=’) prints <code>error line N: expected key = value</code>. Try a section-like line <code>[targetapp]</code> — no colon: <code>unknown section 'targetapp'</code>. Try <code>[target:app</code> — no closing bracket: <code>malformed section header</code>. Three different diagnostics for three different mistakes; never one generic ‘parse error’.</p>
+<p><strong>Lab 4 — overrides.</strong> Repeat a key in one target: <code>type = exe</code> then later <code>type = lib</code>. Last wins, no diagnostic (same rule as §2 defaults, extended). Predict model_print’s type line before running. Production note: silent last-wins is fine for teaching; a linter warning belongs in doctor (18.2).</p>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Paths: store ‘/’, convert at use.</strong> Manifests store forward slashes (<code>src/main.c</code>). On Windows, convert to backslash only at the fopen/spawn boundary (Part 1) — never bake <code>\</code> into a manifest that must travel between platforms.</li>
+<li><strong>Case sensitivity.</strong> Filenames and target names compare byte-exact. <code>App</code> and <code>app</code> are two targets on Linux; on a case-insensitive Windows volume they collide on disk. doctor (18.2) checks this; the parser does not guess.</li>
+<li><strong>Slice lifetime.</strong> Every name/item in the model points into the manifest text. If you free or overwrite that text, the model dangles (17.13 Lab 3). 18.3 copies strings when the model must outlive the parse buffer; here the driver strings are static, so slices are safe and zero-copy.</li>
+<li><strong>Capacity overflow is a counted error.</strong> <code>split_items_checked</code> stops storing past MAX_ITEMS and reports one <code>too many items (cap 16)</code> error per key line; <code>manifest_parse</code> errors past MAX_TARGETS targets and discards keys under the rejected target until the next valid header. Production replaces fixed arrays with grown buffers (17.11) but keeps the same rule: loud error, never silent truncation.</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<ul>
+<li>Same parser, same bytes: pure C99 text processing with no OS calls in the fence, so a manifest parses identically on Linux, macOS, BSD, and Windows (static assessment — the fence was exercised on Linux; the Windows twin is the same source with no platform branch).</li>
+<li><strong>Windows twin:</strong> there is no separate Windows code path in this lesson. The twin difference arrives at <em>use</em> time (18.2/18.5): stored paths keep <code>/</code> separators and are converted only at the fopen/spawn boundary, and target-name comparison is byte-exact here (no case folding), exactly as the Pitfalls below state.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li><strong>One model, three modes.</strong> Native engine (18.5), CMake/Makefile exporters (18.6), and importers (18.7) all consume/produce this same model. The manifest is the single source of truth; parsers and emitters are interchangeable skins over it.</li>
+<li><strong>TailForge (Part 19) does not use this manifest.</strong> Its config is the 17.15 key=value format without targets. Do not generalise BuildForge’s sections into every tool — match the format to the job.</li>
+<li><strong>Platforms:</strong> pure C99 text processing, no OS calls. Identical behaviour on Linux, macOS, BSD, and Windows; path conversion happens at the Part 1 boundary when files are actually opened.</li>
+</ul>
+<h2 id="production-readiness-checklist--manifest-schema-capacities-and-template-determinism"><a class="header" href="#production-readiness-checklist--manifest-schema-capacities-and-template-determinism">Production readiness checklist — manifest schema, capacities, and template determinism</a></h2>
+<p>The Production notes above describe the model. As a gate, the manifest is the contract
+every later lesson trusts, so ship it only when the table holds:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Schema pinned</td><td><code>schema</code>/<code>version</code> field recorded in the model and printed by the canonical dump (<code>schema=1</code>)</td><td>Unknown or newer schema (any present value other than <code>1</code>) is an error, never a guess</td></tr>
+<tr><td>Validation is fatal where it matters</td><td>Duplicate target, bad type, unknown key, unsupported schema, unsafe path, and capacity overflow counted as errors</td><td>Build configuration fails on any error; nothing is silently truncated. (Repeated keys and empty values are warnings — last wins — and are the only non-fatal diagnostics.)</td></tr>
+<tr><td>Path safety</td><td>Every source, dep, and output path checked as a relative project path</td><td>Absolute paths and <code>..</code> escapes rejected with file:line</td></tr>
+<tr><td>Template determinism</td><td>Template bytes hashed; render the same template with the same substitutions twice in clean dirs (18.2 <code>init</code>) and parse both results</td><td>Byte-identical manifest text, trees, hashes, and model dumps; an unknown <code>{placeholder}</code> fails the render</td></tr>
+<tr><td>Defaults documented</td><td>Defaults table (type <code>exe</code>, compiler, flags) reviewed against the printed model</td><td>Overridden and defaulted values are distinguishable in output</td></tr>
+<tr><td>Lifetime contract</td><td>Slice lifetime rule stated at the parse API and tested by a use-after-parse case</td><td>No model slice points into freed or reused text</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Emit, per parse: manifest path and content hash,
+target/source/flag counts, error and warning counters, the first offending
+<code>file:line:key</code>, and which capacity was hit when one is. Watch error counter above zero
+and template-hash drift between releases; both are release blockers, not log noise.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Capacity drill: feed a manifest with one target/source over the fixed caps. Expected
+signal: counted error naming the cap (<code>too many items (cap 16)</code> / <code>too many targets</code>),
+no partial model trusted — a caller must refuse to build when <code>errors&gt;0</code>. Fail if
+any entry is silently dropped.</li>
+<li>Escape drill: add a source path of <code>../outside.c</code> and an absolute path (<code>/etc/passwd</code>).
+Expected signal: both rejected with <code>unsafe path</code> diagnostics and not stored, so
+<code>model_print</code> never shows them as usable inputs. Fail if either is stored.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Version the manifest schema and the templates separately from
+the parser: keep the previous parser able to read the previous minor schema, migrate by
+explicit conversion, and never rewrite a user’s manifest in place without a diff. A bad
+template release is contained by pinning the earlier template hash in <code>init</code>, not by
+editing projects already generated.</p>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>After <code>deps = core</code> under <code>[target:app]</code>, app’s target fields are name, type, sources, deps, and flags — five fields. <code>flags = -O2</code> is on line 15 of the good manifest (<code>schema = 1</code> is line 2) and lands in target <code>core</code>, because <code>[target:core]</code> is the current section by then.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<ol>
+<li>Hand-trace the good manifest: after <code>deps = core</code> under <code>[target:app]</code>, list app’s five fields (name, type, sources, deps, flags). Which line number is <code>flags = -O2</code> on, and which target receives it?</li>
+<li>Predict a manifest: <code>project = x</code> / <code>[target:a]</code> / <code>type = banana</code> / <code>sources = a.c</code> / <code>[target:a]</code> again. List every diagnostic in order with its line number. (Sketch: line 3 type error, line 5 duplicate target error; sources still land in a; counters errors=2 warnings=0.)</li>
+<li>Why is slice-into-source acceptable in this experiment but not for the 18.3 library cache? (Sketch: here the driver strings outlive the model; a cache persists across runs and processes, so it must own copied bytes.)</li>
+<li><strong>Your turn:</strong> add a <code>defines</code> target key (like flags, but semantically -D macros) end-to-end: parse it, store it, print it in model_print between deps and flags. Predict the new golden line for a target with <code>defines = DEBUG FOO</code> before running.</li>
+</ol>
+<hr>
+<p>|—|—|—|</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 18.1 done — I can design a build model and parse its manifest</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="32-tailscript-a-minilang-for-tailforge.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="34-project-manager-cli.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="32-tailscript-a-minilang-for-tailforge.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="34-project-manager-cli.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

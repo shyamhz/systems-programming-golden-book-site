@@ -1,0 +1,666 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>11.9 Build a Free-List and Segregated Allocator (Creator) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 11.9 Build a Free-List and Segregated Allocator (Creator) (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>§11.8’s creator bump-allocates inside one mapping; this creator lesson adds the two mechanisms that make a general allocator: <strong>address-ordered first-fit with splitting and coalescing</strong> over an implicit block chain, and <strong>segregated size-class pools</strong> with per-class free lists. Both engines are built in one experiment over fixed heaps, with every offset, split and coalesce counted: four 120-byte blocks, a freed tail that coalesces to 664, a 600-byte allocation that skips a 240-byte hole and splits the big one at payload offset 376, and segregated classes (32/64/128/256) that refuse a 999-byte request while other classes sit idle. Build this, and real allocators (glibc bins, jemalloc slabs, LFH in spirit) stop being magic and become variations on machinery you have debugged.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>11.8: header layout, alignment totals, and chain-walk validation — reused verbatim here.</li>
+<li>11.5: fragmentation metrics (holes, largest, permille) that coalescing must move.</li>
+<li>11.2: segregated pools/slabs in miniature — engine B is that shape with a creator’s validation.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Implicit free list</strong>: blocks tile the heap back-to-back; allocation walks headers from offset 0 — no separate list links, the heap <em>is</em> the list.</li>
+<li><strong>Splitting</strong>: serving a request from a larger free block and leaving the remainder as a new free block (counted; threshold-guarded).</li>
+<li><strong>Coalescing</strong>: merging a freed block with free neighbours (next first, then previous by walk) so holes grow instead of splintering.</li>
+<li><strong>Segregated pools</strong>: one free list per size class; allocation is class-select + pop, free returns to its own class.</li>
+<li><strong>MIN_SPLIT</strong>: the smallest remainder worth creating (header + minimum payload); smaller remainders stay inside the granted block as internal waste.</li>
+</ul>
+<h2 id="bridge-from-118"><a class="header" href="#bridge-from-118">Bridge from 11.8</a></h2>
+<p>§11.5 showed a first-fit heap <em>without</em> coalescing failing a 600-byte request against 768 free bytes. §11.9 is that heap taught to heal: split on the way in, coalesce on the way out, count both operations — then contrast the whole-heap search against segregated pools that never search at all. Two engines, one experiment, and the numbers decide which shape your workload wants.</p>
+<h2 id="1-engine-a-invariants-the-heap-is-a-chain-you-can-always-walk"><a class="header" href="#1-engine-a-invariants-the-heap-is-a-chain-you-can-always-walk">1. Engine A invariants: the heap is a chain you can always walk</a></h2>
+<p>Engine A tiles a 1024-byte heap with blocks <code>[total:16B header][payload]</code>, headers carrying <code>total</code> (header+payload) and a free flag. The invariants are the whole design:</p>
+<ul>
+<li>Blocks tile exactly: starting at 0 and adding each <code>total</code> lands on 1024 (the <code>a_stats</code> walk asserts this by construction — a corrupted <code>total</code> hangs or diverges the walk, which is why §11.3’s headers carried magic too).</li>
+<li>Free blocks are findable two ways: by the linear walk (allocation) and by offset arithmetic (<code>offset = p - heap - 16</code>, for free).</li>
+</ul>
+<p>Four 100-byte requests each need <code>16 + align8(100) = 120</code> bytes; after four allocations the walk reports one 544-byte tail hole, 5 blocks (<code>free=544 largest=544 holes=1 blocks=5</code>). Every later number in this section is those invariants being exercised.</p>
+<h2 id="2-splitting-and-coalescing-the-two-counted-operations"><a class="header" href="#2-splitting-and-coalescing-the-two-counted-operations">2. Splitting and coalescing: the two counted operations</a></h2>
+<p><strong>Splitting (alloc path).</strong> First-fit scans in address order for a free block with <code>total &gt;= need</code>. If the remainder <code>total - need &gt;= MIN_SPLIT (24 = header + 8-byte minimum payload)</code>, carve it as a new free block (<code>splits++</code>); otherwise grant the whole block and eat the sliver as internal waste. The threshold is the anti-splinter rule from §11.5’s pitfalls: remainders smaller than a minimal block can never serve a request, only fragment the walk.</p>
+<p><strong>Coalescing (free path).</strong> Freeing marks the block free, then merges <em>forward</em> if the next block is free, then <em>backward</em> if the previous block (found by walking from 0 — the implicit list’s price and virtue) is free; each merge counts. The experiment’s script, with offsets:</p>
+<ul>
+<li>Free block b (offset 120): neighbours used → hole of 120.</li>
+<li>Free block d (offset 360): next neighbour is the 544 tail → merge to <strong>664</strong> (<code>coalesces=1</code>; free total 120+664=784, holes=2). Compare §11.5’s same-shaped script <em>without</em> coalescing: 3 holes, largest 512. Coalescing is visible exactly here.</li>
+<li>Free block a (offset 0): next is free b → merge to <strong>240</strong> (<code>coalesces=2</code>; free=904, largest=664).</li>
+<li>Alloc 600 (<code>need=616</code>): first-fit <em>skips</em> the 240 hole (too small), splits the 664 hole leaving 48 (<code>splits=5</code>: four initial carves + this one), payload lands at offset 360+16=<strong>376</strong> (<code>A-alloc600-in-big-hole=1</code>, free=288, largest=240).</li>
+</ul>
+<p>Those five numbers — coalesces 2, splits 5, payload offset 376, largest 240, free 288 — are the engine’s signature, and the lab asks you to perturb the script and predict them anew.</p>
+<h2 id="3-engine-b-segregated-pools-trade-search-for-class-exhaustion"><a class="header" href="#3-engine-b-segregated-pools-trade-search-for-class-exhaustion">3. Engine B: segregated pools trade search for class exhaustion</a></h2>
+<p>Engine B keeps four pools (classes 32/64/128/256, four slots each = 1920 bytes, 1.875 KiB, of small-object supply in miniature) with per-class slot stacks. <code>seg_alloc(n)</code> picks the smallest class ≥ n (17→32, 33→64, 100→128 in the run), pops a slot; <code>seg_free(p)</code> <em>identifies the pool by address range</em>, checks slot alignment, and pushes back onto that class’s stack — an interior pointer (<code>s1+1</code>) is refused (<code>B-interior-reject=1</code>). A 999-byte request finds no class: <code>large=1</code>, counted refusal, the oversize path of §11.2/§11.8 (direct mapping) is the correct home, stated rather than improvised.</p>
+<p>The trade is explicit in the counters: engine B never searches and never coalesces, so a request for an exhausted class (e.g. a 17-byte request when the 32-byte class is empty) is refused even while larger classes sit idle — class exhaustion beside free space, the segregated mirror of §11.5’s external fragmentation. jemalloc’s slabs accept exactly this trade for small objects (bitmap per slab, per-class supply) and route large objects to dedicated extents; glibc’s bins blend segregated exact-fit lists with a coalescing top chunk. Creator’s choice: measure your histogram (11.10 traces), then pick.</p>
+<h2 id="4-creator-checklist-invariants-validation-growth-threads"><a class="header" href="#4-creator-checklist-invariants-validation-growth-threads">4. Creator checklist: invariants, validation, growth, threads</a></h2>
+<p>Assembling both engines into one build discipline: (1) <em>walk invariants</em> — block totals always tile the heap; assert by stats walk in tests. (2) <em>validation on free</em> — range + alignment + state (engine B checks range, slot alignment and a nonzero live count; engine A’s <code>a_free</code> here checks only <code>!p</code>, so a production build must add the missing range/alignment/state checks before trusting a push); a free-list is one corrupt push away from handing the same slot out twice. (3) <em>split threshold</em> explicit (<code>AMIN_SPLIT</code>), else splinters. (4) <em>coalesce both neighbours</em>, forward by arithmetic, backward by walk (a footer/boundary tag is the production upgrade when walks get long). (5) <em>growth</em> by chaining new heap regions (§11.8 mappings) — the walk restarts per region; cross-region coalescing is out of scope and must be said so. (6) <em>threads</em>: engine counters and lists are unguarded here by design (single-threaded miniature); Part 4’s locks/TLS are the production answer, and per-thread segregated pools (jemalloc tcaches, glibc arenas via <code>mallopt</code>) are the scalable one — the same engine, replicated, is the point.</p>
+<h2 id="5-the-windows-twin-lfh-is-segregated-fit-you-do-not-operate"><a class="header" href="#5-the-windows-twin-lfh-is-segregated-fit-you-do-not-operate">5. The Windows twin: LFH is segregated fit you do not operate</a></h2>
+<p>Windows does not expose a first-fit heap API to operate by hand — <code>HeapAlloc</code> over a private heap is LFH territory internally when enabled, and Microsoft’s own guidance (via the <code>HeapAlloc</code> docs) is to use the Low-Fragmentation Heap for many-size workloads rather than to hand-roll search policy on top of <code>HeapCreate</code>. The creator’s lesson still transfers: on Windows you implement engines A/B over a <code>VirtualAlloc</code> reservation (§11.10) when you need counted splits/coalesces (deterministic replay, embedded targets), and you use <code>HeapCreate</code>+LFH when the OS’s segregated machinery is the better buy. <code>HeapValidate</code> is the external walk of engine A’s chain; <code>HeapSize</code> is the usable-size witness.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--first-fit-with-threshold-split-engine-a-alloc"><a class="header" href="#card-1--first-fit-with-threshold-split-engine-a-alloc">Card 1 — first-fit with threshold split (engine A alloc)</a></h3>
+<pre><code class="language-c">if (b-&gt;free &amp;&amp; b-&gt;total &gt;= need) {
+    if (b-&gt;total - need &gt;= AMIN_SPLIT) {
+        nb = blk_at(off + need);
+        nb-&gt;total = b-&gt;total - need; nb-&gt;free = 1;
+        b-&gt;total = need; splits++;
+    }
+    b-&gt;free = 0; return heap + off + AHDR;
+}
+</code></pre>
+<h3 id="card-2--coalesce-next-then-previous-by-walk-engine-a-free"><a class="header" href="#card-2--coalesce-next-then-previous-by-walk-engine-a-free">Card 2 — coalesce next, then previous by walk (engine A free)</a></h3>
+<pre><code class="language-c">b-&gt;free = 1;
+if (next exists &amp;&amp; next-&gt;free) { b-&gt;total += next-&gt;total; coalesces++; }
+/* walk from 0 to find previous; if free, merge */
+if (prev-&gt;free) { prev-&gt;total += b-&gt;total; coalesces++; }
+</code></pre>
+<h3 id="card-3--segregated-class-select--validated-return-engine-b"><a class="header" href="#card-3--segregated-class-select--validated-return-engine-b">Card 3 — segregated class select + validated return (engine B)</a></h3>
+<pre><code class="language-c">c = seg_class_for(n);              /* smallest class &gt;= n, else -1 */
+if (c &lt; 0) { large++; return NULL; }
+slot = pool[c].stack[--pool[c].top];
+/* free: identify pool by range, check slot alignment, push */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Search structure</td><td>implicit address-ordered walk (A); per-class stacks (B)</td><td><code>HeapAlloc</code>+LFH segregates internally; no user-visible walk</td></tr>
+<tr><td>Coalescing</td><td>both neighbours on free (A); none — classes isolate (B)</td><td>heap-internal; <code>HeapValidate</code> exposes the result</td></tr>
+<tr><td>Validation of hole geometry</td><td>stats walk sums totals to heap size (assertable)</td><td><code>HeapValidate</code> walks heap metadata</td></tr>
+<tr><td>Oversize route</td><td>counted refusal → direct <code>mmap</code> mapping (§11.8)</td><td><code>VirtualAlloc</code> commit path (§11.10)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Both creator engines: A — address-ordered first-fit over 1024 bytes with splitting and both-neighbour coalescing (payload offset 376 for the 600-byte block, 5 splits, 2 coalesces); B — segregated 32/64/128/256 pools with range-validated frees and a counted large-class refusal:</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 11.9: free-list + segregated allocator (creator).
+   Engine A: address-ordered implicit free list with splitting
+   and coalescing of both neighbours over a fixed heap.
+   Engine B: segregated pools (32/64/128/256) with per-class
+   free lists. Deterministic offsets and counters only. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+
+#define VERSION "part11.9 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+static size_t align_up8(size_t n) { return (n + 7u) &amp; ~(size_t)7u; }
+
+/* ================= Engine A: implicit free list ================= */
+#define HEAP_BYTES 1024
+#define AHDR 16
+#define AMIN_SPLIT (AHDR + 8)
+typedef struct { size_t total; int free; } AB;
+static unsigned char *a_heap;
+static size_t a_allocs, a_frees, a_splits, a_coalesces, a_fails;
+
+static AB *ab_at(size_t off) { return (AB *)(a_heap + off); }
+static void a_init(void)
+{
+    AB *b = ab_at(0);
+    b-&gt;total = HEAP_BYTES; b-&gt;free = 1;
+}
+static void *a_alloc(size_t n)
+{
+    size_t need = AHDR + align_up8(n);
+    size_t off = 0;
+    while (off &lt; HEAP_BYTES) {
+        AB *b = ab_at(off);
+        if (b-&gt;free &amp;&amp; b-&gt;total &gt;= need) {
+            if (b-&gt;total - need &gt;= AMIN_SPLIT) {
+                AB *nb = ab_at(off + need);
+                nb-&gt;total = b-&gt;total - need;
+                nb-&gt;free = 1;
+                b-&gt;total = need;
+                a_splits++;
+            }
+            b-&gt;free = 0;
+            a_allocs++;
+            return a_heap + off + AHDR;
+        }
+        off += b-&gt;total;
+    }
+    a_fails++;
+    return NULL;
+}
+static size_t a_offset_of(AB *b) { return (size_t)((unsigned char *)b - a_heap); }
+static int a_free(void *p)
+{
+    size_t off, prev_off;
+    AB *b, *nb;
+    if (!p) return -1;
+    off = (size_t)((unsigned char *)p - a_heap) - AHDR;
+    b = ab_at(off);
+    b-&gt;free = 1;
+    a_frees++;
+    /* coalesce with next neighbour */
+    if (off + b-&gt;total &lt; HEAP_BYTES) {
+        nb = ab_at(off + b-&gt;total);
+        if (nb-&gt;free) { b-&gt;total += nb-&gt;total; a_coalesces++; }
+    }
+    /* coalesce with previous neighbour (found by walking) */
+    prev_off = 0;
+    while (prev_off &lt; off) {
+        AB *pb = ab_at(prev_off);
+        if (prev_off + pb-&gt;total == off) {
+            if (pb-&gt;free) { pb-&gt;total += b-&gt;total; a_coalesces++; }
+            break;
+        }
+        prev_off += pb-&gt;total;
+    }
+    (void)a_offset_of;
+    return 0;
+}
+static void a_stats(size_t *tf, size_t *lg, size_t *holes, size_t *blocks)
+{
+    size_t off = 0, t = 0, l = 0, h = 0, n = 0;
+    while (off &lt; HEAP_BYTES) {
+        AB *b = ab_at(off);
+        n++;
+        if (b-&gt;free) { t += b-&gt;total; h++; if (b-&gt;total &gt; l) l = b-&gt;total; }
+        off += b-&gt;total;
+    }
+    *tf = t; *lg = l; *holes = h; *blocks = n;
+}
+
+/* ================= Engine B: segregated pools ================= */
+#define SEG_CLASSES 4
+#define SEG_SLOTS 4
+static const size_t seg_class_size[SEG_CLASSES] = {32, 64, 128, 256};
+static unsigned char *seg_base[SEG_CLASSES];
+static int seg_free_idx[SEG_CLASSES][SEG_SLOTS]; /* stack of slot ids */
+static size_t seg_free_top[SEG_CLASSES];
+static size_t seg_live[SEG_CLASSES], seg_allocs_b, seg_frees_b, seg_large;
+static int seg_init(void)
+{
+    int c, s;
+    for (c = 0; c &lt; SEG_CLASSES; c++) {
+        seg_base[c] = (unsigned char *)malloc(seg_class_size[c] * SEG_SLOTS);
+        if (!seg_base[c]) {
+            int j;
+            for (j = 0; j &lt; c; j++) { free(seg_base[j]); seg_base[j] = NULL; }
+            return -1;
+        }
+        seg_free_top[c] = 0;
+        for (s = SEG_SLOTS - 1; s &gt;= 0; s--) seg_free_idx[c][seg_free_top[c]++] = s;
+    }
+    return 0;
+}
+static int seg_class_for(size_t n)
+{
+    int c;
+    for (c = 0; c &lt; SEG_CLASSES; c++)
+        if (n &lt;= seg_class_size[c]) return c;
+    return -1;
+}
+static void *seg_alloc(size_t n)
+{
+    int c = seg_class_for(n);
+    int slot;
+    if (c &lt; 0) { seg_large++; return NULL; }
+    if (seg_free_top[c] == 0) return NULL;
+    slot = seg_free_idx[c][--seg_free_top[c]];
+    seg_live[c]++;
+    seg_allocs_b++;
+    return seg_base[c] + (size_t)slot * seg_class_size[c];
+}
+static int seg_free(void *p)
+{
+    int c;
+    size_t off;
+    if (!p) return -1;
+    for (c = 0; c &lt; SEG_CLASSES; c++) {
+        unsigned char *lo = seg_base[c];
+        unsigned char *hi = lo + seg_class_size[c] * SEG_SLOTS;
+        if ((unsigned char *)p &gt;= lo &amp;&amp; (unsigned char *)p &lt; hi) {
+            off = (size_t)((unsigned char *)p - lo);
+            if (off % seg_class_size[c] != 0) return -1;
+            if (seg_live[c] == 0) return -1;
+            seg_free_idx[c][seg_free_top[c]++] = (int)(off / seg_class_size[c]);
+            seg_live[c]--;
+            seg_frees_b++;
+            return 0;
+        }
+    }
+    return -1;
+}
+
+int main(void)
+{
+    printf("part11.9 %s\n", VERSION);
+    report("version-string", 1);
+
+    /* Engine A: four 100-byte blocks (120 total each), tail 544. */
+    a_heap = (unsigned char *)malloc(HEAP_BYTES);
+    if (!a_heap) { printf("[ ] init FAILED\n"); return 1; }
+    if (seg_init() != 0) { free(a_heap); printf("[ ] init FAILED\n"); return 1; }
+    a_init();
+    {
+        void *a = a_alloc(100);
+        void *b = a_alloc(100);
+        void *c = a_alloc(100);
+        void *d = a_alloc(100);
+        size_t tf, lg, hn, nb;
+        a_stats(&amp;tf, &amp;lg, &amp;hn, &amp;nb);
+        printf("A-after-4x100 free=%d largest=%d holes=%d blocks=%d\n",
+               (int)tf, (int)lg, (int)hn, (int)nb);
+        report("A-four-blocks-tail-544",
+               a &amp;&amp; b &amp;&amp; c &amp;&amp; d &amp;&amp; tf == 544 &amp;&amp; lg == 544 &amp;&amp; hn == 1);
+
+        /* Free b, then d: d coalesces with the tail (664). */
+        a_free(b);
+        a_free(d);
+        a_stats(&amp;tf, &amp;lg, &amp;hn, &amp;nb);
+        printf("A-after-free-bd free=%d largest=%d holes=%d coalesces=%d\n",
+               (int)tf, (int)lg, (int)hn, (int)a_coalesces);
+        report("A-free-d-coalesces-with-tail",
+               tf == 784 &amp;&amp; lg == 664 &amp;&amp; hn == 2 &amp;&amp; a_coalesces == 1);
+
+        /* Free a: coalesces with b (already free) -&gt; 240 hole. */
+        a_free(a);
+        a_stats(&amp;tf, &amp;lg, &amp;hn, &amp;nb);
+        printf("A-after-free-a free=%d largest=%d coalesces=%d\n",
+               (int)tf, (int)lg, (int)a_coalesces);
+        report("A-free-a-coalesces-with-b",
+               tf == 904 &amp;&amp; lg == 664 &amp;&amp; a_coalesces == 2);
+
+        /* alloc 600 (616 total): first fit skips the 240 hole,
+           splits the 664 hole leaving 48. Splits: 4 initial
+           creations? count: each of a,b,c,d split once = 4,
+           plus this one = 5. */
+        {
+            void *e = a_alloc(600);
+            int in_big_hole = e &amp;&amp; ((unsigned char *)e - a_heap) == 376;
+            a_stats(&amp;tf, &amp;lg, &amp;hn, &amp;nb);
+            printf("A-alloc600-in-big-hole=%d free=%d largest=%d splits=%d\n",
+                   in_big_hole, (int)tf, (int)lg, (int)a_splits);
+            report("A-first-fit-skips-small-hole-splits-big",
+                   e &amp;&amp; in_big_hole &amp;&amp; tf == 288 &amp;&amp; lg == 240 &amp;&amp; a_splits == 5);
+            (void)c; (void)e;
+        }
+    }
+    printf("A-totals allocs=%d frees=%d fails=%d\n",
+           (int)a_allocs, (int)a_frees, (int)a_fails);
+    report("A-counters-exact",
+           a_allocs == 5 &amp;&amp; a_frees == 3 &amp;&amp; a_fails == 0 &amp;&amp; a_coalesces == 2);
+
+    /* Engine B: 17-&gt;class32, 100-&gt;class128, 33-&gt;class64, 999 too big. */
+    {
+        void *s1 = seg_alloc(17);
+        void *s2 = seg_alloc(100);
+        void *s3 = seg_alloc(33);
+        void *s4 = seg_alloc(999);
+        int ok = s1 &amp;&amp; s2 &amp;&amp; s3 &amp;&amp; !s4;
+        printf("B-live=%d,%d,%d,%d large=%d\n",
+               (int)seg_live[0], (int)seg_live[1], (int)seg_live[2],
+               (int)seg_live[3], (int)seg_large);
+        report("B-segregated-classes-and-large-reject",
+               ok &amp;&amp; seg_live[0] == 1 &amp;&amp; seg_live[1] == 1 &amp;&amp;
+               seg_live[2] == 1 &amp;&amp; seg_live[3] == 0 &amp;&amp; seg_large == 1);
+        /* Free s2 returns to class 128 only; realloc reuses it. */
+        {
+            int frc = seg_free(s2);
+            void *s5 = seg_alloc(120);
+            int reuse = (s5 == s2);
+            printf("B-free128-rc=%d reuse=%d live128=%d\n",
+                   frc, reuse, (int)seg_live[2]);
+            report("B-segregated-free-and-reuse", frc == 0 &amp;&amp; reuse &amp;&amp; seg_live[2] == 1);
+        }
+        /* Misaligned interior pointer rejected, nothing freed. */
+        {
+            int bad = seg_free((unsigned char *)s1 + 1);
+            printf("B-interior-reject=%d live32=%d\n", bad == -1, (int)seg_live[0]);
+            report("B-interior-pointer-rejected", bad == -1 &amp;&amp; seg_live[0] == 1);
+        }
+        (void)s3;
+    }
+    printf("B-totals allocs=%d frees=%d\n", (int)seg_allocs_b, (int)seg_frees_b);
+    report("B-counters-exact", seg_allocs_b == 4 &amp;&amp; seg_frees_b == 1);
+
+    free(a_heap);
+    {
+        int i;
+        for (i = 0; i &lt; SEG_CLASSES; i++) free(seg_base[i]);
+    }
+    printf("part11.9 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part11.9 part11.9 miniature v1
+[x] version-string
+A-after-4x100 free=544 largest=544 holes=1 blocks=5
+[x] A-four-blocks-tail-544
+A-after-free-bd free=784 largest=664 holes=2 coalesces=1
+[x] A-free-d-coalesces-with-tail
+A-after-free-a free=904 largest=664 coalesces=2
+[x] A-free-a-coalesces-with-b
+A-alloc600-in-big-hole=1 free=288 largest=240 splits=5
+[x] A-first-fit-skips-small-hole-splits-big
+A-totals allocs=5 frees=3 fails=0
+[x] A-counters-exact
+B-live=1,1,1,0 large=1
+[x] B-segregated-classes-and-large-reject
+B-free128-rc=0 reuse=1 live128=1
+[x] B-segregated-free-and-reuse
+B-interior-reject=1 live32=1
+[x] B-interior-pointer-rejected
+B-totals allocs=4 frees=1
+[x] B-counters-exact
+part11.9 checks=10 failed=0
+</code></pre>
+<ul>
+<li><code>A-after-4x100 free=544 blocks=5</code>: the tiling invariant, walkable at any moment.</li>
+<li><code>A-free-d-coalesces-with-tail</code> (largest 664) then <code>A-free-a-coalesces-with-b</code> (240-hole): coalescing, counted twice.</li>
+<li><code>A-alloc600-in-big-hole=1 splits=5</code>: first-fit skips the small hole; the split remainder is 48 bytes.</li>
+<li><code>B-live=1,1,1,0 large=1</code> and <code>B-interior-reject=1</code>: segregated service, oversize refusal, interior-pointer rejection.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Engine A: allocs of 100 → need 120 each: blocks at 0/120/240/360, tail 544@480 (splits=4). Free b@120 → hole120. Free d@360 → next tail free: merge 120+544=664 (coalesces=1); free=784, holes=2. Free a@0 → next b free: merge 120+120=240 (coalesces=2); free=904, largest=664. alloc600 → need616: scan: hole240@0 too small; block@360 total664 fits; remainder48 &gt;= 24 → split (splits=5), payload@376. Stats: free=240+48=288, largest=240. Totals allocs=5 frees=3. Engine B: 17→class32 slot, 100→class128, 33→class64, 999→large=1. Free 128-slot, alloc120→same slot. Interior ptr refused. Checks=10.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Perturb and predict: free c <em>before</em> d in the script. Recompute holes, largest, coalesces, and the alloc600 payload offset on paper, then run. If your prediction differs, your coalescing model is wrong in an instructive way.</li>
+<li>Set AMIN_SPLIT to 8 (header only): replay and find the splinter block the threshold was preventing. Count blocks and permille (§11.5) against the AMIN_SPLIT=24 run.</li>
+<li>Segregated exhaustion: exhaust the 32-class (4 slots) while 256-class sits empty. The 5th 17-byte request must fail. Now argue, from the counters, whether one shared pool at 32-byte granularity with splitting would have served it — engine A vs B on <em>your</em> histogram.</li>
+<li>Add boundary-tag footers (a free block stores its total in its last 8 bytes) so previous-neighbour coalescing is O(1) instead of a walk. Re-run: counters must be identical; only the free path’s cost changes. Correctness first, optimisation second — in that order.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Coalescing only forward: holes grow at tails but splinter at heads; §11.5’s alloc600 failure returns through the front door.</li>
+<li>Splitting without a threshold: header-sized remainders can never serve a request and poison every later walk.</li>
+<li>Trusting a free-list push from an unvalidated pointer: an interior pointer must be refused (engine B’s range+alignment checks do this), and freeing the same valid slot twice while another slot in its class is live would push a duplicate — per-slot state, which this miniature does not track, is the production answer.</li>
+<li>Segregated classes sized by guess: class exhaustion beside idle space (lab 3) is the predictable consequence — size from a traced histogram (11.10).</li>
+<li>Forgetting growth is chaining, not extending: a second heap region restarts the walk; cross-region coalescing must be documented as absent, not assumed. This applies to both engines.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Production general allocators are these two engines blended with §11.8 mappings as extents and §11.6 headers as metadata — which is why this creator lesson exists before §11.10’s harness: you cannot benchmark (11.10) an allocator whose splits and coalesces you cannot count. ForgeServe uses engine-B-shaped pools for connection structs (fixed sizes, churn forever) and leaves variable-size work to the system allocator until a trace (§11.10) proves otherwise: hand-rolled engines must <em>win on measured counters</em>, not on principle.</p>
+<h2 id="production-readiness-checklist--free-list-invariants-under-churn"><a class="header" href="#production-readiness-checklist--free-list-invariants-under-churn">Production readiness checklist — free-list invariants under churn</a></h2>
+<p>This creator’s production gates are tailored to its two engines: engine A
+must keep a walkable, validatable chain through every split/coalesce, and
+engine B must fail counted when its class is exhausted instead of silently
+searching. Engine choice is a measured decision (the notes’ closing rule),
+and threaded use needs the Part 10 concurrency evidence.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Invariant walk</td><td>A debug validator walks the whole chain asserting section 1’s invariants after operations in CI workloads</td><td>A walk failure in CI is a blocker; “the workload passed” without the walk is not evidence</td></tr>
+<tr><td>Split threshold</td><td><code>AMIN_SPLIT</code> enforced; the splinter case (lab 2) counted in blocks and permille against the threshold run</td><td>Splinters below the documented minimum block size fail review</td></tr>
+<tr><td>Coalesce accounting</td><td>Next-then-previous coalescing counted (section 2); if boundary footers make prev-coalesce O(1) (lab 4), counters must be identical, only cost changes</td><td>Counter divergence between walk and footer versions is a correctness bug, not an optimisation</td></tr>
+<tr><td>Class exhaustion (engine B)</td><td>The 5th request into a full class fails counted (lab 3), with the engine-A-vs-B decision recorded against the team’s own histogram</td><td>Class-full falling through to an undocumented search path is a no-go</td></tr>
+<tr><td>Largest-hole budget</td><td>Largest hole ≥ 2× biggest request (11.5’s SLO form) tracked per heap from the walk accounting</td><td>Fragmentation refusals (<code>fails</code> with free bytes available) investigated as holes, not OOM</td></tr>
+<tr><td>Thread ownership</td><td>Per-heap ownership written down: single-threaded heap, or serialized access, or per-thread heaps (section 4’s checklist) — plus a TSan/stress lane (9.4) if sharing is real</td><td>An undocumented threaded heap is a no-go; lock order for shared heaps is in the Part 10 lock-order table</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Emit splits, coalesces, refused splinters, per-class occupancy and fails, largest hole, and walk-validation failures (any nonzero validation failure pages).</li>
+<li>Dashboard: class-exhaustion fails while other classes sit idle — the engine-B signature that triggers the lab-3 argument with real numbers.</li>
+<li>Keep block/header layout versioned (magic/state per 11.3) so a walk failure names its layout version.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Free c before d, predicting holes/largest/coalesces/offset on paper first (lab 1). Pass = prediction equals counters; a mismatch means the coalescing model — not the code — gets fixed first.</li>
+<li><code>AMIN_SPLIT</code> set to header-only (lab 2). Expected signal: a splinter block the threshold existed to prevent. Pass = threshold restored with block/permille counts recorded.</li>
+</ol>
+<p>Rollback / containment: engine selection is per-heap config with a layout version. Blocks are never migrated between engines mid-session: drain and reset the heap at a session boundary, then switch. A half-migrated heap (some blocks engine A, some engine B) is undefined by construction and must be impossible, not unlikely.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) recite engine A’s tiling invariant and derive the 376 payload offset from the script; (2) explain split-threshold and both-neighbour coalescing as counted operations (5 and 2 here); (3) contrast segregated class exhaustion with external fragmentation; (4) reproduce engine B’s class routing and interior-pointer refusal; (5) state the growth/threading extensions honestly. If (1) is fuzzy, redo lab 1 on paper first.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 11.9: Build a free-list + segregated allocator — split/coalesce and class pools, counted.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="151-mmap-allocator-creator.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="153-virtualalloc-allocator.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="151-mmap-allocator-creator.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="153-virtualalloc-allocator.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

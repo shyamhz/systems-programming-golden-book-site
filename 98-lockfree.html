@@ -1,0 +1,562 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 4.9 Lock-Free Concepts: Atomics Without Locks (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Lock-free code replaces blocking locks with hardware atomic operations — above all compare-and-swap (CAS) — so that contending threads make progress by retrying instead of sleeping. This lesson teaches the concepts honestly: what “lock-free” and “wait-free” actually promise, the CAS retry loop, memory ordering as the price of admission, and the classic trapdoors (ABA, torn reads, false sharing). The experiment uses GCC’s <code>__atomic</code> builtins (the C99-portable-enough route this book takes before C11 <code>&lt;stdatomic.h&gt;</code> era code): an atomic-add counter, a hand-rolled CAS-loop counter, and a single-producer/single-consumer ring that passes 100 values with acquire/release handshakes and no lock anywhere.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 4.6: races and lost updates — atomics are the surgical answer to exactly the read-modify-write race modelled there.</li>
+<li>Lesson 4.8: the SPSC ring is 4.8’s queue specialised to one producer thread and one consumer thread, locks deleted.</li>
+<li>Compiler reality check: this lesson’s experiment intentionally uses <code>__atomic_*</code> builtins because the book’s baseline is C99; §5 covers C11 atomics and Windows <code>Interlocked*</code>.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Atomic operation</strong>: indivisible at its width; no thread observes a partial effect. Hardware RMW instructions (LOCK-prefixed on x86) provide them.</li>
+<li><strong>Compare-and-swap (CAS)</strong>: <code>if (*p == expected) { *p = desired; return true; }</code> atomically, else load current into <code>expected</code> and return false.</li>
+<li><strong>Lock-free</strong>: in any contention, at least one thread completes its operation in finitely many steps (system-wide progress).</li>
+<li><strong>Wait-free</strong>: every thread completes in finitely many of <em>its own</em> steps (per-thread progress) — strictly stronger.</li>
+<li><strong>Memory ordering</strong>: how far reorderings may go around an atomic (relaxed, acquire, release, seq-cst). The price of admission for lock-free correctness.</li>
+<li><strong>ABA problem</strong>: a value changes A→B→A between your load and CAS; your compare succeeds although the state churned — fatal for pointer structures without hazard techniques.</li>
+</ul>
+<h2 id="bridge-from-48"><a class="header" href="#bridge-from-48">Bridge from 4.8</a></h2>
+<p>The queue of 4.8 blocks producers on full and consumers on empty — correct, simple, and serialised through one mutex. Two questions motivate deleting the lock: can a producer handing to exactly one consumer avoid the mutex entirely? And can counters be incremented without a lock at all? (4.2’s mutex answers “yes, at contention cost”.) Lock-free techniques answer with hardware atomics — and with a new obligation: you now own the memory-ordering reasoning the mutex used to do for you.</p>
+<h2 id="1-atomic-rmw-the-lost-update-cured-without-locks"><a class="header" href="#1-atomic-rmw-the-lost-update-cured-without-locks">1. Atomic RMW: the lost update, cured without locks</a></h2>
+<pre><code class="language-c">__atomic_add_fetch(&amp;counter, 1, __ATOMIC_SEQ_CST);   /* fetch-and-add */
+</code></pre>
+<p><code>__atomic_add_fetch</code> compiles to a single hardware RMW instruction: load, add, store as one indivisible step. Four threads × 20,000 such increments print exactly 80,000 — the same total as 4.2’s mutexed counter, with no lock taken and no thread ever asleep. The hardware guarantees atomicity; <code>__ATOMIC_SEQ_CST</code> additionally guarantees a single global order consistent with program order (the strongest ordering, negligible cost for a fetch-add on x86, more meaningful on ARM). Relaxed ordering would suffice for a pure counter — every increment still lands — which is itself the lesson: choose the weakest ordering that proves your invariant, and be able to say why.</p>
+<h2 id="2-the-cas-loop-building-rmw-from-compare-and-swap"><a class="header" href="#2-the-cas-loop-building-rmw-from-compare-and-swap">2. The CAS loop: building RMW from compare-and-swap</a></h2>
+<pre><code class="language-c">long cur = __atomic_load_n(&amp;cas_counter, __ATOMIC_RELAXED);
+for (;;) {
+    if (__atomic_compare_exchange_n(&amp;cas_counter, &amp;cur, cur + 1, 0,
+                                    __ATOMIC_SEQ_CST, __ATOMIC_RELAXED))
+        break;          /* cur was refreshed by the failed call */
+}
+</code></pre>
+<p>CAS is the universal atom: fetch-add, stack push, flag-set — all reduce to “load, compute desired, try to install, retry on contention”. Each failed CAS means <em>someone else succeeded</em> (system-wide progress: the definition of lock-free), but an unlucky thread can starve through many retries — lock-free, not wait-free. Four threads run this loop 20,000 times each here: exactly 80,000, with contention visible only as retries. The <code>expected</code> argument’s update-on-failure is the loop’s contract: never reload manually, let the failed CAS hand you the winner’s value.</p>
+<h2 id="3-spsc-ring-happens-before-without-a-mutex"><a class="header" href="#3-spsc-ring-happens-before-without-a-mutex">3. SPSC ring: happens-before without a mutex</a></h2>
+<p>Single-producer/single-consumer changes everything: each index has exactly one writer, so no CAS is needed — only <em>publication discipline</em>:</p>
+<pre><code class="language-c">/* producer (main): slot write, then release-publish the new head */
+g_slots[head % RING] = i;
+__atomic_store_n(&amp;g_head, head + 1, __ATOMIC_RELEASE);
+/* consumer (thread): acquire-load head, then read the slot */
+unsigned head = __atomic_load_n(&amp;g_head, __ATOMIC_ACQUIRE);
+unsigned tail = 0;  /* consumer's own tail (the experiment instead counts pops) */
+if (head != tail) { v = g_slots[tail % RING]; __atomic_store_n(&amp;g_tail, tail + 1, __ATOMIC_RELEASE); tail++; }
+</code></pre>
+<ul>
+<li>The release store ensures the slot write is visible before the head advance is observed (release ordering: nothing after the store moves before it). The acquire load ensures the consumer’s slot read happens after observing the new head (nothing before the load moves after it). Together they recreate, for this one handoff, the happens-before edge a mutex unlock/lock pair provided in 4.8.</li>
+<li>Indexes are monotonic unsigneds, never masked in place: <code>head - tail &lt; RING</code> is the fullness test, immune to wraparound for any feasible run (2^32 items at a billion a second is four seconds — in production use 64-bit indexes or periodic reclamation; §4).</li>
+<li>The consumer spins with <code>sched_yield()</code> between polls. Spinning is legitimate here because the producer is <em>guaranteed</em> to make progress independent of the consumer, the ring is hot-path, and termination comes from the item count (100), not from a timeout. §4 names when spinning is instead a bug.</li>
+<li>Result: 100 values, sum 4950, verified after join — lock-free handoff with the producer never sleeping and the consumer never locking.</li>
+</ul>
+<h2 id="4-the-trapdoors-aba-ordering-false-sharing-spinning"><a class="header" href="#4-the-trapdoors-aba-ordering-false-sharing-spinning">4. The trapdoors: ABA, ordering, false sharing, spinning</a></h2>
+<ul>
+<li><strong>ABA:</strong> CAS on pointers fails silently when memory cycles A→B→A (the classic lock-free stack pop). Counters do not suffer ABA (versions are monotonic in effect — a missed interleaving still adds correctly); pointer structures need hazard pointers, epochs, or tagged pointers. This book’s lock-free scope stops at counters, flags, and SPSC/MPSC rings for precisely this reason.</li>
+<li><strong>Ordering:</strong> relaxed atomics on their own create no happens-before edges. The §3 pattern needs release/acquire pairing; a counter needs none. Porting x86-proven code to ARM (macOS/BSD on Apple silicon) is where missing acquire/release stops being theoretical. Rule: every cross-thread data publication names its ordering pair in a comment.</li>
+<li><strong>False sharing:</strong> two counters on one cache line invalidate each other every RMW, throttling “parallel” threads to serial speed. Pad hot per-thread counters to their own cache lines; measure with Part 9 before optimising blindly.</li>
+<li><strong>Spinning vs sleeping:</strong> spin only when the counterpart’s progress is independent (SPSC producer), the wait is short, and a CPU would otherwise idle. Spin on a lock whose holder needs <em>your</em> CPU (oversubscribed cores) and you have built a livelock with extra steps. <code>sched_yield</code> is the minimum politeness (§3 uses it); blocking CVs (4.3) remain the default for unknown waits.</li>
+<li><strong>Lock-free ≠ faster:</strong> at low contention a mutex’s sleep is cheaper than CAS retry storms; at very high contention fetch-add beats both. The progression in Part 6’s hot paths — mutex → atomic → SPSC — is measurement-driven, never fashion-driven.</li>
+</ul>
+<h2 id="5-the-windows-twin-interlocked-and-c11-atomics"><a class="header" href="#5-the-windows-twin-interlocked-and-c11-atomics">5. The Windows twin: <code>Interlocked*</code> and C11 atomics</a></h2>
+<p>Windows exposes the same hardware through <code>Interlocked</code> functions, the ancestors of today’s atomics, and modern C climbs to C11 <code>&lt;stdatomic.h&gt;</code> on both platforms (MSVC’s C11 atomics story has historically lagged; the portable route keeps <code>Interlocked*</code> at the Windows seam — Part 8’s layer owns this):</p>
+<pre><code class="language-c">/* Windows: interlocked RMW on LONG/volatile long */
+LONG v = InterlockedIncrement(&amp;counter);       /* __atomic_add_fetch twin   */
+LONG old = InterlockedCompareExchange(&amp;cas, expected + 1, expected);  /* CAS increment twin */
+LONG prev = _InterlockedExchange(&amp;flag, 1);                /* test-set  */
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX/GCC builtin</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>__atomic_add_fetch(p, 1, SEQ_CST)</code></td><td><code>InterlockedIncrement(p)</code> / <code>InterlockedAdd</code></td></tr>
+<tr><td><code>__atomic_compare_exchange_n</code> loop</td><td><code>InterlockedCompareExchange</code> loop (returns the old value; equal-to-expected means success)</td></tr>
+<tr><td><code>__atomic_load_n(…, ACQUIRE)</code></td><td><code>InterlockedCompareExchange</code> with the value itself, or compiler barrier + volatile on the legacy path; modern: <code>&lt;stdatomic.h&gt;</code> where available</td></tr>
+<tr><td><code>__atomic_store_n(…, RELEASE)</code></td><td><code>InterlockedExchange</code> (full barrier)</td></tr>
+<tr><td>memory-order tuning</td><td><code>MemoryBarrier</code> / <code>_ReadWriteBarrier</code>; <code>Interlocked*</code> are full barriers by design</td></tr>
+</tbody>
+</table>
+</div>
+<p>And C11’s standard spelling — <code>atomic_fetch_add</code>, <code>atomic_compare_exchange_strong</code>, <code>memory_order_acquire/release</code> — is the same API with portable names: when a codebase moves its baseline to C11, the algorithms of §1–3 port unchanged, the builtins merely retire. Windows historically lacked C11 atomics in MSVC’s C mode, which is why <code>Interlocked*</code> remains the seam function; the <em>concepts</em> (CAS loop, acquire/release handoff) are identical on every platform this book targets — only the spelling changes.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--fetch-add-counter"><a class="header" href="#card-1--fetch-add-counter">Card 1 — fetch-add counter</a></h3>
+<pre><code class="language-c">__atomic_add_fetch(&amp;g_atomic_counter, 1, __ATOMIC_SEQ_CST);
+</code></pre>
+<h3 id="card-2--cas-retry-loop"><a class="header" href="#card-2--cas-retry-loop">Card 2 — CAS retry loop</a></h3>
+<pre><code class="language-c">long cur = __atomic_load_n(&amp;g_cas_counter, __ATOMIC_RELAXED);
+for (;;)
+    if (__atomic_compare_exchange_n(&amp;g_cas_counter, &amp;cur, cur + 1, 0,
+                                    __ATOMIC_SEQ_CST, __ATOMIC_RELAXED))
+        break;
+</code></pre>
+<h3 id="card-3--spsc-publishconsume-pair"><a class="header" href="#card-3--spsc-publishconsume-pair">Card 3 — SPSC publish/consume pair</a></h3>
+<pre><code class="language-c">g_slots[head % RING] = i;
+__atomic_store_n(&amp;g_head, head + 1, __ATOMIC_RELEASE);   /* publish */
+head = __atomic_load_n(&amp;g_head, __ATOMIC_ACQUIRE);       /* observe */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX (GCC builtins)</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Fetch-add</td><td><code>__atomic_add_fetch</code></td><td><code>InterlockedIncrement</code></td></tr>
+<tr><td>CAS</td><td><code>__atomic_compare_exchange_n</code> (expected updated)</td><td><code>InterlockedCompareExchange</code> (old value returned)</td></tr>
+<tr><td>Ordering knobs</td><td>relaxed…seq_cst per call</td><td>full barrier on <code>Interlocked*</code>; finer via C11 where present</td></tr>
+<tr><td>Standard C route</td><td>C11 <code>&lt;stdatomic.h&gt;</code> (post-C99 baseline)</td><td>C11 atomics historically partial in MSVC C; <code>Interlocked*</code> seam</td></tr>
+<tr><td>SPSC handoff</td><td>release-store / acquire-load indexes</td><td>same algorithm over <code>InterlockedExchange</code>/loads</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Act A: four threads fetch-add one counter 20,000 times each — 80,000, no lock. Act B: the same via a hand-rolled CAS loop — 80,000, retries absorbed. Act C: <code>main</code> produces 0..99 through a 16-slot SPSC ring (release-published head, acquire-observed) while a consumer thread pops all 100, spinning with <code>sched_yield</code> between polls; the checksum 4950 is verified after the join. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 4.9: lock-free concepts miniature (GCC __atomic builtins).
+   A: four threads __atomic_add_fetch one counter: exact total, no lock.
+   B: a CAS retry loop increments a second counter: exact total.
+   C: single-producer/single-consumer ring: main pushes 100 tagged
+      values through a 16-slot ring with acquire/release indices while
+      the consumer thread pops them; checksum verified after join. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;sched.h&gt;
+
+#define VERSION "part4.9 miniature v1"
+#define NWORK 4
+#define PER 20000
+#define RING 16
+#define NPUSH 100
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static long g_atomic_counter;
+static long g_cas_counter;
+static int g_slots[RING];
+static unsigned g_head, g_tail;
+static long g_popped_sum;
+static int g_popped_count;
+
+static void *atomic_worker(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i &lt; PER; i++)
+        __atomic_add_fetch(&amp;g_atomic_counter, 1, __ATOMIC_SEQ_CST);
+    return NULL;
+}
+
+static void *cas_worker(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i &lt; PER; i++) {
+        long cur = __atomic_load_n(&amp;g_cas_counter, __ATOMIC_RELAXED);
+        for (;;) {
+            if (__atomic_compare_exchange_n(&amp;g_cas_counter, &amp;cur,
+                                            cur + 1, 0,
+                                            __ATOMIC_SEQ_CST,
+                                            __ATOMIC_RELAXED))
+                break;
+        }
+    }
+    return NULL;
+}
+
+static void *consumer(void *arg)
+{
+    int done = 0;
+    (void)arg;
+    while (done &lt; NPUSH) {
+        unsigned head = __atomic_load_n(&amp;g_head, __ATOMIC_ACQUIRE);
+        unsigned tail = __atomic_load_n(&amp;g_tail, __ATOMIC_RELAXED);
+        if (head != tail) {
+            int v = g_slots[tail % RING];
+            __atomic_store_n(&amp;g_tail, tail + 1, __ATOMIC_RELEASE);
+            g_popped_sum += v;
+            g_popped_count++;
+            done++;
+        } else {
+            sched_yield();
+        }
+    }
+    return NULL;
+}
+
+int main(void)
+{
+    pthread_t th[NWORK], ct;
+    int i, cok = 1;
+    long expected_sum = 0;
+
+    printf("part4.9 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    for (i = 0; i &lt; NWORK; i++)
+        if (pthread_create(&amp;th[i], NULL, atomic_worker, NULL) != 0) cok = 0;
+    for (i = 0; i &lt; NWORK; i++)
+        pthread_join(th[i], NULL);
+    printf("atomic-counter=%ld\n", g_atomic_counter);
+    report("atomic-add-fetch-exact",
+           cok &amp;&amp; g_atomic_counter == (long)NWORK * PER);
+
+    for (i = 0; i &lt; NWORK; i++)
+        if (pthread_create(&amp;th[i], NULL, cas_worker, NULL) != 0) cok = 0;
+    for (i = 0; i &lt; NWORK; i++)
+        pthread_join(th[i], NULL);
+    printf("cas-counter=%ld\n", g_cas_counter);
+    report("cas-loop-exact", cok &amp;&amp; g_cas_counter == (long)NWORK * PER);
+
+    if (pthread_create(&amp;ct, NULL, consumer, NULL) != 0) cok = 0;
+    for (i = 0; i &lt; NPUSH; i++) {
+        unsigned head;
+        expected_sum += i;
+        for (;;) {
+            head = __atomic_load_n(&amp;g_head, __ATOMIC_RELAXED);
+            if (head - __atomic_load_n(&amp;g_tail, __ATOMIC_ACQUIRE) &lt;
+                (unsigned)RING)
+                break;
+            sched_yield();
+        }
+        g_slots[head % RING] = i;
+        __atomic_store_n(&amp;g_head, head + 1, __ATOMIC_RELEASE);
+    }
+    pthread_join(ct, NULL);
+    printf("spsc-count=%d\n", g_popped_count);
+    printf("spsc-sum=%ld\n", g_popped_sum);
+    printf("spsc-expected=%ld\n", expected_sum);
+    report("spsc-ring-exact",
+           cok &amp;&amp; g_popped_count == NPUSH &amp;&amp;
+           g_popped_sum == expected_sum);
+
+    printf("part4.9 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part4.9 part4.9 miniature v1
+[x] version-string
+atomic-counter=80000
+[x] atomic-add-fetch-exact
+cas-counter=80000
+[x] cas-loop-exact
+spsc-count=100
+spsc-sum=4950
+spsc-expected=4950
+[x] spsc-ring-exact
+part4.9 checks=4 failed=0
+</code></pre>
+<ul>
+<li><code>atomic-counter=80000</code>: hardware RMW made the 4.6 lost-update structurally impossible.</li>
+<li><code>cas-counter=80000</code>: the CAS loop reconstructed fetch-add from compare-and-swap alone.</li>
+<li><code>spsc-count=100</code>, <code>spsc-sum=4950</code> matching <code>spsc-expected=4950</code>: the acquire/release ring delivered every value exactly once with no lock taken by either side.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Act A: each <code>__atomic_add_fetch</code> is one LOCK-prefixed RMW; 80,000 RMWs serialise in hardware, each adding exactly one. Act B: threads load <code>cur</code>, attempt CAS(cur → cur+1); one wins per round, losers receive the winner’s value in <code>cur</code> and retry — 80,000 successes total, retries invisible in the output. Act C: producer writes slot, release-stores <code>head+1</code>; consumer acquire-loads <code>head</code>, reads the slot it now safely owns, release-stores <code>tail+1</code>; fullness (<code>head - tail == 16</code>) makes the producer yield-poll symmetrically. Sum 0+…+99 = 4950 is checked after the join. <code>checks=4 failed=0</code> counts: version, fetch-add, CAS loop, SPSC ring.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Replace <code>__atomic_add_fetch</code> with a plain <code>g_atomic_counter++</code> read-modify-write (4.6 lab 2, revisited): the total drops below 80,000 nondeterministically. The atomic is the <em>only</em> difference — §1’s whole content in one diff.</li>
+<li>Downgrade act C’s release/acquire to relaxed and run on x86: still passes (x86 loads are acquire-ordered and stores release-ordered by hardware). Then reason about ARM (macOS silicon): the same code can observe the new head before the slot write. Paper this over and the bug is latent until the port — §4’s ordering rule, felt.</li>
+<li>Make the CAS loop in act B reload <code>cur</code> from scratch on every failure instead of using the updated expected: still correct here, measurably slower under contention in a Part 9 harness. The contract (§2) exists for throughput, not correctness.</li>
+<li>Put the four CAS counters of a scaled-up act B on one cache line (adjacent globals) vs one per 64-byte pad: identical outputs, wildly different wall times under a benchmark loop. False sharing (§4) is a performance race with no wrong answer — only a slow one.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Believing lock-free means wait-free (or “never blocks, guaranteed”): CAS retries starve individual threads by design (§2). Name the progress class in the component’s doc.</li>
+<li>Using relaxed ordering for <em>publication</em> (act C with relaxed stores/loads): passes on x86, breaks on ARM (§4, lab 2).</li>
+<li>Applying CAS to pointer structures without an ABA answer (§4): the bug hides until memory recycles.</li>
+<li>Spinning on a lock whose holder needs your core: §4’s livelock-with-steps. Yield, then block.</li>
+<li>Assuming atomics fix <em>logic</em> races: atomic counters don’t make two-step invariants (“check A then set B”) atomic. Multi-word invariants still need a lock (4.2) or a redesigned single-word state.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s hot counters (bytes served, requests in flight) use §1’s fetch-add behind a replacement seam (Part 8 maps it to <code>InterlockedIncrement</code> on Windows); its accept-to-worker handoff is §3’s SPSC pattern generalised to MPSC with a CAS head. BuildForge’s progress counters (Part 18) are §2’s CAS loop. Every lock-free component in this book ships with the three §4 annotations in its header comment: progress class, ordering pairs, ABA answer (“none needed: monotonic counter”). If a component cannot fill those in, it does not ship lock-free — it ships with a mutex (4.2), which is not a defeat but a design.</p>
+<h2 id="production-readiness-checklist--lock-free-components-progress-ordering-and-aba-proofs"><a class="header" href="#production-readiness-checklist--lock-free-components-progress-ordering-and-aba-proofs">Production readiness checklist — lock-free components: progress, ordering, and ABA proofs</a></h2>
+<p>Lock-free is a claim about progress under contention, and this book’s rule (§Production notes) is
+blunt: a component that cannot fill in progress class, ordering pairs, and the ABA answer does not
+ship lock-free. This gate is that rule, made checkable.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Header proof block present</td><td>Per-component comment: progress class (lock-free vs wait-free), every ordering pair, ABA answer (§Production notes’ three annotations)</td><td>Missing or hand-waved annotation = ships with a mutex (4.2) instead; review rejects the lock-free version</td></tr>
+<tr><td>Publication ordering never relaxed</td><td>Lab-2 replay assessed: relaxed downgrade passes on x86, breaks the happens-before story on ARM</td><td>Release/acquire pairs on every publication path (Act C head/tail); relaxed only where no publication occurs, with the reasoning in the header</td></tr>
+<tr><td>CAS loops use the protocol</td><td>Act B shape: expected-value updated by the failed CAS, not reloaded from scratch (lab 3 perf contract)</td><td>Retry counts bounded by the stated contention model; a reload-from-scratch variant is a perf regression gate failure</td></tr>
+<tr><td>ABA answer per pointer CAS</td><td>Recycling analysis per structure, or a monotonic-counter/no-recycling proof (“none needed” must be earned, §Production notes)</td><td>No pointer-CAS ships on an unexamined ABA; hazard/epoch/refcount scheme named where recycling exists</td></tr>
+<tr><td>Spin escalates to blocking</td><td>§4 audit: bounded spin → <code>sched_yield</code> → blocking wait</td><td>No unbounded spin on a lock whose holder may need the spinning thread’s core (livelock-with-steps pitfall)</td></tr>
+<tr><td>Stress + TSan evidence</td><td>TSan run (<code>TSAN_OPTIONS=halt_on_error=1</code>, <code>report_atomic_races</code> on by default per runtime <code>help=1</code>) + Act A/B exact totals (80,000 shapes) + Act C checksum, repeated</td><td>Sanitiser-clean exact results every run on x86 <strong>and</strong> an ARM-target run/rebuild where ordering matters (lab 2); x86-only evidence is marked insufficient in the review record</td></tr>
+<tr><td>False-sharing budget</td><td>Lab-4 benchmark: counters padded to separate cache lines vs adjacent</td><td>Layout decision recorded with numbers; a hot counter pair on one line needs a measured justification</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Emit CAS retry-count distribution per component, spin-iteration counts
+before yield/escalation, SPSC ring full/empty stall counts, and consumer lag. Dashboard:
+retry-contention slope, stall duration. On ARM targets, ordering regressions present as rare stale
+reads — the retry/stall counters are the early signal, so they are release requirements, not debug
+aids.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Plain increment (lab 1):</em> <code>__atomic_add_fetch</code> → plain <code>++</code> drops the total nondeterministically
+(throwaway). Expected shipped: exact under stress + TSan. Fail: variance explained away.</li>
+<li><em>Relaxed publication (lab 2):</em> downgrade Act C ordering in the throwaway; reason (and where
+possible run) the ARM case. Expected shipped: acquire/release retained. Fail: “passes on x86”
+offered as the ordering proof.</li>
+<li><em>Unpadded counters (lab 4):</em> identical outputs, wildly different wall times. Expected shipped:
+padded layout with the benchmark artefact attached. Fail: a perf claim with no layout
+measurement.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Every lock-free component sits behind the replacement seam (§Production
+notes): the mutex version is the rollback, kept compiling and tested, switchable by flag/build
+choice without touching callers. Ordering changes are never a runtime toggle — flipping
+acquire/release ↔ relaxed changes the proof, so it is a code change requiring the ARM evidence
+again. Never mix two ordering regimes for one publication path across a rollback boundary.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) explain fetch-add vs the CAS loop and which progress class each gives; (2) walk the SPSC publish/observe pair and name the ordering each side needs; (3) state why counters dodge ABA but pointer stacks do not; (4) say when spinning is legitimate and when it is livelock; (5) map the three experiment operations to <code>Interlocked*</code> calls. If (2) is fuzzy, lab 2 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 4.9: Lock-Free Concepts: Atomics Without Locks — fetch-add, CAS loops, and acquire/release handoff.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="97-producer-consumer.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="99-tls-cancellation.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="97-producer-consumer.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="99-tls-cancellation.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

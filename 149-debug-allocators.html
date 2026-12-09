@@ -1,0 +1,609 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>11.6 Debug Allocators - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 11.6 Debug Allocators (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A debug allocator is §11.3’s wrapper promoted to a system: a registry of every block ever handed out (sequence number, size, state, canary), poison on alloc and free, a quarantine ring that withholds freed blocks from reuse, and an exit-time leak report in sequence order. It turns the three silent killers — double-free, wild free, leaked block — into counted, located events, at a cost (registry scans, retained quarantine, poison writes) that production correctly refuses to pay everywhere. This lesson builds that system in miniature: nine allocations, seven frees, two leaks totalling exactly 40 bytes, one caught double-free, one caught wild free, one caught canary corruption — and a policy for when each feature earns its keep.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>11.3: canary/poison wrapper — this lesson adds the registry and quarantine ring around it.</li>
+<li>11.1: invalid <code>free</code> is undefined behaviour; a debug allocator is where undefined becomes a return code.</li>
+<li>9.4: sanitizers — ASan’s shadow memory is the production-grade cousin of this registry.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Registry</strong>: a table of live/remembered blocks (pointer, size, sequence, state) consulted on every free and at exit.</li>
+<li><strong>Sequence number</strong>: a monotone allocation ordinal; leak reports and canaries key off it, so any block names its birth.</li>
+<li><strong>Quarantine ring</strong>: freed blocks withheld from reuse in a fixed-size ring; eviction (oldest out) is the only path back to the OS allocator.</li>
+<li><strong>Wild free</strong>: freeing a pointer the registry never issued; refused by lookup miss, counted, never dereferenced.</li>
+<li><strong>Leak report</strong>: exit-time enumeration of still-live blocks — count and bytes — the debug allocator’s signature deliverable.</li>
+</ul>
+<h2 id="bridge-from-115"><a class="header" href="#bridge-from-115">Bridge from 11.5</a></h2>
+<p>§11.3 proved a wrapper can <em>detect</em> sins at free time. But detection without memory is anecdote: who allocated this block, when, and what else is still live? The registry answers all three, and the quarantine ring preserves evidence long enough to read poison and refuse reuse while a bug is chased. §11.6 is the version of §11.3 you run in CI nightly and in canary builds — and the design reference for keeping only its cheapest clauses (magic flip, counters) in production.</p>
+<h2 id="1-the-registry-identity-sequence-state"><a class="header" href="#1-the-registry-identity-sequence-state">1. The registry: identity, sequence, state</a></h2>
+<p>Every allocation is registered before it is returned: <code>Reg{base, pay, size, seq, state, canary}</code> with <code>seq</code> from a monotone counter starting at 1. The payload is alloc-poisoned <code>0xAB</code>; the canary is derived from <code>(seq, size)</code>, so <em>this</em> block’s tail value is unique to its birth. Free is now a lookup, not a leap of faith:</p>
+<ul>
+<li><strong>Hit, state live</strong> → check canary, poison <code>0xDE</code>, flip state to quarantined, enter the ring.</li>
+<li><strong>Hit, state not live</strong> → double-free: counted, return code 2, nothing touched.</li>
+<li><strong>Miss</strong> → wild free: counted, return code 3, the foreign pointer is never dereferenced. (A stack address manufactured in the experiment — <code>wildfree-rc=3 wild=1</code> — passes through exactly this path.)</li>
+</ul>
+<p>Lookup is linear in the miniature (32-entry registry); production registries hash by pointer, and jemalloc’s debug double-free scan caps its work (<code>opt.debug_double_free_max_scan</code>, default 32 cached pointers in <code>--enable-debug</code> builds, otherwise 0/no effect — fact-checked against its manual). After eviction the stale entry stays registered, so lookup must prefer a live entry over an evicted one sharing a reused address — otherwise freeing the fresh block is miscounted as a double-free of the evicted one. The lesson’s registry trades O(n) for legibility; the <em>contract</em> (miss = refuse, stale = refuse, live = check) is what transfers.</p>
+<h2 id="2-the-quarantine-ring-evidence-retention-with-a-budget"><a class="header" href="#2-the-quarantine-ring-evidence-retention-with-a-budget">2. The quarantine ring: evidence retention with a budget</a></h2>
+<p>Freed blocks enter a 4-deep ring. While a block is in the ring its <code>malloc</code> base is <em>retained</em> by the debug allocator: poison remains inspectable, and the block cannot be reissued, so a use-after-free reads <code>0xDE</code> instead of a new object’s fresh bytes — and a double-free attempt two frees later still finds state=quarantined and refuses. When the ring is full, the oldest entry is evicted: its base returns to <code>malloc</code>, its state becomes <code>returned</code>, and reuse becomes possible again. The experiment verifies the ring’s core promise — after freeing e, f, g, h in sequence, a fresh allocation equals <em>none</em> of the four quarantined pointers (<code>fresh-not-quarantined=1</code>).</p>
+<p>Quarantine sizing is a budget decision stated in bytes: ring depth × average block size is memory deliberately held hostage for evidence. ASan makes the same trade with shadow poisoning and a quarantine vastly larger; the principle — <em>retention buys detection time</em> — is identical, only the constants are industrial.</p>
+<h2 id="3-leak-reports-the-live-set-in-sequence-order"><a class="header" href="#3-leak-reports-the-live-set-in-sequence-order">3. Leak reports: the live set, in sequence order</a></h2>
+<p>At any moment the registry can enumerate <code>state == live</code>: here, blocks a(10 bytes, seq 1) and c(30 bytes, seq 3) survive a scripted workload, so the leak report is <code>leaks blocks=2 bytes=40</code> — exact, ordered by birth, and attributable. That is the debug allocator’s most-used output in real codebases: not “you leak”, but “<em>these</em> allocations, born at seq 1 and 3, were never freed”.</p>
+<p>Honest scope: a registry leak is a block the <em>allocator</em> never saw freed. A block still reachable from a global at exit is reported live by this mechanism while valgrind would call it still-reachable — different questions, both legitimate. The registry question (“did every hand-out come back?”) is the one that catches the forgotten <code>free</code> on an error path, which is §11.1’s atomicity bug in its natural habitat.</p>
+<h2 id="4-policy-where-each-feature-earns-its-keep"><a class="header" href="#4-policy-where-each-feature-earns-its-keep">4. Policy: where each feature earns its keep</a></h2>
+<p>Costs, itemised: registry memory per block, lookup time per free, poison writes on alloc and free, quarantine retention. Benefits, itemised: located double/wild frees, corruption counts, leak lists, use-after-free visibility. The production posture this book recommends, and what the miniature assumes:</p>
+<ul>
+<li><strong>CI / nightly:</strong> full registry + quarantine + poison (this experiment), under ASan as well — they catch overlapping bug classes (§9.4).</li>
+<li><strong>Canary/debug builds:</strong> registry + poison, shallower quarantine.</li>
+<li><strong>Release:</strong> header magic + state flip + counters only (§11.3’s cheap clauses), because a double-free counter that trips a health alert is worth more than a poison fill nobody reads.</li>
+</ul>
+<p>jemalloc’s tuning surface (<code>opt.junk</code> fill patterns, debug double-free scan depth) and glibc’s <code>M_CHECK_ACTION</code> mallopt parameter (environment counterpart <code>MALLOC_CHECK_</code>) are the same policy dials at vendor maturity: the <em>mechanism</em> is this lesson, the <em>knobs</em> are theirs. Never ship the full registry as the default — a debug allocator that slows the hot path 3× gets disabled in the first incident, and then it protects nothing.</p>
+<h2 id="5-the-windows-twin-crt-debug-heap-and-application-verifier"><a class="header" href="#5-the-windows-twin-crt-debug-heap-and-application-verifier">5. The Windows twin: CRT debug heap and Application Verifier</a></h2>
+<p>The CRT debug heap is this lesson with a Microsoft accent: debug builds track allocations, fill freed blocks kept by <code>_CRTDBG_DELAY_FREE_MEM_DF</code>, and call <code>_CrtDumpMemoryLeaks</code> at exit when <code>_CRTDBG_LEAK_CHECK_DF</code> is set (the leak report); <code>_CrtSetDbgFlag(CRTDBG_DELAY_FREE_MEM_DF)</code> is the quarantine ring (<code>_CrtSetBreakAlloc</code> even breaks execution at a chosen sequence number — our spec, industrialised). At system level, Application Verifier’s Page Heap gives every allocation a guard page: an overflow faults at the offending store, not at the next free — detection point moved left, overhead maximal. <code>HeapValidate</code> on private heaps is the sweep. Choose by hunt: registry for <em>which block</em>, Page Heap for <em>which instruction</em>.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--registry-entry-and-sequence-assignment"><a class="header" href="#card-1--registry-entry-and-sequence-assignment">Card 1 — registry entry and sequence assignment</a></h3>
+<pre><code class="language-c">r-&gt;base = base; r-&gt;pay = pay; r-&gt;size = n;
+r-&gt;state = 1;   /* live */
+r-&gt;seq = next_seq++;
+r-&gt;canary = canary_for(r-&gt;seq, n);
+memset(pay, 0xAB, n);                 /* alloc poison */
+</code></pre>
+<h3 id="card-2--free-by-lookup-live--stale--wild"><a class="header" href="#card-2--free-by-lookup-live--stale--wild">Card 2 — free by lookup: live / stale / wild</a></h3>
+<pre><code class="language-c">r = find_reg(p);
+if (!r)               { wild++;   return 3; }  /* never issued */
+if (r-&gt;state != 1)    { double_++; return 2; }  /* stale       */
+if (tail != r-&gt;canary) corrupt++;
+memset(r-&gt;pay, 0xDE, r-&gt;size);        /* free poison  */
+r-&gt;state = 2;                         /* quarantined  */
+ring_push(p);                         /* evict oldest */
+</code></pre>
+<h3 id="card-3--leak-enumeration-at-exit"><a class="header" href="#card-3--leak-enumeration-at-exit">Card 3 — leak enumeration at exit</a></h3>
+<pre><code class="language-c">for (i = 0; i &lt; reg_n; i++)
+    if (reg[i].state == 1) { leaks++; bytes += reg[i].size; }
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Block identity</td><td>registry lookup by payload pointer + monotone seq</td><td>CRT debug heap allocation tracking; <code>_CrtSetBreakAlloc</code> by ordinal</td></tr>
+<tr><td>Quarantine</td><td>4-deep ring, eviction returns base to <code>malloc</code></td><td><code>CRTDBG_DELAY_FREE_MEM_DF</code> delayed free; ASan shadow quarantine</td></tr>
+<tr><td>Wild/double free</td><td>lookup miss / non-live state → counted refusal</td><td>heap corruption detection; Page Heap faults on the free itself</td></tr>
+<tr><td>Leak report</td><td>live-set count + bytes here (2 blocks, 40 B)</td><td><code>_CrtDumpMemoryLeaks</code>; valgrind still-reachable is a different question</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>A registry debug allocator: seq-keyed canaries, <code>0xAB</code> alloc poison, <code>0xDE</code> free poison, a 4-deep quarantine ring with eviction, double-free and wild-free refusals, and a closing leak report — two blocks, 40 bytes:</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 11.6: debug allocator miniature.
+   Registry of every block (seq, size, state, canary), alloc
+   fill 0xAB, free poison 0xDE into a 4-deep quarantine ring,
+   double-free and wild-free counters, leak report by seq.
+   Underlying malloc blocks stay owned here until destroy,
+   so poisoned bytes remain inspectable, never undefined. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+
+#define VERSION "part11.6 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+#define REG_MAX 32
+#define QUAR_MAX 4
+typedef struct {
+    unsigned char *base;   /* malloc base */
+    unsigned char *pay;    /* user pointer */
+    size_t size;
+    uint32_t seq;
+    int state;             /* 1 live, 2 quarantined, 3 returned */
+    uint64_t canary;
+} Reg;
+static Reg g_reg[REG_MAX];
+static size_t g_reg_n, g_next_seq = 1;
+static size_t g_allocs, g_frees, g_double, g_wild, g_corrupt;
+static void *g_quar[QUAR_MAX];
+static size_t g_quar_head, g_quar_n;   /* ring of payload ptrs */
+
+static size_t align16(size_t n) { return (n + 15u) &amp; ~(size_t)15u; }
+static uint64_t canary_for(uint32_t seq, size_t n)
+{
+    return 0xD36B0A5EEDF00D42ULL ^ ((uint64_t)seq &lt;&lt; 32) ^ (uint64_t)n;
+}
+
+static void *dbg_alloc(size_t n)
+{
+    size_t total = 32 + align16(n) + 16;
+    unsigned char *base, *pay;
+    Reg *r;
+    if (g_reg_n &gt;= REG_MAX) return NULL;
+    base = (unsigned char *)malloc(total);
+    if (!base) return NULL;
+    pay = base + 32;
+    memset(pay, 0xAB, n);
+    r = &amp;g_reg[g_reg_n++];
+    r-&gt;base = base; r-&gt;pay = pay; r-&gt;size = n; r-&gt;state = 1;
+    r-&gt;seq = (uint32_t)g_next_seq++;
+    r-&gt;canary = canary_for(r-&gt;seq, n);
+    *(uint64_t *)(pay + align16(n)) = r-&gt;canary;
+    g_allocs++;
+    return pay;
+}
+static Reg *find_reg(void *p)
+{
+    size_t i;
+    Reg *stale = NULL;
+    /* Prefer the live entry: an evicted entry (state 3) stays in the
+       registry, and malloc may reuse its address for a fresh block.
+       Returning the stale first match would miscount freeing that
+       fresh block as a double-free of the evicted one. With no live
+       match, return the first stale match so double-frees refuse. */
+    for (i = 0; i &lt; g_reg_n; i++) {
+        if (g_reg[i].pay != (unsigned char *)p) continue;
+        if (g_reg[i].state == 1) return &amp;g_reg[i];
+        if (!stale) stale = &amp;g_reg[i];
+    }
+    return stale;
+}
+/* 0 ok, 2 double-free, 3 wild-free, 1 canary corrupt */
+static int dbg_free_dbg(void *p)
+{
+    Reg *r;
+    if (!p) return 0;
+    r = find_reg(p);
+    if (!r) { g_wild++; return 3; }
+    if (r-&gt;state != 1) { g_double++; return 2; }
+    if (*(uint64_t *)(r-&gt;pay + align16(r-&gt;size)) != r-&gt;canary) g_corrupt++;
+    memset(r-&gt;pay, 0xDE, r-&gt;size);
+    r-&gt;state = 2;
+    /* quarantine ring: when full, the oldest returns to malloc */
+    if (g_quar_n == QUAR_MAX) {
+        Reg *old = find_reg(g_quar[g_quar_head]);
+        if (old) { free(old-&gt;base); old-&gt;state = 3; old-&gt;base = NULL; }
+        g_quar[g_quar_head] = p;
+        g_quar_head = (g_quar_head + 1) % QUAR_MAX;
+    } else {
+        g_quar[(g_quar_head + g_quar_n) % QUAR_MAX] = p;
+        g_quar_n++;
+    }
+    g_frees++;
+    return 0;
+}
+static size_t leak_count(void)
+{
+    size_t i, n = 0;
+    for (i = 0; i &lt; g_reg_n; i++) if (g_reg[i].state == 1) n++;
+    return n;
+}
+static size_t leak_bytes(void)
+{
+    size_t i, b = 0;
+    for (i = 0; i &lt; g_reg_n; i++) if (g_reg[i].state == 1) b += g_reg[i].size;
+    return b;
+}
+static void dbg_destroy(void)
+{
+    size_t i;
+    for (i = 0; i &lt; g_reg_n; i++) {
+        if (g_reg[i].base) free(g_reg[i].base);
+        g_reg[i].base = NULL;
+    }
+}
+
+int main(void)
+{
+    void *a, *b, *c, *d, *e;
+    printf("part11.6 %s\n", VERSION);
+    report("version-string", 1);
+
+    a = dbg_alloc(10);
+    b = dbg_alloc(20);
+    c = dbg_alloc(30);
+    (void)c;            /* c stays live: it is the leak report */
+    {
+        int ab = a &amp;&amp; ((unsigned char *)a)[0] == 0xAB &amp;&amp; ((unsigned char *)a)[9] == 0xAB;
+        printf("alloc-fill-ab=%d seqs-live=%d\n", ab, (int)leak_count());
+        report("alloc-fill-and-registry", ab &amp;&amp; leak_count() == 3);
+    }
+    /* Free the middle: poisoned, quarantined, not yet reusable. */
+    {
+        int rc = dbg_free_dbg(b);
+        int poison = ((unsigned char *)b)[0] == 0xDE &amp;&amp; ((unsigned char *)b)[19] == 0xDE;
+        printf("free-b-rc=%d poison-de=%d live=%d\n", rc, poison, (int)leak_count());
+        report("free-poisons-quarantines", rc == 0 &amp;&amp; poison &amp;&amp; leak_count() == 2);
+    }
+    /* Double free of b is caught by registry state, not by luck. */
+    {
+        int rc = dbg_free_dbg(b);
+        printf("doublefree-rc=%d doubles=%d\n", rc, (int)g_double);
+        report("double-free-caught", rc == 2 &amp;&amp; g_double == 1);
+    }
+    /* Wild free: a stack address was never registered. */
+    {
+        int stackvar = 42;
+        int rc = dbg_free_dbg(&amp;stackvar);
+        printf("wildfree-rc=%d wild=%d\n", rc, (int)g_wild);
+        report("wild-free-caught", rc == 3 &amp;&amp; g_wild == 1);
+    }
+    /* Leak report: a(10) and c(30) still live -&gt; 2 blocks, 40 B. */
+    printf("leaks blocks=%d bytes=%d\n", (int)leak_count(), (int)leak_bytes());
+    report("leak-report-2-blocks-40-bytes",
+           leak_count() == 2 &amp;&amp; leak_bytes() == 40);
+
+    /* Canary: corrupt d's tail byte, free counts it. */
+    d = dbg_alloc(16);
+    ((unsigned char *)d)[16] ^= 0xFF;
+    {
+        int rc = dbg_free_dbg(d);
+        printf("corrupt-free-rc=%d corrupt=%d\n", rc, (int)g_corrupt);
+        report("canary-corruption-counted", rc == 0 &amp;&amp; g_corrupt == 1);
+    }
+    /* Quarantine eviction: freeing e,f,g,h pushes b out of the
+       4-ring (b,d,e,f in ring) -&gt; next free evicts b, state 3,
+       and a fresh allocation can never equal quarantined e..h. */
+    e = dbg_alloc(8);
+    {
+        void *f = dbg_alloc(8);
+        void *g = dbg_alloc(8);
+        void *h = dbg_alloc(8);
+        void *i_block;
+        int rc1 = dbg_free_dbg(e);
+        int rc2 = dbg_free_dbg(f);
+        int rc3 = dbg_free_dbg(g);
+        int rc4 = dbg_free_dbg(h);
+        i_block = dbg_alloc(8);
+        {
+            int fresh = i_block &amp;&amp; i_block != e &amp;&amp; i_block != f &amp;&amp;
+                        i_block != g &amp;&amp; i_block != h;
+            printf("quar-frees=%d%d%d%d fresh-not-quarantined=%d\n",
+                   rc1 == 0, rc2 == 0, rc3 == 0, rc4 == 0, fresh);
+            report("quarantine-ring-holds-recent-frees",
+                   rc1 == 0 &amp;&amp; rc2 == 0 &amp;&amp; rc3 == 0 &amp;&amp; rc4 == 0 &amp;&amp; fresh);
+        }
+        /* clean up i_block so only a and c leak at the end */
+        dbg_free_dbg(i_block);
+    }
+
+    printf("totals allocs=%d frees=%d leaks=%d leakbytes=%d double=%d wild=%d corrupt=%d\n",
+           (int)g_allocs, (int)g_frees, (int)leak_count(), (int)leak_bytes(),
+           (int)g_double, (int)g_wild, (int)g_corrupt);
+    /* allocs: a,b,c,d,e,f,g,h,i = 9
+       frees:  b,d,e,f,g,h,i = 7   leaks: a,c = 2 (10+30=40 B) */
+    report("final-counters-exact",
+           g_allocs == 9 &amp;&amp; g_frees == 7 &amp;&amp; leak_count() == 2 &amp;&amp;
+           leak_bytes() == 40 &amp;&amp; g_double == 1 &amp;&amp; g_wild == 1 &amp;&amp; g_corrupt == 1);
+    dbg_destroy();
+    printf("part11.6 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part11.6 part11.6 miniature v1
+[x] version-string
+alloc-fill-ab=1 seqs-live=3
+[x] alloc-fill-and-registry
+free-b-rc=0 poison-de=1 live=2
+[x] free-poisons-quarantines
+doublefree-rc=2 doubles=1
+[x] double-free-caught
+wildfree-rc=3 wild=1
+[x] wild-free-caught
+leaks blocks=2 bytes=40
+[x] leak-report-2-blocks-40-bytes
+corrupt-free-rc=0 corrupt=1
+[x] canary-corruption-counted
+quar-frees=1111 fresh-not-quarantined=1
+[x] quarantine-ring-holds-recent-frees
+totals allocs=9 frees=7 leaks=2 leakbytes=40 double=1 wild=1 corrupt=1
+[x] final-counters-exact
+part11.6 checks=9 failed=0
+</code></pre>
+<ul>
+<li><code>alloc-fill-ab=1</code>: fresh blocks are <code>0xAB</code>-filled and registered (<code>seqs-live=3</code> after three allocations).</li>
+<li><code>free-b-rc=0 poison-de=1</code>: free poisons and quarantines; live drops to 2.</li>
+<li><code>doublefree-rc=2</code> and <code>wildfree-rc=3</code>: stale and foreign frees refused by registry state, each counted once.</li>
+<li><code>leaks blocks=2 bytes=40</code>: a(10) + c(30) — the forgotten frees, named by omission.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>a=seq1/10B, b=seq2/20B, c=seq3/30B allocated (<code>0xAB</code>). Free b: canary ok, <code>0xDE</code>×20, state quarantined, ring=[b], frees=1. Free b again: state≠live → <code>double=1</code>, rc 2. Free <code>&amp;stackvar</code>: miss → <code>wild=1</code>, rc 3. Leak enumeration: live {a,c} = 2 blocks, 40 B. d=seq4/16B, tail byte flipped → free counts <code>corrupt=1</code>, ring=[b,d]. e,f,g,h (seqs 5–8, 8B each) freed: ring fills [b,d,e,f], then g evicts b (base → <code>malloc</code>, state returned), h evicts d. Fresh i=seq9/8B equals none of e..h (still retained). Free i. Totals: allocs=9, frees=7 (b,d,e,f,g,h,i), leaks {a,c}=2/40B, double=wild=corrupt=1. <code>dbg_destroy</code> frees retained bases. Checks=9.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Eviction-order probe: after the ring holds [e,f,g,h], free one more block and verify (by a fresh allocation comparison) that e — not h — became reusable. Ring discipline is FIFO eviction under LIFO-looking pushes; draw it.</li>
+<li>Leak by error path: simulate a function that allocates twice and frees only the first on its early-return branch. The registry report must name exactly the second block (check its seq). This is the bug class the report exists for.</li>
+<li>Shrink the registry to 4 entries: allocations 5–9 must fail cleanly (counted <code>NULL</code>), never overwrite a live entry. Registry exhaustion is an allocator failure mode real debug heaps must handle.</li>
+<li>Set quarantine depth 0 (immediate return to <code>malloc</code>) and re-run the poison check under ASan: the experiment itself now commits the use-after-free it was detecting. Retention is load-bearing.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Linear registry scans on the hot path of a <em>release</em> build: the debug allocator’s cost profile is a policy decision (§4), not a default.</li>
+<li>Treating “still reachable at exit” globals as leaks (or vice versa): know which question your report answers.</li>
+<li>Letting a canary mismatch slide with a log line in a debug run you actually read: corruption already happened; the counter is the alarm.</li>
+<li>Quarantine sized in blocks instead of bytes: four 1 MiB blocks held is a memory incident. Budget the ring in bytes.</li>
+<li>Dereferencing a wild pointer to “check its header” — the registry miss must be terminal, as §11.3’s bad-magic rule demands.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Run the full debug allocator in CI on every commit (the experiment’s exact-counter style is the test shape: scripted workloads, asserted totals), run magic+counters in canary, magic only in release. ForgeServe’s pipeline does exactly this layering, and its leak report (block count + bytes, by seq) is a merge-gate artifact. The one unforgivable variant: a debug allocator whose own registry can overflow silently — exhaustion must fail allocations loudly, counted, as in lab 3.</p>
+<h2 id="production-readiness-checklist--debug-allocator-gates-in-ci"><a class="header" href="#production-readiness-checklist--debug-allocator-gates-in-ci">Production readiness checklist — debug allocator gates in CI</a></h2>
+<p>The notes above layer flavours (full debug in CI, magic+counters in
+canary, magic only in release). The gate here is that layering made
+auditable: per-artefact flavour, per-workload asserted totals, and a
+registry that fails loudly instead of overwriting evidence.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>CI flavour</td><td>Full debug allocator (registry + quarantine + poison) on every commit’s test lane, with scripted workloads asserting exact totals (the notes’ test shape)</td><td>A commit lane running only the release allocator is a no-go</td></tr>
+<tr><td>Leak merge gate</td><td>Exit leak report (block count + bytes, by sequence) attached as a merge-gate artefact (the notes’ rule)</td><td>Any live block at exit without a recorded owner fails the merge</td></tr>
+<tr><td>Registry exhaustion</td><td>Registry sized from the measured live-set peak plus documented headroom; overflow fails allocations counted-<code>NULL</code>, never overwrites a live entry (lab 3)</td><td>Silent registry overwrite is the unforgivable variant (the notes) — a blocker</td></tr>
+<tr><td>Quarantine discipline</td><td>FIFO eviction order verified by the reuse probe (lab 1); depth &gt;0 wherever poison-after-free evidence is claimed (lab 4)</td><td>Depth-0 “quarantine” claims are rejected</td></tr>
+<tr><td>Error-path leaks</td><td>The allocate-twice/free-once early-return drill (lab 2) as a standing regression: report must name exactly the leaked sequence number</td><td>A leak report that cannot name its sequence is not evidence</td></tr>
+<tr><td>Flavour honesty</td><td>Build flavour (full/canary/release) recorded in the artefact’s build record; overhead measured per flavour in CI</td><td>Debug-flavour timings quoted as release numbers are a no-go (9.6’s rule applies)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Emit registry occupancy, quarantine occupancy/evictions, live bytes by sequence age, and leak-report totals per test run.</li>
+<li>Dashboard: leak-report trend per commit series; a step-change is a bisectable signal.</li>
+<li>Count registry-exhaustion failures separately from application OOM — they indict the harness, not the product.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Eviction-order probe (lab 1): after the ring holds its four, free one more and verify the eldest became reusable. Pass = FIFO order proven by pointer comparison.</li>
+<li>Shrink the registry to 4 (lab 3): allocations past capacity must fail counted-<code>NULL</code>. Pass = clean counted failure; fail = an overwritten live entry or a crash inside the allocator itself.</li>
+</ol>
+<p>Rollback / containment: enabling the full debug allocator in production is a canary-only decision with a measured overhead budget and a config kill switch back to the canary flavour. Artefacts are labelled by flavour so a rollback never confuses debug evidence with release behaviour.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) give the registry-hit outcomes (live/stale/miss) and their counters; (2) explain ring eviction and why fresh allocations cannot equal quarantined ones; (3) reproduce the leak arithmetic (seqs 1 and 3, 10+30 bytes); (4) state the three-tier policy (CI/canary/release) with costs; (5) contrast registry detection with Page Heap guard-page detection. If (2) is fuzzy, draw the ring from the hand-trace.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 11.6: Debug allocators — registry, quarantine, and leak reports by sequence.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="148-performance-fragmentation.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="150-tailforge-arenas.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="148-performance-fragmentation.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="150-tailforge-arenas.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

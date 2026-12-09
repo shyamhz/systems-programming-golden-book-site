@@ -1,0 +1,799 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System</a></h1>
+<h2 id="188-hybrid-mode-delegating-to-cmake--make"><a class="header" href="#188-hybrid-mode-delegating-to-cmake--make">18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></h2>
+<p>|—|—|—|</p>
+<p><strong>In one line:</strong> a project may contain targets BuildForge builds itself and targets it <em>delegates</em> to an external build tool — one topo order, one runner, per-target kind decides who compiles.</p>
+<p><strong>Prerequisites:</strong> 18.5 native engine (jobs, fork-parallel build), 18.6 export (the foreign CMakeLists we will delegate to looks exactly like our exporter output), 18.7 import (why we delegate instead of importing when the foreign project is complex), Part 2 process execution (fork/exec/wait), Lesson 2.x <code>CreateProcess</code> on Windows.</p>
+<p><strong>New words.</strong></p>
+<ul>
+<li><strong>Native target</strong> — built by BuildForge’s own engine (18.5).</li>
+<li><strong>Foreign target</strong> — owned by another build system; BuildForge asks that tool to build it and consumes only the artifact.</li>
+<li><strong>Delegation</strong> — handing a build to a child process (CMake, Make, Ninja) and waiting for its exit code.</li>
+<li><strong>Probe</strong> — an early cheap check that the delegate tool exists (for example <code>cmake --version</code>) before we promise to build anything.</li>
+<li><strong>Artifact contract</strong> — the single promise delegation relies on: tool exits 0 <em>and</em> the agreed artifact file exists at the agreed path.</li>
+</ul>
+<hr>
+<h2 id="1-the-bridge-why-hybrid-exists"><a class="header" href="#1-the-bridge-why-hybrid-exists">1. The bridge: why hybrid exists</a></h2>
+<p>Real projects are never pure. Your code is native; a vendor library arrives as its own CMake project; a legacy part has a hand-written Makefile you do not dare import (18.7 taught the subset importer — and its honest warning: anything outside the subset is <em>skipped</em>, which silently changes semantics). Hybrid mode is the third answer beside native (18.5) and import (18.7):</p>
+<ul>
+<li><strong>Import</strong> when the foreign build file is in the taught subset — you get one model, one engine.</li>
+<li><strong>Delegate</strong> when it is not — the foreign tool stays the authority for its target; BuildForge integrates at the artifact boundary.</li>
+<li><strong>Native</strong> for everything declared in your own manifest.</li>
+</ul>
+<p>Export (18.6) is delegation’s mirror image: export writes the foreign file once; delegation runs the foreign tool every build.</p>
+<h2 id="2-the-model-change-one-field"><a class="header" href="#2-the-model-change-one-field">2. The model change: one field</a></h2>
+<pre><code class="language-c">typedef enum { K_NATIVE = 0, K_FOREIGN_CMAKE = 1 } kind_t;
+</code></pre>
+<p>Every target gains a <code>kind</code>. The rest of the 18.6 model (name, is_lib, sources, deps) is unchanged. A foreign CMake target also carries its project <code>dir</code> — the folder containing its own <code>CMakeLists.txt</code>. Kinds taught here: <code>native</code>, <code>foreign-cmake</code>; <code>foreign-make</code> follows the identical pattern with <code>make -C dir</code> (function card below).</p>
+<h2 id="3-the-runner-probe-order-dispatch-verify"><a class="header" href="#3-the-runner-probe-order-dispatch-verify">3. The runner: probe, order, dispatch, verify</a></h2>
+<p>The hybrid runner has four phases, and the experiment prints one as an audit trail:</p>
+<ol>
+<li><strong>Probe</strong> — <code>cmake --version</code> quietly; record the exit code. If the delegate is missing we learn it <em>now</em>, not mid-build after native work is half done. (18.2’s <code>doctor</code> is the same instinct applied to compilers.)</li>
+<li><strong>Order</strong> — the 18.5 depth-first topo sort over <em>all</em> targets, native and foreign alike. Dependencies always build before dependents, whatever kind they are.</li>
+<li><strong>Dispatch</strong> — per target, by kind: native goes to the internal engine steps (compile, archive, link); foreign-cmake goes to delegation (below).</li>
+<li><strong>Verify the artifact contract</strong> — exit code 0 is necessary but not sufficient: the artifact path must exist. A misconfigured generator that “succeeds” while writing elsewhere must fail the build loudly.</li>
+</ol>
+<p>Counters make the run auditable: <code>delegated=N native=M failed=K</code>. A failure stops the build before any dependent runs — you never link against a half-built foreign library.</p>
+<h2 id="4-function-cards"><a class="header" href="#4-function-cards">4. Function cards</a></h2>
+<h3 id="run_quietargv--the-shared-child-runner"><a class="header" href="#run_quietargv--the-shared-child-runner"><code>run_quiet(argv)</code> — the shared child runner</a></h3>
+<ul>
+<li><strong>POSIX:</strong> <code>fork()</code>, child redirects stdout/stderr to <code>/dev/null</code> (<code>open</code> + <code>dup2</code>), then <code>execvp(argv[0], argv)</code>; parent <code>waitpid()</code>s and returns <code>WEXITSTATUS</code>. Quiet because delegate chatter would bury BuildForge’s own deterministic log (18.5’s lesson: collect results, print in job order).</li>
+<li><strong>Windows:</strong> the same idea via <code>CreateProcess</code> with handles redirected to <code>NUL</code>, waited on, exit code read back. The experiment’s <code>_WIN32</code> fallback builds one hand-quoted command line with bounds-checked <code>snprintf</code> (arguments containing a space/tab are quoted; an argument containing <code>"</code> is refused) and calls <code>system()</code> — still only a teaching shim, because <code>cmd.exe</code> would expand <code>%VAR%</code> and treat <code>&amp;</code>/<code>&gt;</code> as syntax. Production code uses <code>CreateProcess</code> + a hand-quoted command line instead (Windows twin, below).</li>
+<li><strong>Returns:</strong> child exit code; 127-style failure if <code>execvp</code> itself fails (tool not found) — that is exactly what the probe detects.</li>
+</ul>
+<h3 id="delegation-to-cmake--two-child-processes"><a class="header" href="#delegation-to-cmake--two-child-processes">Delegation to CMake — two child processes</a></h3>
+<pre><code>cmake -S &lt;dir&gt; -B &lt;dir&gt;/build      (configure: read CMakeLists, generate rules)
+cmake --build &lt;dir&gt;/build          (build: compile whatever changed)
+</code></pre>
+<p><code>-S</code>/<code>-B</code> keep source and build trees separate (never configure in the source dir — it litters inputs with generated files). Two quirks worth a card of their own:</p>
+<ul>
+<li><strong>Configure is cached.</strong> The second <code>cmake -S</code> is mostly a no-op re-check; CMake itself tracks files and reconfigures when <code>CMakeLists.txt</code> changes. Delegation inherits that incremental behaviour for free.</li>
+<li><strong>Multi-config generators</strong> (Visual Studio) put artifacts under <code>&lt;builddir&gt;/Debug/</code> or <code>Release/</code>; single-config generators (Makefiles, Ninja on Linux/macOS/BSD) put them straight in <code>&lt;builddir&gt;/</code>. The experiment’s <code>artifact_path</code> encodes both — production code should ask the tool (<code>cmake --build --config</code>) rather than guess, but the contract is always “agreed path, checked with <code>fopen</code>.”</li>
+</ul>
+<h3 id="make--c-dir--the-foreign-make-variant"><a class="header" href="#make--c-dir--the-foreign-make-variant"><code>make -C &lt;dir&gt;</code> — the foreign-make variant</a></h3>
+<p>Same shape, one process: <code>make -C dir</code> (with <code>-j</code> for parallelism inside the foreign build). Artifact contract identical. Choose it when the legacy project is Makefile-shaped; never run both tools on one target.</p>
+<h2 id="5-platform-notes"><a class="header" href="#5-platform-notes">5. Platform notes</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Question</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Spawn delegate</td><td><code>fork</code> + <code>execvp("cmake", ...)</code>; tool found via <code>PATH</code></td><td><code>CreateProcess("cmake.exe", ...)</code>: one hand-quoted command-line string (CreateProcess has no argv-list form) — never unquoted string concatenation</td></tr>
+<tr><td>Artifact name</td><td><code>libext.a</code> in <code>&lt;builddir&gt;/</code></td><td><code>ext.lib</code> in `<builddir>/Debug</builddir></td></tr>
+<tr><td>Kill a runaway delegate tree</td><td>children are in your process group; <code>setsid</code> the child at spawn, then <code>kill(-pgid)</code> kills the whole subtree</td><td>Job Objects: assign the delegate to a job, <code>TerminateJobObject</code> reaps children too</td></tr>
+<tr><td>Path separators</td><td><code>/</code> everywhere</td><td>API accepts <code>/</code> in most Win32 calls; the experiment uses <code>\</code> only inside the <code>_WIN32</code> system() fallback</td></tr>
+</tbody>
+</table>
+</div>
+<p>Honest limits: delegation inherits the foreign tool’s trust. A malicious or buggy <code>CMakeLists.txt</code> runs arbitrary commands at configure time — that is true of CMake itself, not something hybrid mode can fix. Never delegate to a project whose sources you have not reviewed (18.4’s unpacking rules apply to fetched foreign projects too — which is why 18.3 pins <em>hashes</em>).</p>
+<h2 id="6-the-experiment"><a class="header" href="#6-the-experiment">6. The experiment</a></h2>
+<p><code>exp188.c</code> builds a three-target project: native <code>core</code> (the 18.6 hash library), foreign-cmake <code>ext</code> (its own tiny CMake project with <code>ext_run()</code> returning 5), and native <code>app</code> linking one of each. Compile and run:</p>
+<pre><code>gcc -std=c99 -Wall -Wextra -Wpedantic -o exp188 exp188.c
+./exp188
+</code></pre>
+<pre><code class="language-c">/* exp188.c - 18.8 Hybrid mode: native targets built by BuildForge itself,
+ * foreign targets delegated to an external build tool (CMake here).
+ * Compile: gcc -std=c99 -Wall -Wextra -Wpedantic -o exp188 exp188.c
+ */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/types.h&gt;
+
+#ifdef _WIN32
+#include &lt;direct.h&gt;
+#define mkdir_p(p) _mkdir(p)
+#else
+#include &lt;fcntl.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+#define mkdir_p(p) mkdir((p), 0777)
+#endif
+
+typedef enum { K_NATIVE = 0, K_FOREIGN_CMAKE = 1 } kind_t;
+
+typedef struct {
+    const char *name;
+    kind_t kind;
+    int is_lib;
+    const char *srcs[4];
+    int n_srcs;
+    const char *deps[3];
+    int n_deps;
+    const char *dir;        /* foreign project dir, else NULL */
+} target_t;
+
+/* forgeapp: core is ours (native), ext is a foreign CMake project,
+ * app is ours but links one lib of each kind. */
+static target_t targets[] = {
+    { "core", K_NATIVE,        1, { "src/core.c", "src/hash.c", NULL, NULL }, 2,
+      { NULL, NULL, NULL }, 0, NULL },
+    { "ext",  K_FOREIGN_CMAKE, 1, { "ext.c", NULL, NULL, NULL }, 1,
+      { NULL, NULL, NULL }, 0, "bf_hyb/ext" },
+    { "app",  K_NATIVE,        0, { "src/main.c", NULL, NULL, NULL }, 1,
+      { "core", "ext", NULL }, 2, NULL }
+};
+#define N_TARGETS 3
+
+static int failures = 0;
+
+static void write_text(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "wb");
+    if (!f) { printf("error: cannot write %s\n", path); failures++; return; }
+    fputs(text, f);
+    fclose(f);
+}
+
+static int file_exists(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (f) { fclose(f); return 1; }
+    return 0;
+}
+
+/* Run argv[0..n-1] with stdout/stderr silenced; return child exit code. */
+static int run_quiet(char *const argv[])
+{
+#ifdef _WIN32
+    /* Teaching shim only: build ONE hand-quoted command line with
+     * bounds-checked snprintf (never unbounded strcat), quote any
+     * argument containing a space/tab, refuse an argument containing
+     * a '"' (cannot be quoted safely here), then system(). Production
+     * code uses CreateProcess with handles -- see the Windows twin. */
+    char cmd[1024];
+    size_t off = 0;
+    int i, w;
+    cmd[0] = '\0';
+    for (i = 0; argv[i]; i++) {
+        const char *a = argv[i];
+        size_t alen = strlen(a);
+        if (strchr(a, '"')) return -1;
+        if (strchr(a, ' ') || strchr(a, '\t')) {
+            if (alen &amp;&amp; a[alen - 1] == '\\')
+                w = snprintf(cmd + off, sizeof(cmd) - off, "%s\"%s\\\\\"",
+                             off ? " " : "", a);
+            else
+                w = snprintf(cmd + off, sizeof(cmd) - off, "%s\"%s\"",
+                             off ? " " : "", a);
+        } else {
+            w = snprintf(cmd + off, sizeof(cmd) - off, "%s%s",
+                         off ? " " : "", a);
+        }
+        if (w &lt; 0 || (size_t)w &gt;= sizeof(cmd) - off) return -1;
+        off += (size_t)w;
+    }
+    w = snprintf(cmd + off, sizeof(cmd) - off, " &gt;NUL 2&gt;&amp;1");
+    if (w &lt; 0 || (size_t)w &gt;= sizeof(cmd) - off) return -1;
+    return system(cmd);
+#else
+    pid_t pid = fork();
+    int st;
+    if (pid == 0) {
+        int fd = open("/dev/null", O_WRONLY);
+        if (fd &gt;= 0) { dup2(fd, 1); dup2(fd, 2); }
+        execvp(argv[0], argv);
+        _exit(127);
+    }
+    if (pid &lt; 0) return -1;
+    if (waitpid(pid, &amp;st, 0) &lt; 0) return -1;
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+#endif
+}
+
+/* object path for a source: src/core.c -&gt; bf_hyb/build/core.o (".c" is two chars) */
+static void obj_path(const char *src, char *buf, size_t cap)
+{
+    const char *slash = strrchr(src, '/');
+    const char *base = slash ? slash + 1 : src;
+    char stem[64];
+    size_t n = strlen(base);
+    if (n &gt; 2 &amp;&amp; strcmp(base + n - 2, ".c") == 0) n -= 2;
+    if (n &gt;= sizeof(stem)) n = sizeof(stem) - 1;
+    memcpy(stem, base, n);
+    stem[n] = '\0';
+    snprintf(buf, cap, "bf_hyb/build/%s.o", stem);
+}
+
+/* artifact path of a finished library/executable target */
+static void artifact_path(const target_t *t, char *buf, size_t cap)
+{
+    if (t-&gt;kind == K_FOREIGN_CMAKE) {
+#ifdef _WIN32
+        snprintf(buf, cap, "%s/build/Debug/%s.lib", t-&gt;dir, t-&gt;name);
+#else
+        snprintf(buf, cap, "%s/build/lib%s.a", t-&gt;dir, t-&gt;name);
+#endif
+    } else if (t-&gt;is_lib) {
+        snprintf(buf, cap, "bf_hyb/build/lib%s.a", t-&gt;name);
+    } else {
+        snprintf(buf, cap, "bf_hyb/build/%s", t-&gt;name);
+    }
+}
+
+static target_t *find_target(const char *name)
+{
+    int i;
+    for (i = 0; i &lt; N_TARGETS; i++)
+        if (strcmp(targets[i].name, name) == 0) return &amp;targets[i];
+    return NULL;
+}
+
+/* --- native engine steps (the 18.5 machinery, simplified) --- */
+static int compile_one(const char *src, const char *obj, int with_ext_inc)
+{
+    char *args[10];
+    int n = 0;
+    args[n++] = "gcc";
+    args[n++] = "-std=c99";
+    args[n++] = "-Wall";
+    args[n++] = "-Wextra";
+    if (with_ext_inc) args[n++] = "-Ibf_hyb/ext";
+    args[n++] = "-c";
+    args[n++] = (char *)src;
+    args[n++] = "-o";
+    args[n++] = (char *)obj;
+    args[n] = NULL;
+    return run_quiet(args);
+}
+
+static int build_native(target_t *t)
+{
+    char objs[4][128];
+    char art[192];
+    int i;
+    for (i = 0; i &lt; t-&gt;n_srcs; i++) {
+        char srcpath[192];
+        snprintf(srcpath, sizeof(srcpath), "bf_hyb/%s", t-&gt;srcs[i]);
+        obj_path(t-&gt;srcs[i], objs[i], sizeof(objs[i]));
+        if (compile_one(srcpath, objs[i],
+                        strcmp(t-&gt;name, "app") == 0) != 0)
+            return -1;
+    }
+    artifact_path(t, art, sizeof(art));
+    if (t-&gt;is_lib) {
+        char *args[10];
+        int n = 0;
+        args[n++] = "ar";
+        args[n++] = "rcs";
+        args[n++] = art;
+        for (i = 0; i &lt; t-&gt;n_srcs; i++) args[n++] = objs[i];
+        args[n] = NULL;
+        if (run_quiet(args) != 0) return -1;
+    } else {
+        char *args[14];
+        int n = 0;
+        args[n++] = "gcc";
+        for (i = 0; i &lt; t-&gt;n_srcs; i++) args[n++] = objs[i];
+        for (i = 0; i &lt; t-&gt;n_deps; i++) {
+            static char depbuf[4][192];
+            target_t *d = find_target(t-&gt;deps[i]);
+            artifact_path(d, depbuf[i], sizeof(depbuf[i]));
+            args[n++] = depbuf[i];
+        }
+        args[n++] = "-o";
+        args[n++] = art;
+        args[n] = NULL;
+        if (run_quiet(args) != 0) return -1;
+    }
+    printf("[native] %s -&gt; %s\n", t-&gt;name, art);
+    return 0;
+}
+
+/* --- delegation: another tool builds this target --- */
+static int build_foreign_cmake(target_t *t)
+{
+    char builddir[192];
+    char art[192];
+    char *cfg[6];
+    char *bld[4];
+    snprintf(builddir, sizeof(builddir), "%s/build", t-&gt;dir);
+    cfg[0] = "cmake";
+    cfg[1] = "-S";
+    cfg[2] = (char *)t-&gt;dir;
+    cfg[3] = "-B";
+    cfg[4] = builddir;
+    cfg[5] = NULL;
+    if (run_quiet(cfg) != 0) return -1;
+    bld[0] = "cmake";
+    bld[1] = "--build";
+    bld[2] = builddir;
+    bld[3] = NULL;
+    if (run_quiet(bld) != 0) return -1;
+    artifact_path(t, art, sizeof(art));
+    if (!file_exists(art)) return -1;
+    printf("[foreign-cmake] %s -&gt; %s\n", t-&gt;name, art);
+    return 0;
+}
+
+/* depth-first topo sort: dependencies first, deterministic order array */
+static int done_flags[N_TARGETS];
+static int order_idx[N_TARGETS];
+static int order_len = 0;
+static void topo_visit(int idx)
+{
+    target_t *t = &amp;targets[idx];
+    int i;
+    if (done_flags[idx]) return;
+    done_flags[idx] = 1;
+    for (i = 0; i &lt; t-&gt;n_deps; i++) {
+        int j;
+        for (j = 0; j &lt; N_TARGETS; j++)
+            if (strcmp(targets[j].name, t-&gt;deps[i]) == 0) topo_visit(j);
+    }
+    order_idx[order_len++] = idx;
+}
+
+static void setup_fixtures(void)
+{
+    mkdir_p("bf_hyb");
+    mkdir_p("bf_hyb/src");
+    mkdir_p("bf_hyb/build");
+    mkdir_p("bf_hyb/ext");
+    write_text("bf_hyb/src/hash.h",
+        "unsigned hash32(const char *s);\n");
+    write_text("bf_hyb/src/hash.c",
+        "#include \"hash.h\"\n"
+        "unsigned hash32(const char *s)\n"
+        "{\n"
+        "    unsigned h = 0;\n"
+        "    while (*s) { h = h * 31u + (unsigned char)*s; s++; }\n"
+        "    return h;\n"
+        "}\n");
+    write_text("bf_hyb/src/core.h", "int core_run(void);\n");
+    write_text("bf_hyb/src/core.c",
+        "#include \"core.h\"\n"
+        "#include \"hash.h\"\n"
+        "int core_run(void) { return (int)(hash32(\"core\") % 7u); }\n");
+    write_text("bf_hyb/ext/ext.h", "int ext_run(void);\n");
+    write_text("bf_hyb/ext/ext.c",
+        "#include \"ext.h\"\n"
+        "int ext_run(void) { return 5; }\n");
+    write_text("bf_hyb/ext/CMakeLists.txt",
+        "cmake_minimum_required(VERSION 3.16)\n"
+        "project(ext C)\n"
+        "add_library(ext ext.c)\n");
+    write_text("bf_hyb/src/main.c",
+        "#include &lt;stdio.h&gt;\n"
+        "#include \"core.h\"\n"
+        "#include \"ext.h\"\n"
+        "int main(void)\n"
+        "{\n"
+        "    printf(\"%d\\n\", core_run() + ext_run());\n"
+        "    return 0;\n"
+        "}\n");
+}
+
+int main(void)
+{
+    int i, delegated = 0, native = 0, failed = 0;
+    char *probe[4];
+    /* clean old artifacts so reruns are honest */
+    remove("bf_hyb/build/core.o");
+    remove("bf_hyb/build/hash.o");
+    remove("bf_hyb/build/main.o");
+    remove("bf_hyb/build/libcore.a");
+    remove("bf_hyb/build/app");
+    remove("bf_hyb/build/app.exe");
+    remove("bf_hyb/ext/build/libext.a");
+    remove("bf_hyb/ext/build/Debug/ext.lib");
+    remove("bf_hyb/run.out");
+    setup_fixtures();
+
+    probe[0] = "cmake";
+    probe[1] = "--version";
+    probe[2] = NULL;
+    probe[3] = NULL;
+    {
+        int prc = run_quiet(probe);
+        printf("probe cmake rc=%d\n", prc);
+        if (prc != 0) {
+            /* Refuse early, naming the tool -- nothing half-built:
+             * no target has run yet (fixtures above are sources only). */
+            printf("error: delegate tool 'cmake' is missing (probe rc=%d); refusing to build\n", prc);
+            printf("hybrid delegated=0 native=0 failed=1\n");
+            return 1;
+        }
+    }
+
+    /* topo order by DFS: dependencies always precede dependents */
+    for (i = 0; i &lt; N_TARGETS; i++) topo_visit(i);
+    printf("order:");
+    for (i = 0; i &lt; order_len; i++) printf(" %s", targets[order_idx[i]].name);
+    printf("\n");
+
+    for (i = 0; i &lt; order_len; i++) {
+        target_t *t = &amp;targets[order_idx[i]];
+        int rc;
+        if (t-&gt;kind == K_FOREIGN_CMAKE) {
+            rc = build_foreign_cmake(t);
+            if (rc == 0) delegated++;
+        } else {
+            rc = build_native(t);
+            if (rc == 0) native++;
+        }
+        if (rc != 0) {
+            printf("error: target %s failed\n", t-&gt;name);
+            failed++;
+            break;
+        }
+    }
+    printf("hybrid delegated=%d native=%d failed=%d\n",
+           delegated, native, failed);
+
+    if (!failed) {
+        /* run the hybrid-linked app, capture its stdout to a file */
+#ifdef _WIN32
+        int rc2 = system("bf_hyb\\build\\app &gt; bf_hyb\\run.out");
+        (void)rc2;
+#else
+        pid_t pid = fork();
+        int st = 0;
+        if (pid == 0) {
+            int fd = open("bf_hyb/run.out", O_WRONLY | O_CREAT | O_TRUNC, 0666);
+            if (fd &gt;= 0) { dup2(fd, 1); close(fd); }
+            execl("bf_hyb/build/app", "app", (char *)NULL);
+            _exit(127);
+        }
+        if (pid &gt; 0) waitpid(pid, &amp;st, 0);
+        (void)st;
+#endif
+        {
+            FILE *f = fopen("bf_hyb/run.out", "rb");
+            char buf[64];
+            size_t n = f ? fread(buf, 1, sizeof(buf) - 1, f) : 0;
+            if (f) fclose(f);
+            if (n &gt; 0 &amp;&amp; buf[n - 1] == '\n') buf[--n] = '\0';
+            buf[n] = '\0';
+            printf("app output: %s\n", buf);
+        }
+    }
+    return failed ? 1 : 0;
+}
+</code></pre>
+<p><strong>Expected output</strong> (verified locally, including under ASan/UBSan):</p>
+<pre><code>probe cmake rc=0
+order: core ext app
+[native] core -&gt; bf_hyb/build/libcore.a
+[foreign-cmake] ext -&gt; bf_hyb/ext/build/libext.a
+[native] app -&gt; bf_hyb/build/app
+hybrid delegated=1 native=2 failed=0
+app output: 11
+</code></pre>
+<h2 id="7-hand-trace"><a class="header" href="#7-hand-trace">7. Hand trace</a></h2>
+<ul>
+<li><strong>Probe:</strong> <code>cmake --version</code> exits 0 — the delegate exists, so the plan may proceed. If it exits nonzero the runner stops here, names <code>cmake</code> as the missing tool, prints <code>hybrid delegated=0 native=0 failed=1</code>, and exits 1 before any target builds (lab 1).</li>
+<li><strong>Order:</strong> DFS visits <code>core</code> (no deps) → <code>ext</code> (no deps) → <code>app</code> (deps <code>core</code>, <code>ext</code>, both done) = <code>core ext app</code>.</li>
+<li><strong>Native core:</strong> <code>core.c</code>/<code>hash.c</code> compiled, archived to <code>libcore.a</code>. <code>core_run()</code> = <code>hash32("core") % 7</code> = 3,059,615 % 7 = <strong>6</strong> (the 18.6 polynomial hash, recomputed in section 7 of that lesson).</li>
+<li><strong>Foreign ext:</strong> two quiet child processes configure and build; contract checks <code>bf_hyb/ext/build/libext.a</code> exists. Delegated counter = 1.</li>
+<li><strong>Native app:</strong> <code>main.c</code> compiled with <code>-Ibf_hyb/ext</code>, linked against both libraries; run captured to a file: 6 + 5 = <strong>11</strong>.</li>
+<li><strong>Counters:</strong> delegated=1, native=2, failed=0.</li>
+</ul>
+<h2 id="8-break-it-labs"><a class="header" href="#8-break-it-labs">8. Break-it labs</a></h2>
+<ol>
+<li><strong>Remove the delegate.</strong> Run with <code>PATH</code> emptied of cmake’s directory. The probe exits 127 and the runner refuses immediately — <code>error: delegate tool 'cmake' is missing (probe rc=127); refusing to build</code>, then <code>hybrid delegated=0 native=0 failed=1</code>, exit 1, with no library built. That early, tool-naming refusal is the design working; a bare later <code>target ext failed</code> after half-built native work would not be.</li>
+<li><strong>Break the foreign source.</strong> Put a syntax error in <code>ext.c</code>. The configure still succeeds; <code>--build</code> fails; the runner prints <code>failed=1</code>, skips <code>app</code>, and exits nonzero. The setup block deletes the previous run’s artifacts first — native objects/libraries/app <em>and</em> the foreign <code>bf_hyb/ext/build/libext.a</code> (plus its Windows <code>Debug/ext.lib</code> spelling) — so a liar delegate that exits 0 writing nothing cannot pass the artifact contract on a stale file in a reused tree.</li>
+<li><strong>Lying generator.</strong> Point <code>artifact_path</code> at the wrong directory. Exit codes are 0 but the contract check fails the target — observe that “tool said OK” is never trusted alone.</li>
+<li><strong>Make variant.</strong> Rewrite <code>ext</code> as a plain Makefile project (<code>K_FOREIGN_MAKE</code>, one <code>make -C</code> child). Same counters, same contract.</li>
+</ol>
+<h2 id="9-pitfalls"><a class="header" href="#9-pitfalls">9. Pitfalls</a></h2>
+<ul>
+<li><strong>Delegating per-file.</strong> Delegation is per-target, never per-source: the foreign tool owns its target’s internal graph.</li>
+<li><strong>Two tools, one target.</strong> If both CMake and Make write the same artifact you get races and clobbering — the kind field exists so there is exactly one owner.</li>
+<li><strong>Inheriting a dirty foreign build tree.</strong> Stale objects can mask a broken source (lab 2). Clean or out-of-tree (<code>-B</code>) builds keep the contract meaningful.</li>
+<li><strong>Trusting exit 0 without the artifact check</strong>, or checking the artifact without the exit code. The contract is both.</li>
+<li><strong>Printing delegate output interleaved</strong> with your log: with parallel native jobs this is chaos (18.5); keep delegates quiet and report their rc.</li>
+</ul>
+<h2 id="10-production-notes"><a class="header" href="#10-production-notes">10. Production notes</a></h2>
+<ul>
+<li><strong>Pin tool versions in <code>doctor</code></strong> (18.2): probe <code>cmake --version</code> at configure time of <em>your</em> project, record it in the build log.</li>
+<li><strong>Timeouts:</strong> a hung delegate hangs your build. POSIX: alarm/<code>waitid</code> WNOHANG polling; Windows: <code>WaitForSingleObject</code> with timeout. Kill the whole tree (section 5), never just the direct child.</li>
+<li><strong>Where delegation runs:</strong> in CI this is how monorepos integrate a CMake-built vendor lib into a native build — the pattern scales unchanged; only the job scheduler (18.5) grows.</li>
+</ul>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Section 5’s table names the artifacts; this section is about the <em>invocation</em> — because on Windows, “run the foreign build” changes shape depending on which generator CMake was configured with, and both halves of that sentence (generator, invocation) can surprise you.</p>
+<p><strong>Generators decide where artifacts land and how you ask for them.</strong> A <em>multi-config</em> generator (Visual Studio, Xcode, Ninja Multi-Config) builds every configuration from one build tree: pass <code>--config Release</code> at build time, and artifacts appear under a per-config subdirectory — <code>&lt;builddir&gt;\Release\ext.lib</code>, <code>&lt;builddir&gt;\Debug\ext.lib</code> (<code>.lib</code> for MSVC static libraries, <code>.obj</code> for objects, <code>.exe</code> for executables; MinGW/GCC-on-Windows produce <code>.a</code>/<code>.o</code> instead, which is a toolchain fact, not a generator fact). A <em>single-config</em> generator (Makefiles, plain Ninja) bakes one configuration in at configure time (<code>-DCMAKE_BUILD_TYPE=Release</code>); there is no <code>--config</code>, no <code>Debug\</code> folder, and switching configuration means a <strong>second build directory</strong>. CMake’s generator documentation is explicit about this split (Visual Studio generates Visual Studio project files and selects platform via <code>-A</code>; Ninja Multi-Config generates one <code>build-&lt;Config&gt;.ninja</code> per configuration in <code>CMAKE_CONFIGURATION_TYPES</code> instead of a single <code>CMAKE_BUILD_TYPE</code>). Hybrid mode’s probe step must therefore record, per foreign target: generator name, build directory, configuration, and the artifact path pattern — <code>ext.lib</code> in <code>&lt;builddir&gt;\</code> is a <em>wrong</em> answer for a VS-generator build, and the link step fails with a confusing “cannot open file” instead of “wrong config folder”. Two builds of the same foreign target, one per config, also means two build directories; reusing one directory across generators makes CMake refuse (“source directory already has a CMakeCache for a different generator”) — that error is CMake protecting you, so surface it verbatim rather than deleting caches silently.</p>
+<p><strong>Invocation: <code>CreateProcess</code> quotes nothing for you.</strong> POSIX <code>execvp</code> takes an argv array; the kernel never re-parses it. Windows <code>CreateProcess</code> takes <strong>one command-line string</strong>, and the child CRT/CommandLineToArgvW rules decide where arguments split. BuildForge’s <code>run_quiet(argv)</code> therefore has opposite failure modes per platform: on POSIX, pass the array; on Windows, <em>construct</em> the string, quoting every argument that contains a space or a quote — starting with the tool path itself, since CMake happily installs under <code>C:\Program Files\CMake\bin\cmake.exe</code>. An unquoted space does not produce an error message; it produces a <em>different program being asked to run</em> (<code>C:\Program</code> with arguments <code>Files\CMake\…</code>). The same warning applies to paths: <code>-B &lt;builddir&gt;</code> with a space in it must be one quoted argument. And do not route the Windows path through <code>system()</code>: that hands your string to <code>cmd.exe</code>, which expands <code>%VAR%</code>, treats <code>&amp;</code>, <code>|</code>, <code>&gt;</code> as syntax, and re-quotes by its own rules — three extra parsers between you and the delegate. <code>CreateProcess</code> with a hand-quoted command line, inheritable handles redirected to the capture files, and <code>WaitForSingleObject</code> on the process handle is the honest Windows twin of <code>fork</code>/<code>execvp</code>/<code>waitpid</code>. One more quoting edge: a trailing backslash before a closing quote is swallowed as an escaped quote under <code>CommandLineToArgvW</code> rules (backslashes double before a quote), so quote-aware construction must double backslashes that precede the closing quote — the experiment’s shim instead refuses arguments it cannot quote safely.</p>
+<p><strong>Killing the delegate tree is a Job Object, not a signal.</strong> §5 notes the POSIX version (<code>setsid</code> + <code>kill(-pgid)</code>). The Windows equivalent: create a Job Object (<code>CreateJobObject</code>), assign the delegate process to it (<code>AssignProcessToJobObject</code>) <em>before</em> it can spawn children of its own — CMake spawns compiler processes, which spawn… — and <code>TerminateJobObject</code> then reaps the whole tree. Without a job, terminating the CMake process orphans its compiler children, which keep writing into the build directory while your next step reads it. This matters most on the timeout/error path: “the delegate hung, we killed it” must mean the tree is dead, not its root.</p>
+<p><strong>Finding the tool.</strong> <code>cmake</code> on <code>PATH</code> is the POSIX assumption; on Windows it may exist only inside a Visual Studio developer prompt (<code>vcvarsall</code>), under <code>C:\Program Files\CMake\bin</code>, or in a versioned VS directory. Probe by trying to run (and checking the exit/status), as §3’s probe step does — never by trusting <code>PATH</code> membership alone, and never by constructing <code>&lt;VS install&gt;\Common7\IDE\CommonExtensions\…\cmake.exe</code> paths yourself.</p>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Case</th><th>Symptom</th><th>Platform shape</th><th>Correct response</th></tr>
+</thead>
+<tbody>
+<tr><td>VS-generator artifact looked up in <code>&lt;builddir&gt;\ext.lib</code></td><td>link fails “cannot open”; file is in <code>&lt;builddir&gt;\Release\</code></td><td>multi-config generator + per-config subdir</td><td>probe records artifact pattern per target; <code>--config</code> passed at build</td></tr>
+<tr><td><code>--config Debug</code> given to Makefiles/Ninja single-config</td><td>CMake ignores or errors; wrong binary built silently</td><td>generator mismatch</td><td>ask the generator (query/cache), never assume; one build dir per config for single-config</td></tr>
+<tr><td>Same build dir reconfigured with a different generator</td><td>CMakeCache generator error at configure</td><td>any platform, common on Windows VS↔Ninja switches</td><td>surface CMake’s error verbatim; new build dir per generator</td></tr>
+<tr><td>Tool path contains spaces, unquoted</td><td>wrong program executed / “not recognised”</td><td><code>CreateProcess</code> single-string command line</td><td>quote executable and every spaced argument when building the string</td></tr>
+<tr><td>Arguments routed through <code>system()</code>/<code>cmd.exe</code></td><td><code>%VAR%</code> expansion, <code>&amp;</code>/<code>&gt;</code> parsed as shell syntax</td><td>Windows-only extra parsers</td><td><code>CreateProcess</code> + hand-quoted command line; no shell</td></tr>
+<tr><td>Delegate hung, root killed only</td><td>orphan compiler children still writing build dir</td><td>Windows process tree (POSIX: process group)</td><td>Job Object assigned at spawn; <code>TerminateJobObject</code> on timeout</td></tr>
+<tr><td><code>cmake</code> missing from <code>PATH</code> (VS-only install)</td><td>probe fails though CMake is installed</td><td>Windows tool discovery</td><td>probe by execution; report searched locations honestly</td></tr>
+<tr><td>Foreign <code>CMakeLists.txt</code> runs code at configure time</td><td>arbitrary commands execute before any target builds</td><td>both platforms; §5 trust note</td><td>review sources before delegating; pins/hashes (18.3/18.4) apply to fetched projects</td></tr>
+<tr><td>Delegate exits non-zero mid-tree</td><td>partial artifacts in build dir look usable</td><td>any generator</td><td>check delegate exit status before linking; treat artifacts as suspect on failure</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="production-readiness-checklist--hybrid-delegation-and-the-artifact-contract"><a class="header" href="#production-readiness-checklist--hybrid-delegation-and-the-artifact-contract">Production readiness checklist — hybrid delegation and the artifact contract</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Probe before promise</td><td>Delegate missing from PATH, then probe step runs</td><td>Build refuses early naming the missing tool; nothing half-built</td></tr>
+<tr><td>Pinned delegate config</td><td>Toolchain file, preset, or generator recorded in the manifest</td><td>Same delegate version/config in CI and locally; drift is a diff</td></tr>
+<tr><td>Out-of-source foreign build</td><td>Foreign build tree separate from the source tree</td><td>Source tree stays clean; delegate cache never mixes with ours</td></tr>
+<tr><td>Bounded parallelism and time</td><td>Parallel level and a timeout applied to the delegate</td><td>Runaway delegate is killed at timeout with its log preserved</td></tr>
+<tr><td>Exit code propagated</td><td>Fake delegate exiting non-zero</td><td>BuildForge exits non-zero; dependents do not run</td></tr>
+<tr><td>Artifact contract verified</td><td>Delegate reports success</td><td>Artifact exists at the promised path with expected hash/size</td></tr>
+</tbody>
+</table>
+</div>
+<p>CMake documents <code>cmake --build &lt;dir&gt; --parallel [&lt;jobs&gt;]</code> and <code>ctest --output-on-failure</code>
+/ <code>--timeout</code>; a hybrid runner should use equivalents deliberately (bounded jobs, captured
+failure output, a timeout) rather than inheriting an unbounded delegate.</p>
+<p><strong>Observability points.</strong> Log delegate name and version, probe result, build duration,
+exit code, artifact path and hash, timeout kills, and retry count (default zero). Alert on
+delegate version drift and on success-with-missing-artifact, which means the contract, not
+the build, broke.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Liar drill: stub delegate exits 0 but writes no artifact. Expected signal:
+artifact-contract failure, non-zero exit, artifact path named. Fail if downstream
+targets consume a stale artifact from an earlier run.</li>
+<li>Hang drill: stub delegate sleeps past the timeout. Expected signal: killed at timeout,
+partial log kept, exit non-zero. Fail if CI waits forever or the stub’s children
+survive.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Hybrid is per-target and behind the manifest: a target can
+fall back to the native engine (18.5) or fail closed — pick one in config, never silently
+mix. Build the foreign target in its own tree and promote only the verified artifact, so
+reverting means pinning the previous delegate version or artifact, not cleaning a polluted
+source tree.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on you should be able to: explain why hybrid beats import for a foreign project outside the 18.7 subset; name the two child processes of a CMake delegation and what each owns; state the artifact contract precisely; and predict the topo order for <code>app</code> depending on <code>core</code> and <code>ext</code> in either table order. If the experiment’s counters surprise you, rerun it after lab 2 before continuing.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> I ran <code>exp188</code> and got <code>hybrid delegated=1 native=2 failed=0</code> and <code>app output: 11</code>.</li>
+<li><input disabled="" type="checkbox"> I broke <code>ext.c</code> (lab 2) and saw the build stop before linking <code>app</code>.</li>
+<li><input disabled="" type="checkbox"> I rewrote <code>ext</code> as a Makefile delegation (lab 4).</li>
+</ul>
+<hr>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="39-import-cmake-makefile.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="41-roundtrip-golden-tests.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="39-import-cmake-makefile.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="41-roundtrip-golden-tests.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

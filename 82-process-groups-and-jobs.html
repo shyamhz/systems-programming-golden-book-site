@@ -1,0 +1,555 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>2.6 Process Groups &amp; Job Control - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 2.6 Process Groups &amp; Job Control (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Processes travel in herds. A <strong>process group</strong> is a set of processes the kernel can signal with one <code>kill(-pgid, sig)</code>; a <strong>session</strong> is a group of groups ruled by a session leader that owns the terminal. Job control — the shell’s ability to foreground one pipeline, background another, and stop the rest with <code>Ctrl+Z</code> — is nothing but disciplined group bookkeeping plus the terminal’s rule that only the foreground group may read, and background writes draw <code>SIGTTOU</code> only when <code>TOSTOP</code> is set. This lesson makes a child its own group leader, starts a brand-new session with <code>setsid</code>, herds two paused children into one group from the parent, and kills the whole herd with a single negative-pid <code>kill</code>. No terminal required for any of it — the experiment is the pure kernel mechanics a real shell (2.7) then wires to a tty.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 2.1: <code>getpid</code>/<code>getppid</code> identity; groups and sessions extend identity from “who am I” to “which herd am I in”.</li>
+<li>Lesson 2.4: reaping — every child spawned here is waited for, including the signalled pair.</li>
+<li>Lesson 2.5: <code>kill</code> pid semantics — <code>kill(-pgid, …)</code> is §2.5’s group row put to work.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Process group</strong>: processes sharing a group ID (PGID, equal to the leader’s PID); the unit of terminal control and group signalling.</li>
+<li><strong>Group leader</strong>: the process whose PID equals the PGID.</li>
+<li><strong>Session</strong>: one or more groups; a session has one leader and at most one controlling terminal.</li>
+<li><strong>Foreground group</strong>: the single group allowed to read from the controlling terminal (background writes stop only with <code>TOSTOP</code> set).</li>
+<li><strong><code>SIGTTIN</code> / <code>SIGTTOU</code> / <code>SIGTSTP</code></strong>: <code>SIGTTIN</code> when a background group reads the terminal, <code>SIGTTOU</code> when it writes it with <code>TOSTOP</code> set (or calls <code>tcsetpgrp</code> without blocking/ignoring <code>SIGTTOU</code>); <code>SIGTSTP</code> is what <code>Ctrl+Z</code> (<code>VSUSP</code>) sends to the foreground group to stop it — the stop that makes <code>Ctrl+Z</code> jobs possible.</li>
+<li><strong>Orphaned group</strong>: a group where every member’s parent is either itself a member of the group or a member of a group in a different session; stopped orphans get <code>SIGHUP</code> + <code>SIGCONT</code> so they cannot sleep forever unnoticed.</li>
+</ul>
+<h2 id="bridge-from-25"><a class="header" href="#bridge-from-25">Bridge from 2.5</a></h2>
+<p>2.5’s <code>kill</code> table had one unexploded row: <code>pid &lt; -1</code> signals a whole process group. 2.4’s <code>waitpid</code> had a matching row: <code>pid &lt; -1</code> waits for any child in a group. Both rows exist because shells do not manage processes one at a time — they manage <em>jobs</em>, and a job is a process group. This lesson builds the groups those two rows were talking about.</p>
+<h2 id="1-becoming-a-leader-setpgid"><a class="header" href="#1-becoming-a-leader-setpgid">1. Becoming a leader: <code>setpgid</code></a></h2>
+<p>Fact-checked against <code>setpgid(2)</code> (man-pages 6.19):</p>
+<pre><code class="language-c">#include &lt;unistd.h&gt;
+int setpgid(pid_t pid, pid_t pgid);   /* 0, or -1 with errno */
+pid_t getpgrp(void);                  /* POSIX no-argument form */
+pid_t getpgid(pid_t pid);
+</code></pre>
+<ul>
+<li><code>pid == 0</code> means “me”; <code>pgid == 0</code> means “my own PID” — i.e. become leader of a new group containing just you, for now.</li>
+<li>For a non-self target, <code>pid</code> must be yourself or your own child (else <code>ESRCH</code>), within your own session, and the target group must exist (else <code>EPERM</code>). A session leader may not change its group at all (<code>EPERM</code>).</li>
+<li><strong>Race rule:</strong> a parent may <code>setpgid</code> a child only before the child <code>execve</code>s; afterwards the call fails <code>EACCES</code>. Real shells therefore have <em>both</em> parent and child call <code>setpgid</code> and tolerate the loser seeing <code>EACCES</code> (parent after child exec) or <code>ESRCH</code> (child already gone) — the experiment avoids the race entirely by never exec’ing and by ordering parent-side calls deterministically.</li>
+<li><code>fork</code> children inherit their parent’s group; <code>execve</code> preserves it (2.3). Nothing here needs a terminal.</li>
+</ul>
+<p>The experiment’s first child does <code>setpgid(0, 0)</code> then reports <code>getpgrp() == getpid() &amp;&amp; getpgid(0) == getpid()</code> up a pipe: <code>leader=1</code>.</p>
+<h2 id="2-leaving-the-session-setsid"><a class="header" href="#2-leaving-the-session-setsid">2. Leaving the session: <code>setsid</code></a></h2>
+<pre><code class="language-c">pid_t setsid(void);   /* new session + no controlling terminal */
+</code></pre>
+<p><code>setsid</code> creates a new session whose leader is the caller, and drops any controlling terminal. It fails <code>EPERM</code> if the caller is already a process-group leader — which is why the experiment’s session child is a fresh fork (plain group member, not leader). Success check used there: <code>getsid(0) == getpid()</code>. This one call is the first step of every daemonisation recipe (Part 7 turns it into a service) and the reason a session leader can never later join another group.</p>
+<h2 id="3-herding-from-outside-parent-side-setpgid"><a class="header" href="#3-herding-from-outside-parent-side-setpgid">3. Herding from outside: parent-side <code>setpgid</code></a></h2>
+<p>The experiment’s third act forks a first child, places it in its own group (<code>setpgid(c1, c1)</code>), forks a second, and moves it into the first’s group (<code>setpgid(c2, c1)</code>) — adoption by pgid, no cooperation needed because no child has exec’d yet; both children announce readiness on a pipe and then <code>pause()</code>. The parent reads the two ready bytes (which synchronise the kill below, not the <code>setpgid</code> calls, which already ran) to confirm both children are parked. Now one call does the herding:</p>
+<pre><code class="language-c">kill(-c1, SIGTERM);   /* negative: the group whose leader is c1 */
+</code></pre>
+<p>Both children die by <code>SIGTERM</code> (<code>WIFSIGNALED</code> + <code>WTERMSIG == SIGTERM</code> for each, harvested with plain <code>waitpid</code> from 2.4): <code>both-signaled=11</code>, <code>term-sig-both=1</code>. That is a pipeline being Ctrl+C’d, without a terminal anywhere in sight.</p>
+<h2 id="4-sessions-and-the-controlling-terminal"><a class="header" href="#4-sessions-and-the-controlling-terminal">4. Sessions and the controlling terminal</a></h2>
+<p>Fact-checked against the same <code>setpgid(2)</code> manual family:</p>
+<ul>
+<li>A session acquires a controlling terminal by opening a tty that is not already controlled (or <code>ioctl(TIOCSCTTY)</code>); the shell that <em>starts</em> a session usually adopts the terminal at login.</li>
+<li><code>tcgetpgrp(fd)</code> reads the terminal’s foreground group; <code>tcsetpgrp(fd, pgid)</code> sets it — when <code>SIGTTOU</code> is neither blocked nor ignored, <code>tcsetpgrp</code> from a background group sends <code>SIGTTOU</code> to all members of that group until it is foregrounded (the <code>fd</code> must be the controlling terminal and <code>pgid</code> a nonempty same-session group, else <code>ENOTTY</code>/<code>EPERM</code>), which is precisely how shells hand the terminal back and forth.</li>
+<li>Background reads draw <code>SIGTTIN</code>; background writes draw <code>SIGTTOU</code> only when the <code>TOSTOP</code> termios flag is set.</li>
+<li>Orphan rule: if a group with stopped members becomes orphaned, the kernel sends <code>SIGHUP</code> then <code>SIGCONT</code> — stopped jobs must not be stranded invisibly.</li>
+</ul>
+<h2 id="5-the-windows-twin-no-posix-groups-or-foreground-jobs-instead"><a class="header" href="#5-the-windows-twin-no-posix-groups-or-foreground-jobs-instead">5. The Windows twin: no POSIX groups or foreground, Jobs instead</a></h2>
+<p>Windows has no POSIX process groups (<code>setpgid</code>), sessions, or foreground-group terminal ownership — though console process groups do exist (<code>CREATE_NEW_PROCESS_GROUP</code>, used by <code>GenerateConsoleCtrlEvent</code>). The nearest concepts, none of them POSIX job control:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows nearest neighbour</th></tr>
+</thead>
+<tbody>
+<tr><td>process group</td><td><strong>Job Object</strong> — a kernel object processes join (<code>AssignProcessToJobObject</code>) for collective limits/kill-on-close; not a terminal concept</td></tr>
+<tr><td>session leader / <code>setsid</code></td><td>new console window (<code>CREATE_NEW_CONSOLE</code>) — a window, not a session</td></tr>
+<tr><td>foreground group (<code>tcsetpgrp</code>)</td><td>nothing; console input goes to the console, full stop</td></tr>
+<tr><td><code>Ctrl+C</code> to the foreground job</td><td><code>GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0)</code> to the console’s process group — and every process in the console that has not disabled it receives it</td></tr>
+<tr><td><code>kill(-pgid, SIGTERM)</code></td><td><code>TerminateProcess</code> per handle, or <code>TerminateJobObject</code>, or close the last handle of a Job Object created with <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code> to reap the herd at once</td></tr>
+</tbody>
+</table>
+</div>
+<p>Windows Terminal and PowerShell pipelines are glued at the pipe level, not the group level. When Part 7 builds services, job objects — not groups — are the containment tool; keep the concepts separate in your head.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--child-becomes-group-leader"><a class="header" href="#card-1--child-becomes-group-leader">Card 1 — child becomes group leader</a></h3>
+<pre><code class="language-c">/* in child, before any exec: */
+setpgid(0, 0);                       /* leader of a fresh group */
+if (getpgrp() == getpid() &amp;&amp; getpgid(0) == getpid()) { /* leader=1 */ }
+</code></pre>
+<h3 id="card-2--parent-herds-and-signals-a-group"><a class="header" href="#card-2--parent-herds-and-signals-a-group">Card 2 — parent herds and signals a group</a></h3>
+<pre><code class="language-c">setpgid(c1, c1);          /* c1 leads a new group */
+setpgid(c2, c1);          /* c2 joins c1's group */
+/* read the two readiness bytes, then: */
+kill(-c1, SIGTERM);       /* both members, one call */
+/* reap both with waitpid (2.4) */
+</code></pre>
+<h3 id="card-3--start-a-clean-session"><a class="header" href="#card-3--start-a-clean-session">Card 3 — start a clean session</a></h3>
+<pre><code class="language-c">/* in a fresh fork child (not a group leader): */
+if (setsid() == getpid()) { /* session-leader=1 */ }
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Group membership</td><td><code>setpgid</code>/<code>getpgrp</code></td><td>Job Objects (<code>AssignProcessToJobObject</code>)</td></tr>
+<tr><td>New session</td><td><code>setsid()</code></td><td>none (new console window ≠ session)</td></tr>
+<tr><td>Foreground control</td><td><code>tcsetpgrp</code> + <code>SIGTTIN</code>/<code>SIGTTOU</code></td><td>none</td></tr>
+<tr><td>Ctrl+C targeting</td><td>foreground group gets <code>SIGINT</code></td><td>console group via <code>GenerateConsoleCtrlEvent</code></td></tr>
+<tr><td>Kill the herd</td><td><code>kill(-pgid, sig)</code></td><td>close job with kill-on-close, or <code>TerminateProcess</code> each handle</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Three acts, all pipe-synchronised so output is deterministic (no sleeps, no <code>exec</code>): a child self-elects as group leader; a child starts a session with <code>setsid</code>; a parent herds two <code>pause()</code>ing children into one group and kills the group with <code>kill(-pgid, SIGTERM)</code>. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 2.6: process groups and sessions miniature.
+   A: a child becomes its own group leader (setpgid(0,0)).
+   B: a child starts a new session (setsid).
+   C: two children share one group; kill(-pgid) signals BOTH. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;signal.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;errno.h&gt;
+
+#define VERSION "part2.6 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static void put_byte(int fd, char b)
+{
+    ssize_t r = write(fd, &amp;b, 1);
+    (void)r;
+}
+
+static int get_byte(int fd)
+{
+    char b = 0;
+    ssize_t r = read(fd, &amp;b, 1);
+    return r == 1 ? (unsigned char)b : -1;
+}
+
+int main(void)
+{
+    int pfd[2];
+    pid_t pid;
+    int st = 0;
+
+    printf("part2.6 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    /* A: become group leader */
+    if (pipe(pfd) != 0) { printf("[ ] pipe FAILED\n"); return 1; }
+    pid = fork();
+    if (pid == (pid_t)-1) { printf("[ ] fork FAILED\n"); return 1; }
+    if (pid == 0) {
+        int lead, pgrp_is_pid;
+        close(pfd[0]);
+        (void)setpgid(0, 0);
+        lead = (getpgrp() == getpid());
+        pgrp_is_pid = (getpgid(0) == getpid());
+        put_byte(pfd[1], (char)(lead &amp;&amp; pgrp_is_pid ? '1' : '0'));
+        _exit(42);
+    }
+    close(pfd[1]);
+    {
+        int got = get_byte(pfd[0]);
+        int ok = waitpid(pid, &amp;st, 0) == pid &amp;&amp; WIFEXITED(st) &amp;&amp;
+                 WEXITSTATUS(st) == 42;
+        printf("leader=%d\n", got == '1');
+        report("child-is-group-leader", got == '1' &amp;&amp; ok);
+    }
+    close(pfd[0]);
+
+    /* B: new session */
+    if (pipe(pfd) != 0) { printf("[ ] pipe2 FAILED\n"); return 1; }
+    pid = fork();
+    if (pid == (pid_t)-1) { printf("[ ] fork FAILED\n"); return 1; }
+    if (pid == 0) {
+        int own_sid;
+        close(pfd[0]);
+        if (setsid() == (pid_t)-1) _exit(1);
+        own_sid = (getsid(0) == getpid());
+        put_byte(pfd[1], own_sid ? '1' : '0');
+        _exit(43);
+    }
+    close(pfd[1]);
+    {
+        int got = get_byte(pfd[0]);
+        int ok = waitpid(pid, &amp;st, 0) == pid &amp;&amp; WIFEXITED(st) &amp;&amp;
+                 WEXITSTATUS(st) == 43;
+        printf("session-leader=%d\n", got == '1');
+        report("child-starts-session", got == '1' &amp;&amp; ok);
+    }
+    close(pfd[0]);
+
+    /* C: one group, two members, kill(-pgid) */
+    if (pipe(pfd) != 0) { printf("[ ] pipe3 FAILED\n"); return 1; }
+    {
+        pid_t c1 = fork();
+        pid_t c2;
+        int r1, r2, sig1, sig2, ws1, ws2;
+        if (c1 == (pid_t)-1) { printf("[ ] fork FAILED\n"); return 1; }
+        if (c1 == 0) {
+            close(pfd[0]);
+            put_byte(pfd[1], 'r');
+            for (;;) pause();
+        }
+        (void)setpgid(c1, c1);
+        c2 = fork();
+        if (c2 == (pid_t)-1) {
+            printf("[ ] fork FAILED\n");
+            (void)kill(-c1, SIGTERM);
+            (void)waitpid(c1, &amp;st, 0);
+            return 1;
+        }
+        if (c2 == 0) {
+            close(pfd[0]);
+            put_byte(pfd[1], 'r');
+            for (;;) pause();
+        }
+        (void)setpgid(c2, c1);
+        close(pfd[1]);
+        r1 = get_byte(pfd[0]);
+        r2 = get_byte(pfd[0]);
+        close(pfd[0]);
+        kill(-c1, SIGTERM);
+        ws1 = waitpid(c1, &amp;st, 0) == c1 &amp;&amp; WIFSIGNALED(st);
+        sig1 = ws1 ? WTERMSIG(st) : 0;
+        ws2 = waitpid(c2, &amp;st, 0) == c2 &amp;&amp; WIFSIGNALED(st);
+        sig2 = ws2 ? WTERMSIG(st) : 0;
+        printf("ready=%d%d\n", r1 == 'r', r2 == 'r');
+        printf("both-signaled=%d%d\n", ws1, ws2);
+        printf("term-sig-both=%d\n", sig1 == SIGTERM &amp;&amp; sig2 == SIGTERM);
+        report("kill-minus-pgid-hits-both",
+               r1 == 'r' &amp;&amp; r2 == 'r' &amp;&amp; ws1 &amp;&amp; ws2 &amp;&amp;
+               sig1 == SIGTERM &amp;&amp; sig2 == SIGTERM);
+    }
+
+    printf("part2.6 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part2.6 part2.6 miniature v1
+[x] version-string
+leader=1
+[x] child-is-group-leader
+session-leader=1
+[x] child-starts-session
+ready=11
+both-signaled=11
+term-sig-both=1
+[x] kill-minus-pgid-hits-both
+part2.6 checks=4 failed=0
+</code></pre>
+<ul>
+<li><code>leader=1</code>: the child’s own <code>getpgrp()</code> and <code>getpgid(0)</code> both equal its PID after <code>setpgid(0, 0)</code>.</li>
+<li><code>session-leader=1</code>: <code>getsid(0) == getpid()</code> after <code>setsid()</code> in a non-leader child.</li>
+<li><code>ready=11</code>: both children announced themselves and are parked (the ready bytes synchronise the kill; the parent’s <code>setpgid</code> calls ran before reading them — determinism comes from never exec’ing, per §1’s race rule, not from ready-before-touch ordering).</li>
+<li><code>both-signaled=11</code>, <code>term-sig-both=1</code>: one <code>kill(-pgid, SIGTERM)</code> killed exactly the herd, and 2.4’s macros prove the cause.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Act 1: child <code>setpgid(0,0)</code> → PGID = child PID → pipe byte → <code>_exit(42)</code>; parent reads, waits. Act 2: child <code>setsid()</code> → SID = PID → byte → <code>_exit(43)</code>. Act 3: parent forks <code>c1</code>, <code>setpgid(c1,c1)</code>, forks <code>c2</code>, <code>setpgid(c2,c1)</code> → one group, leader <code>c1</code>; <code>c1</code> and <code>c2</code> write ready bytes and <code>pause()</code>. Parent reads both ready bytes (synchronising the kill, not the <code>setpgid</code> calls), then <code>kill(-c1, SIGTERM)</code> → both <code>pause()</code>s end by signal → two <code>waitpid</code> harvests, both <code>WIFSIGNALED</code>, both <code>WTERMSIG == SIGTERM</code>. <code>checks=4 failed=0</code> counts: version-string, leader, session, and kill-minus-pgid-hits-both (the ready-pair is bundled in that last check).</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Call <code>setsid()</code> in a child that first did <code>setpgid(0,0)</code>: <code>EPERM</code> — a group leader cannot start a session. That is the rule §2 warned about, felt directly.</li>
+<li>Have a child <code>execve</code> a sleeping helper, then have the parent <code>setpgid</code> it: <code>EACCES</code>. Then add the child’s own pre-exec <code>setpgid</code> (the real shells’ belt-and-braces) and watch both sides succeed.</li>
+<li>Put a child in the background of a real terminal (run the experiment’s act 3 variant in a terminal with <code>tcsetpgrp</code> calls added) and read from stdin: <code>SIGTTIN</code> stops it; <code>fg</code> semantics are exactly <code>tcsetpgrp</code> plus <code>SIGCONT</code>.</li>
+<li><code>kill(-pgid, 0)</code> before the fatal kill: success proves the group exists and you may signal it — §2.5’s probe, group-flavoured.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Assuming children start in their own groups — they inherit yours until someone calls <code>setpgid</code>.</li>
+<li>Parent-side <code>setpgid</code> after the child execs → <code>EACCES</code> races (§1); let the child do it too.</li>
+<li><code>setsid()</code> from a group leader → <code>EPERM</code>; fork first (the daemon recipe’s reason for the double-fork, Part 7).</li>
+<li>Treating Windows Job Objects as process groups — containment ≠ terminal control (§5).</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>The mini-shell (2.7) is the next lesson precisely because it consumes everything here: per-command groups, foreground hand-off, group kill on interrupt. BuildForge (Part 18) will want group kills to stop a compiler tree atomically; ForgeServe (Part 6) mostly ignores groups except at shutdown. <code>kill(-pgid, …)</code> is the only sane way to stop a pipeline — per-PID kill loops leak grandchildren.</p>
+<h2 id="production-readiness-checklist--groups-created-by-the-child-signalled-as-a-group-never-by-accident"><a class="header" href="#production-readiness-checklist--groups-created-by-the-child-signalled-as-a-group-never-by-accident">Production readiness checklist — groups created by the child, signalled as a group, never by accident</a></h2>
+<p>The existing <code>## Production notes</code> above positions this lesson for the mini-shell and BuildForge. This section adds the missing gates: the <code>setpgid</code> race handled on both sides, <code>setsid</code> proved from a non-leader, and group signalling probed before it is fired.</p>
+<h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Child-side <code>setpgid</code></td><td>Child calls <code>setpgid(0, 0)</code> before <code>exec</code> in the spawn sequence (lesson Card 1)</td><td>The child is its own group leader regardless of parent scheduling; parent-side <code>setpgid</code> is belt-and-braces only, with the documented races tolerated and logged</td></tr>
+<tr><td><code>setpgid</code> race handling</td><td>Test where the parent attempts <code>setpgid</code> after the child has exec’d (Break-it lab 2)</td><td><code>EACCES</code> (child already exec’d) and <code>ESRCH</code> (child already gone) from the parent-side attempt are expected, counted separately, and never fatal</td></tr>
+<tr><td><code>setsid</code> precondition</td><td>Test calling <code>setsid()</code> in a group leader (Break-it lab 1)</td><td><code>EPERM</code> is the demonstrated failure; production session creation forks first so the caller is provably not a group leader</td></tr>
+<tr><td>Group probe before kill</td><td><code>kill(-pgid, 0)</code> existence check before any group signal (Break-it lab 4)</td><td><code>ESRCH</code> means “group already gone” and is a clean outcome; a group signal is never fired at an unverified or recycled PGID</td></tr>
+<tr><td>Own-group safety</td><td>Audit of every <code>kill(-pgid, …)</code> site</td><td>The target PGID is asserted != the caller’s own PGID unless suicide is the design; the supervisor’s own group is never a pipeline-kill target</td></tr>
+<tr><td>Terminal hand-off scope</td><td>Interactive-shell code paths only</td><td>Foreground <code>tcsetpgrp</code> hand-off and <code>SIGTTIN</code>/<code>SIGTTOU</code> handling exist only where a controlling terminal exists; daemons/services never attempt it</td></tr>
+<tr><td>Windows containment honesty</td><td>Design note for job-object use (lesson §5)</td><td>Job containment is documented as not-a-process-group: no terminal foreground semantics are claimed for it</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="observability-points"><a class="header" href="#observability-points">Observability points</a></h3>
+<ul>
+<li>Count group-creation failures by errno (<code>EACCES</code> race vs <code>EPERM</code> precondition vs <code>ESRCH</code> gone) on both parent and child sides.</li>
+<li>Gauge orphaned groups (PGID exists and every member’s parent is in the group or in another session — not merely leader dead): they are the leak this lesson exists to prevent, made visible.</li>
+<li>On group termination, log target PGID, member count signalled, and probe result — “killed the pipeline” must be auditable to specific members, grandchildren included.</li>
+</ul>
+<h3 id="failure-drills-pre-release"><a class="header" href="#failure-drills-pre-release">Failure drills (pre-release)</a></h3>
+<ol>
+<li><strong>Leader-<code>setsid</code> drill.</strong> <code>setpgid(0,0)</code> then <code>setsid()</code> in a scratch child (Break-it lab 1). Expected signal: <code>EPERM</code>. Pass: production session start (fork, then non-leader <code>setsid</code>) succeeds in the same harness. Fail: any production path can reach <code>setsid</code> as a group leader.</li>
+<li><strong>Exec-race drill.</strong> Parent-side <code>setpgid</code> after the child execs a helper (Break-it lab 2). Expected signal: <code>EACCES</code>. Pass: child-side pre-exec <code>setpgid</code> makes group membership deterministic and the parent-side failure is logged as the expected race, not an alarm.</li>
+</ol>
+<h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
+<ul>
+<li>Supervisor grouping is deployment configuration: the grouping scheme (who leads, who kills) versions with the binary, and rollback kills/reaps the old scheme’s groups before the new supervisor starts — two supervisors herding overlapping PGIDs is a half-applied state and is banned.</li>
+<li>Rollback by PGID alone is unsafe after leaders die (PGID reuse): containment uses the live membership probe (<code>kill(-pgid, 0)</code> plus member enumeration where available), never a persisted PGID list.</li>
+<li>A process left in the wrong group by a bad release is contained by group signal only after the probe; per-PID kill loops that miss grandchildren are explicitly not the rollback mechanism (Production notes).</li>
+</ul>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state who may call <code>setpgid</code> on whom, and the exec race; (2) explain why <code>setsid</code> fails for a group leader; (3) predict what <code>kill(-pgid, SIGINT)</code> does to a two-process pipeline; (4) describe foreground-group hand-off with <code>tcsetpgrp</code>; (5) name the Windows nearest neighbours and why none is job control. If (3) is fuzzy, lab 3 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 2.6: Process groups &amp; job control — leaders, sessions, and one-call herd kills.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="81-signals.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="83-mini-shell.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="81-signals.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="83-mini-shell.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

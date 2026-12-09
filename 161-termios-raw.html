@@ -1,0 +1,580 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>13.1 Raw Mode with termios - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 13.1 Raw Mode with termios (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A terminal is not a pipe that happens to have a keyboard. Between your <code>read()</code> and the keys sits the kernel <strong>line discipline</strong>, which by default edits a line before you see it, echoes every character back, translates carriage returns, swallows Ctrl-C into a signal, and only releases input on Enter. <strong>Raw mode</strong> switches that discipline off: bytes arrive one at a time, exactly as typed, with no echo and no signal generation. This lesson saves a pseudo-terminal’s original <code>termios</code>, applies <code>cfmakeraw</code>, proves the flag bits really cleared, feeds <code>x</code> and a Ctrl-C byte through the master side with no newline anywhere, and restores the original settings bit-for-bit. Everything is done headless on a <code>posix_openpt</code> pty — no real terminal is touched, and none is needed.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 1.1/1.2: <code>open</code>/<code>read</code>/<code>write</code> and partial reads — raw mode is about <em>when</em> <code>read</code> returns and what it contains.</li>
+<li>Lesson 2.5: signals — clearing <code>ISIG</code> turns Ctrl-C from <code>SIGINT</code> into the byte <code>0x03</code>, which §4 demonstrates on the wire.</li>
+<li>Part 12: robust I/O on files. A tty is a file, but a file with a programmable discipline attached.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Line discipline</strong>: the kernel layer between tty device and process that implements canonical editing, echo, and translation.</li>
+<li><strong>Canonical mode (<code>ICANON</code>)</strong>: input is line-buffered and editable; <code>read</code> returns only after Enter.</li>
+<li><strong>Raw mode</strong>: non-canonical, no echo, no special processing — <code>cfmakeraw</code>’s result.</li>
+<li><strong><code>struct termios</code></strong>: the four flag words (<code>c_iflag</code>, <code>c_oflag</code>, <code>c_cflag</code>, <code>c_lflag</code>) plus <code>c_cc[]</code> special characters/VMIN/VTIME.</li>
+<li><strong><code>VMIN</code> / <code>VTIME</code></strong>: in non-canonical mode, the minimum byte count and the inter-byte timer that shape <code>read</code>.</li>
+<li><strong><code>TCSANOW</code> / <code>TCSADRAIN</code> / <code>TCSAFLUSH</code></strong>: when a <code>tcsetattr</code> change takes effect — now, after output drains, or after flushing queued input.</li>
+</ul>
+<h2 id="bridge-from-part-12"><a class="header" href="#bridge-from-part-12">Bridge from Part 12</a></h2>
+<p>Part 12 treated files as byte stores: what you <code>write</code> is what a reader gets, in order, untransformed (aside from the crash-safety work around it). A tty breaks that contract on purpose — it transforms input (CR→NL, erase handling), delays it (until newline), and reflects it (echo) before your program sees a thing. Raw mode is you taking that contract back, flag by flag. The rest of Part 13 is what you build on the reclaimed byte stream: a key decoder (13.2), screen control (13.3), guaranteed repayment of the terminal state (13.4), a portable backend (13.5), and a dashboard (13.6).</p>
+<h2 id="1-the-termios-struct-tcgetattr--tcsetattr"><a class="header" href="#1-the-termios-struct-tcgetattr--tcsetattr">1. The <code>termios</code> struct: <code>tcgetattr</code> / <code>tcsetattr</code></a></h2>
+<p>Fact-checked against <code>tcgetattr(3)</code> (man-pages 6.19, POSIX.1-2008):</p>
+<pre><code class="language-c">#include &lt;termios.h&gt;
+int tcgetattr(int fd, struct termios *termios_p);
+int tcsetattr(int fd, int optional_actions,
+              const struct termios *termios_p);
+/* optional_actions: TCSANOW | TCSADRAIN | TCSAFLUSH */
+</code></pre>
+<ul>
+<li><code>tcgetattr</code> may be called from a background process; the values may later be changed by a foreground one, so save-and-restore (13.4) is a <em>cooperative</em> contract, not a lock.</li>
+<li><code>tcsetattr</code> returns success if <em>any</em> requested change could be carried out — the manual’s caveat is to follow a multi-change <code>tcsetattr</code> with <code>tcgetattr</code> and check. The experiment does exactly that after every change.</li>
+<li>On a non-tty fd (a pipe, a file) both fail with <code>ENOTTY</code>. Code that puts a tty raw must first ask <code>isatty(fd)</code> and degrade gracefully on pipes — TailForge’s log-to-file mode depends on this.</li>
+<li>The struct’s four flag words and <code>c_cc[NCCS]</code> are the whole surface: input flags (<code>c_iflag</code>: <code>ICRNL</code>, <code>IXON</code>, <code>BRKINT</code>, …), output flags (<code>c_oflag</code>: <code>OPOST</code>, <code>ONLCR</code>, …), control flags (<code>c_cflag</code>: <code>CSIZE</code>/<code>CS8</code>, <code>PARENB</code>, baud bits), and local flags (<code>c_lflag</code>: <code>ICANON</code>, <code>ECHO</code>, <code>ISIG</code>, <code>IEXTEN</code>, …).</li>
+</ul>
+<h2 id="2-cfmakeraw-the-exact-bit-recipe-bsd-not-posix"><a class="header" href="#2-cfmakeraw-the-exact-bit-recipe-bsd-not-posix">2. <code>cfmakeraw</code>: the exact bit recipe (BSD, not POSIX)</a></h2>
+<p>Fact-checked against <code>cfmakeraw(3)</code> (man-pages 6.19): <em>“input is available character by character, echoing is disabled, and all special processing of terminal input and output characters is disabled”</em>:</p>
+<pre><code class="language-c">termios_p-&gt;c_iflag &amp;= ~(IGNBRK | BRKINT | PARMRK | ISTRIP
+                        | INLCR | IGNCR | ICRNL | IXON);
+termios_p-&gt;c_oflag &amp;= ~OPOST;
+termios_p-&gt;c_lflag &amp;= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
+termios_p-&gt;c_cflag &amp;= ~(CSIZE | PARENB);
+termios_p-&gt;c_cflag |= CS8;
+</code></pre>
+<p>Three portability facts the lesson keeps in view:</p>
+<ul>
+<li><code>cfmakeraw</code> is a <strong>BSD</strong> function, not POSIX.1 — present on Linux, macOS, and the BSDs, absent from strict POSIX. The experiment therefore also implements the recipe by hand (<code>make_raw_manual</code>) and asserts the two agree flag-for-flag: <code>manual-eq=1</code>. The manual version is your fallback where <code>cfmakeraw</code> is missing.</li>
+<li>On glibc, with <code>_POSIX_C_SOURCE</code>/strict macros defined, <code>cfmakeraw</code> needs <code>_DEFAULT_SOURCE</code> (since glibc 2.19) to be declared at all. The experiment defines it on line 3; without it the build dies with an implicit-declaration error — a feature-test-macro lesson in miniature (Part 8’s topic, felt here).</li>
+<li><code>cfmakeraw</code> does <strong>not</strong> touch <code>c_cc[VMIN]</code>/<code>c_cc[VTIME]</code>. Raw-mode code sets them itself (§3) or inherits whatever the previous mode left behind.</li>
+</ul>
+<h2 id="3-vminvtime-shaping-the-non-canonical-read"><a class="header" href="#3-vminvtime-shaping-the-non-canonical-read">3. <code>VMIN</code>/<code>VTIME</code>: shaping the non-canonical <code>read</code></a></h2>
+<p>With <code>ICANON</code> clear, <code>c_cc[VMIN]</code> and <code>c_cc[VTIME]</code> define <code>read</code> behaviour (fact-checked against <code>termios(3)</code>):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>VMIN</th><th>VTIME</th><th><code>read</code> returns</th></tr>
+</thead>
+<tbody>
+<tr><td>&gt;0</td><td>0</td><td>blocks until at least VMIN bytes are available, returns 1..available</td></tr>
+<tr><td>0</td><td>&gt;0</td><td>blocks up to VTIME×0.1 s for the first byte; 0 on timeout (a poll)</td></tr>
+<tr><td>0</td><td>0</td><td>immediate: whatever is queued, possibly 0 (busy poll)</td></tr>
+<tr><td>&gt;0</td><td>&gt;0</td><td>blocks for VMIN bytes, with VTIME as an inter-byte timer after the first</td></tr>
+</tbody>
+</table>
+</div>
+<p>The experiment uses <code>VMIN=1, VTIME=0</code>: the classic blocking single-byte read. 13.2’s decoder then has to cope with whatever chunk sizes <code>read</code> hands it — a key sequence may be split across reads, which is why the decoder is a pure function over a buffer with an explicit consumed count.</p>
+<h2 id="4-what-raw-mode-changes-byte-for-byte"><a class="header" href="#4-what-raw-mode-changes-byte-for-byte">4. What raw mode changes, byte for byte</a></h2>
+<p>The experiment proves four consequences on a live pty slave, feeding bytes in through the master:</p>
+<ul>
+<li><strong>No newline needed.</strong> <code>x</code> written to the master is readable from the slave immediately. In canonical mode that <code>read</code> would block until Enter — the entire point of raw mode for editors, pagers, and dashboards.</li>
+<li><strong>Ctrl-C becomes data.</strong> <code>0x03</code> written to the master reads back as byte <code>3</code>, because <code>ISIG</code> is clear: the line discipline no longer turns INTR into <code>SIGINT</code> for the foreground group. Your program must decode <code>0x03</code> itself (13.2) or it will never respond to Ctrl-C again — which is why real TUIs bind it explicitly.</li>
+<li><strong>No translations.</strong> <code>ICRNL</code> clear means CR stays CR (0x0d); <code>IXON</code> clear means Ctrl-S/Ctrl-Q (XOFF/XON) reach the program instead of pausing its output. <code>ISTRIP</code>, parity marking (<code>PARMRK</code>), and break handling are likewise off.</li>
+<li><strong>Output processing off too.</strong> <code>OPOST</code> clear means <code>\n</code> written by the program no longer becomes <code>\r\n</code> on screen — the famous staircase. Raw-mode programs emit <code>\r\n</code> themselves (13.6 asserts this invariant on every frame).</li>
+</ul>
+<h2 id="5-the-windows-twin-console-modes-instead-of-termios"><a class="header" href="#5-the-windows-twin-console-modes-instead-of-termios">5. The Windows twin: console modes instead of termios</a></h2>
+<p>Windows has no <code>termios</code>. The console input buffer and screen buffer each carry a mode word, read with <code>GetConsoleMode</code> and written with <code>SetConsoleMode</code> (fact-checked against Microsoft Learn, <code>GetConsoleMode</code>/<code>SetConsoleMode</code>):</p>
+<pre><code class="language-c">/* input handle — the ICANON/ECHO/ISIG analogues: */
+ENABLE_LINE_INPUT     0x0002  /* ReadFile/ReadConsole wait for Enter  ≈ ICANON */
+ENABLE_ECHO_INPUT     0x0004  /* echo as typed                       ≈ ECHO   */
+ENABLE_PROCESSED_INPUT 0x0001 /* Ctrl-C processed by system          ≈ ISIG   */
+/* output handle: */
+ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004 /* parse VT100/CSI sequences */
+ENABLE_VIRTUAL_TERMINAL_INPUT      0x0200 /* input arrives as VT bytes */
+</code></pre>
+<p>The Windows “raw” recipe is: <code>GetConsoleMode</code> both handles and save the DWORDs, clear <code>ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT</code> (and usually <code>ENABLE_PROCESSED_INPUT</code>, so Ctrl-C reaches you as input), set <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> on input and <code>ENABLE_VIRTUAL_TERMINAL_PROCESSING | ENABLE_PROCESSED_OUTPUT</code> on output, then <code>SetConsoleMode</code>. Reads then return per-character via <code>ReadFile</code>/<code>ReadConsole</code> — or, in the event model, <code>ReadConsoleInput</code> records (13.2 §5, 13.5). Restore is <code>SetConsoleMode</code> with the saved words: the exact analogue of §1’s save/restore, and 13.4 applies unchanged in spirit.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--save-raw-verify-restore-the-whole-lesson-in-five-lines"><a class="header" href="#card-1--save-raw-verify-restore-the-whole-lesson-in-five-lines">Card 1 — save, raw, verify, restore (the whole lesson in five lines)</a></h3>
+<pre><code class="language-c">struct termios orig, raw;
+memset(&amp;orig, 0, sizeof orig);
+tcgetattr(fd, &amp;orig);            /* save BEFORE touching anything */
+raw = orig; cfmakeraw(&amp;raw);
+raw.c_cc[VMIN] = 1; raw.c_cc[VTIME] = 0;
+tcsetattr(fd, TCSANOW, &amp;raw);    /* then tcgetattr again and CHECK */
+/* ... work ... */
+tcsetattr(fd, TCSANOW, &amp;orig);   /* restore: memcmp must be equal */
+</code></pre>
+<h3 id="card-2--raw-by-hand-where-cfmakeraw-is-unavailable"><a class="header" href="#card-2--raw-by-hand-where-cfmakeraw-is-unavailable">Card 2 — raw by hand where <code>cfmakeraw</code> is unavailable</a></h3>
+<pre><code class="language-c">static void make_raw_manual(struct termios *t)
+{
+    t-&gt;c_iflag &amp;= ~(IGNBRK|BRKINT|PARMRK|ISTRIP|INLCR|IGNCR|ICRNL|IXON);
+    t-&gt;c_oflag &amp;= ~OPOST;
+    t-&gt;c_lflag &amp;= ~(ECHO|ECHONL|ICANON|ISIG|IEXTEN);
+    t-&gt;c_cflag &amp;= ~(CSIZE|PARENB); t-&gt;c_cflag |= CS8;
+}
+</code></pre>
+<h3 id="card-3--open-a-pty-pair-headlessly-posix"><a class="header" href="#card-3--open-a-pty-pair-headlessly-posix">Card 3 — open a pty pair headlessly (POSIX)</a></h3>
+<pre><code class="language-c">int m = posix_openpt(O_RDWR | O_NOCTTY);
+grantpt(m); unlockpt(m);
+int s = open(ptsname(m), O_RDWR | O_NOCTTY); /* XOPEN &gt;= 600 */
+</code></pre>
+<p><code>posix_openpt</code> needs no <code>-lutil</code> (unlike <code>openpty</code>): that is why every experiment in this part uses it.</p>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX (Linux/macOS/BSD)</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Get/set modes</td><td><code>tcgetattr</code>/<code>tcsetattr</code> on a <code>struct termios</code></td><td><code>GetConsoleMode</code>/<code>SetConsoleMode</code> on input + output handles</td></tr>
+<tr><td>Raw recipe</td><td><code>cfmakeraw</code> (BSD) or manual bits; set VMIN/VTIME</td><td>clear LINE/ECHO(/PROCESSED) input, set VT input+output</td></tr>
+<tr><td>Line-at-a-time analogue</td><td><code>ICANON</code> set</td><td><code>ENABLE_LINE_INPUT</code> set</td></tr>
+<tr><td>Ctrl-C</td><td><code>ISIG</code>: byte→<code>SIGINT</code>; clear ⇒ byte <code>0x03</code></td><td><code>ENABLE_PROCESSED_INPUT</code>: Ctrl-C event vs input data</td></tr>
+<tr><td>Non-tty failure</td><td><code>tcgetattr</code> fails <code>ENOTTY</code></td><td><code>GetConsoleMode</code> fails on pipe/file handles</td></tr>
+<tr><td>Feature macros</td><td><code>cfmakeraw</code>: <code>_DEFAULT_SOURCE</code> on glibc</td><td>n/a (Win32 headers)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>A headless pty pair (<code>posix_openpt</code>/<code>grantpt</code>/<code>unlockpt</code>/<code>ptsname</code> with <code>_POSIX_C_SOURCE 200809L</code>, <code>_XOPEN_SOURCE 700</code>, <code>_DEFAULT_SOURCE</code>). Acting on the <em>slave</em>: save <code>orig</code>, prove the manual raw recipe equals <code>cfmakeraw</code>, apply raw with <code>VMIN=1/VTIME=0</code>, read back and assert every flag consequence, feed <code>x</code> and <code>0x03</code> through the master without any newline, then restore and <code>memcmp</code>. <code>memset</code> before each <code>tcgetattr</code> keeps padding bytes out of the comparison. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, byte-identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+#define _DEFAULT_SOURCE 1
+/* Lesson 13.1: raw mode with termios on a posix_openpt pty.
+   Save orig, cfmakeraw (+VMIN/VTIME), assert flag bits, feed bytes
+   master-&gt;slave with no newline, restore and memcmp. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;termios.h&gt;
+
+#define VERSION "part13.1 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static void make_raw_manual(struct termios *t)
+{
+    /* Exactly the bits cfmakeraw(3) documents (BSD, not POSIX.1). */
+    t-&gt;c_iflag &amp;= ~(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON);
+    t-&gt;c_oflag &amp;= ~OPOST;
+    t-&gt;c_lflag &amp;= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
+    t-&gt;c_cflag &amp;= ~(CSIZE | PARENB);
+    t-&gt;c_cflag |= CS8;
+}
+
+static int open_pty_pair(int *master_out, int *slave_out)
+{
+    int m = posix_openpt(O_RDWR | O_NOCTTY);
+    const char *name;
+    int s;
+    if (m &lt; 0) return -1;
+    if (grantpt(m) != 0 || unlockpt(m) != 0) { close(m); return -1; }
+    name = ptsname(m);
+    if (!name) { close(m); return -1; }
+    s = open(name, O_RDWR | O_NOCTTY);
+    if (s &lt; 0) { close(m); return -1; }
+    *master_out = m; *slave_out = s;
+    return 0;
+}
+
+int main(void)
+{
+    int master = -1, slave = -1;
+    struct termios orig, raw, back, manual, manual2;
+    unsigned char ch = 0;
+    ssize_t n;
+
+    printf("part13.1 %s\n", VERSION);
+    report("version-string", 1);
+
+    report("openpty-posix", open_pty_pair(&amp;master, &amp;slave) == 0 &amp;&amp;
+           master &gt;= 0 &amp;&amp; slave &gt;= 0);
+    if (master &lt; 0 || slave &lt; 0) {
+        printf("part13.1 checks=%d failed=%d\n", g_checks, g_failed);
+        return 1;
+    }
+
+    memset(&amp;orig, 0, sizeof orig);
+    memset(&amp;raw, 0, sizeof raw);
+    report("tcgetattr-orig", tcgetattr(slave, &amp;orig) == 0);
+
+    /* Manual replica vs the real library cfmakeraw, on copies only. */
+    manual = orig; make_raw_manual(&amp;manual);
+    manual2 = orig; cfmakeraw(&amp;manual2);
+    printf("manual-eq=%d\n", manual.c_iflag == manual2.c_iflag &amp;&amp;
+           manual.c_oflag == manual2.c_oflag &amp;&amp;
+           manual.c_lflag == manual2.c_lflag &amp;&amp;
+           manual.c_cflag == manual2.c_cflag);
+    report("manual-raw-matches-cfmakeraw",
+           manual.c_iflag == manual2.c_iflag &amp;&amp;
+           manual.c_oflag == manual2.c_oflag &amp;&amp;
+           manual.c_lflag == manual2.c_lflag &amp;&amp;
+           manual.c_cflag == manual2.c_cflag);
+
+    raw = orig; cfmakeraw(&amp;raw);
+    raw.c_cc[VMIN] = 1; raw.c_cc[VTIME] = 0;
+    report("tcsetattr-TCSANOW-raw", tcsetattr(slave, TCSANOW, &amp;raw) == 0);
+
+    memset(&amp;back, 0, sizeof back);
+    report("tcgetattr-raw-back", tcgetattr(slave, &amp;back) == 0);
+    printf("icanon=%d echo=%d isig=%d iexten=%d\n",
+           !!(back.c_lflag &amp; ICANON), !!(back.c_lflag &amp; ECHO),
+           !!(back.c_lflag &amp; ISIG), !!(back.c_lflag &amp; IEXTEN));
+    report("lflag-canon-echo-isig-iexten-clear",
+           !(back.c_lflag &amp; (ICANON | ECHO | ECHONL | ISIG | IEXTEN)));
+
+    printf("ixon=%d icrnl=%d brkint=%d opost=%d\n",
+           !!(back.c_iflag &amp; IXON), !!(back.c_iflag &amp; ICRNL),
+           !!(back.c_iflag &amp; BRKINT), !!(back.c_oflag &amp; OPOST));
+    report("iflag-oflag-processing-clear",
+           !(back.c_iflag &amp; (IXON | ICRNL | BRKINT | ISTRIP)) &amp;&amp;
+           !(back.c_oflag &amp; OPOST));
+
+    printf("cs8=%d parenb=%d\n",
+           (back.c_cflag &amp; CSIZE) == CS8, !!(back.c_cflag &amp; PARENB));
+    report("cflag-cs8-parenb-clear",
+           (back.c_cflag &amp; CSIZE) == CS8 &amp;&amp; !(back.c_cflag &amp; PARENB));
+
+    /* One plain byte, no newline: canonical mode would block until \n. */
+    n = write(master, "x", 1);
+    ch = 0;
+    {
+        ssize_t r = (n == 1) ? read(slave, &amp;ch, 1) : -1;
+        printf("byte=%c\n", ch ? ch : '?');
+        report("raw-byte-immediate-no-newline", r == 1 &amp;&amp; ch == 'x');
+    }
+    /* 0x03 is Ctrl-C: with ISIG clear it is data, not SIGINT. */
+    n = write(master, "\x03", 1);
+    ch = 0;
+    {
+        ssize_t r = (n == 1) ? read(slave, &amp;ch, 1) : -1;
+        printf("ctrlc-byte=%d\n", ch);
+        report("ctrlc-byte-not-signal", r == 1 &amp;&amp; ch == 0x03);
+    }
+
+    report("restore-TCSANOW-orig", tcsetattr(slave, TCSANOW, &amp;orig) == 0);
+    memset(&amp;back, 0, sizeof back);
+    tcgetattr(slave, &amp;back);
+    printf("restored=%d\n", memcmp(&amp;orig, &amp;back, sizeof orig) == 0);
+    report("restore-memcmp-equal", memcmp(&amp;orig, &amp;back, sizeof orig) == 0);
+
+    close(slave); close(master);
+    printf("part13.1 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part13.1 part13.1 miniature v1
+[x] version-string
+[x] openpty-posix
+[x] tcgetattr-orig
+manual-eq=1
+[x] manual-raw-matches-cfmakeraw
+[x] tcsetattr-TCSANOW-raw
+[x] tcgetattr-raw-back
+icanon=0 echo=0 isig=0 iexten=0
+[x] lflag-canon-echo-isig-iexten-clear
+ixon=0 icrnl=0 brkint=0 opost=0
+[x] iflag-oflag-processing-clear
+cs8=1 parenb=0
+[x] cflag-cs8-parenb-clear
+byte=x
+[x] raw-byte-immediate-no-newline
+ctrlc-byte=3
+[x] ctrlc-byte-not-signal
+[x] restore-TCSANOW-orig
+restored=1
+[x] restore-memcmp-equal
+part13.1 checks=13 failed=0
+</code></pre>
+<ul>
+<li><code>manual-eq=1</code>: the hand-written bit recipe and library <code>cfmakeraw</code> agree on all four flag words — §2’s portability fallback is verified, not assumed.</li>
+<li><code>icanon=0 echo=0 isig=0 iexten=0</code> / <code>ixon=0 icrnl=0 brkint=0 opost=0</code> / <code>cs8=1 parenb=0</code>: the §2 recipe, read back from the device per the <code>tcsetattr</code> caveat — not just the struct copy you handed in.</li>
+<li><code>byte=x</code>, <code>ctrlc-byte=3</code>: §4’s two headline behaviours, observed on the wire with no newline sent.</li>
+<li><code>restored=1</code>: after <code>tcsetattr(TCSANOW, &amp;orig)</code>, a fresh <code>tcgetattr</code> is <code>memcmp</code>-equal to the saved original. 13.4 turns this happy path into a guarantee.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p><code>posix_openpt</code> → master fd; <code>grantpt</code>/<code>unlockpt</code>; <code>open(ptsname)</code> → slave. <code>tcgetattr(slave,&amp;orig)</code>. Copies: <code>manual</code> via §2 bits, <code>manual2</code> via <code>cfmakeraw</code> → all four words equal. <code>raw=orig; cfmakeraw; VMIN=1,VTIME=0; tcsetattr(TCSANOW)</code>. <code>tcgetattr</code> read-back: <code>c_lflag</code> has none of <code>ECHO|ECHONL|ICANON|ISIG|IEXTEN</code>; <code>c_iflag</code> none of <code>IXON|ICRNL|BRKINT|ISTRIP</code>; <code>c_oflag</code> no <code>OPOST</code>; <code>c_cflag</code> is <code>CS8</code> with no <code>PARENB</code>. <code>write(master,"x")</code> → <code>read(slave)=="x"</code> (no Enter). <code>write(master,0x03)</code> → <code>read(slave)==3</code>. <code>tcsetattr(TCSANOW,&amp;orig)</code>; <code>tcgetattr</code> → <code>memcmp(orig,back)==0</code>. <code>checks=13 failed=0</code>.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Apply raw <em>with</em> <code>OPOST</code> cleared (the <code>cfmakeraw</code> recipe, as shipped) and write <code>"a\nb\n"</code> to the slave on a real terminal: the staircase appears, because bare <code>\n</code> no longer becomes <code>\r\n</code>. Keeping <code>OPOST</code> set would translate <code>\n</code> to <code>\r\n</code> and hide the staircase. Now you know why 13.6 emits <code>\r\n</code> explicitly.</li>
+<li>Set <code>VMIN=0, VTIME=10</code>: the §4 <code>read(slave,&amp;ch,1)</code> before any master write returns 0 after ~1 second instead of blocking — a poll built from termios. Measure it; then put it back to <code>VMIN=1,VTIME=0</code>.</li>
+<li>Call <code>tcgetattr</code> on a pipe (<code>pipe(pfd)</code>): <code>ENOTTY</code>. That is the failure every <code>isatty</code> guard in this part exists to pre-empt.</li>
+<li>On a real terminal (in a subshell you can afford to wreck): <code>stty -g</code> to save, run a raw-mode toy, kill it with <code>kill -9</code>, and inspect with <code>stty -a</code>. The terminal is still raw — the preview of 13.4’s “guaranteed, except SIGKILL” problem. Restore with your saved <code>stty</code> string.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Saving <em>after</em> modifying: <code>raw = orig</code> must come from a <code>tcgetattr</code> taken before any <code>tcsetattr</code>, or there is nothing true left to restore.</li>
+<li>Assuming <code>cfmakeraw</code> sets <code>VMIN</code>/<code>VTIME</code>: it does not. Inherit a <code>VMIN=0</code> from a previous mode and your “blocking” read busy-polls or returns 0.</li>
+<li><code>memcmp</code> on termios without <code>memset</code>ing the destination first: padding bytes are unspecified and the comparison can fail spuriously. (Field-wise comparison is the conservative alternative.)</li>
+<li>Restoring with <code>TCSAFLUSH</code>: it discards queued <em>input</em> — type-ahead the user already typed vanishes. <code>TCSANOW</code> is the restore of choice in this part; <code>TCSADRAIN</code> when output ordering matters.</li>
+<li>Forgetting <code>ISIG</code> is off: your program no longer dies on Ctrl-C, so if it does not decode <code>0x03</code> itself (13.2) the user must <code>kill -9</code> it — and lab 4 shows the terminal state that leaves behind.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Raw mode is a <em>loan</em> of the terminal’s state; 13.4 is the repayment schedule and the boldest claim in Part 13. TailForge (13.6) enters raw only after <code>isatty</code>, saves before touching, and restores on every path it can foresee. Note also that raw disables the kernel’s BREAK/parity handling — for serial devices (not ptys) that is a deliberate choice with hardware consequences; dashboards on ptys do not care. Finally: <code>cfmakeraw</code> clears <code>IXON</code>, so Ctrl-S no longer freezes output — a feature in a TUI, a surprise if you copy the recipe into a serial-line tool.</p>
+<h2 id="production-readiness-checklist--raw-mode-entered-only-on-a-tty-saved-before-touched"><a class="header" href="#production-readiness-checklist--raw-mode-entered-only-on-a-tty-saved-before-touched">Production readiness checklist — raw mode entered only on a tty, saved before touched</a></h2>
+<p>Beyond the Production notes above, raw mode is a security- and data-loss-relevant state change, not a cosmetic one: echo off means typed secrets are invisibility cloaked, and <code>ISIG</code> off means Ctrl-C no longer saves the user.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Saved before modified</td><td><code>tcgetattr</code> taken before any <code>tcsetattr</code>; copies compared field-wise after <code>memset</code> (padding-safe, per Pitfalls)</td><td>The original struct used for restore is provably the pre-raw state</td></tr>
+<tr><td>Only on a tty</td><td>Pipe-fd probe: <code>tcgetattr</code> on a pipe fails <code>ENOTTY</code></td><td>Program takes the plain fallback (13.5) instead of erroring or half-configuring</td></tr>
+<tr><td><code>VMIN</code>/<code>VTIME</code> set explicitly</td><td>Read-back of the raw copy shows intended <code>VMIN=1, VTIME=0</code> (or the documented poll shape)</td><td><code>cfmakeraw</code> assumed to set them = automatic fail; blocking read behaviour measured</td></tr>
+<tr><td>Privilege minimisation</td><td>Launch audit: the TUI does not run as root/a wider account than its files need</td><td>Drop privileges before opening the tty where the deployment allows; raw mode never widens authority</td></tr>
+<tr><td>No secret echo path</td><td>Threat note + test: user-typed bytes are never logged, and echo-state is intentional</td><td>Raw-mode input is not written to log files; any password-style prompt states its echo handling in writing</td></tr>
+<tr><td>Restore choice correct</td><td>Restore uses <code>TCSANOW</code> (or justified <code>TCSADRAIN</code>), not <code>TCSAFLUSH</code> discarding typed-ahead input</td><td>Type-ahead survives a mode toggle in the drill</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Structured event on mode change: <code>isatty</code> result, <code>errno</code> on failure (<code>ENOTTY</code> counted separately), <code>VMIN</code>/<code>VTIME</code> chosen. Counters: <code>raw_enter_refused_notty</code>, <code>raw_enter_failures</code>. Dashboard: a refused-raw spike after a deploy usually means output was redirected — a product signal, not a terminal bug.</li>
+<li>Log-volume budget: mode events are once-per-run; never log the input byte stream. If keystrokes must be counted for support, count lengths and token classes (13.2), never characters — typed material may be secrets.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Staircase drill: raw with <code>OPOST</code> cleared (as <code>cfmakeraw</code> does), write <code>"a\nb\n"</code> to the slave on a real terminal. Expected signal: staircase visible (bare <code>\n</code> is not translated to <code>\r\n</code> while <code>OPOST</code> is clear), explained by the drill log. Pass = the shipped code clears/handles <code>OPOST</code> deliberately and frames use explicit <code>\r\n</code> (13.6).</li>
+<li>Kill-9 wreck drill (subshell you can afford): save with <code>stty -g</code>, run a raw toy, <code>kill -9</code>, inspect with <code>stty -a</code>, restore from the saved string. Expected signal: terminal still raw. Pass = operators have the <code>reset</code>/<code>stty -g</code> remedy written in the runbook; fail = nobody knows.</li>
+</ol>
+<p>Rollback / containment: ship raw mode behind the backend selection probe so disabling the TUI falls back to plain line/file behaviour with no data-format impact. Never half-apply: do not enter raw on one code path (e.g. error handler opens a second tty) without the same save/restore guard. State to version: none on disk; the terminal state is the state, which is why the guard (13.4) is the rollback.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) list the exact flag words <code>cfmakeraw</code> clears and sets, and say why it is not POSIX; (2) explain <code>VMIN=1,VTIME=0</code> vs <code>VMIN=0,VTIME=10</code> in terms of <code>read</code> behaviour; (3) predict what byte a raw slave delivers for Ctrl-C and for Enter; (4) state the three <code>tcsetattr</code> actions and when <code>TCSAFLUSH</code> bites; (5) give the Windows mode-word recipe for the same effect. If (3) is fuzzy, replay lab 1 on a real terminal before 13.2.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 13.1: Raw mode with termios — save, cfmakeraw, VMIN/VTIME, byte-exact restore on a pty.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="160-snapshot-journal.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="162-input-decoding.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="160-snapshot-journal.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="162-input-decoding.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

@@ -1,0 +1,640 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>3.4 mmap / MapViewOfFile - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 3.4 mmap / MapViewOfFile (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p><code>read</code> copies bytes from the kernel to your buffer; <code>mmap</code> makes the <em>file itself</em> addressable, so a byte at file offset <em>k</em> is read by dereferencing a pointer — no syscall per access, no copy buffer, and the kernel pages file content in on fault (3.3) only for pages you actually touch. The same call, pointed at nothing (<code>MAP_ANONYMOUS</code>), is the raw material underneath 3.1’s large allocations and Part 11’s arenas. And with <code>MAP_SHARED</code>, two processes mapping one file see each other’s writes through memory — the oldest shared-memory API on POSIX, still the backbone of log-structured stores and snapshot journals.</p>
+<p>The contract has four moving parts this lesson proves one by one: a private read-only file mapping reads back <strong>byte-exact</strong>, including after the file descriptor is closed; the partial page past EOF reads as zeroes on this host; a <code>MAP_SHARED</code> write made durable-checked with <code>msync</code> <strong>persists to the file</strong> (verified by an independent <code>pread</code>), while a <code>MAP_PRIVATE</code> write is copy-on-write and <strong>does not</strong>; file <strong>offsets must be page-aligned</strong> (a 17-byte offset is refused with <code>EINVAL</code>), so mid-file access goes through a page-aligned window plus a delta. Windows spells the whole story <code>CreateFileMapping</code> + <code>MapViewOfFile</code>, with one sharp difference: view offsets must align to the 64 KiB allocation granularity, not the 4 KiB page. That single constant is where naive ports of mmap code go to die.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 3.3: pages, faults, protection, COW — every verb in this lesson is one of those, applied to file pages.</li>
+<li>Lesson 1.1–1.3: <code>open</code> modes constrain mappings (<code>PROT_WRITE</code>+<code>MAP_SHARED</code> needs an <code>O_RDWR</code> fd; a private copy-on-write write mapping may be writable on an <code>O_RDONLY</code> fd); <code>pread</code> is this lesson’s independent witness.</li>
+<li>Lesson 3.1 §2: glibc’s large-block threshold <em>is</em> an anonymous <code>mmap</code>; §E of the experiment is that machinery, owned directly.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Mapping</strong>: a virtual region backed by a file range (or nothing); the descriptor may be closed the instant it exists.</li>
+<li><strong><code>MAP_SHARED</code></strong>: writes visible to every mapper and carried to the file (timing controlled by <code>msync</code>).</li>
+<li><strong><code>MAP_PRIVATE</code></strong>: copy-on-write; its own writes are private copies, never written back, and whether later external file changes are visible in the mapping is unspecified.</li>
+<li><strong>Window</strong>: a page-aligned sub-mapping used to reach a mid-file offset — map at <code>offset &amp; ~(ps-1)</code>, index with <code>offset - pa_offset</code>.</li>
+<li><strong><code>msync</code></strong>: flush a shared mapping’s dirty pages toward the file (<code>MS_SYNC</code>: wait for the writes to be scheduled/complete at the kernel level).</li>
+<li><strong><code>SIGBUS</code></strong>: the fault for touching a page wholly beyond EOF (3.3’s <code>SIGSEGV</code> cousin — different cause, different signal).</li>
+<li><strong>View</strong> (Windows): one mapped window of a file mapping object; several views can coexist at different offsets and base addresses.</li>
+</ul>
+<h2 id="bridge-from-33"><a class="header" href="#bridge-from-33">Bridge from 3.3</a></h2>
+<p>3.3 mapped anonymous memory and watched COW isolate a child’s write. Swap the anonymous backing for a file and only two things change: faults may now go to disk (major faults), and <code>MAP_SHARED</code> writes escape the process into the file itself. This lesson changes exactly those two variables. Everything else — alignment to page, rounding of length, zero partial page — is 3.3, reused verbatim.</p>
+<h2 id="1-the-call-and-the-rules-that-come-with-it"><a class="header" href="#1-the-call-and-the-rules-that-come-with-it">1. The call, and the rules that come with it</a></h2>
+<p><strong>Fact-checked against <code>mmap(2)</code> (man-pages 6.19), POSIX.1-2024:</strong></p>
+<pre><code class="language-c">#include &lt;sys/mman.h&gt;
+void *mmap(void *addr, size_t length, int prot, int flags, int fd, off_t offset);
+int   munmap(void *addr, size_t length);
+int   msync(void *addr, size_t length, int flags);
+</code></pre>
+<ul>
+<li><code>addr = NULL</code> (the portable choice) lets the kernel pick a page-aligned address. <code>MAP_FIXED</code> pins it — and silently discards whatever was there; the manual’s NOTES call that the only safe use “where the address range was previously reserved”, cross-thread races included. Lesson code never uses <code>MAP_FIXED</code>.</li>
+<li><code>length</code> must be &gt; 0 (<code>EINVAL</code> at 0 — the experiment asserts refusal); the kernel rounds the <em>mapping</em> up to whole pages. <code>offset</code> “must be a multiple of the page size” — a 17-byte offset is refused, 3.3’s rounding idiom (§1 there) is the window recipe here.</li>
+<li><code>prot</code> must not conflict with the open mode: <code>PROT_WRITE</code>+<code>MAP_SHARED</code> on an <code>O_RDONLY</code> fd is <code>EACCES</code>. Some architectures make <code>PROT_WRITE</code> imply <code>PROT_READ</code>; portable code sets both when it wants both.</li>
+<li>“After the <code>mmap()</code> call has returned, the file descriptor can be closed immediately without invalidating the mapping” — quoted rule, proven by the experiment’s close-then-verify act.</li>
+<li>Page past EOF: bytes in the final partial page that lie beyond the file “are zeroed when mapped”; touching a page <em>wholly</em> beyond EOF raises <code>SIGBUS</code>, not <code>SIGSEGV</code>. (Linux has a documented wart where writes to that partial page can linger in page cache unseen by the file; the manual’s BUGS section is required reading before you trust beyond-EOF bytes — the experiment only <em>reads</em> them, which is the safe direction.)</li>
+<li><code>length</code> is a byte count (any positive value); <code>addr</code> and <code>offset</code> are byte values constrained to page multiples; <code>fd</code>/<code>prot</code>/<code>flags</code> are not counts at all. Almost every mmap bug is a unit mix-up between these sentences.</li>
+</ul>
+<h2 id="2-shared-vs-private-persistence-is-a-flag-not-a-hope"><a class="header" href="#2-shared-vs-private-persistence-is-a-flag-not-a-hope">2. Shared vs private: persistence is a flag, not a hope</a></h2>
+<p><strong><code>MAP_SHARED</code></strong>: updates visible to all mappers of the same file and written through to the file’s pages (when is a kernel scheduling decision; <code>msync(MS_SYNC)</code> asks for completion of the write-out — it is <em>not</em> <code>fsync</code>: no guarantee of platter durability against power loss, only that the data has reached the kernel’s file layer). The experiment stamps three offsets (<code>0</code>, <code>ps+123</code>, last byte), <code>msync</code>s, reads the file back with an independent <code>pread</code> while still mapped, then unmaps on a separately <code>dup</code>ed descriptor — all three stamps persisted, an untouched neighbour byte unchanged.</p>
+<p><strong><code>MAP_PRIVATE</code></strong>: copy-on-write. The experiment writes <code>0xEE</code> at offset 10, reads it back <em>from the mapping</em> (locally true), unmaps, and <code>pread</code>s the file: the original pattern byte survived. Same code shape, opposite persistence — the flag is the whole semantics. Choose shared for inter-process communication and journals (Part 12), private for read-mostly data where you want the kernel’s page cache without sharing mutations, and never write through a private mapping expecting the file to change.</p>
+<p>Truncation hazard, stated once so it never surprises you: if the file shrinks under a live mapping, pages beyond the new EOF fault with <code>SIGBUS</code>. Size the file first (<code>ftruncate</code>, Part 1), map second, and treat concurrent truncation as hostile — it is the mmap equivalent of a data race.</p>
+<h2 id="3-windows-mapped-files-two-calls-64-kib-granularity"><a class="header" href="#3-windows-mapped-files-two-calls-64-kib-granularity">3. Windows mapped files: two calls, 64 KiB granularity</a></h2>
+<p>Fact-checked against <code>MapViewOfFile</code> (Microsoft Learn, memoryapi.h):</p>
+<pre><code class="language-c">HANDLE hMap = CreateFileMapping(hFile, NULL, PAGE_READWRITE, 0, size, NULL);
+LPVOID p    = MapViewOfFile(hMap, FILE_MAP_WRITE, 0, 0, size);
+UnmapViewOfFile(p);  CloseHandle(hMap);
+</code></pre>
+<ul>
+<li><code>CreateFileMapping</code> sizes the mapping object (64-bit size split high/low): both size DWORDs 0 means the mapping size equals the current file size (mapping a zero-length file fails with <code>ERROR_FILE_INVALID</code>); pass <strong><code>INVALID_HANDLE_VALUE</code></strong> to back the mapping by the paging file instead of a disk file — that is Windows’ named shared memory, zero-filled, sized explicitly in the high/low DWORDs (<code>0,0</code> auto-sizing is not available there; a size must be specified).</li>
+<li><code>MapViewOfFile(hMap, access, offsetHigh, offsetLow, bytes)</code>: <code>FILE_MAP_READ</code>, <code>FILE_MAP_WRITE</code>/<code>FILE_MAP_ALL_ACCESS</code>, <code>FILE_MAP_COPY</code> (the COW private twin), <code>FILE_MAP_EXECUTE</code>. <code>bytes == 0</code> maps to the end of the mapping object.</li>
+<li><strong>The granularity trap:</strong> the offset “must also match the virtual memory allocation granularity” — 64 KiB via <code>GetSystemInfo().dwAllocationGranularity</code> (3.3 §5). POSIX offsets align to the <em>page</em> (4 KiB or 16 KiB). Code that windows a file at page offsets on POSIX and copies alignment constants to Windows silently breaks; query the right constant per platform.</li>
+<li>Microsoft’s own warning, identical in spirit to POSIX §2: “Do not store pointers in the memory mapped file; store offsets from the base” — a view may land at a different address in every process, and a view move invalidates baked-in pointers.</li>
+<li><code>FlushViewOfFile</code> is <code>msync</code>’s twin (push dirty pages toward the file); it is not <code>FlushFileBuffers</code>/<code>fsync</code> durability either. And a view backed by a real file can raise <code>EXCEPTION_IN_PAGE_ERROR</code> on access (the <code>SIGBUS</code> twin) — structured handling or pre-sizing are the defences, same as §2.</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>one call: <code>mmap</code> (offset page-aligned, 4 KiB/16 KiB)</td><td>two objects: <code>CreateFileMapping</code> + <code>MapViewOfFile</code> (offset 64 KiB-granularity-aligned)</td></tr>
+<tr><td><code>MAP_SHARED</code></td><td>shared view (<code>FILE_MAP_WRITE</code> on a shared mapping object)</td></tr>
+<tr><td><code>MAP_PRIVATE</code> (COW)</td><td><code>FILE_MAP_COPY</code> (explicit COW view)</td></tr>
+<tr><td><code>msync</code></td><td><code>FlushViewOfFile</code></td></tr>
+<tr><td>anonymous: <code>MAP_ANONYMOUS</code> fd −1</td><td>paging-file mapping: <code>hFile = INVALID_HANDLE_VALUE</code></td></tr>
+<tr><td><code>munmap</code></td><td><code>UnmapViewOfFile</code> (+ <code>CloseHandle</code> on the mapping)</td></tr>
+<tr><td>fd closable immediately after <code>mmap</code></td><td>mapping handle closable after views are mapped (handle lifetime ≠ view lifetime)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="4-anonymous-mappings-mmap-as-the-region-allocator"><a class="header" href="#4-anonymous-mappings-mmap-as-the-region-allocator">4. Anonymous mappings: <code>mmap</code> as the region allocator</a></h2>
+<p>The experiment’s control act maps one anonymous page and finds it zero and writable — the same bytes 3.1’s large <code>malloc</code> would have returned, minus the allocator. This is the primitive Part 11 builds on: reserve a vast anonymous region, commit-bump through it (stack-style allocation over demand-paged pages, 3.3), and release it wholesale. <code>MAP_NORESERVE</code> (§3.3) and <code>MADV_HUGEPAGE</code>/<code>MAP_HUGETLB</code> tune admission and TLB behaviour; <code>mlock</code> pins. The allocator lesson is deferred to Part 11, but note the shape now: every arena, pool and slab in this book is §4 with bookkeeping.</p>
+<h2 id="5-the-windows-twin-consolidated"><a class="header" href="#5-the-windows-twin-consolidated">5. The Windows twin, consolidated</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Concern</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Map a file read-only</td><td><code>mmap(…, PROT_READ, MAP_PRIVATE, fd, 0)</code></td><td><code>CreateFileMapping(PAGE_READONLY)</code> + <code>MapViewOfFile(FILE_MAP_READ, …)</code></td></tr>
+<tr><td>Map for shared mutation</td><td><code>MAP_SHARED</code>, <code>O_RDWR</code> fd</td><td><code>PAGE_READWRITE</code> mapping + <code>FILE_MAP_WRITE</code> view</td></tr>
+<tr><td>Copy-on-write view</td><td><code>MAP_PRIVATE</code> + <code>PROT_WRITE</code></td><td><code>FILE_MAP_COPY</code></td></tr>
+<tr><td>Anonymous / shared memory</td><td><code>MAP_ANONYMOUS</code> (+ <code>shm_open</code>, Part 5)</td><td><code>CreateFileMapping(INVALID_HANDLE_VALUE, …, SEC_COMMIT)</code></td></tr>
+<tr><td>Flush</td><td><code>msync(MS_SYNC)</code></td><td><code>FlushViewOfFile</code></td></tr>
+<tr><td>Unmap</td><td><code>munmap</code></td><td><code>UnmapViewOfFile</code>, then <code>CloseHandle</code></td></tr>
+<tr><td>Alignment constant</td><td>page size (<code>sysconf</code>)</td><td>allocation granularity (64 KiB) for offsets; page size for <code>VirtualAlloc</code></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--map-a-file-read-only-close-the-fd-read-by-pointer"><a class="header" href="#card-1--map-a-file-read-only-close-the-fd-read-by-pointer">Card 1 — map a file read-only, close the fd, read by pointer</a></h3>
+<pre><code class="language-c">int fd = open(path, O_RDONLY);
+unsigned char *m = mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
+close(fd);                                   /* mapping lives on */
+if (m == MAP_FAILED) { /* errno */ }
+checksum = m[0] + m[size - 1];               /* faults do the reading */
+munmap(m, size);
+</code></pre>
+<h3 id="card-2--shared-update-flushed-and-witnessed-independently"><a class="header" href="#card-2--shared-update-flushed-and-witnessed-independently">Card 2 — shared update, flushed and witnessed independently</a></h3>
+<pre><code class="language-c">unsigned char *m = mmap(NULL, size, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
+m[off] = value;
+msync(m, size, MS_SYNC);                     /* kernel write-out, not fsync */
+munmap(m, size);
+/* witness with pread(fd2, ...) before trusting persistence */
+</code></pre>
+<h3 id="card-3--page-aligned-window-onto-a-mid-file-offset"><a class="header" href="#card-3--page-aligned-window-onto-a-mid-file-offset">Card 3 — page-aligned window onto a mid-file offset</a></h3>
+<pre><code class="language-c">off_t logical = base + 17, pa = logical &amp; ~((off_t)ps - 1);
+size_t delta = (size_t)(logical - pa);
+unsigned char *w = mmap(NULL, size - (size_t)pa, PROT_READ, MAP_PRIVATE, fd, pa);
+byte = w[delta];                             /* the logical byte */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Offset alignment</td><td>page size</td><td>allocation granularity (64 KiB typical)</td></tr>
+<tr><td>Size argument</td><td>bytes, kernel rounds mapping to pages</td><td><code>dwNumberOfBytesToMap</code>; 0 = to end of mapping object</td></tr>
+<tr><td>Errors</td><td><code>MAP_FAILED</code> + <code>errno</code> (<code>EINVAL</code>, <code>EACCES</code>, <code>ENOMEM</code>)</td><td><code>NULL</code> + <code>GetLastError()</code></td></tr>
+<tr><td>Beyond-EOF page</td><td>zero-filled partial page; <code>SIGBUS</code> beyond</td><td><code>EXCEPTION_IN_PAGE_ERROR</code> on access; views sized by mapping object</td></tr>
+<tr><td>Shared-memory create</td><td><code>MAP_ANONYMOUS</code> (per-process) / <code>shm_open</code> (named, Part 5)</td><td><code>CreateFileMapping(INVALID_HANDLE_VALUE, name)</code></td></tr>
+<tr><td>Flush ≠ durability</td><td><code>msync</code> ≠ <code>fsync</code></td><td><code>FlushViewOfFile</code> ≠ <code>FlushFileBuffers</code></td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Six acts over a self-cleaning temporary file (<code>mkstemp</code>, unlinked on every exit path) of <code>2·page_size + 1234</code> patterned bytes: a private read-only mapping verified byte-exact over the whole file and again after <code>close(fd)</code>; the partial page past EOF observed zero-filled; a <code>MAP_SHARED</code> mapping stamped at three offsets, <code>msync</code>ed, witnessed by independent <code>pread</code> while still mapped, then unmapped (stamps persisted, neighbour untouched); a <code>MAP_PRIVATE</code> write to <code>0xEE</code> verified locally in the mapping and proven absent from the file afterwards; a page-aligned window at <code>logical = ps + 17</code> reading the exact logical byte and the shared-stamped last byte; a raw offset of 17 refused, a zero length refused; an anonymous mapping as zero/writable control. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output plain, sanitised, and on rerun, and no temporary file left behind.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+#define _XOPEN_SOURCE 700
+/* Lesson 3.4: mmap miniature.
+   A: a file mapped PROT_READ/PRIVATE reads back byte-exact,
+      and stays valid after the fd is closed.
+   B: bytes past EOF inside the final partial page read as
+      zero on this host (observed kernel page rounding).
+   C: a MAP_SHARED write + msync persists to the file;
+      a MAP_PRIVATE write is copy-on-write and does not.
+   D: file offsets must be page-aligned (EINVAL otherwise);
+      a page-aligned window maps a mid-file logical offset.
+   E: zero-length mmap fails; anonymous mmap is the control.
+   The temp file is unlinked on every path out of main.
+   No raw pointer, offset value, or byte dump is printed. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;unistd.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/types.h&gt;
+
+#define VERSION "part3.4 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static unsigned char pattern_at(size_t i)
+{
+    return (unsigned char)((i * 7u + 3u) &amp; 0xFFu);
+}
+
+int main(void)
+{
+    char tmpl[] = "p34expXXXXXX";
+    long ps;
+    size_t fsize, i;
+    int fd = -1, wfd = -1, ok = 1;
+    unsigned char *m;
+    unsigned char buf[8192];
+    void *bad;
+
+    printf("part3.4 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    ps = sysconf(_SC_PAGE_SIZE);
+    if (ps &lt;= 0) { printf("[ ] page-size FAILED\n"); return 1; }
+    fsize = 2 * (size_t)ps + 1234;      /* crosses two pages, ragged tail */
+
+    fd = mkstemp(tmpl);
+    if (fd &lt; 0) { printf("[ ] mkstemp FAILED\n"); return 1; }
+    wfd = dup(fd);
+    if (wfd &lt; 0) ok = 0;
+    for (i = 0; i &lt; fsize &amp;&amp; ok; i += sizeof buf) {
+        size_t chunk = fsize - i &lt; sizeof buf ? fsize - i : sizeof buf;
+        size_t j;
+        for (j = 0; j &lt; chunk; j++) buf[j] = pattern_at(i + j);
+        if (write(fd, buf, chunk) != (ssize_t)chunk) ok = 0;
+    }
+    if (!ok) { printf("[ ] temp-write FAILED\n"); close(fd); close(wfd); unlink(tmpl); return 1; }
+
+    /* A: read-only private file mapping; close fd right after mmap */
+    m = (unsigned char *)mmap(NULL, fsize, PROT_READ, MAP_PRIVATE, fd, 0);
+    if (m == MAP_FAILED) { printf("[ ] mmap-read FAILED\n"); close(fd); close(wfd); unlink(tmpl); return 1; }
+    close(fd); fd = -1;                 /* mapping must survive this */
+    {
+        int exact = 1;
+        for (i = 0; i &lt; fsize; i++) if (m[i] != pattern_at(i)) exact = 0;
+        printf("mmap-read-exact=%d\n", exact);
+        printf("close-fd-still-valid=%d\n", exact &amp;&amp; m[fsize - 1] == pattern_at(fsize - 1));
+        report("file-mapping-byte-exact-after-close", exact);
+    }
+    /* B: zero-fill in the partial page past EOF (host observation) */
+    {
+        size_t rounded = ((fsize - 1) / (size_t)ps + 1) * (size_t)ps;
+        int z = 1;
+        for (i = fsize; i &lt; rounded &amp;&amp; i &lt; fsize + 256; i++)
+            if (m[i] != 0) z = 0;
+        printf("beyond-eof-in-page-zero=%d\n", z);
+        report("partial-page-past-eof-zero-filled", z);
+    }
+    munmap(m, fsize);
+
+    /* C1: SHARED write persists (msync before the pread check) */
+    m = (unsigned char *)mmap(NULL, fsize, PROT_READ | PROT_WRITE,
+                              MAP_SHARED, wfd, 0);
+    if (m == MAP_FAILED) { printf("[ ] mmap-shared FAILED\n"); close(wfd); unlink(tmpl); return 1; }
+    m[0] = 0x11;
+    m[(size_t)ps + 123] = 0x22;
+    m[fsize - 1] = 0x33;
+    {
+        int sync_ok = (msync(m, fsize, MS_SYNC) == 0);
+        unsigned char v0 = 0, v1 = 0, v2 = 0, keep = 0;
+        ssize_t r1 = pread(wfd, &amp;v0, 1, 0);
+        ssize_t r2 = pread(wfd, &amp;v1, 1, (off_t)((size_t)ps + 123));
+        ssize_t r3 = pread(wfd, &amp;v2, 1, (off_t)(fsize - 1));
+        ssize_t r4 = pread(wfd, &amp;keep, 1, 1);
+        int persisted = (r1 == 1 &amp;&amp; r2 == 1 &amp;&amp; r3 == 1 &amp;&amp; r4 == 1 &amp;&amp;
+                         v0 == 0x11 &amp;&amp; v1 == 0x22 &amp;&amp; v2 == 0x33 &amp;&amp;
+                         keep == pattern_at(1));
+        printf("msync-ok=%d\n", sync_ok);
+        printf("shared-write-persists=%d\n", persisted);
+        report("map-shared-write-plus-msync-persists", sync_ok &amp;&amp; persisted);
+    }
+    munmap(m, fsize);
+
+    /* C2: PRIVATE write stays in the mapping only */
+    m = (unsigned char *)mmap(NULL, fsize, PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE, wfd, 0);
+    if (m == MAP_FAILED) { printf("[ ] mmap-private FAILED\n"); close(wfd); unlink(tmpl); return 1; }
+    {
+        unsigned char before = pattern_at(10);  /* offset 10 untouched above */
+        unsigned char onfile = 0;
+        ssize_t r = pread(wfd, &amp;onfile, 1, 10);
+        m[10] = 0xEE;
+        printf("private-write-local=%d\n", m[10] == 0xEE);
+        munmap(m, fsize);
+        onfile = 0;
+        r = pread(wfd, &amp;onfile, 1, 10);
+        printf("private-write-not-in-file=%d\n", r == 1 &amp;&amp; onfile == before);
+        report("map-private-write-is-copy-on-write",
+               r == 1 &amp;&amp; onfile == before);
+    }
+
+    /* D: page-aligned window onto a mid-file logical offset */
+    {
+        off_t logical = (off_t)ps + 17;
+        off_t pa = logical &amp; ~((off_t)ps - 1);
+        size_t delta = (size_t)(logical - pa);
+        size_t wlen = fsize - (size_t)pa;
+        unsigned char *w = (unsigned char *)mmap(NULL, wlen, PROT_READ,
+                                                 MAP_PRIVATE, wfd, pa);
+        int okw = 0;
+        if (w != MAP_FAILED) {
+            okw = (w[delta] == pattern_at((size_t)logical) &amp;&amp;
+                   w[wlen - 1] == 0x33);   /* last byte was shared-stamped */
+            munmap(w, wlen);
+        }
+        printf("offset-window-exact=%d\n", okw);
+        report("page-aligned-offset-window-mapping", okw);
+        bad = mmap(NULL, fsize, PROT_READ, MAP_PRIVATE, wfd, 17);
+        printf("misaligned-offset-refused=%d\n", bad == MAP_FAILED);
+        report("unaligned-file-offset-fails-einval", bad == MAP_FAILED);
+    }
+
+    /* E: zero length fails; anonymous mapping as control */
+    bad = mmap(NULL, 0, PROT_READ | PROT_WRITE,
+               MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    printf("zero-length-refused=%d\n", bad == MAP_FAILED);
+    report("zero-length-mmap-fails", bad == MAP_FAILED);
+    m = (unsigned char *)mmap(NULL, (size_t)ps, PROT_READ | PROT_WRITE,
+                              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    {
+        int z = (m != MAP_FAILED &amp;&amp; m[0] == 0 &amp;&amp; m[ps - 1] == 0);
+        if (m != MAP_FAILED) { m[ps - 1] = 0x44; z = z &amp;&amp; m[ps - 1] == 0x44; munmap(m, (size_t)ps); }
+        printf("anon-control-zero-writable=%d\n", z);
+        report("anonymous-mapping-control", z);
+    }
+
+    /* cleanup on every path: fds closed above except wfd */
+    close(wfd);
+    unlink(tmpl);
+
+    printf("part3.4 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part3.4 part3.4 miniature v1
+[x] version-string
+mmap-read-exact=1
+close-fd-still-valid=1
+[x] file-mapping-byte-exact-after-close
+beyond-eof-in-page-zero=1
+[x] partial-page-past-eof-zero-filled
+msync-ok=1
+shared-write-persists=1
+[x] map-shared-write-plus-msync-persists
+private-write-local=1
+private-write-not-in-file=1
+[x] map-private-write-is-copy-on-write
+offset-window-exact=1
+[x] page-aligned-offset-window-mapping
+misaligned-offset-refused=1
+[x] unaligned-file-offset-fails-einval
+zero-length-refused=1
+[x] zero-length-mmap-fails
+anon-control-zero-writable=1
+[x] anonymous-mapping-control
+part3.4 checks=9 failed=0
+</code></pre>
+<ul>
+<li><code>mmap-read-exact=1</code>, <code>close-fd-still-valid=1</code>: file bytes become memory bytes, and the descriptor’s lifetime ends where the mapping’s begins.</li>
+<li><code>beyond-eof-in-page-zero=1</code>: kernel page rounding zeroes the partial page past EOF (reading direction only — §1’s wart is about writes).</li>
+<li><code>msync-ok=1</code>, <code>shared-write-persists=1</code>: <code>MAP_SHARED</code> + <code>msync</code> is a file update witnessed through a second, independent channel (<code>pread</code>), not through the mapping’s own say-so.</li>
+<li><code>private-write-local=1</code>, <code>private-write-not-in-file=1</code>: the identical write through <code>MAP_PRIVATE</code> is COW-private; persistence is the flag (§2).</li>
+<li><code>offset-window-exact=1</code>, <code>misaligned-offset-refused=1</code>, <code>zero-length-refused=1</code>: offsets are page units (window + delta is the idiom), lengths must be non-zero — unit discipline, proven.</li>
+<li><code>anon-control-zero-writable=1</code>: the §4 primitive underneath it all.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Setup: <code>mkstemp</code> → file of <code>2ps+1234</code> bytes, pattern <code>byte(i) = (7i+3) mod 256</code>, second descriptor <code>dup</code>ed for witnessing. Act A: <code>mmap</code> whole file <code>PROT_READ/PRIVATE</code> → all <code>2ps+1234</code> bytes match the pattern; <code>close(fd)</code>; last byte still matches; scan <code>fsize … rounded−1</code> (≤256 bytes) → all zero; <code>munmap</code>. Act C1: remap <code>MAP_SHARED</code> RW; stamp offsets 0, ps+123, fsize−1 with <code>0x11/0x22/0x33</code>; <code>msync(MS_SYNC)</code> → 0; <code>pread</code> the three offsets plus offset 1 while still mapped; <code>munmap</code> → stamps present, neighbour still <code>pattern(1)</code>. Act C2: remap <code>MAP_PRIVATE</code> RW; <code>pread</code> offset 10 (pattern value); write <code>0xEE</code> in mapping (reads back locally); <code>munmap</code>; <code>pread</code> offset 10 → original pattern value again. Act D: <code>logical = ps+17</code>, <code>pa = ps</code>, <code>delta = 17</code>; window-map from <code>pa</code>; <code>w[17]</code> == <code>pattern(ps+17)</code>, <code>w[wlen−1]</code> == <code>0x33</code> (Act C1’s stamp); <code>mmap</code> at raw offset 17 → <code>MAP_FAILED</code>; length 0 → <code>MAP_FAILED</code>. Act E: anonymous page zero at both ends, write/read at the last byte, unmap. <code>close(wfd)</code>, <code>unlink</code>. <code>checks=9 failed=0</code>.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li><strong>Truncate under the mapping.</strong> Map shared, <code>ftruncate</code> the file to half size through the witness fd, then touch a byte in the lost half: <code>SIGBUS</code> (in a child — §3.3’s discipline). Restore the size and watch the page fault back in if it is still within EOF-qua-page. This is §2’s hazard, felt.</li>
+<li><strong>Write past EOF in the partial page.</strong> <code>m[5000] = 1</code> (just past a 5000-byte file, inside its last page), <code>msync</code>, unmap, remap: on Linux the byte may still be visible in page cache although the file is 5000 bytes — the BUGS-section wart. Decide, in writing, whether your format may ever depend on this. (It may not.)</li>
+<li><strong>Private that thinks it is shared.</strong> Two processes, one file: P1 maps <code>MAP_PRIVATE</code> and writes; P2 maps shared and reads the file — P2 sees the old byte. Flip P1 to <code>MAP_SHARED</code> without <code>msync</code> and read immediately: usually visible (page cache is coherent), occasionally (remote/NFS, Windows remote files) not — §2’s flush rule earns its keep.</li>
+<li><strong>Window arithmetic.</strong> Move the logical offset to <code>2ps − 1</code> (last byte of page 2), <code>2ps</code> (first byte of the ragged page), and <code>fsize − 1</code>; verify <code>w[delta]</code> each time. Then set the window length sloppily (<code>fsize</code> instead of <code>fsize − pa</code>) and watch which accesses <code>SIGBUS</code> — length is bytes-from-<code>pa</code>, always.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Offset/length unit mix-ups.</strong> Offsets are page-aligned <em>addresses into the file</em>; lengths are byte counts <em>from the mapping start</em> (§1, lab 4). The window idiom (Function cards, Card 3) is the only correct shape.</li>
+<li><strong>Expecting private writes to persist</strong>, or shared writes to be durable. <code>MAP_PRIVATE</code> never writes back; <code>msync</code> is not <code>fsync</code> (§2).</li>
+<li><strong>Storing pointers inside a shared file.</strong> Views land at different addresses per process (POSIX and Microsoft both warn); store offsets from the mapping base (§3).</li>
+<li><strong>Touching wholly-beyond-EOF pages.</strong> <code>SIGBUS</code>/<code>EXCEPTION_IN_PAGE_ERROR</code>, not zeroes — only the EOF-containing partial page is zero-filled (§1).</li>
+<li><strong><code>MAP_FIXED</code> roulette.</strong> It discards existing mappings silently; reserve-then-fix only (3.3/3.4 manual NOTES), or don’t.</li>
+<li><strong>Porting the alignment constant.</strong> POSIX page size ≠ Windows 64 KiB offset granularity (§3/§5) — query per platform, per call family.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>TailForge’s snapshot journal (Part 12) is this lesson at production scale: <code>ftruncate</code>-sized file, <code>MAP_SHARED</code> windows, <code>msync</code>ed commits, offsets (never pointers) in the on-disk records. ForgeServe (Part 6) meets mapping as a read path for static assets and memory-mapped log indexes, where the close-the-fd-immediately rule and demand paging (§3.3) are the performance story. Part 11’s arena allocator is §4 with a free-list on top; Part 13’s terminal renderer will page its scrollback through windows exactly like Card 3. Everywhere the pattern repeats: size first, align the offset, witness persistence independently.</p>
+<h2 id="production-readiness-checklist--mapped-regions-in-production-sizing-fallback-and-commit-discipline"><a class="header" href="#production-readiness-checklist--mapped-regions-in-production-sizing-fallback-and-commit-discipline">Production readiness checklist — mapped regions in production: sizing, fallback, and commit discipline</a></h2>
+<p>This is the lesson the allocator parts build on (§4 anonymous <code>mmap</code> is Part 11’s region allocator
+in embryo), so its gates are written for production use of mappings as <em>allocation</em>: exhaustion must
+degrade cleanly and usage must be metered, or the region allocator is a leak with page faults.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Size first, then map</td><td>Lab-1 replay in a child (truncate under a shared mapping, touch the lost half); <code>fstat</code> size check before first touch in shipped code</td><td><code>SIGBUS</code>/<code>EXCEPTION_IN_PAGE_ERROR</code> unreachable in shipped paths: size is established (<code>ftruncate</code>/<code>SetEndOfFile</code> discipline) before any peer maps</td></tr>
+<tr><td>Alignment per family, computed not copied</td><td>Window-arithmetic test (lab 4) at <code>2ps − 1</code>, <code>2ps</code>, <code>fsize − 1</code>; offset rounding uses the queried granularity</td><td>POSIX page-aligned offsets and Win32 64 KiB allocation granularity (§3/§5) each applied by their own query; length is always bytes-from-mapping-start</td></tr>
+<tr><td>Exhaustion fallback (allocator gate)</td><td>Drill 1: force <code>mmap</code> failure (<code>ENOMEM</code> via address-space limit); the region-allocator caller exercised</td><td>Failure falls back to the heap path or returns a clean allocation error — never a fault on a half-created region, never a leaked partial mapping</td></tr>
+<tr><td>Persistence is a witnessed flag</td><td>Two-process lab-3 replay: <code>MAP_PRIVATE</code> invisibility, <code>MAP_SHARED</code> + <code>msync</code> visibility checked through an independent fd</td><td>Shared writes are confirmed durable-visible by a witness read; <code>msync</code> result checked (<code>errno</code> logged) and never confused with <code>fsync</code> durability of the directory entry</td></tr>
+<tr><td>Beyond-EOF discipline</td><td>Lab-2 replay recorded in the format spec: partial-page bytes past EOF</td><td>No format field depends on bytes past EOF, even though one host showed them visible; the file length is the contract</td></tr>
+<tr><td>Metrics hooks present (allocator gate)</td><td>Mapping create/destroy counters wired before release</td><td>Reserved bytes, live windows, and <code>mmap</code> failures are all emitted (see Observability); an unmetered region allocator does not ship</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Count by mapping role: creates, destroys, failures with <code>errno</code>
+(<code>ENOMEM</code>/<code>EINVAL</code>), window slides, <code>msync</code> failures and latency, and <code>SIGBUS</code> faults where a
+handler can record them. Track reserved vs touched bytes (3.5’s ladder per mapping class).
+Dashboard: live mapped bytes, failure rate, and msync latency; alert on <code>ENOMEM</code> slope — that is the
+allocator telling you the budget, not the kernel being capricious.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Exhaustion:</em> lower the address-space limit until mapping creation fails mid-workload. Expected:
+fallback path serves or refuses cleanly, counters show the failure, no partial region leaks.
+Fail: crash, <code>SIGBUS</code>, or silent truncation.</li>
+<li><em>Truncate-under-mapping (lab 1, child-confined):</em> expected fault at the lost half in the
+throwaway; shipped code’s pre-touch <code>fstat</code> check refuses the same shape. Fail: shipped code
+touches first and asks later.</li>
+<li><em>Private-thinks-shared (lab 3):</em> two-process visibility after <code>msync</code>. Expected: the flag in the
+shipped mapping matches the persistence the format claims. Fail: a <code>MAP_PRIVATE</code> region carrying
+data another process must see.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Keep the <code>read</code>/<code>malloc</code> fallback compiled and flag-selectable until
+mapped-path metrics (fault rate, msync latency) are proven in production; rollback is a flag flip,
+not a rewrite. On-disk records store offsets from the mapping base (3.4 §3) — changing window size
+or granularity is safe under that rule; changing the persisted layout requires a version bump, and
+old readers must refuse new versions explicitly. Never switch a live mapping’s flags in place: remap
+under the new policy or not at all.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state the six <code>mmap</code> arguments’ units and the two alignment rules (offset page-aligned, length any positive); (2) prove — in code, not adjectives — whether a write persisted, for both <code>MAP_SHARED</code> and <code>MAP_PRIVATE</code>; (3) write the window idiom for an arbitrary logical offset; (4) explain <code>SIGBUS</code> vs <code>SIGSEGV</code> for beyond-EOF access and the partial-page zero rule; (5) name the Windows twin calls and the 64 KiB granularity trap. If (2) is fuzzy, rerun the experiment with the flags swapped and watch the witnesses disagree.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 3.4: mmap / MapViewOfFile — file-backed pages, shared-vs-private persistence, offset windows, and the Windows granularity trap.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="86-virtual-memory.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="88-inspecting-memory.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="86-virtual-memory.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="88-inspecting-memory.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

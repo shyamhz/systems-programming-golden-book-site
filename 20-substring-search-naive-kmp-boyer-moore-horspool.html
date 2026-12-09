@@ -1,0 +1,607 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--174-substring-search-naive-kmp--boyer-moore-horspool-hand-traced-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--174-substring-search-naive-kmp--boyer-moore-horspool-hand-traced-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 17.2 Slices &amp; cursors · 17.3 <code>strstr</code> danger card · 0.4 Arrays &amp; strings.</p>
+<p><strong>New words in this lesson</strong> — <em>haystack</em> (the long text being searched) · <em>needle</em> (the short pattern you are looking for) · <em>alignment / window</em> (one candidate position where the needle might start) · <em>mismatch</em> (first differing byte at an alignment) · <em>shift</em> (how far to slide the needle after a mismatch) · <em>prefix function</em> <code>pi</code> (for each position, the longest proper prefix of the needle that is also a suffix ending there) · <em>bad-character shift</em> (skip-table rule in Boyer-Moore-Horspool).</p>
+<p><strong>Bridge:</strong> in 17.3 you met <code>strstr</code> as a black box with a sharp contract. This lesson opens the box: you will hand-trace the three algorithms every serious <code>strstr</code> is built from, count their comparisons, and learn when each one wins. TailForge’s log scanner (Part 19) uses exactly this machinery to spot <code>ERROR</code> in a stream.</p>
+<p><strong>1-line essence:</strong> Substring search is sliding a needle along a haystack — the only question is how far you dare to slide it after each mismatch.</p>
+<h2 id="1-the-naive-search-try-every-alignment"><a class="header" href="#1-the-naive-search-try-every-alignment">1. The naive search: try every alignment</a></h2>
+<p>The simplest correct idea: place the needle at every possible start position, compare byte by byte, and stop at the first full match. Plain-English cost: if the haystack has <code>n</code> bytes and the needle <code>m</code>, the worst case checks about <code>n × m</code> byte pairs.</p>
+<p>Hand-trace — haystack <code>ababc</code>, needle <code>abc</code> (matches at index 2):</p>
+<pre><code>alignment 0 (window abc vs hay[0..2]=aba): a=a ok, b=b ok, c vs a MISMATCH (3 compares)
+  -&gt; slide by 1 (naive never skips)
+alignment 1 (window abc vs hay[1..3]=bab): a vs b MISMATCH at once (1 compare)
+  -&gt; slide by 1
+alignment 2 (window abc vs hay[2..4]=abc): a=a, b=b, c=c all match (3 compares)
+  -&gt; FOUND at index 2, 7 compares in total
+</code></pre>
+<p>Two lessons hide in that tiny trace: (1) after a mismatch at alignment 0, the first two matched bytes (<code>ab</code>) are thrown away even though the haystack’s next alignment could have reused them — that waste is what KMP eliminates; (2) most alignments die on the first byte, which is why the naive search is often fast in practice despite its scary worst case.</p>
+<h2 id="2-the-worst-case-and-why-it-matters"><a class="header" href="#2-the-worst-case-and-why-it-matters">2. The worst case, and why it matters</a></h2>
+<p>Feed the naive search a haystack of a thousand <code>a</code>s ending in <code>b</code>, and a needle of a hundred <code>a</code>s ending in <code>b</code>. Every alignment matches ~100 bytes before failing on the last one: roughly 1000 × 100 = 100,000 compares to find (or miss) one spot. Grow both and the cost grows as the <em>product</em> — this is the <code>O(n × m)</code> worst case. <code>O(·)</code> simply means ‘how the work grows when the input grows’; you met the idea in Part 0’s performance notes and Part 9’s profiling.</p>
+<p>Attackers know this: a crafted log file fed to a naive scanner is a denial-of-service (Part 10). Production scanners therefore pick an algorithm whose worst case they can state. The next two sections give you two different guarantees.</p>
+<h2 id="3-kmp-never-step-the-haystack-backwards"><a class="header" href="#3-kmp-never-step-the-haystack-backwards">3. KMP: never step the haystack backwards</a></h2>
+<p>KMP (Knuth–Morris–Pratt, 1977) precomputes, for the needle alone, a <strong>prefix function</strong> <code>pi</code>: for each needle position, the length of the longest <em>proper</em> prefix of the needle that is also a suffix ending at that position. ‘Proper’ means shorter than the whole prefix — you are looking for self-overlap inside the needle itself.</p>
+<p>Hand-trace <code>pi</code> for needle <code>ababaca</code> (write the needle, then grow the overlap one byte at a time):</p>
+<pre><code>position:   0  1  2  3  4  5  6
+needle:     a  b  a  b  a  c  a
+pi:         0  0  1  2  3  0  1
+
+why: pos2 'a' reuses prefix 'a' -&gt; 1; pos3 'b' extends 'ab' -&gt; 2;
+     pos4 'a' extends 'aba' -&gt; 3; pos5 'c' breaks it, no prefix
+     ends in 'c' -&gt; 0; pos6 'a' restarts -&gt; 1
+</code></pre>
+<p>The search rule: when a mismatch occurs after <code>k</code> matched bytes, fall back to <code>pi[k-1]</code> matched bytes instead of restarting at 0 — the haystack pointer <strong>never moves backwards</strong>: a mismatched byte may be re-compared against shorter prefixes after a fallback, so the literal compare count can exceed <code>n</code> (22 compares on the 13-byte §Verbatim killer), but the total is still <code>O(n + m)</code> guaranteed, even on the §2 killer input. The same table is your streaming superpower: between chunks (17.2) you only carry over <code>k</code>, the length of the partial match — no rescanning, no carry-over buffer of raw bytes for the pattern side.</p>
+<h2 id="4-boyer-moore-horspool-dare-to-skip"><a class="header" href="#4-boyer-moore-horspool-dare-to-skip">4. Boyer-Moore-Horspool: dare to skip</a></h2>
+<p>BMH takes the opposite bet: compare the needle <strong>backwards</strong> (last byte first), and after a mismatch, shift by more than 1 using a <strong>bad-character skip table</strong> built from the needle. For each byte value, the table stores the distance from that byte’s <em>last occurrence in the needle (excluding the final byte)</em> to the needle’s end; bytes not in the needle skip the whole needle length.</p>
+<p>Hand-trace — haystack <code>xxababacayy</code>, needle <code>ababaca</code> (<code>m = 7</code>):</p>
+<pre><code>skip table (last occurrence excluding final 'a'): a-&gt;2, b-&gt;3, c-&gt;1, others-&gt;7
+  (a last at index 4 -&gt; 6-4=2; b at 3 -&gt; 3; c at 5 -&gt; 1)
+window ends at hay index 6 ('a'): backwards a=a ok, then hay[5]='b' vs needle[5]='c' MISMATCH
+  shift rule uses the haystack byte under the needle's LAST position: hay[6]='a' -&gt; skip[a]=2
+window ends at hay index 8 ('a'): backwards a=a, c=c, a=a, b=b, a=a, b=b, a=a all match
+  -&gt; FOUND at start 8-7+1 = 2, after only 2 windows
+</code></pre>
+<p>The moral: BMH’s magic is real, but only a hand-trace (and tests, Part 16) keeps the shift rule honest. Worst case is still O(n x m) on adversarial text, but on ordinary text it usually examines far fewer than n bytes.</p>
+<h2 id="5-choosing-an-algorithm-and-what-strstr-really-does"><a class="header" href="#5-choosing-an-algorithm-and-what-strstr-really-does">5. Choosing an algorithm (and what <code>strstr</code> really does)</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Algorithm</th><th>Worst case</th><th>Extra memory</th><th>Streaming across chunks?</th></tr>
+</thead>
+<tbody>
+<tr><td>Naive</td><td>O(n x m)</td><td>none</td><td>poor (rescan)</td></tr>
+<tr><td>KMP</td><td>O(n + m)</td><td>O(m) table</td><td>excellent (carry k)</td></tr>
+<tr><td>BMH</td><td>O(n x m) adversarial, fast average</td><td>256-entry table</td><td>awkward</td></tr>
+<tr><td><code>strstr</code> (libc)</td><td>implementation-defined</td><td>varies</td><td>no (needs whole string)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Platform nuance: glibc’s <code>strstr</code> uses the Two-Way algorithm (linear worst case, no table); musl’s is closer to BMH-style. Both beat handwritten code on short needles. Rule: use <code>strstr</code>/<code>memmem</code> for one-shot searches in memory you already hold; hand-roll KMP when the text <em>streams</em> (17.2 chunks) or the pattern set grows (17.5).</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<p><strong><code>char *strstr(const char *haystack, const char *needle)</code></strong> (<code>&lt;string.h&gt;</code>) — recap from 17.3: returns pointer to first match or <code>NULL</code>; empty needle matches at start; both arguments must be NUL-terminated. For slices use <code>memmem</code> (GNU/BSD/macOS, <em>not</em> ISO C99 — feature-test it, Part 8) or your own length-based search below.</p>
+<p><strong>Our slice searches</strong> (experiment below) — signatures take <code>(data, len)</code> pairs and return a <code>long</code> index or -1. No globals, no <code>errno</code>: thread-safe and reentrant. KMP additionally needs a caller-owned <code>pi</code> array of <code>m</code> <code>size_t</code> — the caller decides where it lives (stack, arena in Part 11, or reused buffer), which is exactly the Part 15 ownership discipline.</p>
+<h2 id="experiment-naive-vs-bmh-vs-kmp-and-the-pi-table"><a class="header" href="#experiment-naive-vs-bmh-vs-kmp-and-the-pi-table">Experiment: naive vs BMH vs KMP (and the pi table)</a></h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+static long find_naive(const unsigned char *hay, size_t hn,
+                     const unsigned char *needle, size_t nn)
+{
+    size_t i;
+    if (nn == 0) return 0;
+    if (nn &gt; hn) return -1;
+    for (i = 0; i + nn &lt;= hn; i++) {
+        if (memcmp(hay + i, needle, nn) == 0) return (long)i;
+    }
+    return -1;
+}
+
+static void build_pi(const unsigned char *pat, size_t m, size_t *pi)
+{
+    size_t i, len = 0;
+    if (m == 0) return;
+    pi[0] = 0;
+    for (i = 1; i &lt; m; i++) {
+        while (len &gt; 0 &amp;&amp; pat[i] != pat[len]) len = pi[len - 1];
+        if (pat[i] == pat[len]) len++;
+        pi[i] = len;
+    }
+}
+</code></pre>
+<p>BMH and <code>main</code> (same file, appended below the naive search):</p>
+<pre><code class="language-c">static long find_bmh(const unsigned char *hay, size_t hn,
+                     const unsigned char *needle, size_t nn)
+{
+    size_t skip[256];
+    size_t i, j;
+    if (nn == 0) return 0;
+    if (nn &gt; hn) return -1;
+    for (i = 0; i &lt; 256; i++) skip[i] = nn;
+    for (i = 0; i + 1 &lt; nn; i++) skip[needle[i]] = nn - 1 - i;
+    i = nn - 1;
+    while (i &lt; hn) {
+        for (j = 0; j &lt; nn; j++) {
+            if (hay[i - j] != needle[nn - 1 - j]) break;
+        }
+        if (j == nn) return (long)(i - nn + 1);
+        i += skip[hay[i]] == 0 ? 1 : skip[hay[i]];
+    }
+    return -1;
+}
+
+static long find_kmp(const unsigned char *hay, size_t hn,
+                     const unsigned char *needle, size_t nn, size_t *pi)
+{
+    size_t i = 0, len = 0;
+    if (nn == 0) return 0;
+    if (nn &gt; hn) return -1;
+    build_pi(needle, nn, pi);
+    while (i &lt; hn) {
+        if (hay[i] == needle[len]) {
+            i++; len++;
+            if (len == nn) return (long)(i - nn);
+        } else if (len &gt; 0) {
+            len = pi[len - 1];
+        } else {
+            i++;
+        }
+    }
+    return -1;
+}
+
+static int checks = 0;
+static int failed = 0;
+#define CHECK(cond) do { checks++; if (!(cond)) failed++; } while (0)
+
+int main(void)
+{
+    const unsigned char *text =
+        (const unsigned char *)"xxababacayyababaca";
+    const unsigned char *pat = (const unsigned char *)"ababaca";
+    size_t pi[7];
+    size_t i;
+    long a = find_naive(text, strlen((const char *)text), pat, 7);
+    long b = find_bmh(text, strlen((const char *)text), pat, 7);
+    long c = find_kmp(text, strlen((const char *)text), pat, 7, pi);
+    build_pi(pat, 7, pi);
+    CHECK(a == 2 &amp;&amp; b == 2 &amp;&amp; c == 2);
+    CHECK(pi[0] == 0 &amp;&amp; pi[1] == 0 &amp;&amp; pi[2] == 1 &amp;&amp; pi[3] == 2 &amp;&amp;
+          pi[4] == 3 &amp;&amp; pi[5] == 0 &amp;&amp; pi[6] == 1);
+    printf("naive=%ld bmh=%ld kmp=%ld\n", a, b, c);
+    printf("pi:");
+    for (i = 0; i &lt; 7; i++) printf(" %zu", pi[i]);
+    printf("\n");
+    printf("part17.4 checks=%d failed=%d\n", checks, failed);
+    return failed ? 1 : 0;
+}
+</code></pre>
+<p><strong>Expected output:</strong> <code>naive=2 bmh=2 kmp=2</code>, <code>pi: 0 0 1 2 3 0 1</code>, then <code>part17.4 checks=2 failed=0</code>. Compile <code>gcc -std=c99 -Wall -Wextra -Wpedantic</code> (Linux/macOS/BSD) or <code>cl /std:c11</code> (Windows).</p>
+<p><strong>Break it (predict, then run):</strong> (1) Delete the <code>nn &gt; hn</code> guard and predict an out-of-bounds read — then observe that nothing happens: the loop conditions themselves guard (<code>i + nn &lt;= hn</code> never enters when <code>nn &gt; hn</code>; BMH’s <code>while (i &lt; hn)</code> likewise), so short inputs still return -1 cleanly under ASan. The guard is belt-and-braces documentation of the precondition; to create the real out-of-bounds bug, weaken a loop bound instead (e.g. naive <code>i &lt; hn</code> with an unconditional <code>memcmp(hay+i, needle, nn)</code>) and watch ASan catch the over-read. (2) In BMH, build the skip table including the <em>last</em> needle byte — its skip becomes 0 and the ternary guard is the only thing standing between you and a stalled search; remove the guard too and it hangs forever. The last byte is excluded on purpose. (3) Search for the empty needle and confirm both functions return 0, matching <code>strstr</code> semantics from 17.3.</p>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Returning a pointer when you hold a slice:</strong> indexes compose better with lengths; convert once, at the boundary.</li>
+<li><strong>Off-by-one in <code>pi</code>:</strong> <code>pi[i]</code> is the overlap for the prefix <em>ending at i</em>. Test <code>a</code>, <code>aa</code>, <code>ab</code>, <code>ababaca</code> by hand before trusting the table.</li>
+<li><strong>BMH table built over all positions:</strong> the final byte must be excluded or shift 0 stalls the search (Break-it 2).</li>
+<li><strong>Trusting average-case claims on hostile input:</strong> log scanners face adversarial text (Part 10) — state your worst case or use KMP.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li>TailForge’s journal scanner walks chunks with a 17.2 cursor; for a <em>fixed</em> set of needles (<code>ERROR</code>, <code>WARN</code>) naive/BMH on each buffer is fine — 17.5 upgrades this to KMP-state streaming and multi-pattern matching.</li>
+<li><code>memcmp</code> inside the naive loop is 17.3’s lesson applied: length-bounded, no NUL assumptions, ASan-friendly.</li>
+<li>Measure (Part 9): time <code>strstr</code> vs your search on <em>your</em> needle lengths before optimizing. Short needles + short texts: the simple loop usually wins.</li>
+</ul>
+<h2 id="verbatim-detail-counting-comparisons--one-adversarial-input-through-all-three-engines"><a class="header" href="#verbatim-detail-counting-comparisons--one-adversarial-input-through-all-three-engines">Verbatim detail: counting comparisons — one adversarial input through all three engines</a></h2>
+<p>§2 priced the worst case in prose. Here the same killer input runs through
+naive, KMP and BMH with every comparison tallied, so the guarantees stop being
+slogans and become counts you can reproduce by hand.</p>
+<h3 id="killer-input-aaaaaab-searched-for-aaab"><a class="header" href="#killer-input-aaaaaab-searched-for-aaab">Killer input: <code>aaaa...aab</code> searched for <code>aaab</code></a></h3>
+<p>Haystack: twelve <code>a</code>s then <code>b</code> (13 bytes, indices 0–12: <code>a</code> at 0–11, <code>b</code> at 12). Needle: <code>aaab</code> (4 bytes) aligns at start 9 (indices 9–12). The trace matters more
+than the address:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Alignment (start)</th><th>Naive compares</th><th>Where it dies</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>4 (<code>a</code>, <code>a</code>, <code>a</code> match, <code>b</code> vs <code>a</code> fails)</td><td>needle byte 3</td></tr>
+<tr><td>1</td><td>4</td><td>needle byte 3</td></tr>
+<tr><td>…</td><td>…</td><td>…</td></tr>
+<tr><td>9</td><td>4 (full match)</td><td>found</td></tr>
+<tr><td><strong>Total</strong></td><td><strong>40 compares for 13 bytes</strong></td><td>grows as <code>n × m</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Scale the haystack to 1,000 <code>a</code>s and the needle to 100 <code>a</code>s ending in <code>b</code>
+(§2’s example): roughly 100,000 compares. The product growth is the danger —
+doubling both inputs quadruples the work.</p>
+<h3 id="kmp-on-the-same-input-pi-for-aabaaac-then-the-fallback"><a class="header" href="#kmp-on-the-same-input-pi-for-aabaaac-then-the-fallback">KMP on the same input: <code>pi</code> for <code>aabaaac</code>, then the fallback</a></h3>
+<p>Build the prefix function one position at a time (<code>len</code> = current overlap):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>i</th><th>needle[i]</th><th>len before</th><th>Action</th><th><code>pi[i]</code></th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td><code>a</code></td><td>0</td><td>seed</td><td>0</td></tr>
+<tr><td>1</td><td><code>a</code></td><td>0→1</td><td>matches prefix <code>a</code></td><td>1</td></tr>
+<tr><td>2</td><td><code>b</code></td><td>1</td><td><code>b</code> vs pat[1]=<code>a</code> fails; len←pi[0]=0; <code>b</code> vs <code>a</code> fails</td><td>0</td></tr>
+<tr><td>3</td><td><code>a</code></td><td>0→1</td><td>matches <code>a</code></td><td>1</td></tr>
+<tr><td>4</td><td><code>a</code></td><td>1→2</td><td>matches <code>aa</code></td><td>2</td></tr>
+<tr><td>5</td><td><code>a</code></td><td>2</td><td><code>a</code> vs pat[2]=<code>b</code> fails; len←pi[1]=1; <code>a</code> matches pat[1]=<code>a</code></td><td>2</td></tr>
+<tr><td>6</td><td><code>c</code></td><td>2</td><td><code>c</code> vs pat[2]=<code>b</code> fails; len←pi[1]=1; <code>c</code> vs <code>a</code> fails; len←pi[0]=0; fails again</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>pi = 0 1 0 1 2 2 0</code>, longest overlap 2 at position 5 (the length-3 prefix is <code>aab</code>, but the suffix ending at 5 is <code>aaa</code>). On the killer input
+the search never restarts a matched run and the haystack pointer never rewinds
+(mismatches fall back through <code>pi</code>; the current byte may be re-compared against
+shorter prefixes — 22 compares on this 13-byte search), so the total stays
+<code>O(n + m)</code> regardless of how adversarial the input is. Carrying the
+fallback <em>length</em> <code>k</code> between 17.2 chunks is the streaming version of the
+same trace: one integer replaces a rescanned window.</p>
+<h3 id="bmh-skip-table-from-the-rule-not-from-memory"><a class="header" href="#bmh-skip-table-from-the-rule-not-from-memory">BMH skip table from the rule, not from memory</a></h3>
+<p>Rule (§4): for each byte, shift = distance from its <em>last occurrence
+excluding the final needle byte</em> to the needle’s end; absent bytes shift the
+full needle length <code>m</code>. For needle <code>ababaca</code> (<code>m = 7</code>, indices 0–6):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Byte</th><th>Last occurrence at or before index 5</th><th>Shift (<code>6 − index</code>)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>a</code></td><td>index 4</td><td>2</td></tr>
+<tr><td><code>b</code></td><td>index 3</td><td>3</td></tr>
+<tr><td><code>c</code></td><td>index 5</td><td>1</td></tr>
+<tr><td>anything else</td><td>—</td><td>7</td></tr>
+</tbody>
+</table>
+</div>
+<p>The final <code>a</code> at index 6 is excluded precisely because including it would set
+<code>skip['a'] = 0</code> — a zero shift stalls the search forever (the experiment’s
+ternary guard is the seatbelt, exclusion is the road design). On ordinary
+text the table usually shifts by <code>m</code>, examining roughly one byte per window;
+on the §2 killer text (<code>a</code>×1000+<code>b</code> / <code>a</code>×100+<code>b</code>) BMH fails on the <em>first</em> backwards compare in almost every window (needle <code>b</code> vs haystack <code>a</code>): shifts do collapse to 1, but compares stay ~<code>n</code>, not ~<code>n×m</code> — a true BMH worst case needs a different shape, e.g. needle <code>b</code>+<code>a</code>×20 on <code>a</code>×300. Fast <em>on average</em> is not a
+worst-case promise, which is why log scanners on hostile files (Part 10) pick
+KMP or a library <code>strstr</code> with a stated bound.</p>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Exact byte search is one of the few topics where Windows adds almost nothing —
+and that absence is itself the fact to plan around:</p>
+<ul>
+<li><strong>UCRT <code>strstr</code> / <code>wcsstr</code></strong> are the direct twins: NUL-terminated haystack
+and needle, pointer-or-<code>NULL</code> result, empty needle matches at the start.
+The wide spelling searches UTF-16 code units, so a needle converted with
+<code>MultiByteToWideChar(CP_UTF8, ...)</code> (17.1) searches wide text exactly —
+but a surrogate pair straddling the needle boundary is two code units, and
+byte-oriented intuition (“one step = one character”) must be re-learned
+per unit size.</li>
+<li><strong><code>memmem</code> does not exist in MSVC.</strong> The GNU/BSD length-bounded search
+(§5) is not in the UCRT. Slice search on Windows means <em>your</em> length-based
+function (the experiment’s signatures port unchanged — <code>memcmp</code>, loops and
+tables are identical C99) or a C++ algorithm.</li>
+<li><strong>C++ offers BMH by name:</strong> since C++17, <code>&lt;functional&gt;</code>/<code>&lt;algorithm&gt;</code>
+provide <code>std::boyer_moore_horspool_searcher</code> (and the full
+<code>boyer_moore_searcher</code>) usable with <code>std::search</code>. That is a C++ program’s
+tool, not a CRT entry point a C99 file can call; a C99 TailForge core ships
+its own table, exactly as the experiment does.</li>
+<li><strong>Linguistic search is a different operation.</strong> Win32 locale-aware
+comparison/search APIs (the <code>CompareString</code>/<code>FindString</code> family) answer
+“equal under this locale’s collation” — case- and accent-insensitively —
+not “these bytes occur here”. Using one where byte equality was meant
+silently widens matches; using byte search where collation was meant
+silently narrows them. Pick per contract and record the choice.</li>
+<li><strong>Command-line needles arrive wide.</strong> With <code>wmain</code>, <code>argv</code> entries are
+UTF-16 strings; with ANSI <code>main</code> they are code-page bytes. The search
+engine is identical, but the <em>unit</em> it walks is a startup decision, not a
+per-call one (see 17.9’s <code>CommandLineToArgvW</code> notes).</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>strstr</code> worst case</td><td>glibc: Two-Way (linear); musl: BMH-style</td><td>UCRT implementation-defined</td></tr>
+<tr><td>Length-bounded <code>memmem</code></td><td>GNU/BSD/macOS (feature-test it)</td><td>absent from MSVC — own the search</td></tr>
+<tr><td>Wide-text search</td><td><code>wcsstr</code> on 32-bit <code>wchar_t</code> text</td><td><code>wcsstr</code> on UTF-16 code units</td></tr>
+<tr><td>BMH as library call</td><td>via <code>memmem</code> internals only</td><td>C++17 <code>boyer_moore_horspool_searcher</code> (not C99)</td></tr>
+<tr><td>Locale-aware search</td><td><code>strstr_l</code>-style collation variants</td><td>Win32 collation <code>Compare</code>/<code>Find</code> family — different semantics</td></tr>
+<tr><td>Slice search signature</td><td><code>(data, len)</code> hand-rolled, portable</td><td>identical hand-rolled code (UCRT <code>memcmp</code> etc.)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Situation</th><th>Symbolic result</th><th>Safe response</th></tr>
+</thead>
+<tbody>
+<tr><td>Empty needle (<code>nn == 0</code>)</td><td>index <code>0</code> (matches <code>strstr</code> semantics)</td><td>decide once; document in the wrapper</td></tr>
+<tr><td>Needle longer than haystack</td><td><code>-1</code> no-match</td><td>return before any loop arithmetic</td></tr>
+<tr><td>No occurrence</td><td><code>-1</code> (<code>NULL</code> for <code>strstr</code>)</td><td>normal result, not an error</td></tr>
+<tr><td>BMH shift computed as <code>0</code></td><td>search stalls</td><td>exclude final needle byte from table; keep the guard</td></tr>
+<tr><td><code>pi[len - 1]</code> with <code>len == 0</code></td><td>out-of-bounds read</td><td>inner while must test <code>len &gt; 0</code> first</td></tr>
+<tr><td>Slice search on unterminated bytes with <code>strstr</code></td><td>reads past the slice end</td><td>use the length-based search (17.2)</td></tr>
+<tr><td>NULL data with nonzero length</td><td>contract violation</td><td>caller bug; check at the boundary</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs-extra-rounds"><a class="header" href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a></h2>
+<ol>
+<li><strong>Count the killer.</strong> Instrument naive and KMP search with a comparison
+counter (one <code>long</code> incremented per byte compare) and run both on
+<code>a</code>×30 + <code>b</code> searched for <code>a</code>×6 + <code>b</code>. Predict both totals on paper
+first: naive ≈ 25 windows × ~6 compares, KMP ≈ haystack length plus
+fallbacks. If your KMP count exceeds ~2× the haystack length, the
+fallback logic has a bug — the counter is the test.</li>
+<li><strong>Stall the horseman.</strong> Rebuild the BMH table <em>including</em> the final needle
+byte and delete the experiment’s zero-shift ternary. Run under <code>timeout 2</code>
+on a haystack whose last-window byte equals the needle’s last byte:
+predict the hang (window never advances), watch <code>timeout</code> confirm it,
+then restore the exclusion rule and the guard.</li>
+<li><strong>Second occurrence, honestly.</strong> Extend the experiment to resume the
+search after <code>first + needle_len</code> and find the <em>second</em> occurrence —
+then feed it an overlapping pattern (<code>ana</code> in <code>banana</code>, occurrences at 1
+and 3) and predict whether resume-at-end or resume-at-start+1 finds both.
+State which semantics your wrapper promises before choosing.</li>
+</ol>
+<h2 id="production-readiness-checklist--worst-case-search-time-on-hostile-text"><a class="header" href="#production-readiness-checklist--worst-case-search-time-on-hostile-text">Production readiness checklist — worst-case search time on hostile text</a></h2>
+<p>Average-case speed is not a gate. Log scanners face adversarial text, so the evidence below
+is about worst cases, caps, and counted work.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Adversarial timing</td><td>Lesson killer input (<code>a...ab</code> searched for <code>aaab</code>, scaled up) timed under a timeout for naive, BMH, and KMP paths</td><td>Production-chosen engine finishes within the per-buffer time budget; naive only where a documented input cap makes its worst case affordable</td></tr>
+<tr><td><code>pi</code>-table goldens</td><td>Hand-checked tables for <code>a</code>, <code>aa</code>, <code>ab</code>, <code>ababaca</code> (lesson §Verbatim) in CI</td><td>Tables byte-identical to goldens; off-by-one fails loudly</td></tr>
+<tr><td>BMH shift table</td><td>Table built excluding the final byte; shift-0 stall test</td><td>No zero-shift stall on the drill input; stall = fail</td></tr>
+<tr><td>Edge lengths</td><td>Empty needle, empty haystack, needle longer than haystack, embedded NULs in slices</td><td>Defined results, no reads past either length (ASan clean)</td></tr>
+<tr><td>Comparison budget</td><td>Instrumented comparison counts on the killer input included in CI output</td><td>Counts within the stated budget for the shipped engine; a regression fails the gate</td></tr>
+<tr><td>Fuzz gate</td><td>LibFuzzer target over (needle, haystack) byte pairs, <code>clang -g -O1 -fsanitize=fuzzer,address</code>, bounded <code>-runs=</code></td><td>Clean run; crash/timeout artefacts are release blockers</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability:</strong> per-scan bytes examined, comparisons performed, matches reported, and
+elapsed time; log the engine chosen. Alert when comparisons per byte spikes — that is the
+signature of hostile or degenerate text reaching a naive path.</p>
+<p><strong>Failure drills (pre-release):</strong></p>
+<ol>
+<li>Scale the killer input until the naive engine blows the time budget under <code>timeout</code>, then
+run the shipped engine on the same bytes. Expected signal: shipped engine completes in
+budget with identical match offsets. <strong>Fail:</strong> timeout, or different matches justified as
+“close enough”.</li>
+<li>Overlapping-needle resume drill (<code>ana</code> in <code>banana</code>, matches at 1 and 3). Expected signal:
+resume policy (end vs start+1) is the documented one and both/no matches match it.
+<strong>Fail:</strong> a silently dropped overlapping match.</li>
+</ol>
+<p><strong>Rollback / containment:</strong> keep the engine choice behind one wrapper so BMH/KMP/naive can
+be swapped by config without touching callers; swapping back is safe because all three are
+pure functions over slices with identical match semantics (resume policy excepted — that is
+part of the wrapper contract, versioned with it).</p>
+<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<ol>
+<li>Compute <code>pi</code> by hand for needle <code>aabaaac</code>. Which position grows the longest overlap?</li>
+<li>BMH mismatches on the needle’s last byte; the haystack byte there is <code>z</code>, not in the needle. How far do you shift, and why is that safe?</li>
+<li>Why can KMP cross a 17.2 chunk boundary carrying only one integer, while naive search cannot?</li>
+<li><em>Your turn:</em> modify the experiment to find the <em>second</em> occurrence of <code>the</code> in <code>the quick brown fox jumps over the lazy dog</code> by resuming after the first match. Verify it prints 31.</li>
+</ol>
+<p>|—|—|—|</p>
+<ul>
+<li><input disabled="" type="checkbox"> 17.4 done — I hand-traced naive, KMP pi, and a BMH shift, and can state each worst case</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="19-essential-c-string-functions-and-danger-cards.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="21-rolling-hash-and-multi-pattern-matching.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="19-essential-c-string-functions-and-danger-cards.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="21-rolling-hash-and-multi-pattern-matching.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

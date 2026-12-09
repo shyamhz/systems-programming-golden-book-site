@@ -1,0 +1,694 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--179-lexing--tokenizers-tokens-maximal-munch--hand-rolled-scanners-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--179-lexing--tokenizers-tokens-maximal-munch--hand-rolled-scanners-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 17.2 Slices &amp; cursors · 17.6 Glob class rules · 17.7 Regex atoms.</p>
+<p><strong>New words in this lesson</strong> — <em>token</em> (one meaningful piece of text, with its kind tagged on) · <em>lexer</em> (the scanner that turns characters into tokens; also called tokenizer) · <em>maximal munch</em> (at each position, take the LONGEST token that fits) · <em>dispatch</em> (choosing a scanner branch by the first byte seen).</p>
+<p><strong>Bridge:</strong> regexes find one pattern in text. But programs rarely want one pattern — they want the whole text CUT INTO PIECES, each piece labelled: this is a number, this is a name, this is an operator. That cutting stage is called <strong>lexing</strong>, and it is the front door of every compiler, config parser and log analyser you will ever build — including TailScript in 17.16.</p>
+<p><strong>1-line essence:</strong> A lexer walks the bytes once, and at every byte takes the longest token that fits — numbers, names and operators out, kinds and spans attached, zero copies made.</p>
+<h2 id="1-what-a-token-is"><a class="header" href="#1-what-a-token-is">1. What a token is</a></h2>
+<p>A <strong>token</strong> is a pair: a <strong>kind</strong> (INT, IDENT, OP, LPAREN…) and the <strong>slice</strong> of source text it came from (17.2 — pointer + length, no copying). The slice is the token’s <em>text</em>; the kind is its <em>meaning class</em>. Two tokens can have identical text and different kinds — in a language where <code>total</code> is sometimes a keyword (see Pitfalls).</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Kind</th><th>Example text</th><th>Scanner rule (first byte decides)</th></tr>
+</thead>
+<tbody>
+<tr><td>INT</td><td><code>42</code></td><td>digit — consume the whole digit run</td></tr>
+<tr><td>IDENT</td><td><code>x1</code>, <code>total</code></td><td>letter or <code>_</code> — then letters/digits/<code>_</code></td></tr>
+<tr><td>OP</td><td><code>+</code>, <code>++</code>, <code>==</code>, <code>=</code></td><td>operator byte — longest match wins (see §3)</td></tr>
+<tr><td>LPAREN / RPAREN</td><td><code>(</code>, <code>)</code></td><td>the byte itself</td></tr>
+<tr><td>ERROR</td><td><code>@</code></td><td>anything else — consume 1 byte, report the span</td></tr>
+<tr><td>EOF</td><td><em>(empty slice at end)</em></td><td>no bytes left</td></tr>
+</tbody>
+</table>
+</div>
+<p>Whitespace (space, tab, newline, CR, VT, FF) belongs to no token: the lexer skips it between tokens. That one rule — <em>whitespace is not a token</em> — is why ‘a+b’ and ‘a + b’ lex identically.</p>
+<h2 id="2-lexer-vs-parser-who-does-what"><a class="header" href="#2-lexer-vs-parser-who-does-what">2. Lexer vs parser: who does what</a></h2>
+<ul>
+<li><strong>Lexer:</strong> characters → tokens. Answers ‘what pieces are here?’ Fast, local, no memory of structure. It does not know that <code>a +</code> must be followed by something.</li>
+<li><strong>Parser (17.10):</strong> tokens → structure (trees, statements). Answers ‘how do the pieces fit together?’ It never touches raw characters.</li>
+</ul>
+<p>The boundary matters because errors land on the right side of it: an illegal <code>@</code> is the lexer’s ERROR token at span 2..3; a missing operand after <code>+</code> is a <em>parser</em> error at the token after <code>+</code>. TailForge’s journal lexer (Part 19) obeys this split too: tokens first, meaning second.</p>
+<h2 id="3-maximal-munch-the-longest-token-wins"><a class="header" href="#3-maximal-munch-the-longest-token-wins">3. Maximal munch: the longest token wins</a></h2>
+<p>At each position the lexer must choose: is <code>+</code> here one OP token or half of <code>++</code>? Real languages answer with <strong>maximal munch — take the longest valid token at that spot</strong>. Hand-trace <code>a+++b</code> (our experiment has a <code>++</code> operator):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Step</th><th>Rest of input</th><th>First byte</th><th>Longest token</th><th>Token out</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td><code>a+++b</code></td><td><code>a</code></td><td>IDENT run <code>a</code></td><td>IDENT a @0..1</td></tr>
+<tr><td>2</td><td><code>+++b</code></td><td><code>+</code></td><td><code>++</code> beats <code>+</code> (length 2 &gt; 1)</td><td>OP ++ @1..3</td></tr>
+<tr><td>3</td><td><code>+b</code></td><td><code>+</code></td><td>only <code>+</code> fits</td><td>OP + @3..4</td></tr>
+<tr><td>4</td><td><code>b</code></td><td><code>b</code></td><td>IDENT run <code>b</code></td><td>IDENT b @4..5</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Why longest?</strong> Because ‘a + +b’ as three single ops and ‘a++ +b’ are <em>different programs</em>, and the writer of <code>a+++b</code> typed three pluses in a row — the standard reading (C, C++, Java all do this) is ++ then +. Lexers that take shortest-match first would silently rewrite meaning.</p>
+<p>Two more traces to internalise: <code>x==y</code> lexes OP <code>==</code> @1..3 (two-char beats <code>=</code> then <code>=</code>), and <code>123abc</code> lexes INT <code>123</code> @0..3 then IDENT <code>abc</code> @3..6 — two tokens, because the digit run stops at <code>a</code> and the ident run starts there. (Real language <em>parsers</em> reject that stream in 17.10; the lexer faithfully reports it. That two-step honesty is the §2 boundary doing its job.)</p>
+<h2 id="4-scanner-structure-skip-dispatch-consume"><a class="header" href="#4-scanner-structure-skip-dispatch-consume">4. Scanner structure: skip, dispatch, consume</a></h2>
+<p>Every hand lexer below is the same three moves, looped:</p>
+<ol>
+<li><strong>Skip</strong> whitespace (and comments, when the language has them — 17.16).</li>
+<li><strong>Dispatch</strong> on the first byte: digit → number branch; letter/<code>_</code> → name branch; <code>(</code>/<code>)</code> → paren token; operator byte → operator branch.</li>
+<li><strong>Consume</strong> the run that branch defines: all following digits, all following ident chars, or the longest operator. Emit (kind, slice, start) and loop.</li>
+</ol>
+<p>That dispatch table <em>is</em> a finite automaton drawn as <code>if</code> statements — 17.5’s machine thinking, worn as code. Each branch is a loop with a clear exit condition, so the whole lexer runs in one pass, O(n) bytes, O(1) extra memory.</p>
+<p><strong>Errors carry positions.</strong> The ERROR token in the experiment has kind ERROR with span @2..3 — <em>where</em> is part of the token, so the parser (or you) can point at the exact byte: ‘unexpected character at offset 2’. Production lexers also track line/column (count <code>\n</code> while skipping), which is the same span arithmetic done twice. Report-and-stop is the teaching-lexer policy; real compilers synchronise and continue (17.12).</p>
+<h2 id="5-function-cards-the-lexers-contract"><a class="header" href="#5-function-cards-the-lexers-contract">5. Function cards (the lexer’s contract)</a></h2>
+<p><strong><code>token_t lex_one(slice_t src, size_t *pos)</code></strong> (own API, 17.2 slices) — Advances <code>*pos</code> past whitespace, then returns the next token: kind + slice + start offset. At end of input returns TK_EOF with an empty slice at <code>src.len</code>. On an unrecognised byte returns TK_ERROR consuming exactly 1 byte (so callers can always make progress). Pure function of (src, *pos): thread-safe if each caller keeps its own <code>pos</code>. Reentrant: yes. Async-signal-safe: <code>lex_one</code> itself calls no ctype or libc helpers (pure ASCII range tests), so it touches no shared state; the experiment’s printing caller <code>lex_all</code> is not async-signal-safe.</p>
+<p><strong><code>int is_ident_start(unsigned char c)</code> / <code>is_ident_char</code></strong> — The two class tests every name branch needs. ASCII rules ([A-Za-z_], then [A-Za-z0-9_]) keep behaviour identical on Linux/macOS/BSD/Windows; locale-dependent ctype would make ‘caf\xe9’ lex differently per machine (17.1 encodings again).</p>
+<h2 id="experiment-a-hand-lexer-with-maximal-munch--verified-experiment"><a class="header" href="#experiment-a-hand-lexer-with-maximal-munch--verified-experiment">Experiment: a hand lexer with maximal munch — Verified experiment</a></h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+typedef struct { const unsigned char *data; size_t len; } slice_t;
+
+typedef enum { TK_INT, TK_IDENT, TK_OP, TK_LPAREN, TK_RPAREN, TK_EOF, TK_ERROR } tk_kind_t;
+
+typedef struct { tk_kind_t kind; slice_t s; size_t start; } token_t;
+
+static const char *kind_name(tk_kind_t k)
+{
+    switch (k) {
+    case TK_INT: return "INT";
+    case TK_IDENT: return "IDENT";
+    case TK_OP: return "OP";
+    case TK_LPAREN: return "LP";
+    case TK_RPAREN: return "RP";
+    case TK_EOF: return "EOF";
+    default: return "ERROR";
+    }
+}
+
+static int is_ident_start(unsigned char c)
+{
+    return (c &gt;= 'A' &amp;&amp; c &lt;= 'Z') || (c &gt;= 'a' &amp;&amp; c &lt;= 'z') || c == '_';
+}
+
+static int is_ident_char(unsigned char c)
+{
+    return is_ident_start(c) || (c &gt;= '0' &amp;&amp; c &lt;= '9');
+}
+
+static token_t lex_one(slice_t src, size_t *pos)
+{
+    token_t t;
+    unsigned char c;
+    while (*pos &lt; src.len &amp;&amp;
+           (src.data[*pos] == ' ' || src.data[*pos] == '\t' ||
+            src.data[*pos] == '\n' || src.data[*pos] == '\r' ||
+            src.data[*pos] == '\v' || src.data[*pos] == '\f'))
+        (*pos)++;
+    t.start = *pos;
+    t.s.data = src.data + *pos;
+    t.s.len = 0;
+    if (*pos &gt;= src.len) { t.kind = TK_EOF; return t; }
+    c = src.data[*pos];
+    if (c &gt;= '0' &amp;&amp; c &lt;= '9') {
+        while (*pos &lt; src.len &amp;&amp; src.data[*pos] &gt;= '0' &amp;&amp; src.data[*pos] &lt;= '9')
+            (*pos)++;
+        t.kind = TK_INT;
+    } else if (is_ident_start(c)) {
+        while (*pos &lt; src.len &amp;&amp; is_ident_char(src.data[*pos]))
+            (*pos)++;
+        t.kind = TK_IDENT;
+    } else if (c == '(') {
+        (*pos)++; t.kind = TK_LPAREN;
+    } else if (c == ')') {
+        (*pos)++; t.kind = TK_RPAREN;
+    } else if (c == '+' &amp;&amp; *pos + 1 &lt; src.len &amp;&amp; src.data[*pos + 1] == '+') {
+        *pos += 2; t.kind = TK_OP;   /* maximal munch: ++ beats + */
+    } else if (c == '=' &amp;&amp; *pos + 1 &lt; src.len &amp;&amp; src.data[*pos + 1] == '=') {
+        *pos += 2; t.kind = TK_OP;   /* maximal munch: == beats = */
+    } else if (c == '+' || c == '-' || c == '*' || c == '/' || c == '%' || c == '=') {
+        (*pos)++; t.kind = TK_OP;
+    } else {
+        (*pos)++; t.kind = TK_ERROR;
+    }
+    t.s.len = *pos - t.start;
+    return t;
+}
+
+static void lex_all(const char *text)
+{
+    slice_t src = { (const unsigned char *)text, strlen(text) };
+    size_t pos = 0;
+    token_t t;
+    printf("INPUT [%s]\n", text);
+    for (;;) {
+        t = lex_one(src, &amp;pos);
+        printf("%s %.*s @%zu..%zu\n", kind_name(t.kind),
+               (int)t.s.len, t.s.data, t.start, t.start + t.s.len);
+        if (t.kind == TK_EOF || t.kind == TK_ERROR) break;
+    }
+}
+
+static int g_checks = 0, g_failed = 0;
+
+static void report_check(int ok)
+{
+    g_checks++;
+    if (!ok) g_failed++;
+}
+
+static int next_is(const char *text, size_t *pos, tk_kind_t want,
+                   const char *want_text, size_t want_start)
+{
+    slice_t s;
+    token_t t;
+    s.data = (const unsigned char *)text;
+    s.len = strlen(text);
+    t = lex_one(s, pos);
+    if (t.kind != want || t.start != want_start || t.s.len != strlen(want_text))
+        return 0;
+    return t.s.len == 0 || memcmp(t.s.data, want_text, t.s.len) == 0;
+}
+
+int main(void)
+{
+    size_t pos;
+    lex_all("total = 42 + x1 * (y - 3)");
+    lex_all("a+++b");
+    lex_all("x @ y");
+    pos = 0;
+    report_check(next_is("a+++b", &amp;pos, TK_IDENT, "a", 0));
+    report_check(next_is("a+++b", &amp;pos, TK_OP, "++", 1));
+    report_check(next_is("a+++b", &amp;pos, TK_OP, "+", 3));
+    report_check(next_is("a+++b", &amp;pos, TK_IDENT, "b", 4));
+    report_check(next_is("a+++b", &amp;pos, TK_EOF, "", 5));
+    pos = 0;
+    report_check(next_is("x==y", &amp;pos, TK_IDENT, "x", 0));
+    report_check(next_is("x==y", &amp;pos, TK_OP, "==", 1));
+    report_check(next_is("x==y", &amp;pos, TK_IDENT, "y", 3));
+    pos = 0;
+    report_check(next_is("123abc", &amp;pos, TK_INT, "123", 0));
+    report_check(next_is("123abc", &amp;pos, TK_IDENT, "abc", 3));
+    pos = 0;
+    report_check(next_is(" \v\f x", &amp;pos, TK_IDENT, "x", 4));
+    pos = 0;
+    report_check(next_is("x @ y", &amp;pos, TK_IDENT, "x", 0));
+    report_check(next_is("x @ y", &amp;pos, TK_ERROR, "@", 2));
+    pos = 0;
+    report_check(next_is("", &amp;pos, TK_EOF, "", 0));
+    report_check(next_is("", &amp;pos, TK_EOF, "", 0));
+    printf("part17.9 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p><strong>Expected output:</strong></p>
+<pre><code>INPUT [total = 42 + x1 * (y - 3)]
+IDENT total @0..5
+OP = @6..7
+INT 42 @8..10
+OP + @11..12
+IDENT x1 @13..15
+OP * @16..17
+LP ( @18..19
+IDENT y @19..20
+OP - @21..22
+INT 3 @23..24
+RP ) @24..25
+EOF  @25..25
+INPUT [a+++b]
+IDENT a @0..1
+OP ++ @1..3
+OP + @3..4
+IDENT b @4..5
+EOF  @5..5
+INPUT [x @ y]
+IDENT x @0..1
+ERROR @ @2..3
+part17.9 checks=15 failed=0
+</code></pre>
+<p>Compile: <code>gcc -std=c99 -Wall -Wextra -Wpedantic lex.c -o lex</code> (Linux/macOS/BSD) or <code>cl /std:c11 lex.c</code> (Windows). Read the <code>@start..end</code> spans against the input string by hand — that is the lexer’s whole output contract in one view.</p>
+<p><strong>Break it (predict, then run):</strong> (1) Delete the <code>++</code> branch (the maximal-munch check before single-char <code>+</code>). <code>a+++b</code> now lexes IDENT a, OP +, OP +, OP +, IDENT b — a <em>different program</em> from the same bytes. That is maximal munch earning its keep. (2) In the INT branch, also consume letters: <code>123abc</code> becomes one bad INT instead of INT+IDENT, and the parser never learns where the number ended. (3) Add a string branch that forgets the closing-quote check: <code>"abc</code> (unterminated) runs to end of input and reports a string token — teach it to return ERROR at EOF instead.</p>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Shortest-match bugs:</strong> checking single-char <code>+</code> before two-char <code>++</code> (or <code>=</code> before <code>==</code>) silently changes the token stream. Longest alternatives must be tested FIRST.</li>
+<li><strong>Locale in the scanner:</strong> <code>isalpha()</code> from ctype depends on locale and signedness (17.1). Hand-rolled ASCII tests lex identically everywhere.</li>
+<li><strong>Keywords are not the lexer’s problem (yet):</strong> <code>if</code> lexes as IDENT; the parser checks keyword text. Lexers that special-case keywords early break when a <em>variable</em> is named like one in a nested scope.</li>
+<li><strong>Forgetting the EOF token:</strong> parsers loop on ‘give me next token’ — without a sticky EOF they run off the end. EOF must be returned forever, not once.</li>
+<li><strong>Error recovery fantasies:</strong> report-and-stop is honest for a teaching lexer (17.12 covers synchronisation). Do not ‘skip and continue’ without a stated policy — you will desync silently.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li>TailForge’s journal lexer emits (kind, slice) tokens straight from the read buffer (17.2) — log lines become LEVEL/TIME/MESSAGE tokens with zero copies, and Part 19’s diff view re-uses the same scanner skeleton.</li>
+<li>Lex once, slice everywhere: tokens point into the source, so the parser in 17.10 builds structure over the <em>same</em> bytes. Memory ownership stays auditable (Part 15).</li>
+<li>Validate the dispatch table like a contract: every byte 0–255 must land in exactly one branch (whitespace, digit, ident-start, paren, operator, ERROR). A byte with no branch is a hang or a crash in production.</li>
+</ul>
+<h2 id="verbatim-detail-the-dispatch-table-over-all-256-bytes-and-why-the-lexer-always-terminates"><a class="header" href="#verbatim-detail-the-dispatch-table-over-all-256-bytes-and-why-the-lexer-always-terminates">Verbatim detail: the dispatch table over all 256 bytes, and why the lexer always terminates</a></h2>
+<p>§4 gave the three moves. This section proves the two promises production
+lexers live or die by: every byte lands somewhere, and every call makes
+progress — so the loop cannot hang and cannot silently drop input.</p>
+<h3 id="byte-class-dispatch-enumerated"><a class="header" href="#byte-class-dispatch-enumerated">Byte-class dispatch, enumerated</a></h3>
+<p>Classify one byte at a time (the experiment’s rules, ASCII-exact):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Byte ranges / values</th><th>Branch</th><th>Consumes</th><th>Token out</th></tr>
+</thead>
+<tbody>
+<tr><td><code>09 0A 0B 0C 0D 20</code> (tab, LF, VT, FF, CR, space)</td><td>skip loop</td><td>the whole run</td><td>none</td></tr>
+<tr><td><code>30</code>–<code>39</code> (<code>0</code>–<code>9</code>)</td><td>digit</td><td>maximal digit run</td><td>INT</td></tr>
+<tr><td><code>41</code>–<code>5A</code>, <code>61</code>–<code>7A</code>, <code>5F</code> (<code>A</code>–<code>Z</code>, <code>a</code>–<code>z</code>, <code>_</code>)</td><td>ident-start</td><td>that byte + maximal <code>is_ident_char</code> run</td><td>IDENT</td></tr>
+<tr><td><code>28</code> / <code>29</code> (<code>(</code> / <code>)</code>)</td><td>paren</td><td>1 byte</td><td>LPAREN / RPAREN</td></tr>
+<tr><td><code>2B</code> (<code>+</code>) followed by <code>+</code></td><td>two-char operator</td><td>2 bytes</td><td>OP <code>++</code> (tested <em>first</em>)</td></tr>
+<tr><td><code>3D</code> (<code>=</code>) followed by <code>=</code></td><td>two-char operator</td><td>2 bytes</td><td>OP <code>==</code> (tested <em>first</em>)</td></tr>
+<tr><td><code>2B 2D 2A 2F 25 3D</code> (<code>+ - * / % =</code>, <code>=</code> not followed by <code>=</code>)</td><td>operator</td><td>1 byte</td><td>OP</td></tr>
+<tr><td>everything else (incl. <code>@</code>, <code>00</code>–<code>08</code>, <code>80</code>–<code>FF</code>)</td><td>error branch</td><td>exactly 1 byte</td><td>ERROR</td></tr>
+</tbody>
+</table>
+</div>
+<p>The last row is the contract: unrecognised bytes are <em>reported</em>, never
+skipped silently and never fatal to the scanner’s own safety. A dispatch
+audit is a 256-row checklist — write the table, tick every row, and the
+“byte with no branch” production bug (§Production notes) becomes impossible
+to ship unnoticed. Adding <code>&gt;=</code> later means inserting the two-char
+test <em>before</em> the one-char test for the same first byte (Pitfalls) and
+adding the row to this table in the same commit. (<code>++</code> and <code>==</code> are already
+in the experiment, tested before <code>+</code> and <code>=</code> respectively.)</p>
+<h3 id="termination-proof-you-can-recite"><a class="header" href="#termination-proof-you-can-recite">Termination proof you can recite</a></h3>
+<p><code>lex_one</code> either returns EOF (at <code>pos == len</code>, sticky) or consumes at least
+one byte: every non-EOF branch increments <code>pos</code> by its token length ≥ 1,
+and the whitespace skip only ever increases <code>pos</code> before dispatch. So
+<code>pos</code> is strictly increasing across non-EOF calls and bounded above by
+<code>len</code> — at most <code>len+1</code> tokens including the final EOF (one EOF even for empty input), guaranteed termination, O(n) total work.
+Break any branch’s consumption (delete the <code>advance</code> in a parser, 17.10
+Break-it 2 — same disease) and this proof dies: the lexer returns the same
+token forever. When reviewing a scanner, check exactly two things per
+branch: <em>does it consume?</em> and <em>does its length test come before/outside
+the shorter alternative?</em></p>
+<h3 id="maximal-munch-beyond--three-more-traces"><a class="header" href="#maximal-munch-beyond--three-more-traces">Maximal munch beyond <code>++</code>: three more traces</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Input</th><th>Tokens (maximal munch)</th><th>Shortest-match trap</th></tr>
+</thead>
+<tbody>
+<tr><td><code>x==y</code></td><td>IDENT <code>x</code>, OP <code>==</code>, IDENT <code>y</code></td><td><code>=</code> <code>=</code> — a comparison becomes two assignments</td></tr>
+<tr><td><code>a&gt;=b</code> (if <code>&gt;=</code> is an operator)</td><td>IDENT <code>a</code>, OP <code>&gt;=</code>, IDENT <code>b</code></td><td><code>&gt;</code> then <code>=</code> — parser sees two ops, rejects or misreads</td></tr>
+<tr><td><code>123abc</code></td><td>INT <code>123</code>, IDENT <code>abc</code></td><td>one bad token if the digit branch also eats letters (§Break it 2)</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>123abc</code> is the honesty showcase (§3): the lexer reports two well-formed
+tokens; the <em>parser</em> (17.10) rejects the stream. A lexer that merges them
+into one INT has stolen the parser’s diagnostic and lost the span where
+the number ended.</p>
+<h3 id="keywords-comments-and-linecolumn--where-they-attach"><a class="header" href="#keywords-comments-and-linecolumn--where-they-attach">Keywords, comments, and line/column — where they attach</a></h3>
+<ul>
+<li><strong>Keywords stay IDENT at this layer.</strong> The parser compares IDENT text
+(<code>if</code>, <code>while</code>, <code>return</code>) against its keyword table (Pitfalls). The cost
+is one slice compare per candidate; the benefit is that lexing never
+needs the symbol table and a variable named like a keyword in an inner
+scope remains expressible.</li>
+<li><strong>Comments are whitespace with a skipping rule.</strong> A <code>//</code> comment is
+consumed by the skip phase (to end-of-line), a <code>/* ... */</code> by a scan for
+the closing pair — both emit nothing, both still advance <code>pos</code> (and the
+line counter), both must handle EOF-inside-comment as ERROR, not a hang.</li>
+<li><strong>Line/column is span arithmetic done in the skip loop:</strong> count LF bytes
+skipped (a CRLF pair is one newline, 17.1), reset column after each LF,
+advance column by 1 per byte (tabs are a display convention — state
+whether a tab is column +1 or +8 in your diagnostics spec, 17.12).</li>
+</ul>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>The scanner logic is pure C99 and identical; what changes is where its
+bytes come from and in which unit they arrive (fact-checked against
+Microsoft Learn, <code>CommandLineToArgvW</code>):</p>
+<ul>
+<li><strong>There is no shell expansion to lean on.</strong> POSIX shells expand globs and
+pass many <code>argv</code> entries; Windows generally passes one raw command-line
+string and the CRT (or your code) splits it. With ANSI <code>main</code>, <code>argv</code>
+entries are code-page bytes; with <code>wmain</code>, they are UTF-16 <code>wchar_t</code>
+strings. A lexer fed from <code>argv</code> therefore walks either bytes or wide
+code units depending on a startup choice made in <code>main</code>’s signature —
+decide it once and convert at the boundary (17.1) rather than mixing.</li>
+<li><strong><code>CommandLineToArgvW</code> is the documented splitter.</strong> It parses a Unicode
+command line into an argument array “similar to the standard C run-time
+argv and argc” (Microsoft Learn): whitespace delimits arguments, double
+quotes group whitespace into one argument, and backslashes immediately
+before a quote are escaping rules of their own. The returned array must
+be freed with <code>LocalFree</code>. If you write your own command-line lexer,
+this function is both the reference behaviour and the reason not to:
+its backslash-before-quote rules are exactly the dispatch-table corners
+§above warns about, already solved.</li>
+<li><strong>Console input arrives wide.</strong> <code>ReadConsoleW</code> delivers UTF-16 code
+units; identifiers and operators are then 2-byte units, and a character
+above U+FFFF is a surrogate <em>pair</em> — two steps of a wide cursor for one
+code point. Scanning wide text with an ASCII dispatch table is valid
+(ASCII code units are the same values), but any branch testing bytes
+<code>&gt;= 0x80</code> as “letters” is now testing high bytes of code units — a
+category error. Convert to UTF-8 (17.1) or write the wide dispatch
+deliberately.</li>
+<li><strong>Files: open wide, read binary.</strong> Input paths go through <code>_wfopen</code>
+(wide name) or <code>CreateFileW</code>; then read <code>"rb"</code> so spans are true byte
+offsets (17.2). In CRT text mode, CRLF folds on read: token <em>kinds</em> are
+unaffected (CR is whitespace anyway) but every span after the first line
+ending points at the wrong byte of the file. Lexers love text mode and
+diagnostics hate it — pick binary and normalise newlines yourself (17.1).</li>
+<li><strong>ctype is locale-shaped on both families.</strong> <code>isalpha</code>/<code>isdigit</code> from
+<code>&lt;ctype.h&gt;</code> depend on the current locale (and demand an <code>unsigned char</code>
+argument or EOF — a signed byte ≥128 is UB as an index, 17.1/17.3). The
+experiment’s hand-rolled ASCII tests exist precisely so <code>café</code> lexes as
+IDENT <code>caf</code> + ERROR on the <code>\xC3\xA9</code> bytes identically on a Turkish
+Windows locale, a C-locale Linux box, and macOS. If your language truly
+wants Unicode identifiers, that is a designed UTF-8 dispatch (17.1
+decoder feeding class tests), not a locale accident.</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>argv</code> text unit</td><td>bytes (shell-expanded)</td><td>ANSI bytes (<code>main</code>) or UTF-16 (<code>wmain</code>, <code>CommandLineToArgvW</code>)</td></tr>
+<tr><td>Shell glob/quote expansion</td><td>shell does it before <code>exec</code></td><td>program owns it (<code>CommandLineToArgvW</code> rules)</td></tr>
+<tr><td>Console input unit</td><td>terminal bytes</td><td>UTF-16 via <code>ReadConsoleW</code></td></tr>
+<tr><td>Input file open</td><td><code>fopen</code> byte path</td><td><code>_wfopen</code> wide path / <code>CreateFileW</code></td></tr>
+<tr><td>CRLF in source files</td><td>unusual, but skipped as whitespace</td><td>conventional; binary mode keeps spans honest</td></tr>
+<tr><td>Character classes</td><td>locale <code>ctype</code> unless hand-rolled ASCII</td><td>locale <code>ctype</code> (ANSI code page) unless hand-rolled ASCII</td></tr>
+<tr><td>Scanner core</td><td>identical C99</td><td>identical C99 (unit conversion at the edge only)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Situation</th><th>Symbolic result</th><th>Safe response</th></tr>
+</thead>
+<tbody>
+<tr><td>Unknown byte (<code>@</code>, high bytes)</td><td>TK_ERROR, 1 byte consumed</td><td>report span; progress guaranteed</td></tr>
+<tr><td>EOF reached</td><td>TK_EOF, empty slice at <code>len</code>, sticky</td><td>parser loop ends; advancing again stays EOF</td></tr>
+<tr><td><code>pos</code> not advanced by a branch</td><td>infinite token loop</td><td>review rule: every branch consumes ≥ 1</td></tr>
+<tr><td><code>++</code> tested after <code>+</code></td><td>wrong token stream, no crash</td><td>longest alternative first, always</td></tr>
+<tr><td>Unterminated string/comment (extensions)</td><td>EOF inside construct</td><td>ERROR token at EOF span, never a fabricated token</td></tr>
+<tr><td>Signed <code>char</code> passed to <code>isalpha</code></td><td>undefined behaviour</td><td>cast through <code>unsigned char</code>, or hand-roll ASCII tests</td></tr>
+<tr><td>Wide input scanned as bytes</td><td>surrogate halves misclassified</td><td>convert UTF-16→UTF-8 at boundary or dispatch wide</td></tr>
+<tr><td>Text-mode file spans</td><td>offsets drift after first CRLF</td><td>open binary; normalise (17.1)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs-extra-rounds"><a class="header" href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a></h2>
+<ol>
+<li><strong>The 256-row audit.</strong> Instrument the experiment’s dispatch with a
+counter per branch, then feed it all 256 byte values (one token each,
+resetting between). Print the table: which branch took which bytes,
+and prove every value landed exactly once. Any byte hitting a default
+you did not intend is a dialect decision to write down (§Verbatim).</li>
+<li><strong>Munch order reversal.</strong> Move the two-char <code>++</code> test after the
+single-char <code>+</code> test, and the two-char <code>==</code> test after single <code>=</code>.
+Predict the token streams for <code>a+++b</code> and <code>x==y</code> on paper, run, and
+diff against the experiment’s expected output — the streams differ
+with no error anywhere, which is why maximal munch is a <em>correctness</em>
+rule and not a style preference.</li>
+<li><strong>Wide argv dress rehearsal (Windows).</strong> Build the experiment so the
+input text comes from <code>CommandLineToArgvW(GetCommandLineW(), &amp;argc)</code>
+joined back with single spaces, then run it on <code>x1=2 "a+b" a\\+b</code>.
+Predict the argv splitting from Microsoft’s quote/backslash rules
+before running, then confirm the lexer sees the quotes <em>removed</em> by
+the splitter — and state whose job quote handling is on Windows.</li>
+</ol>
+<h2 id="production-readiness-checklist--lexer-termination-dispatch-and-token-caps"><a class="header" href="#production-readiness-checklist--lexer-termination-dispatch-and-token-caps">Production readiness checklist — lexer termination, dispatch, and token caps</a></h2>
+<p>A lexer runs on every byte of untrusted text, millions of times. It must terminate, consume,
+and account for all 256 byte values — provably.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>256-byte dispatch audit</td><td>All 256 byte values fed (reset per token), branch counters printed (lesson Break-it 1)</td><td>Every byte lands in exactly one intended branch; an unintended default is a written dialect decision or a fail</td></tr>
+<tr><td>Termination fuzz</td><td>LibFuzzer target over arbitrary bytes calling <code>lex_one</code> repeatedly, <code>clang -g -O1 -fsanitize=fuzzer,address</code>, with <code>-timeout=</code>/<code>-max_total_time=</code> bounded CI run</td><td>No hang: every call returns EOF (sticky) or consumes ≥1 byte; timeouts are blockers</td></tr>
+<tr><td>Maximal-munch goldens</td><td><code>a+++b</code>, <code>x==y</code>, <code>123abc</code> token streams in CI</td><td><code>++</code> before <code>+</code>, <code>==</code> before <code>=</code>; streams byte-identical to goldens — wrong order = fail even though no error is raised</td></tr>
+<tr><td>Token/input caps</td><td>Token count and single-token length caps exercised; longest-token and tokens-per-input recorded</td><td>Over-cap input errors explicitly; unbounded token growth impossible</td></tr>
+<tr><td>Classification discipline</td><td>Byte classes by ASCII-range tests (not locale <code>isalpha</code> on signed <code>char</code>)</td><td>Bytes <code>&gt;= 0x80</code> classified identically on every platform/locale in goldens</td></tr>
+<tr><td>Allocation paths</td><td>Tokens are slices (zero-copy); any interning/copying wrapper checked per allocation site</td><td>Copy/intern failure yields an ERROR token/diagnostic, never a dangling slice or silent drop</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability:</strong> tokens by kind, ERROR tokens with offset + byte value, longest token,
+tokens-per-input high-water mark, and scans ending without reaching EOF. Alert on ERROR-rate
+spikes (producer changed format) and on token-count growth per input (possible framing
+attack).</p>
+<p><strong>Failure drills (pre-release):</strong></p>
+<ol>
+<li>Munch-order reversal drill: move <code>++</code> after <code>+</code> in a test build, diff token streams for
+<code>a+++b</code> and <code>x==y</code>. Expected signal: streams differ with no error anywhere — which is why
+the golden above is a gate. <strong>Pass:</strong> production order matches goldens.</li>
+<li>Random-bytes termination drill under <code>timeout</code> with progress assertions (consumed bytes
+strictly increase or sticky EOF). Expected signal: clean completion with an ERROR
+accounting for every orphan byte. <strong>Fail:</strong> hang, skipped bytes, or EOF that advances.</li>
+</ol>
+<p><strong>Rollback / containment:</strong> the token-stream contract (kinds, spans, maximal-munch rules) is
+versioned with the grammar that consumes it (17.10). Rollback swaps lexer+grammar as a pair;
+never ship a new tokenisation under an old parser’s assumptions. Slices keep rollback cheap:
+source bytes are untouched, so re-lexing old input with the old lexer reproduces the old
+stream exactly.</p>
+<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<ol>
+<li>Why does maximal munch test <code>++</code> before <code>+</code>? What program change does the wrong order cause on <code>a+++b</code>?</li>
+<li><code>123abc</code> — what two tokens does the lexer emit, and which stage (lexer/parser) should reject the stream as invalid?</li>
+<li>Whitespace is skipped by the lexer. Name two things that go wrong if the <em>parser</em> had to skip it instead.</li>
+<li><em>Your turn:</em> predict the full token stream for <code>x1=2</code> (kinds, texts, spans), then compile the experiment, add <code>lex_all("x1=2")</code> to main, run, and compare.</li>
+</ol>
+<p>|—|—|—|</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 17.9 done — I can lex by skip/dispatch/consume and defend maximal munch with a trace</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="26-grammars-recursive-descent-ebnf.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="26-grammars-recursive-descent-ebnf.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

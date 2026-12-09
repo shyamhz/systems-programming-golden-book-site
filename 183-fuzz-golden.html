@@ -1,0 +1,543 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>16.4 Fuzz-Lite and Golden Files - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 16.4 Fuzz-Lite and Golden Files (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Two ways to ask “did it change, and can it crash?” <strong>Fuzzing</strong> feeds mutated inputs to a parser and asserts invariants — never crash, accept only what is well-formed. <strong>Golden files</strong> compare produced text byte-for-byte against a blessed expected text. This lesson’s experiment is <em>fuzz-lite</em>: a fixed-seed PRNG mutates a valid frame 200 times and every result is checked against the parser’s invariant (44 accepted, 156 rejected, zero crashes), plus an in-memory golden compare via <code>memcmp</code> that also proves a corrupted copy is <em>detected</em>. The real engine — libFuzzer — is mapped in §§1 and 4.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 16.1: the harness — fuzz iterations are checks about invariants, not about individual outputs.</li>
+<li>Lesson 16.3: scripted doubles — a fixed-seed PRNG is the entropy double turned on the input itself.</li>
+<li>Lesson 12.2: atomic/durable writes — golden-update discipline in §3 mirrors the “bless deliberately, never auto-bless” rule.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Fuzz target</strong>: a function taking arbitrary bytes and exercising the parser; must tolerate any input, never <code>exit</code>, be fast and deterministic.</li>
+<li><strong>Corpus</strong>: a directory of seed inputs; coverage-guided fuzzers keep inputs that reach new code.</li>
+<li><strong>Invariant</strong>: a claim over all inputs (“accepted ⇒ checksum valid”), as opposed to a claim over one input.</li>
+<li><strong>Golden file</strong>: blessed expected output, compared byte-for-byte; changes fail the test until a human re-blesses.</li>
+<li><strong>Mutation</strong>: a small random edit to a seed input (flip a byte, truncate, repair a checksum).</li>
+<li><strong>Fuzz-lite</strong>: seeded, in-process mutation testing like this lesson’s — deterministic regression fuzzing without a coverage engine.</li>
+</ul>
+<h2 id="bridge-from-163"><a class="header" href="#bridge-from-163">Bridge from 16.3</a></h2>
+<p>16.3 scripted the bytes a subject <em>consumes from the world</em>. 16.4 scripts the bytes an attacker sends a <em>parser</em>: same determinism, adversarial intent, and the oracle changes from “expected output” to “invariants that must hold for every input”.</p>
+<h2 id="1-the-real-engine-libfuzzers-contract-then-our-lite-version-of-it"><a class="header" href="#1-the-real-engine-libfuzzers-contract-then-our-lite-version-of-it">1. The real engine: libFuzzer’s contract (then our lite version of it)</a></h2>
+<p>Fact-checked against LLVM’s libFuzzer documentation:</p>
+<pre><code class="language-c">int LLVMFuzzerTestOneInput(const uint8_t *Data, size_t Size) {
+  DoSomethingInterestingWithMyAPI(Data, Size);
+  return 0;   /* -1 = reject: do not add to corpus */
+}
+</code></pre>
+<pre><code class="language-sh">clang -g -O1 -fsanitize=fuzzer,address mytarget.c   # engine + ASan (verified locally)
+./my_fuzzer CORPUS_DIR -runs=200 -seed=42           # bounded, reproducible run (verified)
+</code></pre>
+<p>For a C target the entrypoint is declared plainly as above (no <code>extern "C"</code> — that is C++ linkage and will not compile as C); write the same body in C++ and <code>extern "C"</code> becomes correct there.</p>
+<ul>
+<li>libFuzzer is an <strong>in-process, coverage-guided, evolutionary</strong> engine: it links with the library, feeds inputs via <code>LLVMFuzzerTestOneInput</code>, tracks coverage via SanitizerCoverage instrumentation, and mutates corpus inputs to maximise it. <code>-fsanitize=fuzzer</code> supplies its <code>main</code>.</li>
+<li>The target contract: tolerate <strong>any</strong> input (empty, huge, malformed), <strong>never <code>exit()</code></strong>, be <strong>deterministic</strong> (randomness must come from the input bytes, not the environment), be fast, join its threads. Violate determinism and the corpus bloats with phantom “new coverage”.</li>
+<li>A crash or sanitizer report stops the run and the triggering input is written to disk (typically as <code>crash-&lt;sha1&gt;</code>; minimisation of a crash input is a separate opt-in, <code>-minimize_crash=1</code>, not automatic). That file becomes a regression seed: re-run the fuzzer binary on the file and it replays without fuzzing — a CI-ready check.</li>
+<li>Returning <code>-1</code> <em>rejects</em> an input from the corpus regardless of coverage — how a parser target says “only well-formed inputs are interesting mutations from here”.</li>
+</ul>
+<p>Fuzz-lite (this experiment) keeps the input side of that contract — arbitrary bytes in, invariant assert out, fixed seed — and drops the coverage engine. It is the right size for a regression suite; libFuzzer is the right size for a hunting campaign.</p>
+<h2 id="2-fuzz-lite-mechanics-seeded-mutations-against-an-invariant"><a class="header" href="#2-fuzz-lite-mechanics-seeded-mutations-against-an-invariant">2. Fuzz-lite mechanics: seeded mutations against an invariant</a></h2>
+<p>The subject is a frame parser: <code>'T','F'</code>, one length byte, payload, one XOR-checksum byte. <code>parse_frame</code> returns <code>0</code> (accept) only when magic, exact length, and checksum all hold, else <code>-1</code>.</p>
+<pre><code class="language-c">static uint32_t g_rng = 0x12345678u;               /* fixed seed */
+x ^= x &lt;&lt; 13; x ^= x &gt;&gt; 17; x ^= x &lt;&lt; 5;           /* xorshift32 */
+</code></pre>
+<p>Each of 200 iterations: copy the valid seed frame, flip one byte (xor with a PRNG-derived non-zero mask), sometimes truncate by one, sometimes act as a checksum-aware mutator and repair the trailing checksum byte — the lite analogue of libFuzzer’s dictionaries/value profiles. Then:</p>
+<ul>
+<li><strong>Crash-freedom is implicit:</strong> reaching the assert after <code>parse_frame</code> <em>is</em> the no-crash check (under ASan, 16.5, it is also a no-memory-error check).</li>
+<li><strong>The invariant is explicit:</strong> <code>accepted_bad</code> counts any accepted frame whose checksum does not recompute; the check requires <code>accepted_bad == 0</code> and <code>accepted + rejected == 200</code>.</li>
+<li><strong>Both branches fire:</strong> <code>fuzz-accepted=44 rejected=156</code> on this seed. A fuzz run where everything is rejected (or everything accepted) is testing half the parser — print the split, every time.</li>
+</ul>
+<p>Determinism note: <code>uint32_t</code> overflow wraps by definition, so the mutation sequence is identical on Linux, macOS, BSD, and Windows. (<code>rand()</code>/<code>srand()</code> would <em>not</em> promise this across libcs — never seed fuzz-lite with them.)</p>
+<h2 id="3-golden-files-expected-text-byte-equality-deliberate-re-blessing"><a class="header" href="#3-golden-files-expected-text-byte-equality-deliberate-re-blessing">3. Golden files: expected text, byte equality, deliberate re-blessing</a></h2>
+<p>The golden half builds the expected string with the same <code>snprintf</code> format the subject uses, then:</p>
+<pre><code class="language-c">same    = memcmp(got, want, strlen(want)) == 0;
+corrupt[5] = 'X';
+differs = memcmp(corrupt, want, strlen(want)) != 0;
+report("golden-file-memcmp", same &amp;&amp; differs);   /* golden-match=1 golden-detects-change=1 */
+</code></pre>
+<ul>
+<li><strong>Test the comparer too:</strong> <code>golden-detects-change=1</code> proves a one-byte corruption is caught — the golden analogue of 16.1’s probe canary. A compare that always says “same” is worse than none.</li>
+<li><strong>In-memory goldens</strong> (this experiment) need no fixture files (16.2) and no bless workflow; <strong>on-disk goldens</strong> (real suites) are blessed by a human reviewing a diff, then committed. Auto-blessing (<code>make bless</code> in CI) converts every regression into the new expectation — never.</li>
+<li><strong>Exclude nondeterminism from goldens:</strong> timestamps, pointers, hash-map iteration order, float last-digits, and absolute paths must be normalised or kept out, or the golden fails on every platform for reasons unrelated to behaviour (§5).</li>
+</ul>
+<h2 id="4-from-fuzz-lite-to-libfuzzer-to-ci-regression"><a class="header" href="#4-from-fuzz-lite-to-libfuzzer-to-ci-regression">4. From fuzz-lite to libFuzzer to CI regression</a></h2>
+<p>The escalation path, in order: (1) seeded fuzz-lite in the unit suite (this lesson, milliseconds); (2) a libFuzzer target per parser, run bounded (<code>-runs=N -seed=S</code>, verified above) in CI on a schedule, unbounded overnight, corpus persisted as an artifact; (3) corpus minimisation with <code>-merge=1</code> between corpus directories; (4) every crash reproducer committed as a seed file replays in (1)’s harness. OSS-Fuzz runs exactly this shape for the world’s parsers; a C99 shop runs it with one <code>LLVMFuzzerTestOneInput</code> per format and <code>FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION</code> to pin any internal PRNGs to a fixed seed during fuzz builds (libFuzzer docs) — the same determinism rule as §2.</p>
+<h2 id="5-the-windows-twin-clang-cl-fuzzing-crlf-goldens-ctest-fuzz-runs"><a class="header" href="#5-the-windows-twin-clang-cl-fuzzing-crlf-goldens-ctest-fuzz-runs">5. The Windows twin: clang-cl fuzzing, CRLF goldens, CTest fuzz runs</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Piece</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Fuzz engine build</td><td><code>clang -fsanitize=fuzzer,address</code></td><td><code>clang-cl -fsanitize=fuzzer,address</code> (LLVM-over-MSVC toolset) — MSVC <code>cl.exe</code> has no libFuzzer driver; use clang-cl, or build the target with MSVC using <code>-fsanitize=fuzzer-no-link</code> for instrumentation-only compilation and link the separate no-main libFuzzer archive, calling <code>LLVMFuzzerRunDriver</code> with your callback (libFuzzer docs) — note <code>-fsanitize=fuzzer-no-link</code> is a compile flag, not the library to link</td></tr>
+<tr><td>Bounded CI run</td><td><code>./fuzzer corpus -runs=100000 -seed=1</code></td><td>identical flags; corpus paths use <code>\</code> separators</td></tr>
+<tr><td>Golden text</td><td><code>\n</code> line endings</td><td>Git may check out CRLF (<code>core.autocrlf</code>): pin goldens with <code>.gitattributes</code> <code>*.golden -text</code> and compare bytes, or normalise <code>\r\n</code>→<code>\n</code> before <code>memcmp</code> — pick one, document it, test it</td></tr>
+<tr><td>Runner</td><td>CTest <code>add_test(fuzz …)</code>; exit code gates</td><td>CTest identically on <code>windows-latest</code>; crash artefacts (<code>crash-&lt;sha1&gt;</code>) uploaded as workflow artifacts</td></tr>
+</tbody>
+</table>
+</div>
+<p>The experiment itself is pure C99 + <code>stdint.h</code>: same mutations, same 44/156 split, on every platform — which is precisely why the golden split is <em>printed</em> in §2’s terms and not baked into a platform-specific file.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--the-invariant-oracle"><a class="header" href="#card-1--the-invariant-oracle">Card 1 — the invariant oracle</a></h3>
+<pre><code class="language-c">if (rc == 0) {                       /* accepted? then it must be well-formed */
+    if (frame_cksum(b, n - 1) != b[n - 1]) accepted_bad++;
+}
+</code></pre>
+<h3 id="card-2--deterministic-mutation-source"><a class="header" href="#card-2--deterministic-mutation-source">Card 2 — deterministic mutation source</a></h3>
+<pre><code class="language-c">static uint32_t rng_next(void)       /* xorshift32, seed fixed in main */
+{
+    uint32_t x = g_rng;
+    x ^= x &lt;&lt; 13; x ^= x &gt;&gt; 17; x ^= x &lt;&lt; 5;
+    g_rng = x; return x;
+}
+</code></pre>
+<h3 id="card-3--golden-compare-tested-both-ways"><a class="header" href="#card-3--golden-compare-tested-both-ways">Card 3 — golden compare, tested both ways</a></h3>
+<pre><code class="language-c">same    = memcmp(got, want, strlen(want)) == 0;
+differs = memcmp(corrupted, want, strlen(want)) != 0;
+report("golden-file-memcmp", same &amp;&amp; differs);
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Fuzz build</td><td><code>clang -fsanitize=fuzzer,address</code></td><td><code>clang-cl -fsanitize=fuzzer,address</code></td></tr>
+<tr><td>PRNG determinism</td><td><code>uint32_t</code> xorshift (portable)</td><td>identical</td></tr>
+<tr><td>Golden line endings</td><td><code>\n</code></td><td>CRLF risk — <code>.gitattributes -text</code> or normalise</td></tr>
+<tr><td>Corpus/artefacts</td><td>directory of seeds, <code>crash-&lt;sha1&gt;</code></td><td>same, backslash paths</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Four checks: version, seed acceptance, 200 seeded mutations with invariant + branch split, and the two-way golden compare. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical across reruns and (by <code>uint32_t</code> definition) across platforms.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 16.4: fuzz-lite and golden files.
+   Fuzz-lite: a fixed-seed xorshift PRNG mutates a valid frame 200
+   times; the parser must never crash and must honour its invariant
+   (accept only when magic, length and checksum all check out).
+   Golden: expected text is built in memory and memcmp'd; a corrupted
+   copy must compare unequal (the comparison itself is tested). */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+
+#define VERSION "part16.4 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+/* frame: 'T','F', len(1 byte, payload length), payload, cksum byte
+   cksum = xor of every preceding byte. parse returns 0 accept, -1 reject. */
+static unsigned char frame_cksum(const unsigned char *b, size_t n)
+{
+    unsigned char x = 0;
+    size_t i;
+    for (i = 0; i &lt; n; i++) x ^= b[i];
+    return x;
+}
+static int parse_frame(const unsigned char *b, size_t n)
+{
+    size_t need;
+    if (!b || n &lt; 5) return -1;
+    if (b[0] != 'T' || b[1] != 'F') return -1;
+    need = 4u + (size_t)b[2];
+    if (n != need) return -1;
+    if (frame_cksum(b, n - 1) != b[n - 1]) return -1;
+    return 0;
+}
+static size_t build_frame(const char *payload, unsigned char *out)
+{
+    size_t plen = strlen(payload), i;
+    out[0] = 'T'; out[1] = 'F'; out[2] = (unsigned char)plen;
+    for (i = 0; i &lt; plen; i++) out[3 + i] = (unsigned char)payload[i];
+    out[3 + plen] = frame_cksum(out, 3 + plen);
+    return 4 + plen;
+}
+
+/* deterministic xorshift32: same seed -&gt; same mutations everywhere */
+static uint32_t g_rng;
+static uint32_t rng_next(void)
+{
+    uint32_t x = g_rng;
+    x ^= x &lt;&lt; 13; x ^= x &gt;&gt; 17; x ^= x &lt;&lt; 5;
+    g_rng = x;
+    return x;
+}
+
+static int format_snapshot(char *buf, size_t cap, long lines, long bytes)
+{
+    int n = snprintf(buf, cap, "snap lines=%ld bytes=%ld\n", lines, bytes);
+    return (n &lt; 0 || (size_t)n &gt;= cap) ? -1 : 0;
+}
+
+int main(void)
+{
+    unsigned char seed_frame[32], mutated[32];
+    size_t seed_len;
+    int iter, accepted = 0, rejected = 0, invariant_ok = 1, accepted_bad = 0;
+
+    printf("part16.4 %s\n", VERSION);
+    report("version-string", 1);
+
+    seed_len = build_frame("tailforge", seed_frame);
+    printf("seed-len=%d seed-accepts=%d\n", (int)seed_len,
+           parse_frame(seed_frame, seed_len) == 0);
+    report("seed-frame-accepted", parse_frame(seed_frame, seed_len) == 0);
+
+    g_rng = 0x12345678u; /* fixed seed: reruns are byte-identical */
+    for (iter = 0; iter &lt; 200; iter++) {
+        size_t mlen = seed_len;
+        uint32_t r;
+        memcpy(mutated, seed_frame, seed_len);
+        r = rng_next();
+        mutated[r % seed_len] ^= (unsigned char)(1u + (r &gt;&gt; 8) % 255u);
+        if ((r &gt;&gt; 16) % 4u == 0u &amp;&amp; mlen &gt; 5) mlen -= 1; /* sometimes truncate */
+        /* sometimes act like a checksum-aware mutator: repair the
+           trailing byte so a payload-only flip can still be accepted */
+        if ((r &gt;&gt; 20) % 3u == 0u &amp;&amp; mlen &gt; 4)
+            mutated[mlen - 1] = frame_cksum(mutated, mlen - 1);
+        {
+            int rc = parse_frame(mutated, mlen);
+            if (rc == 0) {
+                accepted++;
+                /* invariant: an accepted frame really is well-formed */
+                if (parse_frame(mutated, mlen) != 0 ||
+                    frame_cksum(mutated, mlen - 1) != mutated[mlen - 1])
+                    accepted_bad++;
+            } else if (rc == -1) rejected++;
+            else invariant_ok = 0;
+        }
+    }
+    printf("fuzz-accepted=%d rejected=%d\n", accepted, rejected);
+    report("fuzz-lite-200-no-crash", accepted + rejected == 200 &amp;&amp;
+           invariant_ok &amp;&amp; accepted_bad == 0);
+
+    /* golden file, kept in memory: build expected, memcmp, corrupt, recheck */
+    {
+        char got[64], want[64], corrupt[64];
+        int fmt_ok = format_snapshot(got, sizeof got, 3, 41) == 0;
+        int same, differs;
+        snprintf(want, sizeof want, "snap lines=%ld bytes=%ld\n", 3L, 41L);
+        same = fmt_ok &amp;&amp; memcmp(got, want, strlen(want)) == 0;
+        snprintf(corrupt, sizeof corrupt, "%s", got);
+        corrupt[5] = 'X';
+        differs = memcmp(corrupt, want, strlen(want)) != 0;
+        printf("golden-match=%d golden-detects-change=%d\n", same, differs);
+        report("golden-file-memcmp", same &amp;&amp; differs);
+    }
+
+    printf("part16.4 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part16.4 part16.4 miniature v1
+[x] version-string
+seed-len=13 seed-accepts=1
+[x] seed-frame-accepted
+fuzz-accepted=44 rejected=156
+[x] fuzz-lite-200-no-crash
+golden-match=1 golden-detects-change=1
+[x] golden-file-memcmp
+part16.4 checks=4 failed=0
+</code></pre>
+<ul>
+<li><code>fuzz-accepted=44 rejected=156</code>: both parser branches exercised by seeded mutations; <code>accepted+rejected=200</code> proves no iteration vanished.</li>
+<li><code>golden-match=1 golden-detects-change=1</code>: equality holds for the true golden and fails for a one-byte corruption — the comparer is itself under test.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Seed frame for <code>"tailforge"</code> is 13 bytes (<code>TF</code> + len 9 + payload + checksum) and parses. The PRNG (seed <code>0x12345678</code>) drives 200 mutations: byte flips, occasional truncation, occasional checksum repair. Flips to magic/checksum reject; payload flips with repair accept. Every accept is re-verified against the checksum invariant. Golden: <code>format_snapshot(3, 41)</code> vs the independently built expected string — equal; corrupt byte 5 — unequal. <code>checks=4 failed=0</code>.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Remove the checksum check from <code>parse_frame</code>: <code>accepted_bad</code> climbs and <code>fuzz-lite-200-no-crash</code> fails — invariants catch what “it didn’t crash” misses.</li>
+<li>Change the seed to <code>0x1</code>: the 44/156 split changes (still <code>checks=4 failed=0</code>). The split is a <em>diagnostic</em>, not a golden — assert the sum and the invariant, print the split.</li>
+<li>Make <code>format_snapshot</code> emit <code>bytes=%ld</code> with a trailing space: <code>golden-match=0</code> fails the suite. That is a golden file doing its one job.</li>
+<li>Feed the parser <code>NULL</code>/length 0 inputs in lab-style extra iterations: the <code>!b || n &lt; 5</code> guard must reject, never dereference. Fuzz targets that skip the empty case are how real parsers die.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Seeding with <code>time()</code>/<code>rand()</code>:</strong> irreproducible crashes and libc-dependent sequences. Fixed seed, portable PRNG (§2).</li>
+<li><strong>Asserting the accepted count:</strong> the split varies with seed and mutator mix; assert invariants + total, print the split.</li>
+<li><strong>Auto-blessed goldens:</strong> a golden updated by CI is a regression with paperwork. Humans bless, diffs get read (§3).</li>
+<li><strong>Golden nondeterminism:</strong> timestamps/pointers/order in expected text make the suite fail per-platform (§5) — normalise or exclude.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>TailForge’s snapshot format (16.6) gets a fuzz-lite parser test exactly like §2’s, and ForgeServe’s HTTP request parser gets a real libFuzzer target (§4) — bounded in PR CI, overnight unbounded, corpus in artifacts. Golden files guard the snapshot <em>text</em>; invariants guard the snapshot <em>parser</em>. You need both: goldens catch change, fuzzing catches crashes change never imagined.</p>
+<h2 id="production-readiness-checklist--fuzz-invariants-corpora-and-golden-change-control"><a class="header" href="#production-readiness-checklist--fuzz-invariants-corpora-and-golden-change-control">Production readiness checklist — fuzz invariants, corpora and golden-change control</a></h2>
+<p>Fuzz-lite and goldens are the production safety net for parsers and formats: the invariant is the oracle, the corpus is the regression asset, and a golden change is a format change until proven otherwise.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Invariant oracle</td><td>Tests asserting the invariant (accepted-implies-checksum-ok, no-crash <em>plus</em> no bad acceptance) over seeded mutations</td><td>“No crash” alone never passes; the <code>accepted_bad</code> count is asserted to be 0</td></tr>
+<tr><td>Deterministic seeding</td><td>Fixed seed + portable PRNG; the same run repeated</td><td>Identical accept/reject split and counts on rerun on the same platform; seed recorded in CI output for every run</td></tr>
+<tr><td>Crash custody</td><td>A saved, minimised reproducing input for every crash found, committed as a regression case</td><td>No crash is closed without its input in the corpus; the corpus runs in the ordinary per-PR suite, not only in the fuzzer lane</td></tr>
+<tr><td>Time-boxed lanes</td><td>Per-PR bounded run plus a longer scheduled run, with the budget written in CI config</td><td>Per-PR lane always finishes inside its budget; the long lane’s findings become corpus cases within one working day (pinned in the runbook)</td></tr>
+<tr><td>Golden discipline</td><td>Golden files compared bytewise; the tested-both-ways check (corrupt golden must fail)</td><td>Any golden diff requires a reviewed explanation naming the behaviour change; re-blessing without a linked code/format change is blocked</td></tr>
+<tr><td>Empty/hostile inputs</td><td><code>NULL</code>, length 0, truncated and oversized inputs in the invariant loop</td><td>Guards reject by contract; no dereference, no unbounded allocation on a length field</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Report fuzz runs as numbers a dashboard can trend: iterations, accepted/rejected split (diagnostic, not golden), invariant violations by kind, new crash inputs per run. Alert on a <em>new</em> invariant-violation class or a new crash signature, not on the split changing with a seed. Golden lanes report diff size and the exact first differing byte offset — that offset is the triage starting point in an incident.</p>
+<p><strong>Failure drills (pre-release, safe).</strong></p>
+<ol>
+<li><em>Oracle-removal drill:</em> drop the checksum check from the parser in a scratch copy. Expected signal: <code>accepted_bad</code> climbs and the invariant check fails. Pass only if the oracle is asserted, not implied by “it did not crash”.</li>
+<li><em>Silent-format drill:</em> add a trailing space to the formatted output. Expected signal: golden-match fails by name. Pass only if the fix path is “change code or bless with review”, never “regenerate goldens in CI”.</li>
+</ol>
+<p><strong>Evidence to retain with the release bundle.</strong> Keep, next to the signed artifact (15.5): the seed and iteration counts, the corpus state (including any minimised crash inputs), and every golden diff with its review note.
+If any item is missing, the gate that needed it is recorded as <em>not run</em>, which fails the release
+exactly like a red result — an absent lane is never read as a passing lane.
+Name the owner of each retained item in the release notes, so an incident responder knows
+which log proves which claim without interviewing the author.</p>
+<p><strong>Rollback / containment.</strong> A fuzz finding in shipped parsing code is contained by reverting the parser change (or disabling the new input path behind the 15.4 config gate), not by deleting the corpus case. Golden files are versioned with the format: if output must change, bump the format/version marker in the same change and keep the old goldens readable for rollback verification. Corpus and seed are release evidence — preserve them with the artifact bundle (15.5) so a field crash can be replayed exactly.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state libFuzzer’s target contract and build/run commands; (2) explain fuzz-lite’s invariant and why 44/156 matters more than either number alone; (3) describe a two-way golden compare and the bless-by-human rule; (4) name the Windows fuzz build and golden line-ending hazard; (5) sketch the fuzz-lite → libFuzzer → CI regression escalation. If (2) is fuzzy, lab 1 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 16.4: Fuzz-lite and golden files — seeded mutations + invariants, memcmp goldens.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="182-test-doubles.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="184-sanitizers-coverage-ci.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="182-test-doubles.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="184-sanitizers-coverage-ci.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

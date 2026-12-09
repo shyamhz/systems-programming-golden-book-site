@@ -1,0 +1,650 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>A watcher that is correct on a quiet machine can still fail in production: editors rewrite a file twenty times while saving, a burst of build output floods the event queue, and log rotation swaps the file under your feet. This lesson adds the three standard defences — debounce (coalesce bursts per file), a bounded output queue with a drop-oldest policy and a visible drop counter, and rotation detection by file identity (device + inode), distinct from truncation (file shrank). The verified experiment runs all three on one deterministic tick loop, including a real bug we found and fixed while building it: a stat helper that overwrote the stored identity before the comparison, silently disabling rotation detection.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>19.1 poll watcher core (scan/diff events), 19.2 platform backends (overflow resync), 19.5 log follower (offset tracking, truncation).</li>
+<li>19.7 dashboard (the consumer this pipeline feeds).</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Debounce</strong>: wait until a file has been quiet for N ticks before emitting one event for the whole burst.</li>
+<li><strong>Coalesced count</strong>: how many raw events one emitted event represents.</li>
+<li><strong>Backpressure</strong>: when producers outrun the consumer, bound the buffer and choose an explicit overflow policy.</li>
+<li><strong>Drop-oldest</strong>: overflow policy that discards the oldest queued item to make room for the newest.</li>
+<li><strong>File identity</strong>: (st_dev, st_ino) on POSIX — names can be reused, identities cannot (until freed).</li>
+<li><strong>Rotation</strong>: the path now names a different file (rename-over or move-away + create).</li>
+<li><strong>Truncation</strong>: the same file became shorter than your offset (e.g. copytruncate).</li>
+</ul>
+<h2 id="bridge-from-197"><a class="header" href="#bridge-from-197">Bridge from 19.7</a></h2>
+<p>The dashboard renders whatever the pipeline emits. In 19.1–19.6 we emitted every raw change; real editors and build tools do not produce single clean changes — an atomic save is create-temp/write/rename, a formatter touches a file repeatedly, and <code>make -j</code> can create hundreds of files in one tick batch. Without defences the dashboard flickers, the snapshot store fills with near-duplicates, and a slow consumer loses events silently. This lesson hardens the middle of the pipeline: raw events enter a debouncer, debounced events enter a bounded queue, and the log follower gains identity-aware rotation handling.</p>
+<h2 id="1-debounce-one-event-per-burst"><a class="header" href="#1-debounce-one-event-per-burst">1. Debounce: one event per burst</a></h2>
+<p>Algorithm (per watched name): keep a pending record {name, latest kind, last_tick, count}. Every raw event either creates the record (count=1) or updates it (latest kind wins, count++). On each tick, flush every record whose <code>now - last_tick &gt;= QUIET_TICKS</code>. Flushing emits one event carrying the coalesced count, so downstream can see the burst size instead of guessing.</p>
+<pre><code>raw:  ~a.txt tick0, ~a.txt tick1, ~a.txt tick2     QUIET=2
+pend: a.txt last=0 c=1 -&gt; last=1 c=2 -&gt; last=2 c=3
+tick3: 3-2=1 &lt; 2 (hold)   tick4: 4-2=2 &gt;= 2 (flush, coalesced=3)
+</code></pre>
+<p>Trade-off: debounce buys calm output at the price of latency. A created file is only reported once it has been quiet briefly — acceptable for dashboards, snapshots and diffs; wrong for hard real-time alarms (use an immediate path for those, and say so in your docs).</p>
+<h2 id="2-bounded-queue-with-drop-oldest"><a class="header" href="#2-bounded-queue-with-drop-oldest">2. Bounded queue with drop-oldest</a></h2>
+<p>Debounce bounds <em>per-name</em> bursts, but a producer can still outrun the consumer across many names. The output queue is a fixed ring (CAP=4 in the experiment). On overflow the policy is explicit: evict the oldest queued event, increment a dropped counter, and print the eviction. The counter is the point — silent loss is the bug; counted loss is an operational signal (“raise CAP, or your consumer is stuck”). Alternatives (block the producer, drop-newest, drop-all) are all legitimate; what is not legitimate is an unbounded queue that grows until the process dies.</p>
+<h2 id="3-rotation-vs-truncation"><a class="header" href="#3-rotation-vs-truncation">3. Rotation vs truncation</a></h2>
+<p>The follower (19.5) tracked size vs offset. Rotation needs identity: stat the path, compare (st_dev, st_ino) against the identity stored at open. Mismatch means the path names a new file: print <code>note rotated</code>, store the new identity, reset offset to 0, and re-read from the start. Same identity but size &lt; offset means truncation: reset offset to 0 and continue. Identity first, size second — a renamed-over file is usually also shorter, and mislabelling it “truncated” hides the operational event (a new log generation) from your logs and metrics.</p>
+<h3 id="the-bug-this-experiment-actually-hit-teaching-beat"><a class="header" href="#the-bug-this-experiment-actually-hit-teaching-beat">The bug this experiment actually hit (teaching beat)</a></h3>
+<p>First run printed <code>note truncated</code> for a rename-over rotation, with <code>rotated=0</code>. The step logic was correct (identity checked before size), but the helper <code>follower_stat</code> copied the <em>current</em> st_ino/st_dev into the stored fields on every call — and the step called the helper <em>before</em> comparing. The comparison therefore compared the file against itself and always passed. Rule: a stat helper fills the caller’s <code>struct stat</code> and nothing else; only the open path (and the rotation branch, deliberately) may write the stored identity. If your detector “works” in tests but never fires in production, suspect the state being overwritten on the way to the comparison.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="debounce_feedname-kind-tick"><a class="header" href="#debounce_feedname-kind-tick">debounce_feed(name, kind, tick)</a></h3>
+<ul>
+<li>Purpose: record one raw event into the pending table.</li>
+<li>Behaviour: same name pending -&gt; latest kind wins, count++, last_tick=tick; new name -&gt; insert; table full -&gt; counted drop, never silent: prints <code>pend-drop &lt;kind&gt; &lt;name&gt; dropped=N</code>, increments the separate <code>g_pend_dropped</code> counter (not merged into the queue <code>g_dropped</code>), and the event is not recorded.</li>
+<li>Returns: none (void teaching API).</li>
+</ul>
+<h3 id="debounce_ticknow"><a class="header" href="#debounce_ticknow">debounce_tick(now)</a></h3>
+<ul>
+<li>Purpose: flush stale pending records into the output queue.</li>
+<li>Behaviour: flush condition <code>now - last_tick &gt;= QUIET_TICKS</code>; emits via enqueue_output with the coalesced count.</li>
+<li>Errors: none in teaching scope; production logs drops.</li>
+</ul>
+<h3 id="enqueue_outputkind-name-coalesced"><a class="header" href="#enqueue_outputkind-name-coalesced">enqueue_output(kind, name, coalesced)</a></h3>
+<ul>
+<li>Purpose: append one debounced event to the bounded ring.</li>
+<li>Behaviour: full queue -&gt; evict oldest, g_dropped++, print <code>drop-oldest</code>.</li>
+<li>Returns: none.</li>
+</ul>
+<h3 id="drain_queue"><a class="header" href="#drain_queue">drain_queue()</a></h3>
+<ul>
+<li>Purpose: emit queued events to the consumer (dashboard/rules) in FIFO order.</li>
+<li>Prints <code>emit &lt;kind&gt; &lt;name&gt; coalesced=&lt;n&gt;</code> per event in the experiment.</li>
+</ul>
+<h3 id="follower_statfo-st--follower_openfo-path--follower_stepfo"><a class="header" href="#follower_statfo-st--follower_openfo-path--follower_stepfo">follower_stat(fo, st) / follower_open(fo, path) / follower_step(fo)</a></h3>
+<ul>
+<li>Purpose: identity-aware following (19.5 follower, hardened).</li>
+<li>follower_stat: fills <code>st</code> only — never writes stored identity.</li>
+<li>follower_open: stores path + current (st_dev, st_ino), offset = size (start at end) or 0 (from beginning, per mode).</li>
+<li>follower_step: identity mismatch -&gt; <code>note rotated</code> + identity/store + offset=0; else size&lt;offset -&gt; <code>note truncated</code> (+ <code>g_truncated++</code>) + offset=0; then reads from offset in <code>fgets</code> chunks. Lite scope: a chunk is printed as a <code>line:</code> even if it carries no trailing newline (a partial tail at EOF, or a longer-than-buffer line split into chunks) — this rotation-lite follower does <strong>not</strong> buffer partial tails; the full 19.5 follower holds an unterminated tail until its newline arrives. Do not read <code>line:</code> here as proof of a complete line.</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux/macOS/BSD (POSIX)</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>File identity</td><td>stat st_dev + st_ino</td><td>GetFileInformationByHandle: dwVolumeSerialNumber + nFileIndexHigh/Low; newer GetFileInformationByHandleEx <code>FileIdInfo</code> (<code>FILE_ID_INFO</code>: VolumeSerialNumber + 128-bit FileId); string ids via GetFinalPathNameByHandle</td></tr>
+<tr><td>Rename-over replace</td><td>rename(2) atomically swaps the directory entry</td><td>MoveFileEx with MOVEFILE_REPLACE_EXISTING; some AV/indexer delays apply</td></tr>
+<tr><td>stat change granularity</td><td>st_mtime + st_size cheap pre-check</td><td>GetFileInformationByHandleEx <code>FileBasicInfo</code> (<code>FILE_BASIC_INFO</code>: times) + <code>FileStandardInfo</code> (<code>FILE_STANDARD_INFO</code>: EndOfFile size)</td></tr>
+<tr><td>Queue/backpressure</td><td>no kernel involvement (in-process ring)</td><td>same in-process ring; named pipes are the blocking alternative</td></tr>
+<tr><td>Console output</td><td>ANSI/VT bytes as in 19.7</td><td>ENABLE_VIRTUAL_TERMINAL_PROCESSING for the same bytes</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>The experiment runs all three defences on a deterministic tick loop (no wall clock, no sleep): a debounce burst (three <code>~a.txt</code> raw events coalesce to one), a backpressure flood (six events into a CAP=4 queue drop the two oldest, counted), and log rotation by rename-over (identity change detected, reading continues on the new file). Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The final <code>robust ...</code> line reports the counters contract: raw, queue-dropped, pending-dropped, emitted, coalesced-total (sum of the <code>coalesced=</code> fields of emitted events), truncated, pending-max, and rotated.</p>
+<pre><code class="language-c">/* 19.8 Robustness: debounce, bounded queue (drop-oldest), rotation.
+   Deterministic tick loop: no wall clock, no sleep. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;sys/stat.h&gt;
+
+#ifdef _WIN32
+#include &lt;direct.h&gt;
+#else
+#include &lt;sys/types.h&gt;
+#endif
+
+#define NAME_CAP 32
+#define PEND_CAP 8
+#define QUEUE_CAP 4
+#define QUIET_TICKS 2
+
+typedef struct { char kind; char name[NAME_CAP]; int coalesced; } ev_t;
+typedef struct { char kind; char name[NAME_CAP]; int last_tick; int count; } pend_t;
+
+static pend_t g_pend[PEND_CAP];
+static int g_npend;
+static ev_t g_queue[QUEUE_CAP];
+static int g_qhead, g_qcount;
+static int g_dropped, g_raw;
+static int g_pend_dropped, g_emitted, g_coalesced_total;
+static int g_truncated, g_pend_max;
+
+static int make_dir(const char *path)
+{
+#ifdef _WIN32
+    return _mkdir(path);
+#else
+    return mkdir(path, 0777);
+#endif
+}
+
+static void enqueue_output(char kind, const char *name, int coalesced)
+{
+    ev_t *slot;
+    if (g_qcount == QUEUE_CAP) {
+        ev_t *old = &amp;g_queue[g_qhead];
+        printf("drop-oldest %c %s dropped=%d\n", old-&gt;kind, old-&gt;name, g_dropped + 1);
+        g_dropped++;
+        g_qhead = (g_qhead + 1) % QUEUE_CAP;
+        g_qcount--;
+    }
+    slot = &amp;g_queue[(g_qhead + g_qcount) % QUEUE_CAP];
+    slot-&gt;kind = kind;
+    strncpy(slot-&gt;name, name, NAME_CAP - 1);
+    slot-&gt;name[NAME_CAP - 1] = '\0';
+    slot-&gt;coalesced = coalesced;
+    g_qcount++;
+}
+
+static void drain_queue(void)
+{
+    printf("drain:\n");
+    while (g_qcount &gt; 0) {
+        ev_t *e = &amp;g_queue[g_qhead];
+        printf("emit %c %s coalesced=%d\n", e-&gt;kind, e-&gt;name, e-&gt;coalesced);
+        g_emitted++;
+        g_coalesced_total += e-&gt;coalesced;
+        g_qhead = (g_qhead + 1) % QUEUE_CAP;
+        g_qcount--;
+    }
+}
+
+static void debounce_feed(char kind, const char *name, int tick)
+{
+    int i;
+    g_raw++;
+    for (i = 0; i &lt; g_npend; i++) {
+        if (strcmp(g_pend[i].name, name) == 0) {
+            g_pend[i].kind = kind;
+            g_pend[i].last_tick = tick;
+            g_pend[i].count++;
+            return;
+        }
+    }
+    if (g_npend &lt; PEND_CAP) {
+        pend_t *p = &amp;g_pend[g_npend++];
+        p-&gt;kind = kind;
+        strncpy(p-&gt;name, name, NAME_CAP - 1);
+        p-&gt;name[NAME_CAP - 1] = '\0';
+        p-&gt;last_tick = tick;
+        p-&gt;count = 1;
+        if (g_npend &gt; g_pend_max) g_pend_max = g_npend;
+    } else {
+        /* Table full: counted drop, never silent (separate counter). */
+        g_pend_dropped++;
+        printf("pend-drop %c %s dropped=%d\n", kind, name, g_pend_dropped);
+    }
+}
+
+static void debounce_tick(int now)
+{
+    int i = 0;
+    while (i &lt; g_npend) {
+        pend_t *p = &amp;g_pend[i];
+        if (now - p-&gt;last_tick &gt;= QUIET_TICKS) {
+            char kind = p-&gt;kind, name[NAME_CAP];
+            int count = p-&gt;count;
+            strncpy(name, p-&gt;name, NAME_CAP - 1);
+            name[NAME_CAP - 1] = '\0';
+            memmove(&amp;g_pend[i], &amp;g_pend[i + 1],
+                    (size_t)(g_npend - i - 1) * sizeof(pend_t));
+            g_npend--;
+            enqueue_output(kind, name, count);
+            printf("flush %c %s coalesced=%d\n", kind, name, count);
+        } else {
+            i++;
+        }
+    }
+}
+
+static void write_text(const char *path, const char *text, const char *mode)
+{
+    FILE *f = fopen(path, mode);
+    if (!f) { fprintf(stderr, "cannot open %s\n", path); exit(2); }
+    fputs(text, f);
+    fclose(f);
+}
+
+/* --- rotation-lite follower (identity = dev+ino; 19.5 taught the full form) --- */
+typedef struct {
+    char path[64];
+    long offset;
+    unsigned long ino, dev;
+} fol_t;
+
+/* Fills st only. Callers compare st against stored identity, so this
+   helper must NEVER write the current identity into fo itself. */
+static void follower_stat(fol_t *fo, struct stat *st)
+{
+    if (stat(fo-&gt;path, st) != 0) { fprintf(stderr, "stat failed %s\n", fo-&gt;path); exit(2); }
+}
+
+static void follower_open(fol_t *fo, const char *path)
+{
+    struct stat st;
+    strncpy(fo-&gt;path, path, sizeof(fo-&gt;path) - 1);
+    fo-&gt;path[sizeof(fo-&gt;path) - 1] = '\0';
+    follower_stat(fo, &amp;st);
+    fo-&gt;ino = (unsigned long)st.st_ino;
+    fo-&gt;dev = (unsigned long)st.st_dev;
+    fo-&gt;offset = (long)st.st_size;
+    printf("open %s size=%ld\n", fo-&gt;path, fo-&gt;offset);
+}
+
+static int g_rotated;
+
+static void follower_step(fol_t *fo)
+{
+    struct stat st;
+    unsigned long ino, dev;
+    FILE *f;
+    char buf[128];
+    follower_stat(fo, &amp;st);
+    ino = (unsigned long)st.st_ino;
+    dev = (unsigned long)st.st_dev;
+    if (ino != fo-&gt;ino || dev != fo-&gt;dev) {
+        printf("note rotated: %s\n", fo-&gt;path);
+        g_rotated = 1;
+        fo-&gt;ino = ino;
+        fo-&gt;dev = dev;
+        fo-&gt;offset = 0;
+    } else if ((long)st.st_size &lt; fo-&gt;offset) {
+        printf("note truncated: %s (size=%ld offset=%ld)\n",
+               fo-&gt;path, (long)st.st_size, fo-&gt;offset);
+        g_truncated++;
+        fo-&gt;offset = 0;
+    }
+    f = fopen(fo-&gt;path, "rb");
+    if (!f) return;
+    fseek(f, fo-&gt;offset, SEEK_SET);
+    /* Lite scope: each fgets chunk is printed as a line, complete or not
+     * (see the follower_step function card); 19.5's full follower buffers
+     * partial tails. Scripted fixture lines here are newline-terminated. */
+    while (fgets(buf, sizeof(buf), f) != NULL) {
+        size_t len = strlen(buf);
+        if (len &gt; 0 &amp;&amp; buf[len - 1] == '\n') buf[len - 1] = '\0';
+        printf("line: %s\n", buf);
+        fo-&gt;offset = ftell(f);
+    }
+    fclose(f);
+}
+
+int main(void)
+{
+    int tick;
+    fol_t fo;
+    printf("--- debounce (QUIET=%d ticks) ---\n", QUIET_TICKS);
+    for (tick = 0; tick &lt;= 6; tick++) {
+        if (tick == 0) debounce_feed('~', "a.txt", tick);
+        if (tick == 1) { debounce_feed('~', "a.txt", tick); debounce_feed('+', "b.log", tick); }
+        if (tick == 2) debounce_feed('~', "a.txt", tick);
+        debounce_tick(tick);
+    }
+    drain_queue();
+
+    printf("--- backpressure (CAP=%d) ---\n", QUEUE_CAP);
+    {
+        static const char *names[6] = { "f1.txt", "f2.txt", "f3.txt", "f4.txt", "f5.txt", "f6.txt" };
+        int i;
+        for (i = 0; i &lt; 6; i++) {
+            g_raw++;
+            enqueue_output('+', names[i], 1);
+        }
+    }
+    drain_queue();
+
+    printf("--- rotation ---\n");
+    make_dir("tf_rob");
+    write_text("tf_rob/app.log", "one\n", "wb");
+    follower_open(&amp;fo, "tf_rob/app.log");
+    write_text("tf_rob/app.log", "two\n", "a");
+    follower_step(&amp;fo);
+    write_text("tf_rob/app.log.new", "fresh\n", "wb");
+#ifdef _WIN32
+    remove("tf_rob/app.log");
+#endif
+    if (rename("tf_rob/app.log.new", "tf_rob/app.log") != 0) {
+        fprintf(stderr, "rename failed\n");
+        return 2;
+    }
+    follower_step(&amp;fo);
+    printf("robust raw=%d dropped=%d pend_dropped=%d emitted=%d coalesced=%d truncated=%d pending_max=%d rotated=%d\n", g_raw, g_dropped, g_pend_dropped, g_emitted, g_coalesced_total, g_truncated, g_pend_max, g_rotated);
+    return 0;
+}
+</code></pre>
+<p>Expected output (verified):</p>
+<pre><code>--- debounce (QUIET=2 ticks) ---
+flush + b.log coalesced=1
+flush ~ a.txt coalesced=3
+drain:
+emit + b.log coalesced=1
+emit ~ a.txt coalesced=3
+--- backpressure (CAP=4) ---
+drop-oldest + f1.txt dropped=1
+drop-oldest + f2.txt dropped=2
+drain:
+emit + f3.txt coalesced=1
+emit + f4.txt coalesced=1
+emit + f5.txt coalesced=1
+emit + f6.txt coalesced=1
+--- rotation ---
+open tf_rob/app.log size=4
+line: two
+note rotated: tf_rob/app.log
+line: fresh
+robust raw=10 dropped=2 pend_dropped=0 emitted=6 coalesced=8 truncated=0 pending_max=2 rotated=1
+</code></pre>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Tick</th><th>Raw input</th><th>Pending after</th><th>Queue after tick</th><th>Note</th></tr>
+</thead>
+<tbody>
+<tr><td>0</td><td>~ a.txt</td><td>a.txt c=1 last=0</td><td>empty</td><td>burst starts</td></tr>
+<tr><td>1</td><td>~ a.txt, + b.log</td><td>a.txt c=2 last=1; b.log c=1 last=1</td><td>empty</td><td>b.log quiet clock starts</td></tr>
+<tr><td>2</td><td>~ a.txt</td><td>a.txt c=3 last=2</td><td>empty</td><td>a.txt still bursting</td></tr>
+<tr><td>3</td><td>—</td><td>flush b.log (3-1&gt;=2)</td><td>[+ b.log]</td><td>print <code>flush + b.log coalesced=1</code></td></tr>
+<tr><td>4</td><td>—</td><td>flush a.txt (4-2&gt;=2)</td><td>[+ b.log, ~ a.txt]</td><td>print <code>flush ~ a.txt coalesced=3</code></td></tr>
+<tr><td>drain</td><td>—</td><td>—</td><td>empty</td><td>emits in FIFO order with counts</td></tr>
+<tr><td>flood</td><td>+ f1..f6.txt</td><td>—</td><td>[f3 f4 f5 f6]</td><td>f1, f2 evicted: <code>drop-oldest</code>, dropped=2</td></tr>
+<tr><td>rot</td><td>rename-over app.log</td><td>identity mismatch</td><td>—</td><td><code>note rotated</code>, offset=0, <code>line: fresh</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Final counters: raw=10 (4 debounced-phase raw events + 6 flood events), queue dropped=2, pending-dropped=0, emitted=6, coalesced-total=8 (sum of emitted <code>coalesced=</code> fields: 1+3 from the debounce drain, 1×4 from the flood drain), truncated=0, pending-max=2, rotated=1.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Set QUIET_TICKS huge (e.g. 10^9): nothing ever flushes. Lesson: debounce window is a latency budget — alerting paths need a separate immediate route.</li>
+<li>Set queue CAP=1 and flood 6 events: 5 drops. Watch the counter, not the output, to judge health.</li>
+<li>Rotate the copytruncate way (<code>cp /dev/null app.log</code> in place, same inode): identity matches, size&lt;offset fires <code>note truncated</code> — correct label, different operational meaning. Compare with rename-over.</li>
+<li>Reintroduce the identity-overwrite helper (copy current st_ino into stored fields inside the stat helper): rotation silently degrades to truncation with rotated=0. This is the exact bug from development — reproduce it, see it, fix it.</li>
+<li>Generate an inotify overflow (19.2) while the queue is full: resync (full rescan) must compose with drop-oldest — resync events enter the same bounded queue, counted like everything else.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Comparing identity after any helper has refreshed the stored identity (see the teaching beat).</li>
+<li>Debouncing across names with one global timer: one busy file starves all others. Pending state is per name.</li>
+<li>Unbounded pending table: debounce state itself needs a cap and a drop counter.</li>
+<li>Forgetting that <code>*</code> pattern events (19.6 rules) still pass through the queue below them.</li>
+<li>Treating rotation as an error and stopping: rotation is normal log life; reopen and continue.</li>
+<li>Hiding drops: if g_dropped can grow, it must be printable/monitorable.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Expose the counters this experiment’s final line now reports — raw events, emitted events, queue-dropped and pending-dropped events, coalesced-total, pending-max, plus rotated/truncated counts — in your status output (19.9 CLI <code>status</code> command carries the contract onward; its <code>dropped</code> field is the queue counter, extended here with the separate pending count). Choose drop-oldest for dashboards (freshness beats completeness) and drop-newest/blocking for audit trails; write the choice down. Per-name debounce with a global tick is the right default; per-name quiet windows only when files have wildly different write patterns. Rename-over rotation is atomic against readers that open by path each step (our follower stats the path every step); if you hold an open fd instead, you keep reading the deleted inode — pick one model consciously.</p>
+<h2 id="production-readiness-checklist--debounce-rotation-and-backpressure-under-burst"><a class="header" href="#production-readiness-checklist--debounce-rotation-and-backpressure-under-burst">Production readiness checklist — debounce, rotation, and backpressure under burst</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Debounce coalesces</td><td>Burst of writes to one file, then quiet</td><td>One emitted event; coalesced count equals the suppressed raw events</td></tr>
+<tr><td>Pending set bounded</td><td>Bursts across many distinct files at once</td><td>Pending entries capped; overflow policy (counted) fires, memory flat</td></tr>
+<tr><td>Queue bound enforced</td><td>Consumer stalled while producer floods past capacity</td><td>Queue never exceeds cap; drop-oldest counter rises, shed marker emitted</td></tr>
+<tr><td>Rotation distinct from truncation</td><td>Rotate (new inode) versus copytruncate (shrink), both fixtured</td><td>Correct note each time; offsets reset only where the lesson says</td></tr>
+<tr><td>Counters contract</td><td>End-of-run status snapshot</td><td>raw, coalesced, emitted, dropped (queue and pending separately), pending-max all reported and consistent — the experiment’s final <code>robust ...</code> line evidences this shape for the scripted run</td></tr>
+<tr><td>Shutdown flush policy</td><td>Exit with debounce pending and queued events</td><td>Documented flush-or-drop happens; counters show which</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Emit raw/coalesced/emitted/dropped counts, queue depth and its
+high-water mark, pending-debounce size max, rotation and truncation notes, and shed-load
+markers sent downstream. Alert on dropped above zero sustained, on queue depth pinned at
+cap (consumer too slow or producer stuck), and on rotation storms.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Flood drill: 1000 events for one file in one tick window with a small queue for the
+drill. Expected signal: one debounced emission, coalesced count honest, drops (if any)
+counted and marked. Fail if every raw event is emitted or drops are silent.</li>
+<li>Stall drill: pause the consumer, flood distinct files, resume. Expected signal: bounded
+memory throughout, oldest dropped with counter, resumed stream carries a gap marker.
+Fail on unbounded growth or an invisible gap.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Debounce window, queue capacity, and drop policy are versioned
+configuration with safe defaults: rollback is restoring the previous config values and
+status-proving them, with no state migration. Changing drop-oldest to drop-newest (or any
+loss policy) is an operator-visible release-note item, and a build that cannot honour the
+configured bounds must degrade to poll mode (19.1) with a status line rather than grow
+without limit.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) state the flush rule and compute a flush tick by hand; (2) explain why the dropped counter matters more than the drop policy; (3) distinguish rotation from truncation by identity vs size, in both orders; (4) explain the identity-overwrite bug and the helper contract that prevents it; (5) name the Windows identity API. If any answer is fuzzy, re-run the experiment with QUIET_TICKS and CAP changed and predict the new final counters before running.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 19.8 Robustness: Debounce, Rotation &amp; Backpressure — experiment understood and break-it labs run.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="51-terminal-dashboard.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="51-tailforge-v1-integration.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="51-terminal-dashboard.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="51-tailforge-v1-integration.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

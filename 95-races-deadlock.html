@@ -1,0 +1,554 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Two failures haunt every threaded program. A <strong>data race</strong> is unsynchronised concurrent access to the same location, at least one a write — the increment that vanishes, the value read halfway through another thread’s update. A <strong>deadlock</strong> is a cycle of threads each holding a lock the next one needs, frozen forever. This lesson dissects both: a lost update shown step-by-step with labelled registers (deterministic, no actual race needed), the mutex cure verified at 80,000 increments, global lock ordering as the deadlock vaccine, and <code>trylock</code> backoff as the field-expedient alternative. The experiment never actually deadlocks and never actually races — by design: this book proves properties with rendezvous, not with luck.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 4.2: mutexes and <code>trylock</code> — race cure and deadlock probe both build on them.</li>
+<li>Lesson 4.1: joins — every act’s threads are joined before results are read.</li>
+<li>Lesson 0.7 (error discipline): <code>EBUSY</code> returns from these probes are control flow, checked as values, never via <code>errno</code>.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Data race</strong>: two threads access one location concurrently, at least one writing, with no happens-before edge between them. Undefined behaviour in the C11 memory model (C99 defines no memory model; POSIX treats racing accesses the same way — in standards terminology this is undefined, not merely unspecified).</li>
+<li><strong>Lost update</strong>: a read-modify-write interleaving where one increment overwrites another; the canonical race symptom.</li>
+<li><strong>Check-then-act</strong>: test a condition, then act on it, in two steps another thread can interleave between (e.g. <code>if (!ready) use_ready();</code> without holding one lock across both) — the conditional form of the lost-update race.</li>
+<li><strong>Deadlock</strong>: a cycle in the waits-for graph: T1 holds A wants B, T2 holds B wants A. Coffman’s conditions are all present; break any one.</li>
+<li><strong>Lock ordering</strong>: a single global order in which every thread acquires multiple locks; cycles become impossible by construction.</li>
+<li><strong>Trylock backoff</strong>: acquire-or-release-everything-and-retry; trades progress guarantees for deadlock freedom without a global order.</li>
+<li><strong>Happens-before</strong>: the partial order synchronisation creates (lock release → next acquire, post → wait, join → creator’s resumption). Races are its absence.</li>
+</ul>
+<h2 id="bridge-from-45"><a class="header" href="#bridge-from-45">Bridge from 4.5</a></h2>
+<p>4.5’s primitives all <em>worked</em> — but nothing yet explains what goes wrong when synchronisation is missing (race) or misordered (deadlock). Those are the two failure modes every primitive in Part 4 exists to prevent, and the two bugs that dominate threaded-program debugging in practice (Part 16). Meet them now, in a vivarium where they cannot hurt the experiment.</p>
+<h2 id="1-anatomy-of-a-lost-update"><a class="header" href="#1-anatomy-of-a-lost-update">1. Anatomy of a lost update</a></h2>
+<p>The experiment’s first act contains no threads at all. It <em>simulates</em> the fatal interleaving in one thread, with the steps labelled, which is the only deterministic way to exhibit a race’s result:</p>
+<pre><code class="language-c">t1reg = shared;      /* T1 loads:   0 */
+t2reg = shared;      /* T2 loads:   0 */
+shared = t1reg + 1;  /* T1 stores:  1 */
+shared = t2reg + 1;  /* T2 stores:  1  &lt;- T1's increment overwritten */
+</code></pre>
+<p>Two increments were issued; the final value is <code>1</code>. In a real two-thread version, the scheduler chooses the interleaving, the compiler may cache <code>shared</code> in a register across the “increment”, and the result is 1 <em>sometimes</em>, 2 <em>sometimes</em>, torn garbage on under-aligned exotic targets. The simulation’s point: the bug is in the <em>interleaving</em>, not in any single instruction. No amount of “my machine is x86, stores are atomic” saves a multi-instruction read-modify-write. The mutex cure (act B) makes load–increment–store one critical section: 4 threads × 20,000 locked increments print exactly 80,000, because every access obeys 4.2’s every-access rule.</p>
+<p>Note the discipline this book follows: the <em>demonstration</em> of the race is a labelled simulation, not a live race, because a live race’s output is nondeterministic and cannot be a verified experiment. The <em>cure</em> is demonstrated live, where its exactness is the assertion.</p>
+<h2 id="2-deadlock-the-cycle-and-breaking-it"><a class="header" href="#2-deadlock-the-cycle-and-breaking-it">2. Deadlock: the cycle, and breaking it</a></h2>
+<p>Deadlock needs four conditions simultaneously (Coffman): mutual exclusion (locks are exclusive), hold-and-wait (hold A while requesting B), no preemption (locks cannot be forcibly taken), circular wait (a waits-for cycle). The classic exhibit:</p>
+<pre><code class="language-c">/* T1 */ lock(A); lock(B); ... unlock(B); unlock(A);
+/* T2 */ lock(B); lock(A); ... unlock(A); unlock(B);   /* can freeze */
+</code></pre>
+<p>T1 holds A and blocks on B; T2 holds B and blocks on A. Neither can proceed: each holds exactly what the other needs and cannot release it until it acquires the other — a textbook circular wait. Prevention attacks one Coffman condition:</p>
+<ul>
+<li><strong>Global ordering (breaks circular wait):</strong> every thread acquires locks in one fixed order — here A before B, always. Act C runs four threads through 20,000 double-locked increments in that order; both counters land exactly, because with a shared order the waits-for graph is acyclic by construction. Ordering must be <em>global across the codebase</em>, documented at each lock, and respected by callbacks and error paths that acquire second locks. Address-ordering helpers (<code>lock_lower_address_first(p, q)</code>) automate it when locks are objects.</li>
+<li><strong>Trylock backoff (breaks hold-and-wait):</strong> acquire the first lock, <code>trylock</code> the second; on <code>EBUSY</code>, release the first, retry. Deadlock becomes livelock-risk instead — progress needs a fairness nudge (randomised or escalating backoff), and read-mostly paths should prefer ordering. Act D shows the primitive: a probe <code>trylock</code> on a held mutex returns <code>EBUSY</code>, announced before the holder unlocks.</li>
+<li><strong>Lock hierarchy with levels:</strong> number every lock; acquire only in increasing level. Ordering with names — the production form of act C.</li>
+<li><strong>One lock where possible:</strong> the strongest prevention. 4.8’s queue takes exactly one mutex; pools (4.11) inherit the discipline. Every second lock is a liability to justify.</li>
+</ul>
+<h2 id="3-detecting-races-and-deadlocks-in-practice"><a class="header" href="#3-detecting-races-and-deadlocks-in-practice">3. Detecting races and deadlocks in practice</a></h2>
+<ul>
+<li><strong>ThreadSanitizer (TSan)</strong> finds data races dynamically: it instruments accesses and flags unordered pairs. It cannot find races that did not occur during the run — combine with stress tests and the labelled-interleaving reasoning of §1. Part 9/16 wire TSan into the suite; the experiment here is TSan-clean by construction (the simulation is single-threaded).</li>
+<li><strong>Error-checking mutexes</strong> (4.2 §3) catch self-deadlock and wrong-thread unlock at the moment they happen: <code>EDEADLK</code>/<code>EPERM</code> instead of a hang or corruption. Runtime deadlock <em>detection</em> is a different tool: lockdep-style validators and watchdog timers maintain a waits-for graph — POSIX error-checking mutexes do not (they report only same-thread relock <code>EDEADLK</code> and non-owner unlock <code>EPERM</code>; they sample no graph and detect no cross-thread cycle).</li>
+<li><strong>Timeouts as tripwires:</strong> a <code>timedwait</code> (4.3) or timed join-equivalent in <em>tests</em> converts “hangs forever” into “fails fast with a stack dump”. Production waits stay unbounded by design; test harnesses bound everything.</li>
+<li><strong>Lock-order auditing:</strong> grep every multi-lock acquisition site against the documented hierarchy. Most deadlock post-mortems end with one site that took B-before-A “just this once, on the error path”.</li>
+</ul>
+<h2 id="4-livelock-starvation-and-priority-inversion-the-neighbours"><a class="header" href="#4-livelock-starvation-and-priority-inversion-the-neighbours">4. Livelock, starvation, and priority inversion (the neighbours)</a></h2>
+<ul>
+<li><strong>Livelock:</strong> trylock-backoff threads can conspire to release/retry forever in lockstep — progress is possible but never taken. Randomised backoff breaks symmetry; global ordering avoids the dance entirely when a hierarchy exists.</li>
+<li><strong>Starvation:</strong> a high-priority or merely unlucky thread waiting indefinitely behind a stream of others (4.5’s writer under readers is the rwlock instance). No primitive here promises fairness; queues with explicit FIFO policy (4.8) are the fix when order is a requirement.</li>
+<li><strong>Priority inversion:</strong> a low-priority thread holding a mutex that a high-priority thread needs, while medium-priority threads preempt the holder — the Mars Pathfinder failure mode. POSIX priority-inheritance mutexes (<code>PTHREAD_PRIO_INHERIT</code>) exist for real-time contexts; this book notes them, measures first (Part 9), and otherwise keeps critical sections microscopic (§4.2’s rule) so inversion windows stay tiny.</li>
+<li>All three neighbours share §1’s moral: the failure is a property of the <em>schedule</em>, so stress, sanitise, and reason about interleavings — never “it ran fine on my machine”.</li>
+</ul>
+<h2 id="5-the-windows-twin-critical-sections-and-lock-ordering"><a class="header" href="#5-the-windows-twin-critical-sections-and-lock-ordering">5. The Windows twin: critical sections and lock ordering</a></h2>
+<p>Windows inherits the same two diseases with the same cures, plus one native detection aid. Fact-checked against Microsoft Learn’s synchronisation guidance:</p>
+<pre><code class="language-c">/* Windows lock discipline is identical in structure: */
+EnterCriticalSection(&amp;a); EnterCriticalSection(&amp;b);   /* global order  */
+LeaveCriticalSection(&amp;b);   LeaveCriticalSection(&amp;a);
+if (TryEnterCriticalSection(&amp;b)) { /* backoff path, 4.2 twin */ }
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>global lock ordering</td><td>identical discipline on <code>CRITICAL_SECTION</code>s / SRW locks; no OS enforcement either way</td></tr>
+<tr><td><code>pthread_mutex_trylock</code> → <code>EBUSY</code></td><td><code>TryEnterCriticalSection</code> → <code>FALSE</code> (backoff twin)</td></tr>
+<tr><td>error-checking kind (<code>EDEADLK</code>)</td><td>no checking kind; critical sections are recursive (4.2), so self-deadlock <em>cannot</em> occur — and double-acquire bugs hide instead</td></tr>
+<tr><td>deadlock detection</td><td>application-level: lock-order audits, watchdog threads, ETW providers; the OS does not break user-mode deadlocks for you</td></tr>
+<tr><td>data-race detection</td><td>no TSan equivalent in the box toolchain story (Part 9 discusses external options); the labelled-interleaving method of §1 is platform-free</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two platform notes. First, Windows critical sections being recursive <em>by default</em> removes the self-deadlock symptom while preserving every cross-thread cycle: the recursive relock that would hang on a POSIX fast mutex succeeds silently, and a mismatched leave count corrupts ownership just as surely. Second, kernel mutex objects add <code>WAIT_ABANDONED</code> (4.2 §5): if a thread dies holding one, the next waiter learns of it — a detection hook POSIX reaches only via robust mutexes. The prevention hierarchy (one lock, else global order, else trylock backoff) is word-for-word portable.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--the-lost-update-labelled-simulation"><a class="header" href="#card-1--the-lost-update-labelled-simulation">Card 1 — the lost update, labelled (simulation)</a></h3>
+<pre><code class="language-c">t1reg = shared; t2reg = shared;      /* both load 0      */
+shared = t1reg + 1; shared = t2reg + 1;  /* both store 1 */
+</code></pre>
+<h3 id="card-2--global-order-both-counters"><a class="header" href="#card-2--global-order-both-counters">Card 2 — global order, both counters</a></h3>
+<pre><code class="language-c">pthread_mutex_lock(&amp;g_a);            /* A before B: every thread */
+pthread_mutex_lock(&amp;g_b);
+g_ca++; g_cb++;
+pthread_mutex_unlock(&amp;g_b); pthread_mutex_unlock(&amp;g_a);
+</code></pre>
+<h3 id="card-3--trylock-probe-backoff-atom"><a class="header" href="#card-3--trylock-probe-backoff-atom">Card 3 — trylock probe (backoff atom)</a></h3>
+<pre><code class="language-c">rc = pthread_mutex_trylock(&amp;g_gate); /* EBUSY while held (act D) */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Race symptom</td><td>lost update, torn reads; UB per the memory model</td><td>identical symptoms on identical code</td></tr>
+<tr><td>Deadlock vaccine</td><td>global order / trylock backoff / one lock</td><td>identical discipline</td></tr>
+<tr><td>Self-deadlock</td><td>fast mutex hangs; error-check returns <code>EDEADLK</code></td><td>critical section recurses silently (bug hides)</td></tr>
+<tr><td>Owner-died</td><td>robust mutexes (<code>EOWNERDEAD</code>)</td><td>kernel mutex <code>WAIT_ABANDONED</code></td></tr>
+<tr><td>Race detector</td><td>ThreadSanitizer</td><td>external tooling (Part 9)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Act A: the labelled two-register simulation ends at <code>1</code> — one increment lost, deterministically, with no live race. Act B: the same increment under a mutex, 4 × 20,000, prints exactly 80,000. Act C: two mutexes taken in one global order by all threads; both counters print exactly 80,000 and every thread completes (a hang would be the failure). Act D: <code>trylock</code> on a held mutex returns <code>EBUSY</code>, announced over a condition variable before the holder unlocks. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 4.6: races and deadlock miniature.
+   A: a simulated lost update with explicit load/store steps (one thread,
+      labelled T1/T2 steps) ends at 1 instead of 2 - shown, not raced.
+   B: the same increment under a mutex, 4 threads x 20000, is exact.
+   C: two mutexes taken in one global order by all threads: no deadlock,
+      both counters exact. D: trylock on a held mutex returns EBUSY. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;pthread.h&gt;
+#include &lt;errno.h&gt;
+
+#define VERSION "part4.6 miniature v1"
+#define NWORK 4
+#define PER 20000
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+static long g_count;
+static pthread_mutex_t g_a = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_b = PTHREAD_MUTEX_INITIALIZER;
+static long g_ca, g_cb;
+static pthread_mutex_t g_gate = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t g_done_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_done_cv = PTHREAD_COND_INITIALIZER;
+static int g_try_done, g_try_rc;
+
+static void *count_worker(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i &lt; PER; i++) {
+        pthread_mutex_lock(&amp;g_mu);
+        g_count++;
+        pthread_mutex_unlock(&amp;g_mu);
+    }
+    return NULL;
+}
+
+static void *ordered_worker(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i &lt; PER; i++) {
+        /* one global order everywhere: A before B */
+        pthread_mutex_lock(&amp;g_a);
+        pthread_mutex_lock(&amp;g_b);
+        g_ca++;
+        g_cb++;
+        pthread_mutex_unlock(&amp;g_b);
+        pthread_mutex_unlock(&amp;g_a);
+    }
+    return NULL;
+}
+
+static void *try_worker(void *arg)
+{
+    int rc;
+    (void)arg;
+    rc = pthread_mutex_trylock(&amp;g_gate);
+    pthread_mutex_lock(&amp;g_done_mu);
+    g_try_rc = rc;
+    g_try_done = 1;
+    pthread_cond_signal(&amp;g_done_cv);
+    pthread_mutex_unlock(&amp;g_done_mu);
+    if (rc == 0) pthread_mutex_unlock(&amp;g_gate);
+    return NULL;
+}
+
+int main(void)
+{
+    pthread_t th[NWORK], tw;
+    int i, cok = 1, t1reg, t2reg, shared = 0;
+
+    printf("part4.6 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    /* A: deterministic lost-update model (steps labelled, no race) */
+    t1reg = shared;      /* T1 loads */
+    t2reg = shared;      /* T2 loads */
+    shared = t1reg + 1;  /* T1 stores */
+    shared = t2reg + 1;  /* T2 stores, overwriting T1 */
+    printf("lost-update-final=%d\n", shared);
+    report("simulated-lost-update-is-one", shared == 1);
+
+    for (i = 0; i &lt; NWORK; i++)
+        if (pthread_create(&amp;th[i], NULL, count_worker, NULL) != 0) cok = 0;
+    for (i = 0; i &lt; NWORK; i++)
+        pthread_join(th[i], NULL);
+    printf("locked-count=%ld\n", g_count);
+    report("locked-count-exact-80000",
+           cok &amp;&amp; g_count == (long)NWORK * PER);
+
+    for (i = 0; i &lt; NWORK; i++)
+        if (pthread_create(&amp;th[i], NULL, ordered_worker, NULL) != 0) cok = 0;
+    for (i = 0; i &lt; NWORK; i++)
+        pthread_join(th[i], NULL);
+    printf("ordered-counts=%ld,%ld\n", g_ca, g_cb);
+    report("global-order-both-exact",
+           cok &amp;&amp; g_ca == (long)NWORK * PER &amp;&amp;
+           g_cb == (long)NWORK * PER);
+
+    pthread_mutex_lock(&amp;g_gate);
+    if (pthread_create(&amp;tw, NULL, try_worker, NULL) != 0) cok = 0;
+    pthread_mutex_lock(&amp;g_done_mu);
+    while (!g_try_done)
+        pthread_cond_wait(&amp;g_done_cv, &amp;g_done_mu);
+    pthread_mutex_unlock(&amp;g_done_mu);
+    pthread_mutex_unlock(&amp;g_gate);
+    pthread_join(tw, NULL);
+    printf("trylock-held-is-ebusy=%d\n", g_try_rc == EBUSY);
+    report("trylock-held-ebusy", cok &amp;&amp; g_try_rc == EBUSY);
+
+    printf("part4.6 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part4.6 part4.6 miniature v1
+[x] version-string
+lost-update-final=1
+[x] simulated-lost-update-is-one
+locked-count=80000
+[x] locked-count-exact-80000
+ordered-counts=80000,80000
+[x] global-order-both-exact
+trylock-held-is-ebusy=1
+[x] trylock-held-ebusy
+part4.6 checks=5 failed=0
+</code></pre>
+<ul>
+<li><code>lost-update-final=1</code>: the §1 interleaving, step for step — two increments, one survivor.</li>
+<li><code>locked-count=80000</code>: the mutex makes the read-modify-write atomic; nothing is lost at any interleaving.</li>
+<li><code>ordered-counts=80000,80000</code>: global order ran 160,000 acquisitions (plus 160,000 unlocks — 320,000 lock/unlock operations) across four threads with no deadlock and no loss.</li>
+<li><code>trylock-held-is-ebusy=1</code>: the backoff atom, observed while provably held.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Act A is pure register choreography (see §1) ending at 1. Act B: each increment is a critical section on <code>g_mu</code>; sections serialise, so the counter reaches 4 × 20,000 under every schedule. Act C: each loop iteration takes A then B (the only order anywhere in the program); a waits-for edge can only point from B-waiters to A-holders, never back — no cycle is constructible, and 80,000 pairs complete. Act D: main holds the gate, the probe’s <code>trylock</code> fails <code>EBUSY</code>, the fact is announced, main unlocks and joins. <code>checks=5 failed=0</code> counts: version, lost-update, locked-exact, ordered-pair, EBUSY probe.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Flip one worker in act C to B-before-A and run under a timeout: it hangs (or, rarely, slips through if the timings miss). Restore the order. You have just manufactured — and cured — the textbook deadlock. Keep the timeout: this lab’s hang is the lesson.</li>
+<li>Remove act B’s mutex and run repeatedly: the count varies run to run and falls short. TSan build (Part 9) flags the exact line. Restore the lock; the variance dies with the race.</li>
+<li>Implement act C by trylock-backoff instead of ordering (lock A; trylock B; on failure unlock A and retry): counts still exact, completion still guaranteed here — then add a deterministic second thread that never backs off long enough and watch livelock’s opening moves (§4).</li>
+<li>Deliberately unlock <code>g_mu</code> from the wrong thread under an error-checking mutex (4.2): <code>EPERM</code> names the bug instantly. Repeat under a fast mutex: silent corruption. Detection is a kind choice.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>“It is only an <code>int</code> increment / only a flag”: multi-instruction operations race regardless of machine word size (§1).</li>
+<li>One lock-order exception on an error path: deadlock post-mortems are written about exactly that path (§2).</li>
+<li>Unlocking in a different order than locking is <em>fine</em> (release order is irrelevant) — confusing release order with acquisition order wastes audit effort; only acquisition order matters.</li>
+<li>Holding locks across joins, callbacks into unknown code, or blocking I/O: deadlock and inversion invitations (§4).</li>
+<li>Trusting a single passing run: races and deadlocks are schedule properties. Stress, sanitise, and re-read the interleavings (§3).</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>This lesson’s hierarchy discipline is ForgeServe’s lock law (Part 6): a numbered lock order documented in the code-review checklist (Appendix F), error-checking mutexes in Debug builds, TSan in CI (Part 16). BuildForge’s parallel scheduler (Part 18) takes the one-lock route wherever its queue allows and reserves multi-lock paths for the ordered pair act C models. When a field hang smells like deadlock, the runbook is §3: attach, dump every thread’s stack, read the waits-for cycle off the frames, and audit the acquisition order that created it.</p>
+<h2 id="production-readiness-checklist--races-and-deadlock-lock-order-as-law-tsan-as-evidence"><a class="header" href="#production-readiness-checklist--races-and-deadlock-lock-order-as-law-tsan-as-evidence">Production readiness checklist — races and deadlock: lock order as law, TSan as evidence</a></h2>
+<p>This lesson’s drills manufacture the failures; the production gate is that shipped code cannot reach
+them silently: a numbered order everywhere, sanitiser evidence on stress runs, and a timeout in
+every concurrency test so a hang is a failure, not a stuck CI job.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Numbered lock order, total</td><td>Lock inventory: every mutex/CV/rwlock ranked; acquisition-order graph reviewed including <strong>error paths</strong> (pitfall: the one exception)</td><td>Every multi-lock acquisition follows the ranking; zero exceptions without a written, reviewed justification</td></tr>
+<tr><td>No lock across the unknown</td><td>Audit (pitfall): no join, unknown callback, or blocking I/O while holding a lock</td><td>Critical sections contain only owned, bounded work (4.2 hold budgets); callback-under-lock sites fail review</td></tr>
+<tr><td>TSan clean on stress</td><td><code>-fsanitize=thread</code> CI: <code>TSAN_OPTIONS=halt_on_error=1</code> (flag verified via runtime <code>help=1</code>), running Act B/C shapes at multiplied iteration counts, repeated</td><td>Zero race reports across repeated runs; Act B total exact (80,000 shape) every run — a single pass is explicitly not evidence</td></tr>
+<tr><td>Checked mutexes in debug</td><td>Error-checking kind in dev builds; lab-4 wrong-thread unlock replay (<code>EPERM</code> vs silent corruption)</td><td>Ownership bugs surface in debug by construction, not in production by luck</td></tr>
+<tr><td>Deadlock drills under timeout</td><td>Lab-1 replay (one worker flipped to B-before-A) in the throwaway suite, always under <code>timeout</code></td><td>The suite <em>fails fast</em> on the manufactured cycle and names it; shipped order passes the same harness indefinitely</td></tr>
+<tr><td>Trylock/backoff only with progress proof</td><td>Lab-3 shape assessed per use: backoff retry counted, livelock bound stated</td><td>Any trylock loop has a retry counter, jittered backoff, and a livelock argument (who guarantees someone progresses)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Production-side: lock-order assertion failures (debug-checked builds),
+trylock retry counts per site, and a watchdog timeout that dumps every thread’s stack on expiry (§3
+runbook). CI-side: TSan report count gated at zero. Dashboard/CICD: any TSan finding or watchdog
+trip is a release blocker with the waits-for cycle reconstructed from the dump — attach, dump, read
+the cycle (4.6 §3).</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Manufactured deadlock (lab 1):</em> flip one worker’s order under timeout. Expected: harness kills
+and reports the <code>&lt;timeout&gt;</code> failure; restoring order passes. Fail: CI hangs instead of failing —
+the harness itself is then broken.</li>
+<li><em>Unguarded increment (lab 2):</em> remove Act B’s mutex; TSan names the racing accesses, totals vary
+run-to-run. Expected shipped code: TSan-clean exact totals. Fail: variance accepted as flakiness.</li>
+<li><em>Wrong-thread unlock (lab 4):</em> <code>EPERM</code> under error-checking, silent corruption under fast —
+shipped debug gate uses the former. Fail: a release-only bug class that debug could have caught.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> The safest rollback for a lock-order incident is collapsing to the
+one-lock design (BuildForge’s route per §Production notes) behind the existing interfaces — fewer
+ranks, fewer cycles. Never “fix” a deadlock by changing unlock order (release order is irrelevant;
+only acquisition order matters, §Pitfalls). Lock-rank documentation is versioned with the code: a
+rollback restores both, and any temporary rank exception carries an expiry condition in the review
+record.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) walk the lost-update interleaving and name the missing happens-before edge; (2) state Coffman’s four conditions and which prevention breaks which; (3) explain why global acquisition order makes cycles unconstructible; (4) describe trylock backoff’s livelock risk and its cure; (5) name the Windows differences (recursive-by-default, abandonment). If (1) is fuzzy, lab 2 is mandatory.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 4.6: Races &amp; Deadlock: Anatomy and Prevention — labelled lost updates, global ordering, and the backoff atom.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="94-rwlocks-once.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="96-thread-safety-taxonomy.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="94-rwlocks-once.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="96-thread-safety-taxonomy.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

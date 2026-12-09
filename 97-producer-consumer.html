@@ -1,0 +1,562 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 4.8 Producer-Consumer Queues: Bounded Handoff (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>The producer–consumer queue is Part 4’s payoff: a bounded FIFO where producers block when full, consumers block when empty, and one mutex plus two condition variables make both blocks correct. Two producers push fifty tagged items each into a capacity-4 ring; one consumer pops all hundred; afterwards every item is verified present exactly once and every producer’s subsequence is still in order. This is the shape inside every thread pool (4.11), every log pipeline, and ForgeServe’s request distributor — learn it here at miniature scale, with the invariants stated as checkable assertions.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 4.3: condition variables — <code>not_empty</code>/<code>not_full</code> are 4.3’s canonical wait, twice.</li>
+<li>Lesson 4.2: one mutex below both waits; the queue’s entire discipline is 4.2’s every-access rule.</li>
+<li>Lesson 4.4 §4: why this queue uses CVs (predicates over buffer state) rather than two semaphores.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Bounded queue</strong>: capacity-capped FIFO; producers block on full instead of growing memory without limit.</li>
+<li><strong>Ring buffer</strong>: fixed array with head/tail indices advancing modulo capacity; <code>count</code> distinguishes full from empty when head == tail.</li>
+<li><strong>Backpressure</strong>: a full queue pushing back on producers — boundedness converts overload into waiting (or rejection), never unbounded memory.</li>
+<li><strong>Per-producer order</strong>: with multiple producers, global order interleaves freely, but one producer’s items keep FIFO sequence (single-threaded enqueue preserves it).</li>
+<li><strong>Shutdown predicate</strong>: the <code>closing</code> flag consumers test alongside emptiness; broadcast on close (4.3, 4.11).</li>
+</ul>
+<h2 id="bridge-from-47"><a class="header" href="#bridge-from-47">Bridge from 4.7</a></h2>
+<p>4.7 classified library functions; 4.8 composes your own. The queue is the first structure where two predicates over the same mutex-guarded state must both be waited on without spinning — exactly the problem 4.3’s single CV could only half-solve. Two CVs, one mutex, one ring: the complete pattern, and the direct ancestor of 4.11’s pool.</p>
+<h2 id="1-the-ring-and-its-invariant"><a class="header" href="#1-the-ring-and-its-invariant">1. The ring and its invariant</a></h2>
+<p>The experiment’s queue (all fields under <code>g_mu</code>):</p>
+<pre><code class="language-c">#define CAP 4
+static int g_queue[CAP];
+static int g_head, g_tail, g_count;   /* pop from head, push at tail */
+/* invariant: g_count items live at head, head+1, ... (mod CAP);
+   empty iff g_count == 0; full iff g_count == CAP.              */
+</code></pre>
+<ul>
+<li>Indices advance modulo <code>CAP</code>. Head equals tail both when empty and when full — the separate <code>g_count</code> disambiguates, which is why designs that infer occupancy from indices alone need a sacrificed slot.</li>
+<li>FIFO order is a property of enqueue/dequeue through the same mutex: items leave in the order their pushes were serialised by the lock. No stronger order (and no weaker) is promised across producers.</li>
+<li>Capacity 4 is deliberately tiny: with 100 items in flight, the full/empty waits fire constantly, exercising both CVs under contention in a fraction of a second — stress by construction, not by volume.</li>
+</ul>
+<h2 id="2-producers-wait-on-not_full-consumers-on-not_empty"><a class="header" href="#2-producers-wait-on-not_full-consumers-on-not_empty">2. Producers wait on <code>not_full</code>, consumers on <code>not_empty</code></a></h2>
+<pre><code class="language-c">/* producer */
+pthread_mutex_lock(&amp;g_mu);
+while (g_count == CAP)
+    pthread_cond_wait(&amp;g_not_full, &amp;g_mu);
+g_queue[g_tail] = v; g_tail = (g_tail + 1) % CAP; g_count++;
+pthread_cond_signal(&amp;g_not_empty);        /* one item now exists */
+pthread_mutex_unlock(&amp;g_mu);
+
+/* consumer */
+pthread_mutex_lock(&amp;g_mu);
+while (g_count == 0)
+    pthread_cond_wait(&amp;g_not_empty, &amp;g_mu);
+v = g_queue[g_head]; g_head = (g_head + 1) % CAP; g_count--;
+pthread_cond_signal(&amp;g_not_full);         /* one slot now exists */
+pthread_mutex_unlock(&amp;g_mu);
+</code></pre>
+<ul>
+<li>Each side signals the <em>opposite</em> waiters after changing the count, under the mutex (4.3’s Card 2 order). <code>signal</code> suffices: one pop frees exactly one slot; one push creates exactly one item. (Shutdown in 4.11 needs <code>broadcast</code> because it must release <em>every</em> waiter at once — contrast there.)</li>
+<li>The <code>while</code> loops are 4.3’s spurious/stolen-wakeup armour: a consumer woken alongside another consumer re-tests <code>g_count == 0</code> and sleeps again if the item was taken.</li>
+<li>Item ownership transfers at the unlock: the consumer copies <code>v</code> out under the mutex (for pointers, ownership moves with the copy) and processes it unlocked — holding the queue mutex across processing would serialise the whole pipeline and invite 4.6’s inversion windows.</li>
+</ul>
+<h2 id="3-what-the-experiment-proves-and-how"><a class="header" href="#3-what-the-experiment-proves-and-how">3. What the experiment proves (and how)</a></h2>
+<p>After both producers and the consumer join, <code>main</code> verifies three properties over the recorded consumption order:</p>
+<ul>
+<li><strong>Completeness + exactly-once:</strong> a <code>seen[]</code> table over the value space (<code>producer*10000 + seq</code>) shows all 100 expected items present; with exactly 100 pops recorded, presence of all 100 distinct items is exactly-once by counting (100 pops, 100 distinct values, no room for a duplicate).</li>
+<li><strong>Per-producer order:</strong> scanning the consumption order, each producer’s sequence numbers strictly increase — FIFO within a producer survives arbitrary cross-producer interleaving, because one producer’s pushes serialise in its own program order.</li>
+<li><strong>Boundedness under pressure:</strong> capacity 4 with 100 items forces both waits to fire throughout; completion itself (no hang, no lost wakeup) is the liveness evidence. A lost signal anywhere would hang the run — the timeout in your test harness is the detector (4.6 §3).</li>
+</ul>
+<p>Note what is <em>not</em> asserted: global order across producers (meaningless), timing (irrelevant), or any thread ID. The assertions are schedule-independent properties — the only kind this book accepts as proof.</p>
+<h2 id="4-variations-unbounded-priority-and-rejection"><a class="header" href="#4-variations-unbounded-priority-and-rejection">4. Variations: unbounded, priority, and rejection</a></h2>
+<ul>
+<li><strong>Unbounded queues</strong> trade backpressure for memory risk: a fast producer against a dead consumer grows the heap until the OOM killer adjudicates. Acceptable only with an external bound (connection caps, byte credits) — bounded-by-default is this book’s rule (Appendix F).</li>
+<li><strong>Priority queues</strong> replace FIFO with a heap under the same mutex/CV skeleton; the predicates become “heap non-empty” and the ordering guarantee changes — state it in the type’s name and comment, or callers will assume FIFO.</li>
+<li><strong>Rejection instead of blocking:</strong> <code>try</code>-push variants (non-blocking enqueue returning <code>EBUSY</code>-style failure) serve overload-shedding paths (ForgeServe’s accept loop, 4.4’s admission semaphore in queue clothing). Blocking is correct for internal work queues; rejection is correct at trust boundaries.</li>
+<li><strong>Multiple consumers</strong> need no structural change (each signals <code>not_full</code> per pop) but do change ordering beyond per-producer FIFO — a single consumer’s order proof (§3) becomes a set-membership proof. 4.11’s pool is exactly this variant with task payloads.</li>
+<li>Shutdown is deferred to 4.11, where <code>closing</code> + broadcast + drain-or-drop policy is the pool’s whole termination contract. Remember the shape from 4.3’s production notes: predicate first, broadcast second, join third.</li>
+</ul>
+<h2 id="5-the-windows-twin-condition-variables-wearing-a-queue"><a class="header" href="#5-the-windows-twin-condition-variables-wearing-a-queue">5. The Windows twin: condition variables wearing a queue</a></h2>
+<p>Windows has no queue primitive either (its thread-pool work queues are a service, below); the composition translates one-for-one. Fact-checked against Microsoft Learn’s condition-variable documentation (4.3 §5):</p>
+<pre><code class="language-c">/* Windows queue skeleton: CRITICAL_SECTION + two CONDITION_VARIABLEs */
+EnterCriticalSection(&amp;qm);
+while (count == CAP)  SleepConditionVariableCS(&amp;not_full, &amp;qm, INFINITE);
+queue[tail] = v; tail = (tail + 1) % CAP; count++;
+WakeConditionVariable(&amp;not_empty);
+LeaveCriticalSection(&amp;qm);
+</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td><code>pthread_mutex_t g_mu</code></td><td><code>CRITICAL_SECTION</code> (or <code>SRWLOCK</code> + <code>SleepConditionVariableSRW</code>)</td></tr>
+<tr><td><code>pthread_cond_t not_empty/not_full</code></td><td>two <code>CONDITION_VARIABLE</code>s, <code>CONDITION_VARIABLE_INIT</code></td></tr>
+<tr><td><code>pthread_cond_wait(&amp;cv, &amp;mu)</code></td><td><code>SleepConditionVariableCS(&amp;cv, &amp;cs, INFINITE)</code></td></tr>
+<tr><td><code>pthread_cond_signal</code></td><td><code>WakeConditionVariable</code></td></tr>
+<tr><td>shutdown <code>pthread_cond_broadcast</code></td><td><code>WakeAllConditionVariable</code></td></tr>
+<tr><td>library queue service</td><td>Win32 thread pool (<code>CreateThreadpoolWork</code>) — a managed pool (4.11) whose queue you neither see nor bound</td></tr>
+</tbody>
+</table>
+</div>
+<p>The semantics carry over exactly — including the discipline that wakes happen with state already changed, and Microsoft’s tip (4.3) that waking after releasing the lock can cut context switches, at the price of the predicate’s atomicity argument becoming yours to re-derive. For a bounded queue under test, signal-inside remains the book’s rule on both platforms.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--push-awaiting-space"><a class="header" href="#card-1--push-awaiting-space">Card 1 — push, awaiting space</a></h3>
+<pre><code class="language-c">pthread_mutex_lock(&amp;g_mu);
+while (g_count == CAP)
+    pthread_cond_wait(&amp;g_not_full, &amp;g_mu);
+g_queue[g_tail] = v; g_tail = (g_tail + 1) % CAP; g_count++;
+pthread_cond_signal(&amp;g_not_empty);
+pthread_mutex_unlock(&amp;g_mu);
+</code></pre>
+<h3 id="card-2--pop-awaiting-an-item"><a class="header" href="#card-2--pop-awaiting-an-item">Card 2 — pop, awaiting an item</a></h3>
+<pre><code class="language-c">pthread_mutex_lock(&amp;g_mu);
+while (g_count == 0)
+    pthread_cond_wait(&amp;g_not_empty, &amp;g_mu);
+v = g_queue[g_head]; g_head = (g_head + 1) % CAP; g_count--;
+pthread_cond_signal(&amp;g_not_full);
+pthread_mutex_unlock(&amp;g_mu);
+</code></pre>
+<h3 id="card-3--verify-exactly-once-after-join"><a class="header" href="#card-3--verify-exactly-once-after-join">Card 3 — verify exactly-once after join</a></h3>
+<pre><code class="language-c">/* 100 pops recorded; all 100 distinct values in seen[] =&gt; each once */
+for (p = 0; p &lt; NPROD; p++)
+    for (i = 0; i &lt; PER; i++)
+        if (!g_consumed[VAL(p, i)]) exactly_once = 0;
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Queue lock</td><td><code>pthread_mutex_t</code></td><td><code>CRITICAL_SECTION</code> / <code>SRWLOCK</code></td></tr>
+<tr><td>Waits</td><td>two CVs + <code>pthread_cond_wait</code></td><td><code>SleepConditionVariableCS/SRW</code> ×2</td></tr>
+<tr><td>Wakeup</td><td><code>pthread_cond_signal</code> per side</td><td><code>WakeConditionVariable</code> per side</td></tr>
+<tr><td>Shutdown wake</td><td><code>pthread_cond_broadcast</code></td><td><code>WakeAllConditionVariable</code></td></tr>
+<tr><td>Managed alternative</td><td>none in POSIX</td><td>Win32 thread pool work items</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Two producer threads push 50 tagged items each (<code>producer*10000 + seq</code>) into a capacity-4 ring; one consumer pops exactly 100 items, recording values and order. After the joins, <code>main</code> asserts completeness/exactly-once (100 distinct values in 100 pops) and per-producer increasing order. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 4.8: producer-consumer miniature.
+   Bounded FIFO queue, capacity 4, one mutex + not_empty/not_full conds.
+   Two producers push 50 tagged items each; one consumer pops all 100.
+   Afterwards: every item seen exactly once, per-producer order kept. */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;pthread.h&gt;
+
+#define VERSION "part4.8 miniature v1"
+#define CAP 4
+#define NPROD 2
+#define PER 50
+#define VAL(pid, seq) ((pid) * 10000 + (seq))
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_not_empty = PTHREAD_COND_INITIALIZER;
+static pthread_cond_t g_not_full = PTHREAD_COND_INITIALIZER;
+static int g_queue[CAP];
+static int g_head, g_tail, g_count;
+static int g_consumed[(NPROD) * 10000];
+static int g_order[NPROD * PER];
+static int g_nconsumed;
+
+static void *producer(void *arg)
+{
+    long pid = (long)arg;
+    int i;
+    for (i = 0; i &lt; PER; i++) {
+        pthread_mutex_lock(&amp;g_mu);
+        while (g_count == CAP)
+            pthread_cond_wait(&amp;g_not_full, &amp;g_mu);
+        g_queue[g_tail] = VAL((int)pid, i);
+        g_tail = (g_tail + 1) % CAP;
+        g_count++;
+        pthread_cond_signal(&amp;g_not_empty);
+        pthread_mutex_unlock(&amp;g_mu);
+    }
+    return NULL;
+}
+
+static void *consumer(void *arg)
+{
+    int i;
+    (void)arg;
+    for (i = 0; i &lt; NPROD * PER; i++) {
+        int v;
+        pthread_mutex_lock(&amp;g_mu);
+        while (g_count == 0)
+            pthread_cond_wait(&amp;g_not_empty, &amp;g_mu);
+        v = g_queue[g_head];
+        g_head = (g_head + 1) % CAP;
+        g_count--;
+        pthread_cond_signal(&amp;g_not_full);
+        pthread_mutex_unlock(&amp;g_mu);
+        g_consumed[v] = 1;
+        g_order[g_nconsumed++] = v;
+    }
+    return NULL;
+}
+
+int main(void)
+{
+    pthread_t prod[NPROD], cons;
+    int i, p, cok = 1, exactly_once = 1, order_ok = 1;
+    int last[NPROD];
+
+    printf("part4.8 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    if (pthread_create(&amp;cons, NULL, consumer, NULL) != 0) cok = 0;
+    for (p = 0; p &lt; NPROD; p++)
+        if (pthread_create(&amp;prod[p], NULL, producer,
+                           (void *)(long)p) != 0) cok = 0;
+    for (p = 0; p &lt; NPROD; p++)
+        pthread_join(prod[p], NULL);
+    pthread_join(cons, NULL);
+
+    printf("consumed=%d\n", g_nconsumed);
+    report("consumer-got-all-100", cok &amp;&amp; g_nconsumed == NPROD * PER);
+
+    for (p = 0; p &lt; NPROD; p++)
+        for (i = 0; i &lt; PER; i++)
+            if (!g_consumed[VAL(p, i)]) exactly_once = 0;
+    printf("exactly-once=%d\n", exactly_once);
+
+    last[0] = -1; last[1] = -1;
+    for (i = 0; i &lt; g_nconsumed; i++) {
+        int v = g_order[i];
+        int pid = v / 10000, seq = v % 10000;
+        if (seq &lt;= last[pid]) order_ok = 0;
+        last[pid] = seq;
+    }
+    printf("per-producer-order=%d\n", order_ok);
+    report("every-item-exactly-once-in-order",
+           exactly_once &amp;&amp; order_ok);
+
+    printf("part4.8 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part4.8 part4.8 miniature v1
+[x] version-string
+consumed=100
+[x] consumer-got-all-100
+exactly-once=1
+per-producer-order=1
+[x] every-item-exactly-once-in-order
+part4.8 checks=3 failed=0
+</code></pre>
+<ul>
+<li><code>consumed=100</code>: no item lost, no phantom item, no hang under constant full/empty pressure.</li>
+<li><code>exactly-once=1</code>: all 100 distinct tags present among 100 pops (§3’s counting argument).</li>
+<li><code>per-producer-order=1</code>: each producer’s sequence increased monotonically through the consumption order, despite free interleaving between producers.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Producers alternate grabbing <code>g_mu</code>; whenever <code>g_count</code> hits 4 the next producer sleeps on <code>not_full</code> until the consumer’s pop signals it; whenever <code>g_count</code> is 0 the consumer sleeps on <code>not_empty</code> until a push signals it. Pushes serialise in lock order, so each producer’s items enter the ring in its own sequence; pops serialise likewise, preserving the ring’s FIFO. The consumer copies each value out under the mutex (<code>v = g_queue[g_head]</code>), then marks <code>seen</code> and appends to the order log after unlocking, so producers refill during processing. At 100 pops the consumer exits; joins return; the two verification scans pass by the arguments in §3. <code>checks=3 failed=0</code> counts: version, consumed-all, exactly-once-in-order.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Signal the wrong CV on push (<code>not_full</code> instead of <code>not_empty</code>): the consumer sleeps forever once the queue first empties — hang under a timeout. Swap back; the pairing in §2 is the whole protocol.</li>
+<li>Replace <code>signal</code> with <code>broadcast</code> on both sides: results unchanged; wakeups grow only modestly here — a push broadcast wakes at most the one consumer waiting on <code>not_empty</code>, a pop broadcast at most the two producers on <code>not_full</code> (at most ~2x per event, ~1.5x overall), never quadrupled. Adding a second consumer does not by itself make broadcast matter: one signal per item still suffices for a one-item predicate; broadcast is for one state change that must release many waiters (shutdown, §2). Know which regime you are in.</li>
+<li>Drop the <code>while</code> to <code>if</code> in the consumer: with one consumer it <em>usually</em> works — add the second consumer from §4 and it pops from an empty ring (<code>g_count</code> goes negative, indices corrupt). The single-consumer luck is 4.3’s warning in queue form.</li>
+<li>Set <code>CAP</code> to 1000 (never full): both <code>not_full</code> waits become dead code and the run gets faster and <em>less</em> tested. Boundedness is a test-coverage feature as much as a resource one (§1).</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Processing items while holding the queue mutex: serialises producers behind your slowest item (§2) — copy out, unlock, process.</li>
+<li>Signalling before state change, or outside the mutex without re-deriving the argument: lost wakeups (4.3 lab 2).</li>
+<li>One CV for both directions: wakeups cross-talk (a push signals consumers on <code>not_empty</code>, a pop signals producers on <code>not_full</code>; either signal waking both sides is fine correctness-wise — the loops re-test — but shutdown broadcasts wake everyone needlessly; two CVs is the clean shape).</li>
+<li>Inferring full/empty from head==tail without <code>g_count</code>: the sacrificed-slot bug (§1).</li>
+<li>Unbounded growth by default: §4. A queue without a stated bound is a memory leak with good PR.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>ForgeServe’s distributor is this queue with connection structs as payloads and 4.11’s pool as its consumers; BuildForge’s job queue (Part 18) is this queue with priorities (§4) and rejection at the trust boundary. Both inherit §3’s verification style in their test suites: tag every item with producer+sequence, assert exactly-once and per-producer order after drain. The capacity number is a tuning decision made with Part 9 measurements — start small (this lesson’s 4 found every bug the labs exhibit).</p>
+<h2 id="production-readiness-checklist--bounded-queues-capacity-as-policy-exactly-once-as-evidence"><a class="header" href="#production-readiness-checklist--bounded-queues-capacity-as-policy-exactly-once-as-evidence">Production readiness checklist — bounded queues: capacity as policy, exactly-once as evidence</a></h2>
+<p>An unbounded queue is “a memory leak with good PR” (§Pitfalls); this gate makes the bound, the
+full-policy, and the drain semantics explicit, testable numbers instead of emergent behaviour under
+load.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Capacity is a stated number</td><td><code>CAP</code> in configuration with the sizing rationale (start small per §Production notes; Part 9 measurement to grow)</td><td>Capacity documented with its memory bound (CAP × max payload); the lab-4 <code>CAP=1000</code> shape (waits become dead code, coverage evaporates) is a review failure</td></tr>
+<tr><td>Full policy is chosen, not emergent</td><td><code>not_full</code> wait vs rejection (§4 variations) exercised at the boundary in tests</td><td>Producers either block within a stated bound or shed with a counter; silent unbounded growth or silent drop both fail</td></tr>
+<tr><td>Two-CV pairing correct</td><td>Lab-1 replay (wrong CV ⇒ hang) under timeout in the throwaway; shipped push signals <code>not_empty</code>, pop signals <code>not_full</code></td><td>The pairing is exercised by the bound test reaching full <em>and</em> empty; a consumer-timeout assertion guards the hang shape</td></tr>
+<tr><td><code>while</code> loops both sides</td><td>Lab-3 replay: <code>if</code>-guarded consumer pops negative with a second consumer</td><td>Multi-consumer test passes exactly-once; single-consumer luck is not accepted as evidence</td></tr>
+<tr><td>Process outside the lock</td><td>Hold-time audit (§2): copy out under lock, process after unlock</td><td>Producer/consumer latency never stretches other waiters’ lock hold; the queue mutex’s hold budget is stated</td></tr>
+<tr><td>Exactly-once + per-producer order</td><td>Tagged-item soak (Act shape ×multiplied): producer id + sequence asserted complete, distinct, and ordered per producer after drain</td><td>Zero missing, zero duplicate, zero reordered sequences across soak runs and TSan-clean</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Emit queue depth gauge + high-water mark,
+time-producers-spend-blocked-on-<code>not_full</code> (the backpressure signal), shed/reject counts by policy,
+and consumer lag (sequence gaps per producer). Dashboard: depth high-water vs CAP, blocked-producer
+duration p99, shed rate. Alert on monotonic depth growth — that is a consumer falling behind or a
+producer policy silently unbounded.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li><em>Wrong CV (lab 1):</em> signal <code>not_full</code> on push; consumer hangs under timeout once the ring first
+empties (throwaway). Expected shipped: pairing correct, bound test reaches both extremes. Fail:
+any test that never fills or never empties the ring.</li>
+<li><em><code>if</code> consumer (lab 3):</em> second consumer added; empty pops corrupt indices in the throwaway.
+Expected shipped: <code>while</code> re-test keeps counts exact. Fail: negative count reachable.</li>
+<li><em>Broadcast both sides (lab 2):</em> correct; wakeups bounded by the waiters per CV (at most
+~2x per event here). Expected: signal counts match the one-waiter-per-predicate proof, or
+broadcast is the documented cost (shutdown). Fail: wakeup storms unmeasured under load.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Capacity and full-policy are configuration: rollback restores the
+previous CAP/policy values, then <em>drains</em> — never drops — in-flight items; the drain-vs-drop choice
+(§4) is part of the rollback record. Changing capacity changes the memory bound multiplicatively
+(CAP × payload), so the rollback must re-check the 3.3 commit budget. Priority/rejection variants
+(§4) ship only behind the same exactly-once evidence; a priority queue’s reordering must be asserted
+as policy, not discovered as a bug.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) recite the ring invariant and why <code>g_count</code> exists; (2) explain which CV each side signals and why <code>signal</code> suffices here but shutdown needs broadcast; (3) state the exactly-once counting argument and the per-producer order argument; (4) name the Windows translation of all four operations; (5) choose bounded-blocking vs rejection for a trust-boundary queue. If (3) is fuzzy, re-derive §3 before 4.11.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 4.8: Producer-Consumer Queues: Bounded Handoff — one mutex, two condition variables, exactly-once proof.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="96-thread-safety-taxonomy.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="98-lockfree.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="96-thread-safety-taxonomy.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="98-lockfree.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

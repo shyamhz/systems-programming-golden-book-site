@@ -1,0 +1,588 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--172-slices-cursors--streaming-buffers-reading-text-without-copying-it-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--172-slices-cursors--streaming-buffers-reading-text-without-copying-it-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 17.1 Text, bytes, encodings &amp; newlines · 0.4 Arrays &amp; Strings · Part 1 <code>fread</code>.</p>
+<p><strong>New words in this lesson</strong> — <em>slice</em> (a view of a span of bytes: a pointer plus a length; it owns nothing) · <em>cursor</em> (a bookmark that walks through a slice one byte at a time) · <em>zero-copy</em> (working with the original bytes instead of duplicating them) · <em>chunk</em> (one block of bytes as delivered by a single read) · <em>carry-over</em> (leftover bytes kept because the next chunk has not arrived yet).</p>
+<p><strong>Bridge:</strong> 17.1 taught you that text is bytes plus a length — and that hunting for a terminating NUL with <code>strlen</code> is slow and can be fooled. This lesson builds the two tools professionals reach for instead: the <strong>slice</strong> (look at any span of bytes, no copying) and the <strong>cursor</strong> (walk a span byte by byte). Together they are how TailForge reads journal lines and diffs without wasting a single <code>malloc</code>.</p>
+<p><strong>1-line essence:</strong> Never copy text just to measure, search or walk it — a slice (pointer + length) views any span, and a cursor walks it one byte at a time.</p>
+<h2 id="1-the-slice-a-window-not-a-copy"><a class="header" href="#1-the-slice-a-window-not-a-copy">1. The slice: a window, not a copy</a></h2>
+<p>Think of a long strip of bytes sitting in memory. A <strong>slice</strong> is a post-it note stuck on that strip: where it starts, and how long it is. Moving the note costs nothing and copies nothing. Everything you did in 17.1 with NUL-terminated strings — measuring, searching, comparing — slices do with the note’s length instead:</p>
+<pre><code class="language-c">typedef struct {
+    const unsigned char *data;  /* first byte of the span */
+    size_t len;                 /* how many bytes follow it */
+} slice_t;
+</code></pre>
+<pre><code>buffer:   p o r t = 8 0 8 0 \n h o s t = l o c a l h o s t \n
+          ^^^^^^^^^
+          slice A = { data = &amp;buffer[0], len = 5 }   reading: "port="
+                    ^^^^^^^
+                    slice B = { data = &amp;buffer[5], len = 4 }   reading: "8080"
+</code></pre>
+<p>Three rules keep slices safe (tape these to your monitor):</p>
+<ol>
+<li><strong>A slice never owns its bytes.</strong> The buffer it points into must stay alive and unchanged while the slice exists. If the buffer is freed or refilled, the slice dangles (see Pitfalls).</li>
+<li><strong>A slice is not a C string.</strong> There may be no NUL at <code>data[len]</code> — <code>strlen</code> and <code>printf("%s")</code> would run past the end. Print slices with <code>fwrite(data, 1, len, stdout)</code>, which prints exactly <code>len</code> bytes including any embedded NUL. (<code>%.*s</code> with <code>(int)len</code> caps at <code>len</code> but <em>also stops at the first embedded NUL</em>, so it is only safe for NUL-free text — never use it as the general slice printer.)</li>
+<li><strong>Use length-aware functions.</strong> Search with <code>memchr</code> (bounded by a length), compare with <code>memcmp</code> (bounded by a length). Lesson 17.3 is devoted to the string functions that follow this rule — and the dangerous ones that do not.</li>
+</ol>
+<p><strong>Making slices:</strong> from a C string, <code>slice_t s = { (const unsigned char *)text, strlen(text) };</code>. A sub-slice is pure pointer arithmetic: the bytes after the <code>=</code> in “port=8080” start at <code>data + 5</code> with length <code>len - 5</code>. The experiment at the bottom does exactly this, step by step.</p>
+<h2 id="2-the-cursor-walking-a-slice-byte-by-byte"><a class="header" href="#2-the-cursor-walking-a-slice-byte-by-byte">2. The cursor: walking a slice byte by byte</a></h2>
+<p>A <strong>cursor</strong> is a slice plus a position. It answers the two questions every parser asks thousands of times: <em>what byte is next?</em> and <em>am I finished?</em></p>
+<pre><code class="language-c">typedef struct {
+    slice_t s;
+    size_t pos;                  /* next byte to read */
+} cursor_t;
+
+int cursor_peek(const cursor_t *c)   /* byte at pos, or -1 at end; does not move */
+{
+    if (!c || c-&gt;pos &gt;= c-&gt;s.len) return -1;
+    return c-&gt;s.data[c-&gt;pos];
+}
+
+int cursor_next(cursor_t *c)         /* byte at pos, then advance; -1 at end */
+{
+    int b = cursor_peek(c);
+    if (b &gt;= 0) c-&gt;pos++;
+    return b;
+}
+
+int cursor_at_end(const cursor_t *c) /* 1 when exhausted, else 0 */
+{
+    return !c || c-&gt;pos &gt;= c-&gt;s.len;
+}
+
+slice_t cursor_rest(const cursor_t *c) /* the unread tail as a slice */
+{
+    slice_t r;
+    if (!c) { r.data = NULL; r.len = 0; return r; }
+    if (c-&gt;pos &gt; c-&gt;s.len) {          /* guard: len-pos would underflow (size_t) */
+        r.data = c-&gt;s.data ? c-&gt;s.data + c-&gt;s.len : NULL;
+        r.len = 0;
+        return r;
+    }
+    r.data = c-&gt;s.data + c-&gt;pos;
+    r.len  = c-&gt;s.len - c-&gt;pos;
+    return r;
+}
+</code></pre>
+<p><strong>Why <code>int</code> and -1?</strong> Bytes are 0–255, so -1 can never be a real byte: end-of-input is unambiguous. No <code>errno</code>, no globals, no hidden state — the cursor is a value you pass around (the Part 15 API contract, applied to text). Thread-safe: yes, provided each thread has its own cursor. Reentrant: yes.</p>
+<p><strong>Hand-trace</strong> on the 5 bytes <code>a 5 0 \n b</code> (positions 0–4): <code>peek</code> → <code>'a'</code>, pos stays 0. <code>next</code> → <code>'a'</code>, pos 1. <code>next</code> → <code>'5'</code>, pos 2. <code>rest</code> → a slice of length 3 reading <code>0\nb</code>, starting at <code>data + 2</code>. Three more <code>next</code> calls return <code>'0'</code>, <code>'\n'</code>, <code>'b'</code>; the fourth returns <strong>-1</strong> and <code>at_end</code> is 1. Trace it on paper before you compile anything — in Part 17 you will hand-trace every algorithm this way.</p>
+<h2 id="3-streaming-when-the-text-is-bigger-than-memory"><a class="header" href="#3-streaming-when-the-text-is-bigger-than-memory">3. Streaming: when the text is bigger than memory</a></h2>
+<p>Real files do not arrive whole. A stream of reads hands you <strong>chunks</strong>, and a chunk boundary can fall anywhere — even in the middle of a line. (Which API delivers short chunks matters: POSIX <code>read</code> and Windows <code>ReadFile</code> on pipes/sockets/consoles genuinely return short counts with more data coming, so the carry-over loop below is built for them. <code>fread</code> is different — a short <code>fread</code> count is terminal, EOF or error; see Platform nuances.)</p>
+<pre><code>read 1:  k e y = v a            -&gt; no newline found: carry all 6 bytes, read more
+read 2:  l u e \n x = 1 \n      -&gt; buffer now: key=value\nx=1\n
+                                               ^^^^^^^^^^        emit line "key=value" (strip the \n, and a \r before it)
+buffer after read 2:  x = 1 \n  -&gt; carry-over tail for the next round
+</code></pre>
+<p>The standard fix is a <strong>carry-over tail</strong>: keep the unconsumed bytes, top the buffer up with the next read, and only emit complete units. The tail moves with one <code>memmove</code> per emitted line that leaves a tail (a buffer holding several lines needs a move after each) — cheap, and each move is bounded by your longest line.</p>
+<p>Three boundaries deserve respect: a line can split across chunks (carry the bytes); a CRLF pair can split between <code>\r</code> and <code>\n</code> (do not decide yet — wait for the next byte); a UTF-8 character can split across chunks (carry the bytes whole, decode only complete characters — 17.1’s rule). Byte-based slicing handles all three the same way, on every platform. On Windows, open the file <code>"rb"</code> so no byte is translated under you (17.1 §3).</p>
+<h2 id="function-cards-the-two-length-aware-workhorses"><a class="header" href="#function-cards-the-two-length-aware-workhorses">Function cards (the two length-aware workhorses)</a></h2>
+<p><strong><code>void *memchr(const void *s, int c, size_t n)</code></strong> (<code>&lt;string.h&gt;</code>, standard C99, every platform incl. Windows UCRT) — Finds the first byte equal to <code>c</code> (converted to <code>unsigned char</code>) among the first <code>n</code> bytes at <code>s</code>. Returns a pointer to that byte, or <code>NULL</code> when absent. Sets no <code>errno</code>. Cost: one pass over the searched bytes. Thread-safe: yes. Reentrant: yes. Async-signal-safe: yes. <em>This is the slice search:</em> <code>memchr(slice.data, '=', slice.len)</code>.</p>
+<p><strong><code>int memcmp(const void *a, const void *b, size_t n)</code></strong> (<code>&lt;string.h&gt;</code>) — Compares <code>n</code> bytes as <code>unsigned char</code> values. Returns &lt;0, 0, or &gt;0 (only the sign is promised). Sets no <code>errno</code>. Thread-safe: yes. Reentrant: yes. Async-signal-safe: yes. <em>Slice equality:</em> lengths equal AND <code>memcmp(a.data, b.data, a.len) == 0</code>.</p>
+<h2 id="experiment-split-port8080-without-copying-a-byte"><a class="header" href="#experiment-split-port8080-without-copying-a-byte">Experiment: split “port=8080” without copying a byte</a></h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+typedef struct {
+    const unsigned char *data;
+    size_t len;
+} slice_t;
+
+static int checks = 0;
+static int failed = 0;
+#define CHECK(cond) do { checks++; if (!(cond)) failed++; } while (0)
+
+static void show(const char *label, slice_t v)
+{
+    printf("%s len=%zu : ", label, v.len);
+    fwrite(v.data, 1, v.len, stdout);  /* exact bytes, incl. any embedded NUL */
+    printf("\n");
+}
+
+int main(void)
+{
+    const char *text = "port=8080\nhost=localhost\n";
+    slice_t all = { (const unsigned char *)text, strlen(text) };
+    const unsigned char *eq, *nl;
+    slice_t key, val;
+
+    eq = memchr(all.data, '=', all.len);
+    CHECK(eq != NULL);
+    if (!eq) { printf("part17.2 checks=%d failed=%d\n", checks, failed); return 1; }
+    nl = memchr(eq, '\n', all.len - (size_t)(eq - all.data));
+    CHECK(nl != NULL);
+    if (!nl) { printf("part17.2 checks=%d failed=%d\n", checks, failed); return 1; }
+
+    key.data = all.data;   key.len = (size_t)(eq - all.data);
+    val.data = eq + 1;     val.len = (size_t)(nl - (eq + 1));
+    CHECK(key.len == 4 &amp;&amp; memcmp(key.data, "port", 4) == 0);
+    CHECK(val.len == 4 &amp;&amp; memcmp(val.data, "8080", 4) == 0);
+    CHECK(all.len == 25);
+    show("key  ", key);
+    show("value", val);
+    printf("part17.2 checks=%d failed=%d\n", checks, failed);
+    return failed ? 1 : 0;
+}
+</code></pre>
+<p><strong>Expected output:</strong> <code>key   len=4 : port</code>, <code>value len=4 : 8080</code>, then <code>part17.2 checks=5 failed=0</code>. Compile with <code>gcc -std=c99 -Wall -Wextra -Wpedantic</code> (Linux/macOS/BSD) or <code>cl /std:c11</code> (Windows). Notice: not one byte was copied and nothing was allocated — two slices into a string literal did all the work. (Walking to the <em>second</em> line is Checkpoint 3.)</p>
+<p><strong>Break it (predict, then run):</strong> (1) Replace the <code>fwrite</code> in <code>show</code> with <code>printf("%s", (const char *)v.data)</code> — it prints past the slice into the rest of the line. Slice printing needs the length, always (and even <code>%.*s</code> would silently truncate at an embedded NUL — <code>fwrite</code> does not). (2) Write <code>val.data[0] = '9';</code> — as shipped this does not even compile (<code>val.data</code> is <code>const unsigned char *</code>: assignment to a read-only location). Only if you first cast away <code>const</code> would the write reach the string literal in read-only memory and crash. Slices into literals are views, not workbenches. (3) Delete the <code>!nl</code> guard and feed text with no newline — <code>nl</code> is <code>NULL</code> and the length arithmetic goes wild. Guard every search result before you use it.</p>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li><strong>Dangling slice:</strong> freeing or refilling the parent buffer while a slice still points into it. Slice lifetime = parent lifetime.</li>
+<li><strong><code>printf("%s", slice)</code>:</strong> overruns. Print with <code>fwrite(data, 1, len, f)</code> (exact, embedded-NUL-safe); <code>%.*s</code> with <code>(int)len</code> also stops at an embedded NUL, and lengths above <code>INT_MAX</code> need chunked printing either way — Part 15.</li>
+<li><strong>Assuming a NUL at <code>data[len]</code>:</strong> correct only when the parent bytes happen to have one there. Never rely on it.</li>
+<li><strong>Off-by-one in <code>cursor_rest</code>:</strong> test pos=0 (whole slice) and pos=len (empty slice) — both must work.</li>
+<li><strong>Deciding a line ending at <code>\r</code>:</strong> with streaming, the <code>\n</code> may be in the next chunk. Carry the <code>\r</code> over and decide when its partner arrives (or not).</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li>TailForge slices journal buffers in place; the one deliberate copy is when a record must outlive the chunk it arrived in. Zero-copy by default, copy by decision.</li>
+<li><code>(pointer, length)</code> signatures make ownership auditable at a glance — the Part 15 discipline applied to text.</li>
+<li><code>memchr</code> costs one pass over the bytes it searches. Smarter per-byte matching tricks (17.4–17.5) only pay off on long texts or many patterns; measure before you upgrade.</li>
+</ul>
+<h2 id="verbatim-detail-chunk-boundary-carry-over--crlf-pairs-and-utf-8-sequences-split-across-reads"><a class="header" href="#verbatim-detail-chunk-boundary-carry-over--crlf-pairs-and-utf-8-sequences-split-across-reads">Verbatim detail: chunk-boundary carry-over — CRLF pairs and UTF-8 sequences split across reads</a></h2>
+<p>§3 gave the shape; this section prices every boundary decision. A streamer has
+exactly three places a chunk can lie to you, and each has a different cure.</p>
+<h3 id="the-three-split-points-worked"><a class="header" href="#the-three-split-points-worked">The three split points, worked</a></h3>
+<p>Feed the bytes <code>key=value\r\nx=1\n</code> in two chunks that end mid-stream:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Chunk ends with</th><th>Split inside</th><th>Wrong move</th><th>Right move</th></tr>
+</thead>
+<tbody>
+<tr><td><code>...value\r</code></td><td>the CRLF pair</td><td>emit line <code>value</code> now, then treat next chunk’s <code>\n</code> as an empty line</td><td>hold the <code>\r</code> undecided in carry-over; decide when the next byte arrives</td></tr>
+<tr><td><code>...val\xC3</code> (first half of <code>é</code>)</td><td>a UTF-8 character</td><td>decode/search the half character</td><td>carry the lone lead byte whole; decode only when complete (17.1)</td></tr>
+<tr><td><code>...ke</code></td><td>a line / a key</td><td>emit a partial line to the consumer</td><td>emit nothing; keep all carry bytes for the next round</td></tr>
+</tbody>
+</table>
+</div>
+<p>The emitter’s state is therefore not just bytes but a verdict queue: <em>complete
+lines ready</em>, <em>one undecided trailing CR</em>, <em>one incomplete trailing character</em>.
+A <code>\r</code> is undecided because both endings are still possible: lone CR (old Mac
+style, line ends) or CRLF (pair, line ends, next byte consumed). Either way a
+line ends — what differs is whether the following <code>\n</code> is swallowed or starts
+an empty line. Waiting one byte removes the ambiguity for free.</p>
+<h3 id="carry-over-arithmetic-with-offsets"><a class="header" href="#carry-over-arithmetic-with-offsets">Carry-over arithmetic, with offsets</a></h3>
+<p>Buffer holds <code>port=8080\nhost=loc</code> after read 2, but only the first line is
+complete. The line slice is <code>{data, 10}</code> (<code>port=8080\n</code> is 10 bytes); the
+carry tail is <code>{data+10, 8}</code> reading <code>host=loc</code>: after the LF at index 9 the
+tail starts at index 10 with length <code>have - 10</code> = 18 - 10 = 8. Keeping the
+tail costs one downward move:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Step</th><th><code>have</code> (bytes in buffer)</th><th>Emitted</th><th>Moved by <code>memmove</code></th><th>Cost</th></tr>
+</thead>
+<tbody>
+<tr><td>read into empty buffer</td><td>25 (<code>port=8080\n</code> is 10 bytes + <code>host=localhost\n</code> is 15; whole file, experiment-sized)</td><td>two lines</td><td>0</td><td>one pass</td></tr>
+<tr><td>line split: <code>port=8080\n</code> + <code>host=loc</code></td><td>18</td><td>line 1 (10 bytes)</td><td>8 tail bytes to offset 0</td><td>O(tail)</td></tr>
+<tr><td>refill</td><td>8 + new chunk</td><td>line 2 when its LF lands</td><td>—</td><td>O(new bytes)</td></tr>
+</tbody>
+</table>
+</div>
+<p>The invariant to test: <code>tail_len</code> is always <code>&lt; longest_line + 2</code>, because any
+complete line is emitted immediately. If your carry buffer grows past that,
+the emitter has a bug (usually a CR held forever, waiting for a partner byte
+that <em>is</em> in the buffer but mishandled).</p>
+<h3 id="cursor-invariants-at-the-edges"><a class="header" href="#cursor-invariants-at-the-edges">Cursor invariants at the edges</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Call</th><th><code>pos</code></th><th>Result</th><th>Must hold</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cursor_peek</code></td><td><code>pos == len</code></td><td><code>-1</code>, no move</td><td>never reads <code>data[pos]</code></td></tr>
+<tr><td><code>cursor_next</code></td><td><code>pos == len</code></td><td><code>-1</code>, no move</td><td>repeated calls stay at end</td></tr>
+<tr><td><code>cursor_rest</code></td><td><code>pos == 0</code></td><td>whole slice</td><td><code>data</code> unchanged, <code>len</code> unchanged</td></tr>
+<tr><td><code>cursor_rest</code></td><td><code>pos == len</code></td><td>empty slice (<code>len 0</code>)</td><td>pointer may equal one-past-end; never dereference</td></tr>
+<tr><td><code>cursor_rest</code></td><td><code>pos &gt; len</code></td><td>invalid state — a caller bug</td><td>guard before computing <code>len - pos</code> (unsigned underflow to a huge length)</td></tr>
+</tbody>
+</table>
+</div>
+<p>That last row is the one unsigned arithmetic hides best: <code>len - pos</code> with
+<code>pos &gt; len</code> wraps to an astronomical length instead of failing loudly. A
+checked cursor accessor asserts the invariant in debug builds; the unchecked
+one trusts its caller (Part 15 contracts again).</p>
+<h3 id="chunk-size-invariance-same-bytes-three-chunkings-one-answer"><a class="header" href="#chunk-size-invariance-same-bytes-three-chunkings-one-answer">Chunk-size invariance: same bytes, three chunkings, one answer</a></h3>
+<p>Stream <code>port=8080\nhost=localhost\n</code> (25 bytes) through the §3 emitter with
+three chunk sizes. The emitted line list must be identical every time —
+chunk size is a performance knob, never a semantics knob:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Chunk size</th><th>Reads that end mid-line</th><th>Carry-over at the split</th><th>Lines emitted (final)</th></tr>
+</thead>
+<tbody>
+<tr><td>25 (whole file)</td><td>none</td><td>empty</td><td><code>port=8080</code>, <code>host=localhost</code></td></tr>
+<tr><td>7</td><td>ends inside <code>host=localhost</code> (boundaries at 7/14/21/25)</td><td><code>host</code> held after chunk 2, then <code>host=localh</code> (11 bytes) after chunk 3</td><td><code>port=8080</code>, <code>host=localhost</code></td></tr>
+<tr><td>1</td><td>every byte its own chunk</td><td>held bytes peak at 14 (<code>host=localhost</code> just before its LF; line 1 peaks at 9), then drain</td><td><code>port=8080</code>, <code>host=localhost</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Test rule: fuzz the chunker, not the data. Any emitter whose output depends
+on chunk size has a boundary bug (almost always the undecided-CR or
+split-character rows above), and a 1-byte chunker exposes all of them in one
+run because every possible split point occurs.</p>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Slices are not a Windows type — they are a discipline you carry across. The
+byte sources differ, and each source has its own short-read and translation
+rules (fact-checked against Microsoft Learn, <code>CreateFileW</code>, <code>FindFirstFileW</code>):</p>
+<ul>
+<li><strong>CRT streams:</strong> <code>fread</code> on a stream opened <code>"rb"</code> (or after
+<code>_setmode(fd, _O_BINARY)</code>) delivers raw bytes into your slice buffer. In
+text mode the CRT folds CRLF on the way in, so offsets, hashes and <code>ftell</code>
+values stop meaning “bytes in the file” — every §3 trap returns through
+this door. Binary mode is not optional for byte-exact streaming. And <code>fread</code> short counts are not pipe-style chunks: <code>fread</code> returns short only at EOF or on error, so distinguish the two with <code>feof</code>/<code>ferror</code> and treat the short count as the end of the stream (flushing a final unterminated tail at EOF), never as “read again”.</li>
+<li><strong>Win32 handles:</strong> <code>CreateFileW</code> opens by UTF-16 name (forward slashes are
+also accepted per Microsoft’s documentation, <code>\</code> is conventional), and
+<code>ReadFile</code> reports the actual byte count through an out-parameter — a short
+count is normal (pipes, consoles, network filesystems), never an automatic
+error. <code>ReadFile</code> performs no newline translation at all; the CRLF decision
+is entirely your emitter’s, same as POSIX <code>read</code>.</li>
+<li><strong>Console input is wide.</strong> <code>ReadConsoleW</code> delivers UTF-16 code units, not
+UTF-8 bytes. A cursor over console input walks <code>WCHAR</code>s: one step is two
+bytes, and a surrogate pair is two steps for one code point. Convert to
+UTF-8 at the boundary (17.1) if the rest of the program thinks in bytes, or
+keep the tokeniser wide end-to-end — mixing the two units in one span
+arithmetic is the Windows version of the dangling-slice bug.</li>
+<li><strong>Mapping is the other zero-copy source.</strong> <code>MapViewOfFile</code> gives you a
+pointer into file-backed memory: a slice in the literal sense, valid until
+unmapped. It never translates newlines and never short-reads, but the slice
+lifetime rule (§1 rule 1) applies with the teeth of a page fault.</li>
+<li><strong>64-bit sizes:</strong> <code>GetFileSizeEx</code> reports file sizes in 64-bit values;
+slicing code should carry <code>size_t</code> lengths (64-bit under Win64) rather than
+the 32-bit <code>long</code> that MSVC keeps for legacy reasons (see 17.5’s nastier
+cousin of this trap).</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Text mode translation</td><td>none</td><td>CRT text mode folds CRLF; open <code>"rb"</code> / <code>_O_BINARY</code></td></tr>
+<tr><td>Short reads</td><td>normal on pipes/sockets (<code>read</code> returns short with more coming); a short <code>fread</code> count is <em>terminal</em> — EOF or error, distinguish with <code>feof</code>/<code>ferror</code></td><td>normal on <code>ReadFile</code>/<code>read</code> pipes likewise; <code>fread</code> short count is likewise terminal (EOF/error), not “more coming” — check <code>feof</code>/<code>ferror</code></td></tr>
+<tr><td>Console input encoding</td><td>bytes (terminal encoding)</td><td>UTF-16 via <code>ReadConsoleW</code></td></tr>
+<tr><td>Filename text at open</td><td>UTF-8 byte string</td><td>UTF-16 for <code>W</code> APIs (<code>CreateFileW</code>, <code>_wfopen</code>)</td></tr>
+<tr><td>Whole-file zero-copy view</td><td><code>mmap</code></td><td><code>MapViewOfFile</code></td></tr>
+<tr><td>Length type for big files</td><td><code>size_t</code> (64-bit)</td><td><code>size_t</code> under Win64; <code>long</code> stays 32-bit</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Situation</th><th>Symbolic result</th><th>Safe response</th></tr>
+</thead>
+<tbody>
+<tr><td><code>memchr</code> finds nothing</td><td><code>NULL</code></td><td>guard before pointer arithmetic; carry chunk whole</td></tr>
+<tr><td>Cursor at end, <code>peek</code>/<code>next</code></td><td><code>-1</code></td><td>normal end-of-slice; no state change</td></tr>
+<tr><td><code>pos &gt; len</code> before <code>rest</code></td><td>invalid cursor state</td><td>treat as caller bug; never compute <code>len - pos</code> unchecked</td></tr>
+<tr><td>Short read mid-line (<code>read</code>/<code>ReadFile</code>)</td><td>fewer bytes than requested, more may follow</td><td>emit only complete lines; carry the tail</td></tr>
+<tr><td><code>fread</code> short count</td><td>fewer items than requested: EOF <em>or</em> error (terminal — no more chunks are coming)</td><td>check <code>feof</code> vs <code>ferror</code>: at EOF emit/flush any final unterminated tail as a last line per your framing rule; on error report it — do not wait for a next chunk</td></tr>
+<tr><td>Trailing <code>\r</code> at chunk end</td><td>undecided ending</td><td>hold it; classify on the next byte</td></tr>
+<tr><td>Split UTF-8 character at chunk end</td><td>incomplete sequence</td><td>carry the partial bytes; decode when whole</td></tr>
+<tr><td><code>fread</code> on Windows text stream</td><td>translated bytes ≠ file bytes; a short count is EOF/error as above</td><td>reopen binary; offsets from text mode are not byte offsets</td></tr>
+<tr><td><code>ReadFile</code> failure</td><td>false return, <code>GetLastError</code> symbolic code</td><td>surface the symbolic code; do not slice the stale buffer</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs-extra-rounds"><a class="header" href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a></h2>
+<ol>
+<li><strong>The phantom empty line.</strong> Stream <code>a\r\nb\n</code> in chunks of 3 bytes
+(<code>a\r\n</code>, then <code>b\n</code>) and again in chunks of 2 (<code>a\r</code>, <code>\nb</code>…). With a
+naive emit-at-CR emitter, count the lines in each world; the 2-byte chunk
+world invents an empty line. Fix with the undecided-CR carry and show both
+chunkings now agree: two lines, <code>a</code> and <code>b</code>.</li>
+<li><strong>Rest underflow.</strong> Hand a cursor <code>pos = len + 1</code> and evaluate the §2
+<code>cursor_rest</code> formula with unsigned <code>size_t</code>: write down the resulting
+<code>len</code> in words (“a number near the unsigned maximum”) instead of running
+it. Then add the guard (<code>pos &gt; len</code> returns an empty slice at <code>data+len</code>; the §2 snippet now ships it) and make the lab print the guarded empty-slice
+result.</li>
+<li><strong>Split the emoji.</strong> Feed <code>A</code> + the 4-byte emoji + <code>\n</code> through a 3-byte
+chunker into a byte-counter that decodes eagerly. Predict the decoded
+character count (it lies: the split sequence is rejected), then carry the
+partial character over per §3 and show the count becomes 3 characters /
+6 bytes again (counting the LF; 2 characters / 5 bytes excluding it).</li>
+</ol>
+<h2 id="production-readiness-checklist--slice-lifetime-and-chunk-boundary-invariance"><a class="header" href="#production-readiness-checklist--slice-lifetime-and-chunk-boundary-invariance">Production readiness checklist — slice lifetime and chunk-boundary invariance</a></h2>
+<p>Slices are zero-copy until they dangle. The gates below make lifetime and boundary behaviour
+evidence, not intentions.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Chunk-boundary invariance</td><td>Same byte stream fed at chunk sizes 1, 3, 7, and whole-buffer; golden output compared</td><td>Identical tokens/lines/counts for every chunking, including CRLF split between <code>\r</code> and <code>\n</code> and a UTF-8 sequence split mid-character</td></tr>
+<tr><td>Cursor edges</td><td>Tests at <code>pos=0</code>, <code>pos=len</code>, empty slice, and advancing at EOF</td><td>No over-read (ASan clean); EOF advance stays EOF</td></tr>
+<tr><td>Lifetime audit</td><td>Every retained slice traced to an owner that outlives it; <code>free</code>/refill of a parent with live slices listed in review</td><td>Zero retained slices into freed/refilled buffers; deliberate copies are the only exceptions and are named</td></tr>
+<tr><td>Length correctness</td><td>Print/search uses <code>(pointer, length)</code> with <code>fwrite</code> for output, never <code>%s</code>/<code>%.*s</code> on a slice (both misbehave at embedded NULs) or assumed NUL at <code>data[len]</code></td><td>ASan clean with embedded-NUL (printed in full by <code>fwrite</code>) and non-terminated fixtures</td></tr>
+<tr><td>Input-size cap</td><td>Oversized single record/chunk test against the configured cap</td><td>Over-cap input is an explicit error, not silent truncation or unbounded buffer growth</td></tr>
+<tr><td>Allocation failure (retain path)</td><td>If retaining a record copies into arena/heap storage, fault-injection per allocation site</td><td>Copy failure drops/reports that record; the stream never proceeds with a dangling or half-copied slice</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability:</strong> log bytes and chunks read, carry-over bytes held at each boundary,
+over-cap rejects, and copy-on-retain count. Dashboard watch: carry-over length pinned at the
+cap and a rising dangling-copy rate both mean a producer changed record framing.</p>
+<p><strong>Failure drills (pre-release):</strong></p>
+<ol>
+<li>One-byte-chunk run over CRLF text plus a split multi-byte character. Expected signal:
+same line split and character count as the whole-buffer run, per the §Verbatim carry-over
+arithmetic. <strong>Fail:</strong> a phantom empty line at the <code>\r|\n</code> seam or a rejected split
+character.</li>
+<li>Drill build that frees the parent buffer while a slice is still held (the lesson’s
+dangling-slice trap), run under ASan. Expected signal: ASan use-after-free report in the
+drill build, and a review action proving production code copies or outlives. <strong>Pass:</strong>
+production path has no such report; the drill stays a drill.</li>
+</ol>
+<p><strong>Rollback / containment:</strong> ship streaming behind the same reader interface as whole-buffer
+loading so either path can be re-enabled by config. A record that must outlive its chunk is
+copied at retain time under a size cap; never roll back by extending a buffer’s lifetime
+“just in case” — that converts a bounded copy into an unbounded leak.</p>
+<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<ol>
+<li><code>memchr</code> stops after <code>n</code> bytes; what stops <code>strchr</code>? Why does that difference matter on a slice?</li>
+<li>A chunk ends with <code>\r</code>. Why must the streamer wait for the next byte before deciding the line ending?</li>
+<li><em>Your turn:</em> extend the experiment to print the second line (<code>host</code> / <code>localhost</code>) using only <code>memchr</code> and lengths — no copies, no <code>strcpy</code>.</li>
+</ol>
+<p>|—|—|—|</p>
+<ul>
+<li><input disabled="" type="checkbox"> 17.2 done — I can define a slice, walk it with a cursor, and explain chunk carry-over</li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="17-text-bytes-encodings-newlines.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="19-essential-c-string-functions-and-danger-cards.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="17-text-bytes-encodings-newlines.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="19-essential-c-string-functions-and-danger-cards.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

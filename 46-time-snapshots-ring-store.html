@@ -1,0 +1,598 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>|—|—|—|</p>
+<h1 id="systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--194-time-snapshots--the-ring-store-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--194-time-snapshots--the-ring-store-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<blockquote>
+<p><strong>Essence:</strong> a watcher that only <em>notices</em> changes is half a tool. TailForge also has to <em>remember</em> — to keep timed copies of file contents so “what did this file look like five minutes ago?” is always answerable. This lesson builds the memory: sequence-numbered snapshot files, content-hash deduplication so unchanged files cost nothing, and a per-file ring retention policy that bounds disk use by pruning the oldest snapshots. Every behaviour is wired to a watched-file scenario you can replay.</p>
+</blockquote>
+<p><strong>Prerequisites:</strong> 19.1 (poll watcher core, event model), 19.3 (differ), 18.3 (content hashing and pins), Part 3 (streams: <code>fopen</code>/<code>fread</code>/<code>fwrite</code>, binary mode), Part 4 (fixed-capacity tables). <strong>New words:</strong> <em>snapshot</em> (a timed copy of a file’s bytes), <em>sequence number</em> (a strictly increasing store-local counter), <em>deduplication/dedup</em> (skipping a copy whose bytes already exist), <em>retention</em> (how many snapshots are kept), <em>ring store</em> (keep the newest N, prune the oldest — a ring in time), <em>restore</em> (read a snapshot back and verify it), <em>prune</em> (delete the oldest snapshot to enforce retention).</p>
+<p><strong>Bridge from 19.3:</strong> the differ renders <em>what changed between two versions</em>; the snapshot store keeps <em>the versions themselves</em>. Together they answer the two questions an agent-supervised workflow asks every minute: “show me the change” (19.3) and “give me the file back” (this lesson). Hashing returns from 18.3, now as the dedup key and the integrity check.</p>
+<hr>
+<h2 id="1--anatomy-of-the-store--tf_snaps"><a class="header" href="#1--anatomy-of-the-store--tf_snaps">1 · Anatomy of the store — <code>tf_snaps/</code></a></h2>
+<p>A TailForge store is just a directory. Each snapshot is one ordinary file inside it, named <code>&lt;seq&gt;-&lt;watched-name&gt;</code>:</p>
+<pre><code class="language-text">tf_snaps/
+  0002-a.txt      (seq 2 snapshot of a.txt)
+  0003-a.txt
+  0004-a.txt
+  0005-b.log
+</code></pre>
+<p>An in-memory <strong>index</strong> (<code>snap_t</code> array) mirrors the directory: sequence, watched file, store name, size, and FNV-1a content hash (18.3’s teaching hash, streamed from bytes already in hand — no second read of the watched file). The index is rebuilt at startup by scanning the store directory; it is a cache of what is on disk, never a source of truth that can drift from it without detection, because listing and restore always re-read the files.</p>
+<p><strong>Naming: sequence first, time second.</strong> The experiment names snapshots with the sequence number (<code>0001-</code>, <code>0002-</code>, …) — deterministic and collision-proof. Production TailForge names by wall-clock time (<code>2026-12-09T143022-a.txt</code>, from <code>strftime</code>) <strong>plus</strong> the sequence as a tie-breaker, because two edits inside one clock second (an agent rewriting a file twice) must never overwrite each other’s only copy. Clock granularity is the lesson 18.3 pin collision all over again: never let a low-resolution value be a unique key. Sequence alone is unique; time alone is human-readable; production keeps both.</p>
+<h2 id="2--deduplication--identical-bytes-zero-cost"><a class="header" href="#2--deduplication--identical-bytes-zero-cost">2 · Deduplication — identical bytes, zero cost</a></h2>
+<p>Agents and editors rewrite files constantly — including rewriting <em>the same bytes</em> (save with no changes, formatter re-run on formatted code). Snapshot-taking therefore dedups:</p>
+<pre><code class="language-c">snap_t *latest = latest_of(file);
+if (latest &amp;&amp; latest-&gt;hash == hash &amp;&amp; latest-&gt;size == (long)len) {
+    /* unchanged since the newest snapshot: keep nothing new */
+}
+</code></pre>
+<p>The rule compares against the <strong>latest snapshot of the same file only</strong>. The same bytes appearing in two <em>different</em> watched files are two facts (“both files contain this”), not a dedup opportunity — and content that reverts to an older state (“undo my undo”) is a genuinely new point in time, so it snapshots again. Hash <strong>and</strong> size are compared: equal hash with different size is a collision alarm, not a match. (FNV-1a here is a teaching hash; production TailForge uses the SHA-256 path from 18.3/17.15 for dedup keys — the algorithm slot is identical, the collision resistance is not.)</p>
+<h2 id="3--retention--the-ring-rule"><a class="header" href="#3--retention--the-ring-rule">3 · Retention — the ring rule</a></h2>
+<p>Unbounded snapshots are a disk-filling denial of service against your own future self, so the store enforces a per-file cap (<code>KEEP_PER_FILE = 3</code> in the experiment):</p>
+<pre><code class="language-c">while (count_of(file) &gt; KEEP_PER_FILE) {
+    /* find oldest active snapshot of this file, remove() it, mark inactive */
+    printf("prune %s\n", oldest-&gt;snap);
+}
+</code></pre>
+<p>Pruning is per-file ring logic: <code>b.log</code>’s snapshots never evict <code>a.txt</code>’s, and a busy file cannot starve a quiet one. The printout is part of the contract — every deletion is announced, so a user (or a TailScript rule in 19.6) can react to “your oldest copy is gone” instead of discovering it at restore time. Operators who need longer history raise the cap or archive pruned snapshots elsewhere; the ring guarantees the bound either way. A <em>global</em> byte cap is the production extension (sum of <code>size</code> over the index, prune globally-oldest until under budget); the per-file ring is the deterministic core taught here.</p>
+<h2 id="4--listing-and-restore--verify-never-trust"><a class="header" href="#4--listing-and-restore--verify-never-trust">4 · Listing and restore — verify, never trust</a></h2>
+<p><code>list_snapshots</code> prints the active index in sequence order: number, watched file, size, hash. <code>restore_matches(seq)</code> re-reads the snapshot file, recomputes size and hash, and compares against the index — <code>matches=1</code> means the bytes on disk are the bytes that were snapshotted. Restore-to-a-path (copying the snapshot back over the watched file) is the same read with a write; the verification step is not optional garnish, it is how a corrupted or truncated store entry is caught at use time instead of trusted blindly. Restoring a <em>pruned</em> sequence is an honest miss (<code>matches=0</code>, no crash) — the ring already told you it was gone.</p>
+<h2 id="5--the-experiment--five-ticks-one-dedup-one-prune"><a class="header" href="#5--the-experiment--five-ticks-one-dedup-one-prune">5 · The experiment — five ticks, one dedup, one prune</a></h2>
+<pre><code class="language-c">/* Lesson 19.4 experiment: time snapshots and the ring store.
+ * Determinism: sequence numbers replace wall-clock time (production
+ * names snapshots by time(NULL)/strftime plus a sequence tie-break).
+ * Dedup is by FNV-1a content hash against the latest snapshot of the
+ * same file. Retention keeps at most KEEP_PER_FILE snapshots per file;
+ * the oldest is pruned (removed from disk and from the index). */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;dirent.h&gt;
+#include &lt;sys/stat.h&gt;
+
+#define STORE_DIR "tf_snaps"
+#define KEEP_PER_FILE 3
+#define MAX_SNAPS 64
+#define NAME_CAP 96
+#define CONTENT_CAP 256
+
+typedef struct {
+    int active;
+    int seq;
+    char file[32];                 /* watched file name, e.g. a.txt */
+    char snap[NAME_CAP];           /* store file name, e.g. 0002-a.txt */
+    long size;
+    uint32_t hash;
+} snap_t;
+
+static snap_t g_snaps[MAX_SNAPS];
+static int g_nsnaps = 0;
+static int g_next_seq = 1;
+static int g_pruned = 0;
+static int g_deduped = 0;
+
+static uint32_t fnv1a(const unsigned char *data, size_t len)
+{
+    uint32_t h = 2166136261u;
+    size_t i;
+    for (i = 0; i &lt; len; i++) {
+        h ^= (uint32_t)data[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static int write_file(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "wb");
+    size_t len;
+    if (!f) return -1;
+    len = strlen(text);
+    if (len &amp;&amp; fwrite(text, 1, len, f) != len) { fclose(f); return -1; }
+    if (fclose(f) != 0) return -1;
+    return 0;
+}
+
+static long read_file(const char *path, char *buf, size_t cap)
+{
+    FILE *f = fopen(path, "rb");
+    size_t n;
+    if (!f) return -1;
+    n = fread(buf, 1, cap - 1, f);
+    if (ferror(f)) { fclose(f); return -1; }
+    fclose(f);
+    buf[n] = '\0';
+    return (long)n;
+}
+
+static int clean_store(void)
+{
+    DIR *d = opendir(STORE_DIR);
+    struct dirent *de;
+    char path[512];
+    if (!d) {
+        if (mkdir(STORE_DIR, 0777) != 0) return -1;
+        return 0;
+    }
+    while ((de = readdir(d)) != NULL) {
+        if (strcmp(de-&gt;d_name, ".") == 0 || strcmp(de-&gt;d_name, "..") == 0)
+            continue;
+        snprintf(path, sizeof path, "%s/%s", STORE_DIR, de-&gt;d_name);
+        remove(path);
+    }
+    closedir(d);
+    return 0;
+}
+
+static snap_t *latest_of(const char *file)
+{
+    snap_t *best = NULL;
+    int i;
+    for (i = 0; i &lt; g_nsnaps; i++) {
+        if (g_snaps[i].active &amp;&amp; strcmp(g_snaps[i].file, file) == 0 &amp;&amp;
+            (!best || g_snaps[i].seq &gt; best-&gt;seq))
+            best = &amp;g_snaps[i];
+    }
+    return best;
+}
+
+static int count_of(const char *file)
+{
+    int i, n = 0;
+    for (i = 0; i &lt; g_nsnaps; i++)
+        if (g_snaps[i].active &amp;&amp; strcmp(g_snaps[i].file, file) == 0) n++;
+    return n;
+}
+
+/* Snapshot the current content of `file`. Returns the sequence used,
+ * or the existing sequence when deduplicated, or -1 on error. */
+static int take_snapshot(const char *file, const char *content)
+{
+    size_t len = strlen(content);
+    uint32_t hash = fnv1a((const unsigned char *)content, len);
+    snap_t *latest = latest_of(file);
+    snap_t *s;
+    char path[NAME_CAP + 16];
+
+    if (latest &amp;&amp; latest-&gt;hash == hash &amp;&amp; latest-&gt;size == (long)len) {
+        g_deduped++;
+        printf("dedup %s (unchanged)\n", file);
+        return latest-&gt;seq;
+    }
+    if (g_nsnaps &gt;= MAX_SNAPS) return -1;
+    s = &amp;g_snaps[g_nsnaps];
+    memset(s, 0, sizeof *s);
+    s-&gt;active = 1;
+    s-&gt;seq = g_next_seq++;
+    snprintf(s-&gt;file, sizeof s-&gt;file, "%s", file);
+    snprintf(s-&gt;snap, sizeof s-&gt;snap, "%04d-%s", s-&gt;seq, file);
+    s-&gt;size = (long)len;
+    s-&gt;hash = hash;
+    snprintf(path, sizeof path, "%s/%s", STORE_DIR, s-&gt;snap);
+    if (write_file(path, content) != 0) return -1;
+    g_nsnaps++;
+    printf("snap %s size=%ld\n", s-&gt;snap, s-&gt;size);
+
+    while (count_of(file) &gt; KEEP_PER_FILE) {
+        snap_t *oldest = NULL;
+        int i;
+        for (i = 0; i &lt; g_nsnaps; i++) {
+            if (g_snaps[i].active &amp;&amp; strcmp(g_snaps[i].file, file) == 0 &amp;&amp;
+                (!oldest || g_snaps[i].seq &lt; oldest-&gt;seq))
+                oldest = &amp;g_snaps[i];
+        }
+        if (!oldest) break;
+        snprintf(path, sizeof path, "%s/%s", STORE_DIR, oldest-&gt;snap);
+        remove(path);
+        printf("prune %s\n", oldest-&gt;snap);
+        oldest-&gt;active = 0;
+        g_pruned++;
+    }
+    return s-&gt;seq;
+}
+
+static void list_snapshots(void)
+{
+    int i;
+    printf("list:\n");
+    for (i = 0; i &lt; g_nsnaps; i++) {
+        if (!g_snaps[i].active) continue;
+        printf("  %04d %s size=%ld hash=%08x\n", g_snaps[i].seq,
+               g_snaps[i].file, g_snaps[i].size,
+               (unsigned)g_snaps[i].hash);
+    }
+}
+
+static int restore_matches(int seq)
+{
+    int i;
+    char path[NAME_CAP + 16];
+    char buf[CONTENT_CAP];
+    long n;
+    uint32_t h;
+    for (i = 0; i &lt; g_nsnaps; i++) {
+        if (g_snaps[i].active &amp;&amp; g_snaps[i].seq == seq) {
+            snprintf(path, sizeof path, "%s/%s", STORE_DIR, g_snaps[i].snap);
+            n = read_file(path, buf, sizeof buf);
+            if (n &lt; 0) return 0;
+            h = fnv1a((const unsigned char *)buf, (size_t)n);
+            return (n == g_snaps[i].size &amp;&amp; h == g_snaps[i].hash) ? 1 : 0;
+        }
+    }
+    return 0;
+}
+
+int main(void)
+{
+    static const char *ticks[] = {
+        "one\n",
+        "one\ntwo\n",
+        "one\ntwo\n",
+        "one\ntwo\nthree\n",
+        "one\ntwo\nthree\nfour\n"
+    };
+    size_t t;
+    int i, active = 0;
+
+    if (clean_store() != 0) { printf("error: cannot init store\n"); return 1; }
+
+    for (t = 0; t &lt; sizeof ticks / sizeof ticks[0]; t++)
+        (void)take_snapshot("a.txt", ticks[t]);
+
+    (void)take_snapshot("b.log", "log1\n");
+
+    list_snapshots();
+    printf("restore 0002-a.txt matches=%d\n", restore_matches(2));
+
+    for (i = 0; i &lt; g_nsnaps; i++)
+        if (g_snaps[i].active) active++;
+    printf("store snapshots=%d pruned=%d deduped=%d\n",
+           active, g_pruned, g_deduped);
+    return 0;
+}
+</code></pre>
+<p><strong>Run it:</strong></p>
+<pre><code class="language-text">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp194 exp194.c
+./exp194
+</code></pre>
+<p><strong>Expected output</strong> (verified verbatim in the author’s build, including under ASan/UBSan and on re-run):</p>
+<pre><code class="language-text">snap 0001-a.txt size=4
+snap 0002-a.txt size=8
+dedup a.txt (unchanged)
+snap 0003-a.txt size=14
+snap 0004-a.txt size=19
+prune 0001-a.txt
+snap 0005-b.log size=5
+list:
+  0002 a.txt size=8 hash=295989f7
+  0003 a.txt size=14 hash=f844632d
+  0004 a.txt size=19 hash=92948935
+  0005 b.log size=5 hash=a5e2301e
+restore 0002-a.txt matches=1
+store snapshots=4 pruned=1 deduped=1
+</code></pre>
+<p><strong>Hand-trace the ticks.</strong> t1 <code>one\n</code> → <code>snap 0001</code> (4 bytes). t2 appends <code>two\n</code> → <code>snap 0002</code> (8 bytes). t3 writes the <em>same</em> 8 bytes → <code>dedup a.txt (unchanged)</code>, no new file, sequence does not advance. t4 → <code>snap 0003</code> (14 bytes): three kept, at cap. t5 → <code>snap 0004</code> (19 bytes) makes four, so the ring prunes the oldest: <code>prune 0001-a.txt</code>. <code>b.log</code> lives under its own cap: <code>snap 0005</code>. The list shows exactly the four survivors with their hashes; restore of <code>0002</code> re-hashes the file and matches. Final counters — <code>snapshots=4 pruned=1 deduped=1</code> — are the store’s whole story in one line. Note t3: nothing about the file “changed” except the attempt; dedup turned a wasted copy into a recorded no-op, which is exactly the behaviour you want under an agent that saves constantly.</p>
+<h2 id="6--function-cards"><a class="header" href="#6--function-cards">6 · Function cards</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Function</th><th>Arguments</th><th>Returns</th><th>Behaviour &amp; errors</th></tr>
+</thead>
+<tbody>
+<tr><td><code>take_snapshot(file, content)</code></td><td>watched name; current bytes</td><td>sequence, or existing seq on dedup, <code>-1</code></td><td>Hashes content; dedup-checks against latest of same file; writes <code>tf_snaps/&lt;seq&gt;-&lt;file&gt;</code>; enforces ring (prunes oldest, prints <code>prune …</code>). Errors: store dir/write failure → <code>-1</code>, nothing indexed</td></tr>
+<tr><td><code>latest_of(file)</code></td><td>watched name</td><td>index pointer or <code>NULL</code></td><td>Newest active snapshot of that file; the dedup comparison point</td></tr>
+<tr><td><code>count_of(file)</code></td><td>watched name</td><td><code>0..MAX_SNAPS</code></td><td>Active snapshots of one file; drives the retention loop</td></tr>
+<tr><td><code>list_snapshots()</code></td><td>—</td><td>—</td><td>Prints active index in sequence order with <code>size=</code>/<code>hash=</code> per entry</td></tr>
+<tr><td><code>restore_matches(seq)</code></td><td>sequence</td><td><code>1</code>/<code>0</code></td><td>Re-reads the snapshot file; <code>1</code> iff size and hash match the index (pruned/unknown seq → <code>0</code>)</td></tr>
+<tr><td><code>fnv1a(data, len)</code></td><td>bytes</td><td><code>uint32_t</code></td><td>18.3 teaching hash; production: SHA-256 (see §7)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="7--platform-notes-posix--windows"><a class="header" href="#7--platform-notes-posix--windows">7 · Platform notes (POSIX ↔ Windows)</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Concern</th><th>Linux/macOS/BSD (POSIX)</th><th>Windows (Win32)</th></tr>
+</thead>
+<tbody>
+<tr><td>Snapshot write atomicity</td><td>Write <code>&lt;name&gt;.tmp</code>, <code>fsync</code>, <code>rename()</code> — readers never see a half-written snapshot</td><td>Write temp, <code>FlushFileBuffers</code>, <code>MoveFileEx(…MOVEFILE_REPLACE_EXISTING)</code>; CRT <code>rename()</code> only works when the destination does <strong>not</strong> already exist (MSVC fails with <code>EACCES</code> if it does, so it cannot replace an existing destination at all — fine for a unique-sequence snapshot name, wrong as a general replace)</td></tr>
+<tr><td>Durability of the <em>directory entry</em></td><td><code>fsync</code> the store directory fd after creating/renaming/pruning names</td><td>No direct equivalent; <code>FlushFileBuffers</code> on the file is the commonly available lever (directory fsync is not exposed)</td></tr>
+<tr><td>Prune (<code>remove</code>) while open</td><td>Unlink succeeds; open readers keep the inode alive until close</td><td><code>remove</code>/<code>DeleteFile</code> <strong>fails</strong> on a file with open handles opened <em>without</em> <code>FILE_SHARE_DELETE</code> (with share-delete specified, deletion is marked pending and completes on last close) — prune must close handles first or defer, as the safe default (19.8 covers the locked-file dance)</td></tr>
+<tr><td>Names with path separators in watched names</td><td>Watch files by basename, or encode <code>/</code> → <code>%2F</code>-style escaping; never let a watched name escape the store dir (18.4 rules apply verbatim)</td><td>Same, plus <code>:</code> and <code>\</code> are separators/reserved — sanitize, don’t interpolate raw names</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="8--break-it-labs"><a class="header" href="#8--break-it-labs">8 · Break-it labs</a></h2>
+<ol>
+<li><strong>Clock collision (paper lab).</strong> Replace the sequence in snapshot names with <code>time(NULL)</code> alone and snapshot twice in the same second: the second write silently overwrites the first’s only copy. Restore the first sequence and watch <code>matches</code> become a lie about the wrong bytes — then explain why §1’s sequence tie-break prevents it.</li>
+<li><strong>Dedup by mtime instead of hash.</strong> Change the dedup test to compare modification times. Now rewrite the file with identical bytes but a fresh mtime (every editor save does this) and count the wasted snapshots; then rewrite with <em>different</em> bytes inside the same mtime tick (clock granularity!) and watch real changes get deduped away. Hash dedup has neither failure.</li>
+<li><strong>Retention = 0 edge.</strong> Set <code>KEEP_PER_FILE 0</code> and run: every snapshot prunes itself immediately. Decide what production should do — refuse the configuration at startup, or treat 0 as “unlimited” — and defend the choice in one sentence.</li>
+<li><strong>Restore-after-prune.</strong> Ask for sequence 1 after the trace: it was pruned at t5. Confirm <code>matches=0</code> with no crash, and check the store directory really lacks <code>0001-a.txt</code> (<code>ls tf_snaps</code>).</li>
+<li><strong>Collision honesty.</strong> FNV-1a is 32-bit: two different contents with equal hash <em>and</em> equal size would dedup wrongly. Estimate how hard that is to hit accidentally (birthday bound ≈ 2¹⁶ snapshots for some pair) and state why production’s SHA-256 slot (§2) closes it.</li>
+</ol>
+<h2 id="9--pitfalls"><a class="header" href="#9--pitfalls">9 · Pitfalls</a></h2>
+<ul>
+<li><strong>Index as truth.</strong> If the in-memory index says a snapshot exists but the file was deleted externally, restore must fail cleanly (it does: re-read, compare) — never hand back cached bytes you <em>believe</em> are on disk.</li>
+<li><strong>Pruning without printing.</strong> Silent eviction is how “where did my history go?” bugs are born. Announce every prune (§3).</li>
+<li><strong>Dedup across files.</strong> Comparing only against the same file’s latest snapshot is deliberate (§2); a global “seen this hash” set would lose per-file timelines.</li>
+<li><strong>Forgetting the temp-rename.</strong> Writing <code>0002-a.txt</code> in place while a reader lists the store shows a torn snapshot. Temp + rename (§7) is the atomicity contract from 18.3/18.4, unchanged.</li>
+<li><strong>Sequence reuse after restart.</strong> The counter must resume above the highest existing sequence in the store (scan at startup), or a restarted TailForge overwrites old snapshots. The experiment starts empty each run; production scans.</li>
+</ul>
+<h2 id="10--production-notes"><a class="header" href="#10--production-notes">10 · Production notes</a></h2>
+<ul>
+<li>Hash slot: FNV-1a in teaching code; SHA-256 (16.6/18.3) for dedup keys and restore verification in production. The <code>snap_t.hash</code> field type is the only change.</li>
+<li>Retention knobs: per-file count cap (here), optional global byte cap, optional age cap — all evaluated against the index; all announce prunes.</li>
+<li>Snapshot content comes from the watched file read through a <strong>bounded</strong> reader (cap bytes per snapshot; a multi-gigabyte watched file needs chunked hashing + streaming write, not a memory buffer — 17.x streaming patterns apply).</li>
+<li>Store directory creation is <code>mkdir</code> with existence tolerated (18.2 <code>pm_init</code> pattern); permissions <code>0700</code> POSIX / ACL-default Windows, because snapshots may contain secrets the watched file contains.</li>
+</ul>
+<h2 id="production-readiness-checklist--snapshot-store-integrity-and-bounded-retention"><a class="header" href="#production-readiness-checklist--snapshot-store-integrity-and-bounded-retention">Production readiness checklist — snapshot store integrity and bounded retention</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Dedup proven by bytes</td><td>Identical rewrites in a row, then restore each seq</td><td>One stored copy; every restore hash-matches its index entry</td></tr>
+<tr><td>Restore verifies</td><td>Index hash/size compared against re-read stored bytes</td><td>Mismatch refuses restore loudly; corrupt snapshot never delivered as good</td></tr>
+<tr><td>Retention bounded twice</td><td>Caps on snapshot count and total stored bytes both exercised</td><td>Prune removes oldest beyond either cap; live total stays under budget</td></tr>
+<tr><td>Unique names under bursty clocks</td><td>Many snapshots inside one wall-clock second</td><td>Seq tie-break keeps every snapshot; no overwrite of an earlier seq</td></tr>
+<tr><td>Atomic capture</td><td>Snapshot write interrupted mid-way (drill or kill)</td><td>Partial file is temp/orphan, never indexed as a valid snapshot</td></tr>
+<tr><td>Rebuild from disk</td><td>Delete the in-memory index, restart, list the store</td><td>Index rebuilt by scanning; orphans reported, valid snapshots listed</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Count snapshots taken, dedup hits, prunes by count cap and by
+byte cap, bytes stored and evicted, restore verifications and mismatches, and orphan/temp
+files found at startup. Alert on any restore mismatch (zero tolerance), on ENOSPC during
+capture, and on stored bytes trending over budget between prunes.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Corruption drill: flip one byte in a stored snapshot, then restore it. Expected signal:
+hash mismatch, restore refused, event counted. Fail if corrupted bytes are returned as
+the snapshot.</li>
+<li>Disk-pressure drill: set tiny count/byte caps and take many distinct snapshots.
+Expected signal: oldest pruned, newest verifies, totals under cap after each tick. Fail
+if growth is unbounded or the newest snapshot is pruned to satisfy an old one.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> The store is plain files plus a rebuildable index, so rollback
+is directory-level: keep the previous store/format version until the new build lists and
+verifies it, and back up the store before any format migration. Retention changes only
+widen or narrow future pruning; never retroactively delete below the configured floor of
+snapshots a user may still need, and never half-prune (index updated, files left, or vice
+versa) without the startup rebuild reconciling it.</p>
+<h2 id="11--checkpoint"><a class="header" href="#11--checkpoint">11 · Checkpoint</a></h2>
+<p>You are ready for 19.5 when you can answer without looking: (1) Why does a snapshot name need a sequence even when it has a timestamp? (2) Dedup compares against <em>what</em>, exactly — and why not against all history? (3) Trace ticks t1–t5 and predict, before running, the <code>prune</code> line and the final counters. (4) What does <code>restore_matches</code> verify that a plain <code>fread</code> does not? (5) On Windows, what goes wrong when prune meets an open snapshot file, and what is the fix direction?</p>
+<p><strong>Progress:</strong> Part 19 — 19.1 ✓ watcher core · 19.2 ✓ backends · 19.3 ✓ differ · <strong>19.4 ✓ snapshots &amp; ring store (you are here)</strong> · 19.5 log following · 19.6 TailScript rules · 19.7 dashboard · 19.8 robustness · 19.9 v1.0 · 19.10 graduation. Book boxes: 51 of the Index complete.</p>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="45-live-differ.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="47-following-a-growing-log.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="45-live-differ.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="47-following-a-growing-log.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

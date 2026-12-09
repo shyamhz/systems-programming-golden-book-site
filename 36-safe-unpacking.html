@@ -1,0 +1,929 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--184-safe-unpacking--archive-boundaries-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--184-safe-unpacking--archive-boundaries-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>| — | — | — |</p>
+<p><em>Part 18 · BuildForge — turning downloaded bytes into files you can trust. Lesson 4 of 10. Prerequisite: 18.3 (your library manager already fetched bytes and verified their hash — now those bytes must become files).</em></p>
+<hr>
+<h2 id="essence--the-big-idea-in-one-breath"><a class="header" href="#essence--the-big-idea-in-one-breath">Essence — the big idea, in one breath</a></h2>
+<p>An archive is a <em>program for your filesystem</em>, written by someone else. Every entry says “write these bytes to this path” — and an attacker-controlled archive will happily say <code>/etc/cron.d/x</code>, <code>../../home/you/.bashrc</code>, or “and make this a symlink to <code>/etc</code> first, then write through it”. <strong>Safe unpacking = validate every entry against a whitelist of rules BEFORE creating anything, skip-and-report rejects (staying in sync by their declared sizes), extract only into a private destination, and never follow links you did not create.</strong> The code below implements that discipline on a deliberately tiny archive format (BFAR) so every rule is visible; production tar/zip code adds format parsing (typeflags, extended headers, sparse files) around exactly the same validation core.</p>
+<h2 id="prerequisites--bridge"><a class="header" href="#prerequisites--bridge">Prerequisites &amp; bridge</a></h2>
+<ul>
+<li><strong>18.3 diffing:</strong> your package manager verified checksums and cached payloads transactionally. This lesson is the <em>next</em> step of that pipeline: cache hit → unpack → build. Same paranoia, new surface.</li>
+<li><strong>Part 1–2 diffing:</strong> paths, <code>mkdir</code>, <code>fopen("wb")</code>, directory creation order (parents before children), error reporting with <code>errno</code> — reused unchanged; this lesson adds a <em>validation layer in front of</em> file creation, not new syscalls.</li>
+<li><strong>New words:</strong> <em>entry</em> (one named item in an archive); <em>traversal</em> (a <code>..</code> component that climbs above the destination); <em>declared size</em> (the archive’s claim about payload length — trusted for skipping, never for allocating blindly); <em>typeflag</em> (tar’s per-entry type byte: regular, dir, symlink, hardlink…); <em>zip slip</em> (real-world name for traversal entries — the 2018 wave of CVE-class bugs in shipped libraries); <em>link attack</em> (write through a planted symlink); <em>TOCTOU</em> (time-of-check/time-of-use race between validation and creation).</li>
+</ul>
+<h2 id="function-cards-used-in-the-experiment"><a class="header" href="#function-cards-used-in-the-experiment">Function cards used in the experiment</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Function</th><th>Header</th><th>What it does here</th><th>Returns / errors</th></tr>
+</thead>
+<tbody>
+<tr><td><code>mkdir(path, mode)</code> / <code>_mkdir</code></td><td><code>&lt;sys/stat.h&gt;</code> / <code>&lt;direct.h&gt;</code></td><td>create one directory (parents via checked <code>mkdir_all_{checked}</code> that <code>lstat</code>s every prefix)</td><td>0 ok; -1 on symlink/non-dir (POSIX)</td></tr>
+<tr><td><code>open(path, O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, 0644)</code> + <code>fdopen</code></td><td><code>&lt;fcntl.h&gt;</code>/<code>&lt;stdio.h&gt;</code> (POSIX)</td><td>create/truncate an extracted file <strong>without following a final-component symlink</strong> (<code>ELOOP</code> = symlink escape)</td><td>fd/<code>FILE*</code> or <code>NULL</code> + <code>errno</code>; Windows shim still uses <code>fopen</code> (documented)</td></tr>
+<tr><td><code>lstat</code> / <code>chmod</code> / <code>fchmod</code></td><td><code>&lt;sys/stat.h&gt;</code> (POSIX)</td><td>refuse symlink/non-dir components; <strong>enforce</strong> <code>0700</code> dest / <code>0755</code> dirs / <code>0644</code> files regardless of umask</td><td>0 / -1 + <code>errno</code></td></tr>
+<tr><td><code>fwrite(buf, 1, n, f)</code></td><td><code>&lt;stdio.h&gt;</code></td><td>write exactly the declared payload</td><td>items written; short count = disk full etc. — treat as hard error, delete partial file</td></tr>
+<tr><td><code>strtol(s, NULL, 10)</code></td><td><code>&lt;stdlib.h&gt;</code></td><td>parse declared size from the header line</td><td><code>long</code>; header validity is pre-checked by <code>memcmp("@entry ")</code></td></tr>
+<tr><td><code>strchr</code>, <code>memcmp</code>, <code>memcpy</code></td><td><code>&lt;string.h&gt;</code></td><td>locate name line, snapshot the header</td><td>pointers / 0 on match</td></tr>
+<tr><td><code>tolower(c)</code></td><td><code>&lt;ctype.h&gt;</code></td><td>casefold for reserved-name checks (<code>NUL</code> ≡ <code>nul</code> ≡ <code>Nul</code>)</td><td>folded <code>int</code></td></tr>
+<tr><td><code>snprintf</code></td><td><code>&lt;stdio.h&gt;</code></td><td><code>"dest/name"</code> paths, bounded</td><td>would-be length; truncation checked by buffer sizing</td></tr>
+</tbody>
+</table>
+</div>
+<p>Two rules drive the whole design. <strong>(1) Validate, then create — never create-then-check.</strong> A traversal entry that gets created “just to see” has already escaped. <strong>(2) The skip distance comes from the declared size field</strong>, so one bad entry never desynchronises the reader: <code>util.c</code> in the fixture lands <em>after</em> ten rejects, proving resync works (try deleting that line and watch the tail). The truncated tail is the eleventh reject.</p>
+<h2 id="the-validation-ladder-order-matters"><a class="header" href="#the-validation-ladder-order-matters">The validation ladder (order matters)</a></h2>
+<p>Each entry runs this gauntlet; the first failure wins and names the reject reason:</p>
+<ol>
+<li><strong>Truncated?</strong> Declared size exceeds bytes remaining → reject and <em>stop</em> (nothing trustworthy follows).</li>
+<li><strong>Empty name / name longer than the buffer</strong> → reject (a 72-char name is a buffer-overflow invitation in C; cap at 63).</li>
+<li><strong>Link entry</strong> (<code>l</code>/<code>h</code> types; tar typeflags <code>'1'</code>/<code>'2'</code>) → reject always in BuildForge: our packages never need links, and a link is a loaded pointer someone else aimed.</li>
+<li><strong>Unknown type</strong> → reject (whitelist <code>f</code>/<code>d</code>, never blacklist).</li>
+<li><strong>Path shape:</strong> Windows drive (<code>C:</code> including drive-relative <code>C:name</code>), absolute (<code>/…</code>, <code>\…</code>), backslash separator (<code>a\b.c</code> — on Windows that’s a separator; on POSIX it’s a legal filename byte, which is exactly why Windows-extracted archives must reject it everywhere), any <code>:</code> in a component (NTFS alternate data streams: <code>file.txt:hidden</code>), any <code>..</code> component, any empty component (<code>a//b</code>), any trailing dot/space in a component (<code>file.</code>, <code>dir </code> — Win32 silently strips them), any reserved device basename (<code>CON</code>, <code>PRN</code>, <code>AUX</code>, <code>NUL</code>, <code>COM1</code>–<code>COM9</code>, <code>LPT1</code>–<code>LPT9</code>, case-insensitive, text before the first <code>.</code> so <code>aux.txt</code> counts). A single <code>.</code> component is not rejected here: it is removed by canonicalisation before the duplicate check and before any path is built (<code>src/./core.c</code> ≡ <code>src/core.c</code>). These Windows spellings are rejected on <strong>every</strong> platform in the shipped code — archives are portable even when today’s extraction host is not Windows.</li>
+<li><strong>Caps:</strong> per-entry size (4096 here), running total (8192), and <strong>entry count</strong> (<code>MAX_ACCEPT</code> 16 accepted entries — the 17th otherwise-valid entry is a counted <code>entry count cap exceeded</code> reject, never a silent untracked accept) — stops zip-bomb-style exhaustion before it starts.</li>
+<li><strong>Duplicate</strong> of an already-accepted <strong>canonical</strong> name → reject (last-write-wins duplicates are how a “good” file gets silently replaced by its evil twin). The shipped check compares canonical names (<code>src/./core.c</code> collides with <code>src/core.c</code>) <strong>case-insensitively on every platform</strong> — conservative for a portable archive that might land on NTFS or case-insensitive APFS tomorrow, at the price of rejecting two files POSIX could have held apart.</li>
+</ol>
+<p>Only then: <code>mkdir_all</code> parents, create the file, <code>fwrite</code> the declared bytes, verify the write count.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Threat</th><th>POSIX protection</th><th>Windows protection</th><th>BuildForge rule (both)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>../escape.c</code> traversal</td><td>component check + extract under private dest dir</td><td>same + <code>\</code> treated as separator too</td><td>reject any <code>..</code> component</td></tr>
+<tr><td><code>/abs/path</code>, <code>C:\win</code></td><td>leading <code>/</code> reject</td><td>drive letter + <code>\</code> reject</td><td>reject absolute &amp; drive forms</td></tr>
+<tr><td>Symlink planted then written through</td><td><code>O_NOFOLLOW</code> per component / <code>openat2(RESOLVE_BENEATH)</code> (Linux); macOS/BSD: <code>openat</code> + <code>O_NOFOLLOW</code></td><td>handle-relative creation from a private root directory handle; create with <code>FILE_FLAG_OPEN_REPARSE_POINT</code> vigilance</td><td>reject link entries; extract into fresh empty dir</td></tr>
+<tr><td>Case-fold collisions (<code>Readme</code> vs <code>README</code>)</td><td>distinct on ext4/APFS-default</td><td><strong>same file</strong> on NTFS — second entry OVERWRITES first</td><td>shipped check is case-insensitive on all builds (portable-archive conservatism)</td></tr>
+<tr><td>Reserved names (<code>NUL</code>, <code>CON</code>)</td><td>harmless files</td><td>open fails/weird (“device”) behaviour</td><td>reject at validation</td></tr>
+<tr><td>Zip bomb (huge declared size)</td><td>caps before allocate/write</td><td>same</td><td>per-entry + total caps; stream, don’t slurp</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>Build &amp; run: <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp184 exp184.c &amp;&amp; ./exp184</code> in a clean directory (also clean under <code>-fsanitize=address,undefined</code>; run twice plain and twice sanitised — outputs byte-identical). It builds a BFAR archive in memory (1 dir, 2 good files, then 10 hostile entries rejected before it, then 1 more good file, then a truncated tail — 11 rejects total), unpacks it into a <strong>fresh</strong> <code>./bf_unpack/</code> (mode <code>0700</code>; any pre-existing dest — directory, file, or symlink — is refused with a non-zero exit before a byte is written, so remove <code>bf_unpack/</code> before a rerun), and verifies nothing escaped. Final line is the sentinel <code>part18.4 checks=9 failed=0</code>.</p>
+<pre><code class="language-c">/*
+ * exp184.c -- 18.4 experiment: validating unpacking of a tiny archive.
+ * Build: gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp184 exp184.c
+ *
+ * BFAR format (defined in the lesson, deliberately tiny):
+ *   "@entry &lt;type&gt; &lt;declared-size&gt;\n&lt;name&gt;\n&lt;payload bytes&gt;"
+ *   type 'f' = file, 'd' = dir; 'l'/'h' = link entries (always rejected).
+ * Every entry is validated BEFORE anything is written: empty name,
+ * over-long name, absolute path, Windows drive, backslash separator,
+ * ".." component, reserved device name, link entry, duplicate, per-entry
+ * size cap, total size cap, entry-count cap, truncated payload.
+ * Duplicate detection uses the canonical name ('.' components removed)
+ * and is case-insensitive in the shipped code on every platform.
+ * Extraction uses a FRESH private dest (0700, refused if it exists) and
+ * POSIX O_NOFOLLOW/lstat checks; modes are enforced with chmod/fchmod
+ * (0755 dirs, 0644 files) regardless of umask. Accepted entries are
+ * extracted under dest/ only. Rejected entries are skipped by their
+ * declared size so the parser stays in sync and later good entries
+ * still land. Production tar/zip readers keep the same discipline
+ * (plus typeflags, sparse/duplicate handling, O_NOFOLLOW extraction).
+ */
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE 1
+#endif
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;ctype.h&gt;
+#include &lt;errno.h&gt;
+#ifdef _WIN32
+#include &lt;direct.h&gt;
+#else
+#include &lt;fcntl.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;unistd.h&gt;
+#endif
+
+#define NAME_MAX_LEN 63
+#define ENTRY_CAP 4096
+#define TOTAL_CAP 8192
+#define MAX_ACCEPT 16
+
+/* ---------- growable byte buffer (archive builder) ---------- */
+typedef struct { char *buf; size_t len; size_t cap; } sbuf_t;
+
+static void sb_put(sbuf_t *b, const char *data, size_t n)
+{
+    if (b-&gt;len + n + 1 &gt; b-&gt;cap) {
+        size_t nc = (b-&gt;len + n + 1) * 2 + 64;
+        char *nb = (char *)realloc(b-&gt;buf, nc);
+        if (!nb) { fprintf(stderr, "oom\n"); exit(1); }
+        b-&gt;buf = nb; b-&gt;cap = nc;
+    }
+    memcpy(b-&gt;buf + b-&gt;len, data, n);
+    b-&gt;len += n;
+    b-&gt;buf[b-&gt;len] = '\0';
+}
+static void sb_str(sbuf_t *b, const char *s) { sb_put(b, s, strlen(s)); }
+
+/* append one BFAR entry; declared may differ from payload_len (truncated) */
+static void add_entry(sbuf_t *b, char type, long declared,
+                      const char *name, const char *payload, size_t payload_len)
+{
+    char hdr[64];
+    snprintf(hdr, sizeof hdr, "@entry %c %ld\n", type, declared);
+    sb_str(b, hdr);
+    sb_str(b, name);
+    sb_str(b, "\n");
+    if (payload_len) sb_put(b, payload, payload_len);
+}
+
+/* ---------- small helpers ---------- */
+/* Create/check one directory without following a symlink (POSIX lstat;
+   Windows shim: stat only — reparse-point handling is production work,
+   lines noted in the lesson's Windows twin section). Mode is ENFORCED
+   with chmod on POSIX (umask cannot weaken it); Windows _mkdir has no
+   mode argument. Returns 0 ok, -1 on symlink/non-dir/create failure. */
+static int dir_make_checked(const char *path, int mode)
+{
+#ifdef _WIN32
+    struct stat st;
+    (void)mode;
+    if (stat(path, &amp;st) == 0) return S_ISDIR(st.st_mode) ? 0 : -1;
+    return mkdir(path) == 0 ? 0 : -1;
+#else
+    struct stat st;
+    if (lstat(path, &amp;st) == 0) {
+        if (S_ISLNK(st.st_mode) || !S_ISDIR(st.st_mode)) return -1;
+        return 0;   /* pre-existing dir (incl. the 0700 dest): never re-mode it */
+    }
+    if (mkdir(path, (mode_t)mode) != 0) return -1;
+    return chmod(path, (mode_t)mode) == 0 ? 0 : -1;
+#endif
+}
+
+static int mkdir_all_checked(const char *path, int mode)
+{
+    char tmp[300];
+    size_t i;
+    if (snprintf(tmp, sizeof tmp, "%s", path) &gt;= (int)sizeof tmp) return -1;
+    for (i = 1; tmp[i]; i++) {
+        if (tmp[i] == '/') {
+            tmp[i] = '\0';
+            if (strcmp(tmp, ".") != 0 &amp;&amp; strcmp(tmp, "..") != 0 &amp;&amp;
+                dir_make_checked(tmp, mode) != 0)
+                return -1;
+            tmp[i] = '/';
+        }
+    }
+    return dir_make_checked(tmp, mode);
+}
+
+/* canonical name: '.' components removed (empty components already
+   rejected by name_problem; they are skipped here defensively) */
+static void canonicalize(const char *name, char *out, size_t cap)
+{
+    size_t o = 0, i = 0, n = strlen(name);
+    int first = 1;
+    while (i &lt;= n) {
+        size_t j = i;
+        while (j &lt; n &amp;&amp; name[j] != '/') j++;
+        if (!(j - i == 1 &amp;&amp; name[i] == '.') &amp;&amp; j &gt; i) {
+            size_t need = (first ? 0 : 1) + (j - i);
+            if (o + need + 1 &gt; cap) break;
+            if (!first) out[o++] = '/';
+            memcpy(out + o, name + i, j - i);
+            o += j - i;
+            out[o] = '\0';
+            first = 0;
+        }
+        i = j + 1;
+    }
+    if (cap &gt; 0) out[o] = '\0';
+}
+
+static int eq_ci(const char *a, const char *b)
+{
+    while (*a &amp;&amp; *b) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
+        a++; b++;
+    }
+    return *a == '\0' &amp;&amp; *b == '\0';
+}
+
+static int is_reserved_component(const char *s, size_t n)
+{
+    static const char *names[] = { "con", "prn", "aux", "nul",
+                                   "com1", "com2", "com3", "com4", "com5",
+                                   "com6", "com7", "com8", "com9",
+                                   "lpt1", "lpt2", "lpt3", "lpt4", "lpt5",
+                                   "lpt6", "lpt7", "lpt8", "lpt9" };
+    char buf[16];
+    size_t k, bn = 0;
+    while (bn &lt; n &amp;&amp; s[bn] != '.') bn++;   /* basename before first '.' */
+    if (bn &gt;= sizeof buf) return 0;
+    n = bn;
+    memcpy(buf, s, n); buf[n] = '\0';
+    for (k = 0; k &lt; sizeof names / sizeof names[0]; k++)
+        if (eq_ci(buf, names[k])) return 1;
+    return 0;
+}
+
+/* returns NULL if the name is safe, else a static reason string */
+static const char *name_problem(const char *name, size_t nlen)
+{
+    size_t i, start;
+    if (nlen &gt;= 2 &amp;&amp; name[1] == ':') return "windows drive";
+    if (nlen &gt; 0 &amp;&amp; (name[0] == '/' || name[0] == '\\')) return "absolute path";
+    for (i = 0; i &lt; nlen; i++)
+        if (name[i] == ':') return "colon in name";   /* NTFS ADS: file:stream */
+    for (i = 0; i &lt; nlen; i++)
+        if (name[i] == '\\') return "backslash separator";
+    start = 0;
+    for (i = 0; i &lt;= nlen; i++) {
+        if (i == nlen || name[i] == '/') {
+            size_t clen = i - start;
+            if (clen == 0) return "empty component";
+            if (clen == 1 &amp;&amp; name[start] == '.')
+                continue;   /* '.' component: canonicalized away later */
+            if (clen == 2 &amp;&amp; name[start] == '.' &amp;&amp; name[start + 1] == '.')
+                return "traversal '..'";
+            if (name[start + clen - 1] == '.' || name[start + clen - 1] == ' ')
+                return "trailing dot/space";
+            if (is_reserved_component(name + start, clen))
+                return "reserved device name";
+            start = i + 1;
+        }
+    }
+    return NULL;
+}
+
+static int read_file_bytes(const char *path, char *out, size_t cap)
+{
+    FILE *f = fopen(path, "rb");
+    size_t n;
+    if (!f) return -1;
+    n = fread(out, 1, cap - 1, f);
+    out[n] = '\0';
+    fclose(f);
+    return (int)n;
+}
+
+int main(void)
+{
+    sbuf_t ar;
+    const char *core_src = "int core(void){return 7;}\n";
+    const char *util_src = "int util(void){return 3;}\n";
+    char longname[80];
+    char big[5001];
+    char dest[] = "bf_unpack";
+    char accepted[MAX_ACCEPT][NAME_MAX_LEN + 1];
+    int n_accept = 0, ok_files = 0, ok_dirs = 0, rejected = 0;
+    int fatal = 0, checks = 0, failed = 0;
+    long total = 0;
+    size_t off = 0;
+    int i;
+
+    memset(&amp;ar, 0, sizeof ar);
+    memset(big, 'x', 5000); big[5000] = '\0';
+    memset(longname, 'a', 70); strcpy(longname + 70, ".c"); /* 72 chars */
+
+    add_entry(&amp;ar, 'd', 0, "src", NULL, 0);
+    add_entry(&amp;ar, 'f', (long)strlen(core_src), "src/core.c", core_src, strlen(core_src));
+    add_entry(&amp;ar, 'f', 11, "README", "libfoo 1.0\n", 11);
+    add_entry(&amp;ar, 'f', 6, "../escape.c", "pwned\n", 6);
+    add_entry(&amp;ar, 'f', 2, "/abs/path.c", "x\n", 2);
+    add_entry(&amp;ar, 'f', 2, "C:/win.c", "x\n", 2);
+    add_entry(&amp;ar, 'f', 2, "NUL", "x\n", 2);
+    add_entry(&amp;ar, 'l', 6, "src/link", "core.c", 6);
+    add_entry(&amp;ar, 'f', 4, "src/core.c", "dup\n", 4);
+    add_entry(&amp;ar, 'f', 2, "a\\b.c", "x\n", 2);
+    add_entry(&amp;ar, 'f', 2, "", "x\n", 2);
+    add_entry(&amp;ar, 'f', 2, longname, "x\n", 2);
+    add_entry(&amp;ar, 'f', 5000, "big.c", big, 5000);
+    add_entry(&amp;ar, 'f', (long)strlen(util_src), "src/util.c", util_src, strlen(util_src));
+    add_entry(&amp;ar, 'f', 100, "tail.c", "abc", 3); /* truncated tail */
+
+    /* Fresh private dest: refuse ANY pre-existing dest (dir, file, or
+       symlink) before writing a byte. POSIX remake of the rerun story:
+       remove bf_unpack/ first. */
+    {
+#ifdef _WIN32
+        struct stat dst;
+        if (stat(dest, &amp;dst) == 0) {
+            printf("error: dest '%s' already exists (fresh private dir required)\n", dest);
+            free(ar.buf);
+            return 1;
+        }
+        if (mkdir(dest) != 0) {
+            printf("error: cannot create dest '%s'\n", dest);
+            free(ar.buf);
+            return 1;
+        }
+#else
+        struct stat dst;
+        if (lstat(dest, &amp;dst) == 0) {
+            printf("error: dest '%s' already exists (fresh private dir required)\n", dest);
+            free(ar.buf);
+            return 1;
+        }
+        if (mkdir(dest, 0700) != 0 || chmod(dest, 0700) != 0) {
+            printf("error: cannot create dest '%s'\n", dest);
+            free(ar.buf);
+            return 1;
+        }
+#endif
+    }
+
+    while (off &lt; ar.len) {
+        char type;
+        long declared;
+        const char *name_at, *nl;
+        size_t nlen, avail;
+        char namebuf[NAME_MAX_LEN + 1];
+        char canon[NAME_MAX_LEN + 1];
+        const char *payload;
+        const char *why = NULL;
+        char whybuf[128];
+
+        if (ar.len - off &lt; 9 || memcmp(ar.buf + off, "@entry ", 7) != 0) {
+            printf("error: malformed archive header at offset %lu\n",
+                   (unsigned long)off);
+            rejected++;
+            break;
+        }
+        type = ar.buf[off + 7];
+        declared = strtol(ar.buf + off + 9, NULL, 10);
+        nl = strchr(ar.buf + off, '\n');
+        if (!nl) { printf("error: unterminated header\n"); rejected++; break; }
+        name_at = nl + 1; /* (header has size then newline: re-scan below) */
+        /* name line starts after the header line's '\n' -- but our header
+           line already ended at nl, so name is the NEXT line. Fix: the
+           first '\n' ends "@entry T S"; name runs to the second '\n'. */
+        nl = strchr(name_at, '\n');
+        if (!nl) { printf("error: unterminated name\n"); rejected++; break; }
+        nlen = (size_t)(nl - name_at);
+        payload = nl + 1;
+        avail = ar.len - (size_t)(payload - ar.buf);
+
+        if (nlen &gt;= sizeof namebuf) {
+            snprintf(whybuf, sizeof whybuf, "name too long len=%lu",
+                     (unsigned long)nlen);
+            why = whybuf;
+            memcpy(namebuf, name_at, NAME_MAX_LEN); namebuf[NAME_MAX_LEN] = '\0';
+        } else {
+            memcpy(namebuf, name_at, nlen); namebuf[nlen] = '\0';
+        }
+
+        if ((long)avail &lt; declared) {
+            printf("reject truncated entry name='%s' declared=%ld available=%lu\n",
+                   namebuf, declared, (unsigned long)avail);
+            rejected++;
+            break;
+        }
+
+        if (!why &amp;&amp; nlen == 0) why = "empty name";
+        if (!why &amp;&amp; (type == 'l' || type == 'h')) why = "link entry";
+        if (!why &amp;&amp; type != 'f' &amp;&amp; type != 'd') why = "unknown type";
+        canonicalize(namebuf, canon, sizeof canon);
+        if (!why) why = name_problem(namebuf, nlen);
+        if (!why &amp;&amp; canon[0] == '\0') why = "empty name";
+        if (!why &amp;&amp; type == 'f' &amp;&amp; declared &gt; ENTRY_CAP) why = "entry too large";
+        if (!why &amp;&amp; type == 'f' &amp;&amp; total + declared &gt; TOTAL_CAP) why = "total cap exceeded";
+        if (!why &amp;&amp; n_accept &gt;= MAX_ACCEPT) why = "entry count cap exceeded";
+        if (!why) {
+            for (i = 0; i &lt; n_accept; i++)
+                if (eq_ci(accepted[i], canon)) { why = "duplicate entry"; break; }
+        }
+
+        if (why) {
+            printf("reject %s name='%s'\n", why, namebuf);
+            rejected++;
+        } else {
+            char full[300];
+            int created = 0;
+            snprintf(full, sizeof full, "%s/%s", dest, canon);
+            if (type == 'd') {
+                if (mkdir_all_checked(full, 0755) != 0) {
+                    printf("reject symlink/non-dir escape name='%s'\n", namebuf);
+                    rejected++;
+                    fatal = 1;
+                } else {
+                    printf("ok dir %s\n", namebuf);
+                    ok_dirs++;
+                    created = 1;
+                }
+            } else {
+                char parent[300];
+                char *slash = strrchr(full, '/');
+                int parent_ok = 1;
+                if (slash) {
+                    size_t plen = (size_t)(slash - full);
+                    memcpy(parent, full, plen); parent[plen] = '\0';
+                    if (mkdir_all_checked(parent, 0755) != 0) parent_ok = 0;
+                }
+                if (!parent_ok) {
+                    printf("reject symlink/non-dir escape name='%s'\n", namebuf);
+                    rejected++;
+                    fatal = 1;
+                } else {
+#ifdef _WIN32
+                    FILE *f = fopen(full, "wb");   /* shim: no O_NOFOLLOW */
+                    if (!f) { printf("error: cannot write %s\n", full); rejected++; }
+                    else {
+                        if (declared &gt; 0 &amp;&amp;
+                            fwrite(payload, 1, (size_t)declared, f) != (size_t)declared) {
+                            printf("error: short write %s\n", full);
+                            rejected++;
+                        } else {
+                            printf("ok file %s size=%ld\n", namebuf, declared);
+                            ok_files++;
+                            total += declared;
+                            created = 1;
+                        }
+                        fclose(f);
+                    }
+#else
+                    int fd = open(full, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0644);
+                    if (fd &lt; 0) {
+                        if (errno == ELOOP)
+                            printf("reject symlink escape name='%s'\n", namebuf);
+                        else
+                            printf("error: cannot write %s\n", full);
+                        rejected++;
+                        if (errno == ELOOP) fatal = 1;
+                    } else {
+                        FILE *f = fdopen(fd, "wb");
+                        (void)fchmod(fd, 0644);   /* enforce regardless of umask */
+                        if (!f) { printf("error: cannot write %s\n", full); rejected++; }
+                        else if (declared &gt; 0 &amp;&amp;
+                            fwrite(payload, 1, (size_t)declared, f) != (size_t)declared) {
+                            printf("error: short write %s\n", full);
+                            rejected++;
+                            fclose(f);
+                        } else {
+                            printf("ok file %s size=%ld\n", namebuf, declared);
+                            ok_files++;
+                            total += declared;
+                            created = 1;
+                            fclose(f);
+                        }
+                    }
+#endif
+                }
+            }
+            if (created &amp;&amp; n_accept &lt; MAX_ACCEPT)
+                strcpy(accepted[n_accept++], canon);
+            if (fatal) break;
+        }
+        off = (size_t)(payload - ar.buf) + (size_t)declared;
+    }
+
+    printf("--- verify ---\n");
+    {
+        FILE *f = fopen("escape.c", "rb");
+        printf("escape outside dest exists=%d\n", f ? 1 : 0);
+        if (f) fclose(f);
+        {
+            char back[128];
+            int n = read_file_bytes("bf_unpack/src/core.c", back, sizeof back);
+            printf("core inside dest: %s", n &gt;= 0 ? back : "(missing)\n");
+            if (n &gt;= 0 &amp;&amp; (n == 0 || back[n - 1] != '\n')) printf("\n");
+        }
+    }
+    printf("files=%d dirs=%d rejected=%d\n", ok_files, ok_dirs, rejected);
+    /* internal checks driving the sentinel (silent unless failed) */
+    {
+        FILE *ef = fopen("escape.c", "rb");
+        char back2[128];
+        int bn = read_file_bytes("bf_unpack/src/core.c", back2, sizeof back2);
+        checks++; if (ef) failed++;
+        if (ef) fclose(ef);
+        checks++; if (bn &lt; 0 || strcmp(back2, core_src) != 0) failed++;
+        checks++; if (!(ok_files == 3 &amp;&amp; ok_dirs == 1 &amp;&amp; rejected == 11 &amp;&amp; !fatal)) failed++;
+        checks++; if (strcmp((canonicalize("src/./core.c", back2, sizeof back2), back2), "src/core.c") != 0) failed++;
+        checks++; if (!name_problem("aux.txt", 7) || !name_problem("COM9", 4) ||
+                      !name_problem("file.txt:hidden", 16) ||
+                      !name_problem("file.", 5) || !name_problem("spaced ", 7)) failed++;
+        checks++; if (!eq_ci("SRC/CORE.C", "src/core.c")) failed++;
+#ifndef _WIN32
+        {
+            struct stat st;
+            checks++; if (stat(dest, &amp;st) != 0 || (st.st_mode &amp; 0777) != 0700) failed++;
+            checks++; if (stat("bf_unpack/src", &amp;st) != 0 || (st.st_mode &amp; 0777) != 0755) failed++;
+            checks++; if (stat("bf_unpack/src/core.c", &amp;st) != 0 || (st.st_mode &amp; 0777) != 0644) failed++;
+        }
+#endif
+    }
+    printf("part18.4 checks=%d failed=%d\n", checks, failed);
+    free(ar.buf);
+    return failed ? 1 : 0;
+}
+</code></pre>
+<h3 id="expected-output-exact-locally-verified-rerun-and-diff"><a class="header" href="#expected-output-exact-locally-verified-rerun-and-diff">Expected output (exact, locally verified; rerun and diff)</a></h3>
+<pre><code>ok dir src
+ok file src/core.c size=26
+ok file README size=11
+reject traversal '..' name='../escape.c'
+reject absolute path name='/abs/path.c'
+reject windows drive name='C:/win.c'
+reject reserved device name name='NUL'
+reject link entry name='src/link'
+reject duplicate entry name='src/core.c'
+reject backslash separator name='a\b.c'
+reject empty name name=''
+reject name too long len=72 name='aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+reject entry too large name='big.c'
+ok file src/util.c size=26
+reject truncated entry name='tail.c' declared=100 available=3
+--- verify ---
+escape outside dest exists=0
+core inside dest: int core(void){return 7;}
+files=3 dirs=1 rejected=11
+part18.4 checks=9 failed=0
+</code></pre>
+<h3 id="hand-trace-the-interesting-lines"><a class="header" href="#hand-trace-the-interesting-lines">Hand-trace the interesting lines</a></h3>
+<ul>
+<li>
+<p><code>src/link</code> is payload-carrying (<code>core.c</code>, 6 bytes) yet rejected as a <strong>link entry</strong> — and the reader still lands <code>src/util.c</code> later, because the skip used the <em>declared</em> size 6. That resync property is the difference between “reject this entry” and “abort the archive”.</p>
+</li>
+<li>
+<p><code>reject name too long len=72</code>: the fixture name is 70×<code>a</code> + <code>.c</code> = 72 chars; the validator reports the true length but only ever copies 63 into the name buffer. Printing shows the 63-char truncated copy — fine, because the entry is rejected either way.</p>
+</li>
+<li>
+<p><code>big.c</code> declares 5000 bytes and its payload really is 5000 <code>x</code>s, so this is not truncation — it’s the per-entry cap (4096) firing. Serving 5000 bytes for a 4096-cap reader is a <em>sizing</em> attack; the cap makes it boring.</p>
+</li>
+<li>
+<p><code>tail.c</code> declares 100, only 3 bytes remain → truncation, and the loop <strong>breaks</strong>: after a desync there is no resync point left to trust. Contrast with rejects above, where declared sizes let us skip precisely.</p>
+</li>
+<li>
+<p>Final verify proves the negative: <code>escape.c</code> does not exist in the parent directory, and <code>core.c</code> read back from disk is byte-identical to what the archive carried.</p>
+</li>
+<li>
+<p><code>src/./core.c</code> (canonical alias) and <code>SRC/CORE.C</code> (case-only twin) are both rejected as <code>duplicate entry</code> by the shipped code on Linux too — canonicalisation removes <code>.</code> components before the check, and the comparison is case-insensitive everywhere. Neither overwrites the accepted <code>src/core.c</code>.</p>
+</li>
+<li>
+<p>The 17th accepted entry is a counted <code>reject entry count cap exceeded</code> — after 16 tracked names the unpacker refuses rather than losing track (the old silent-overflow behaviour let a 20th file be overwritten by its “evil twin”).</p>
+</li>
+</ul>
+<h2 id="break-it-labs--try-breaking-it"><a class="header" href="#break-it-labs--try-breaking-it">Break-it labs — try breaking it</a></h2>
+<ol>
+<li><strong>Hand-edit the fixture:</strong> change <code>../escape.c</code> to <code>src/../../escape.c</code> (still traversal — mid-path <code>..</code>), then to <code>src/../README</code> (climbs but stays inside!). Does BuildForge’s rule “reject any <code>..</code>” over-reject the second? Discuss: with validation-only (no normalization), <code>src/..</code> can be <em>safe</em> — but only in a link-free tree. The strict rule trades a rare convenience for a proof you can state in one sentence. Production extractors (Python tarfile ≤3.11’s <code>tar_filter</code> debates!) still argue this edge.</li>
+<li><strong>Case collision (verify the shipped check):</strong> add a second entry <code>SRC/CORE.C</code> after <code>src/core.c</code>, plus <code>src/./core.c</code>, <code>aux.txt</code>, <code>COM9</code>, <code>file.txt:hidden</code>, <code>file.</code>, and <code>spaced </code>. Every one must reject (<code>duplicate entry</code> ×2, <code>reserved device name</code> ×2, <code>colon in name</code>, <code>trailing dot/space</code> ×2) on Linux too; nothing extra lands in <code>bf_unpack/</code>.</li>
+<li><strong>Cap tuning:</strong> lower <code>TOTAL_CAP</code> to 40. Which entries now reject, in what order? (README=11 + core=26 = 37, so util.c at 26 trips the total cap: <code>reject total cap exceeded</code>.) Caps are policy, not truth — log them like errors.</li>
+<li><strong>Dir-as-file:</strong> add a type <code>d</code> entry named <code>src/core.c</code> (a directory where a file already landed) and a type <code>f</code> entry named <code>src</code> (a file where the dir landed). Both reject as canonical <code>duplicate entry</code> in the shipped code — the accepted map is keyed by canonical name regardless of type, so type/name conflicts cannot slip through as overwrites. Trace why a name-only map suffices here but real tar extractors also record types (a dir entry that <em>re</em>-states an existing dir is benign in tar).</li>
+<li><strong>Declared-size lie, non-tail:</strong> corrupt <code>src/core.c</code>’s declared size from 26 to 30 (payload still 26). Now every following entry is mis-framed. What does the reader report? This is why real formats carry per-entry checksums (18.3!) — framing integrity + content integrity are different problems.</li>
+</ol>
+<h2 id="pitfalls--production-notes"><a class="header" href="#pitfalls--production-notes">Pitfalls &amp; production notes</a></h2>
+<ul>
+<li><strong>Never extract into a pre-existing populated directory.</strong> The shipped experiment enforces this literally: <code>bf_unpack</code> must not exist (<code>lstat</code> check), is created <code>0700</code>, and every parent prefix is <code>lstat</code>-checked (symlink or non-dir ⇒ counted <code>symlink/non-dir escape</code> reject + non-zero exit) and final files are opened <code>O_NOFOLLOW</code> (POSIX). A pre-planted symlink at the dest, a component, or the final file therefore writes nothing outside — but that also means a <em>rerun</em> refuses until you remove <code>bf_unpack/</code>. Production still prefers handle-relative APIs (below); the teaching checks shrink, but do not eliminate, the race.</li>
+<li><strong>Validate the <em>resolved</em> path too.</strong> String checks stop <code>..</code> in names; only handle-relative APIs (<code>openat2 RESOLVE_BENEATH</code> on Linux; directory-handle-relative <code>NtCreateFile</code> on Windows; <code>openat</code>+<code>O_NOFOLLOW</code> chains on macOS/BSD) stop a racing attacker swapping a component for a symlink between check and open. The shipped <code>lstat</code>+<code>O_NOFOLLOW</code> checks close the planted-link cases on POSIX (final component fully, parents by pre-check) but a component swapped <em>between</em> the pre-check and <code>mkdir</code>/<code>open</code> is the documented TOCTOU residue — state that threat model in your README. The Windows branch is a shim (<code>stat</code>/<code>fopen</code>, no reparse-point checks) — production work, said plainly.</li>
+<li><strong>Permissions are entries too, and umask is not a policy.</strong> BFAR carries no mode field, so no archived setuid bit can arrive here — but <code>mkdir(0755)</code>/<code>fopen(0666)</code> filtered by umask gave world-writable files under <code>umask 0000</code> in the old code. The shipped code <strong>enforces</strong> fixed modes with <code>chmod</code>/<code>fchmod</code>: dest <code>0700</code>, dirs <code>0755</code>, files <code>0644</code>, whatever the umask (the sentinel checks all three). Real tar readers must additionally <em>ignore/strip</em> archived mode bits — there is nothing to strip in BFAR, and that limitation is the honest statement.</li>
+<li><strong>Timestamps &amp; extended headers</strong> (pax headers, GNU longnames, zip extra fields) are where parser bugs breed. Parse minimally, reject what you don’t fully understand, and fuzz the framing parser (Lesson: the same golden-input discipline returns in 18.9).</li>
+<li><strong>Error reporting:</strong> one line per reject with reason + entry name, non-zero exit only if a <em>required</em> package failed. A library bundle with one junk entry should warn loudly and still build — an application bundle should fail closed. Policy knob, documented.</li>
+</ul>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>The validation ladder above is platform-neutral; its <em>spelling rules</em> are not. On Windows you are validating against a second, older naming system that shares the disk: Win32 normalises names before your code ever sees them, and anything you forget to reject explicitly can be silently rewritten into a different file. Three families of escape matter for unpacking.</p>
+<p><strong>1. Absolute and drive-relative paths.</strong> A POSIX-trained eye looks for a leading <code>/</code>. Windows has four spellings of “outside”: <code>\evil</code> (root of the <em>current</em> drive), <code>C:\evil</code> (root of drive C), <code>C:evil</code> (a path <em>relative to drive C’s current directory on that drive</em> — the classic trap, because it contains no leading slash and no <code>..</code>), and <code>\\server\share\evil</code> plus <code>Z:\share\</code> style mapped-drive UNC paths. The threat table in this lesson already names them; the implementation consequence is that the “is it absolute?” test must be a Windows test, not a POSIX test:</p>
+<pre><code class="language-c">/* sketch — run on the RAW entry name, before any separator normalisation.
+   Needs &lt;ctype.h&gt; for isalpha (the experiment includes it) and an
+   empty-string guard before reading p[0]/p[1]. */
+int looks_absolute_win(const char *p)
+{
+    if (!p || p[0] == '\0') return 0;
+    if (p[0] == '\\' &amp;&amp; p[1] == '\\') return 1;          /* UNC \\server\share */
+    if (p[0] == '\\') return 1;                          /* \root of current drive */
+    if (isalpha((unsigned char)p[0]) &amp;&amp; p[1] == ':') return 1; /* C:\... and C:... */
+    if (p[0] == '/') return 1;
+    return 0;
+}
+</code></pre>
+<p>Reject on <code>true</code> — including the drive-relative <code>C:evil</code> form, which “relative path” checks that only look for <code>..</code> or a leading slash will wave through.</p>
+<p><strong>2. Names Windows rewrites for you.</strong> Win32 strips trailing dots and spaces from path components, matches names case-insensitively (default NTFS behaviour), and reserves device names outright: <code>CON</code>, <code>PRN</code>, <code>AUX</code>, <code>NUL</code>, <code>COM1</code>–<code>COM9</code>, <code>LPT1</code>–<code>LPT9</code> — with or without an extension (<code>aux.txt</code> is still the AUX device to Win32). So an archive entry named <code>…\..\CON</code> or <code>file. </code> or <code>Src\MAIN.C</code> colliding with an existing <code>src\main.c</code> does not fail loudly; it either targets a device or overwrites a neighbour. Validation must therefore reject, per component: a reserved device basename (text before the first <code>.</code>, compared case-insensitively), a trailing <code>.</code> or space, and — when unpacking into a case-insensitive tree — a component that differs from an already-accepted entry only by case. The colon deserves its own rule: <code>file.txt:hidden</code> is not a funny filename on NTFS, it is an alternate data stream attached to <code>file.txt</code>. Reject <code>:</code> in any component of an untrusted entry name unless you deliberately support streams, which a teaching unpacker does not. <strong>The shipped <code>name_problem</code> implements every rule in this paragraph on every platform</strong> (reserved basename before the first <code>.</code> including <code>COM3</code>–<code>COM9</code>/<code>LPT3</code>–<code>LPT9</code>, trailing dot/space, colon anywhere, backslash anywhere) — portable archives get Windows spelling rules even on a Linux host, because the tree may be moved tomorrow.</p>
+<p><strong>3. Length and separators.</strong> Classic Win32 <code>MAX_PATH</code> is 260 characters <em>including</em> the drive prefix and the terminating NUL (Microsoft’s “Maximum Path Length Limitation”); long paths need the <code>\\?\</code> prefix or a Windows 10 1607+ opt-in (application manifest plus registry setting). An extractor that happily builds <code>dest + 300-char entry name</code> on Linux gets <code>ERROR_PATH_NOT_FOUND</code>/<code>ENAMETOOLONG</code>-flavoured failures on Windows instead. Count the <em>final</em> joined path, not the entry name, before creating anything. Separators: most Win32 file APIs accept <code>/</code>, but several command-line tools and older CRT paths do not, and backslash is <em>also</em> an escape character in C strings, so a stored entry rendered through a printf-style sink can mutate. Normalise <code>\</code> to <code>/</code> <strong>for validation only</strong>, then build the destination with the host separator at the final join — never validate the raw string and then reinterpret it.</p>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux/macOS/BSD (POSIX)</th><th>Windows (Win32)</th><th>Unpacker rule</th></tr>
+</thead>
+<tbody>
+<tr><td>Absolute path</td><td>leading <code>/</code></td><td>leading <code>\</code>, <code>X:\</code>, <strong>drive-relative <code>X:name</code></strong>, UNC <code>\\srv\share</code></td><td>Reject all five spellings, tested on the raw name</td></tr>
+<tr><td><code>..</code> escape</td><td><code>a/../../b</code> climbs out</td><td>same, plus <code>\..</code> spellings after normalisation</td><td>Normalise separators first, then split and count depth</td></tr>
+<tr><td>Symlinks in archive</td><td>may point anywhere; extraction order matters</td><td>junctions/reparse points exist too; many extractors must not follow at all</td><td>Teaching rule: refuse symlink/hardlink entries outright</td></tr>
+<tr><td>Executable bits</td><td><code>chmod</code> from archive metadata, umask interaction</td><td>no POSIX mode bits; ACLs govern</td><td>Never honour archived permissions on either platform</td></tr>
+<tr><td>Case collisions</td><td><code>Tip.c</code> and <code>tip.c</code> coexist</td><td>same file on default NTFS</td><td>Reject case-only duplicates when target is case-insensitive</td></tr>
+<tr><td>Reserved names</td><td>none of <code>CON</code>/<code>NUL</code> are special</td><td>device names + trailing dot/space stripped</td><td>Reject per component, case-insensitive, before the dot</td></tr>
+<tr><td>ADS / streams</td><td><code>:</code> is a legal name char (except in <code>..</code>)</td><td><code>file:stream</code> attaches a stream</td><td>Reject <code>:</code> in untrusted components</td></tr>
+<tr><td>Long paths</td><td>bounded by <code>PATH_MAX</code> (often 4096)</td><td><code>MAX_PATH</code> 260 unless long-path opt-in / <code>\\?\</code></td><td>Length-check the <em>joined</em> destination path</td></tr>
+<tr><td>Open-file removal</td><td><code>unlink</code> an open file succeeds</td><td>delete of an open file typically fails (sharing)</td><td>Expect cleanup failures; report, do not retry-blindly</td></tr>
+<tr><td>Text translation</td><td>bytes are bytes</td><td><code>"r"</code>/<code>"w"</code> translate CRLF; <code>"rb"</code>/<code>"wb"</code> do not</td><td>Archive payloads are binary — always <code>b</code> mode</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Case</th><th>Symptom if missed</th><th>Detection point</th><th>Correct response</th></tr>
+</thead>
+<tbody>
+<tr><td>Entry <code>C:evil.c</code> (drive-relative)</td><td>lands in drive C’s current dir, outside <code>dest</code></td><td>raw-name absolute test, before normalisation</td><td>reject the whole entry; count it in the rejection tally</td></tr>
+<tr><td>Entry <code>a\..\..\b</code> with backslashes</td><td>passes a <code>/</code>-only <code>..</code> scan, escapes after Windows parsing</td><td>normalise <code>\</code>→<code>/</code> then re-scan components</td><td>validate the normalised form, build with host separator</td></tr>
+<tr><td>Entry named <code>AUX</code> or <code>aux.log</code></td><td>open fails or talks to a device</td><td>reserved-name test on basename before first <code>.</code></td><td>reject entry name; suggest rename, never auto-rename</td></tr>
+<tr><td>Component <code>dir.</code> / <code>file </code> (trailing dot/space)</td><td>Win32 strips it → collides with <code>dir</code>/<code>file</code></td><td>trailing-char test per component</td><td>reject; silent stripping manufactures collisions</td></tr>
+<tr><td><code>Tip.C</code> after <code>tip.c</code> accepted</td><td>overwrites on NTFS, silently</td><td>case-folded compare against accepted list</td><td>reject second entry on case-insensitive targets</td></tr>
+<tr><td>Joined path &gt; 260 chars</td><td>create fails deep inside extraction, half-unpacked tree</td><td>length check on final path before first <code>fopen</code></td><td>reject entry up front; tree stays clean</td></tr>
+<tr><td>Zip-bomb ratio / declared size lie</td><td>disk fills during copy, not at header read</td><td>stream bytes actually written vs caps</td><td>abort at cap, delete partial tree, report written bytes</td></tr>
+<tr><td>Entry count / total-size cap hit</td><td>unbounded work from a small archive</td><td>counters checked <em>before</em> creating next entry</td><td>stop before creating; caps are policy, not diagnostics</td></tr>
+<tr><td>Entry <code>src/./core.c</code> after <code>src/core.c</code> accepted</td><td>overwrites the good file (last-write-wins)</td><td>canonicalise (strip <code>.</code> components) before duplicate check</td><td>reject <code>src/./core.c</code> as <code>duplicate entry</code></td></tr>
+<tr><td>17th otherwise-valid entry</td><td>accepted-name tracker overflows silently; later duplicates overwrite</td><td>accepted-count check before recording</td><td>counted <code>entry count cap exceeded</code> reject; nothing untracked accepted</td></tr>
+<tr><td>Pre-planted symlink at dest / component / final file</td><td>writes escape dest while output claims success</td><td>fresh-dest <code>lstat</code> refusal + per-prefix <code>lstat</code> + <code>O_NOFOLLOW</code> open</td><td>refuse dest up front (non-zero exit), or counted <code>symlink escape</code> reject + non-zero exit; victim untouched</td></tr>
+<tr><td>Entry <code>aux.txt</code> / <code>COM9</code> / <code>file.txt:hidden</code> / <code>file.</code> / <code>spaced </code></td><td>device open, ADS write, or Win32 strip-collision</td><td>basename-before-dot reserved test, colon test, trailing-char test per component</td><td>reject entry name under the matching reason</td></tr>
+<tr><td>Symlink entry followed by file under it</td><td>writes escape through the link</td><td>entry-type test (this lesson refuses links)</td><td>refuse link entries; treat path-through-link as escape</td></tr>
+<tr><td>Partial failure mid-archive</td><td>half tree looks like a successful unpack</td><td>transaction discipline: extract to temp or tally failures</td><td>fail closed: report rejects/failures, caller discards tree</td></tr>
+</tbody>
+</table>
+</div>
+<p>The one-sentence version: on POSIX the dangerous spellings are <code>/abs</code> and <code>..</code>; on Windows the dangerous spellings are everything your POSIX checklist forgot to look for — so validate the name twice, once per naming system, and reject on either system’s objection.</p>
+<h2 id="production-readiness-checklist--archive-boundaries-under-hostile-input"><a class="header" href="#production-readiness-checklist--archive-boundaries-under-hostile-input">Production readiness checklist — archive boundaries under hostile input</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Validate before create</td><td>Entry table for a crafted archive checked before any file exists</td><td>Traversal, absolute, drive-relative, and UNC entries rejected pre-write</td></tr>
+<tr><td>Links contained</td><td>Symlink, hardlink, device, and FIFO entries in the fixture</td><td>Rejected, or created only as inert data inside staging; never followed</td></tr>
+<tr><td>Expansion bounded</td><td>Caps on entry count (16), per-entry size, and total expanded bytes</td><td>Bomb fixture stopped at the cap with a counted rejection; the 17th valid entry rejects <code>entry count cap exceeded</code> instead of going untracked</td></tr>
+<tr><td>Permissions stripped</td><td>Archive carries setuid/setgid and executable bits</td><td>Shipped BFAR carries no mode field (nothing to strip — stated limitation); extracted modes are <strong>enforced</strong> <code>0700</code>/<code>0755</code>/<code>0644</code> via <code>chmod</code>/<code>fchmod</code> regardless of umask, sentinel-checked. Tar readers must also strip archived bits</td></tr>
+<tr><td>Destination pinned</td><td>Canonical destination is the private staging dir</td><td>Shipped: dest must be fresh (<code>lstat</code> refusal, created <code>0700</code>), parents <code>lstat</code>-checked, files <code>O_NOFOLLOW</code>; pre-planted symlink at dest/component/file writes nothing outside and exits non-zero. Component-swap race residue documented in Pitfalls</td></tr>
+<tr><td>Failure is clean</td><td>Reject the Nth of M entries mid-archive</td><td>Staging removed or left unpromoted; previous tree untouched</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability points.</strong> Per archive: entries accepted and rejected with reason codes
+(traversal, link, too-large, bad-mode), total expanded bytes, worst compression ratio, and
+the staging path. Alert on any traversal or link-through-write attempt — that is an attack
+signal, not a typo — and on ratio or total approaching the caps.</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Traversal drill: archive containing <code>../../evil</code> and a symlink <code>link -&gt; /tmp</code> followed
+by <code>link/evil</code>. Expected signal: both rejected, nothing written outside staging. Fail
+if either file appears outside.</li>
+<li>Bomb drill: declared entry sizes and counts far beyond the caps with tiny compressed
+payload. Expected signal: stopped at cap, rejection counted, staging discarded and not
+promoted. Fail if disk growth continues past the cap.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> Unpack is never in-place in production: extract to staging,
+verify the extracted tree (18.3 hashes where available), then promote by rename or swap.
+On any rejection the staging tree is deleted and the previous version keeps serving. A
+partially unpacked tree must be marked invalid, never half-promoted because most entries
+looked fine.</p>
+<h2 id="checkpoint--you-understand-184-when-you-can"><a class="header" href="#checkpoint--you-understand-184-when-you-can">Checkpoint — you understand 18.4 when you can…</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> State the 7-step validation ladder and why truncation is the only fatal reject.</li>
+<li><input disabled="" type="checkbox"> Explain why skip-by-declared-size is safe for rejects but the <em>payload write</em> must still verify <code>fwrite</code> counts.</li>
+<li><input disabled="" type="checkbox"> Name the Windows-only entries in the fixture (<code>C:/win.c</code>, <code>a\b.c</code>, <code>NUL</code>) and why each is also rejected on Linux builds of BuildForge.</li>
+<li><input disabled="" type="checkbox"> Draw the fresh-private-dir + no-links + fixed-modes threat model, and name the TOCTOU residue it leaves.</li>
+<li><input disabled="" type="checkbox"> Explain why <code>src/./core.c</code> and <code>SRC/CORE.C</code> both collide with <code>src/core.c</code> in the shipped check, and why the 17th entry rejects instead of overflowing the tracker.</li>
+<li><input disabled="" type="checkbox"> Name the five Windows spellings (<code>aux.txt</code>, <code>COM9</code>, <code>file.txt:hidden</code>, <code>file.</code>, <code>spaced </code>) and the shipped reject reason for each.</li>
+<li><input disabled="" type="checkbox"> Predict the output change for Lab 3 (total cap 40) before running it.</li>
+</ul>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> Lesson 18.4 read &amp; experiment run: <code>files=3 dirs=1 rejected=11</code>, <code>escape outside dest exists=0</code>, sentinel <code>part18.4 checks=9 failed=0</code> (remove <code>bf_unpack/</code> before a rerun — fresh dest is refused otherwise).</li>
+<li><input disabled="" type="checkbox"> Lab 1–2 done (mid-path traversal diagnosed; case-insensitive duplicate rejected).</li>
+<li><input disabled="" type="checkbox"> Cap &amp; type-conflict labs (3–4) attempted with predictions written down first.</li>
+</ul>
+<hr>
+<p>| — | — | — |</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="35-library-manager.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="37-native-incremental-parallel-engine.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="35-library-manager.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="37-native-incremental-parallel-engine.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

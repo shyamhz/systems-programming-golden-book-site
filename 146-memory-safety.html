@@ -1,0 +1,562 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>11.3 Memory Safety: Canaries and Poison - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 11.3 Memory Safety: Canaries and Poison (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Production allocators fail quietly: a one-byte overflow overwrites the next block’s header, a use-after-free reads plausible bytes, a double-free corrupts a free list that explodes three allocations later. This lesson builds the two classic tripwires that make such bugs loud <em>at the scene</em>: <strong>canaries</strong> (magic values placed before and after each payload, checked on free) and <strong>poison</strong> (recognisable byte patterns filling memory before allocation and after free, so uninitialised and stale reads announce themselves). The miniature debug wrapper detects all three canonical sins — overflow by one byte, double-free, and foreign-header free — with exact counters, and keeps poisoned blocks in quarantine so the evidence survives until inspection. Canaries are a debugging and integrity tool, not a security boundary; §4 is honest about that line.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>11.1: the contract’s undefined-behaviour clauses (invalid <code>free</code>, overflow) that this lesson makes detectable.</li>
+<li>11.2: pool validation on free — canary/poison is the same idea with more evidence per block.</li>
+<li>3.6: debugging memory basics; this lesson builds the allocator-side companion to ASan.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Canary</strong>: a known magic value stored adjacent to a payload (here: a header mirror plus an 8-byte tail slot); a mismatch on validation shows the stored bytes no longer match the expected value.</li>
+<li><strong>Poison (alloc fill)</strong>: uninitialised payload deliberately filled with a recognisable pattern (here <code>0xCD</code>) so reads of unwritten bytes are obvious.</li>
+<li><strong>Poison (free fill)</strong>: freed payload overwritten with another pattern (here <code>0xDD</code>) so use-after-free strands are visible.</li>
+<li><strong>Quarantine</strong>: freed blocks retained, unreused, for an inspection window; the debug wrapper owns the memory throughout, so reading poison is defined behaviour inside the wrapper.</li>
+<li><strong>Guard region / redzone</strong>: padding around a block that exists to be overwritten detectably; ASan’s shadow poisoning is the industrial version.</li>
+</ul>
+<h2 id="bridge-from-112"><a class="header" href="#bridge-from-112">Bridge from 11.2</a></h2>
+<p>§11.2’s pool already refused interior and foreign pointers — validation bought with two comparisons. This lesson asks what more evidence an allocator can cheaply keep per block: a magic header, a tail canary, and two poison patterns turn three classes of silent corruption into three counted events. §11.6 then scales this wrapper into a full registry debug allocator; §11.9’s free-list will carry the same header idea into a production allocator.</p>
+<h2 id="1-block-layout-header-payload-tail-canary-padding-honesty"><a class="header" href="#1-block-layout-header-payload-tail-canary-padding-honesty">1. Block layout: header, payload, tail canary, padding honesty</a></h2>
+<p>The miniature’s per-block layout is <code>[BlkHdr sizeof(Hdr)][payload align16(n)][canary 8B][pad]</code> over one <code>malloc</code>, owned by the wrapper for the block’s whole wrapper-lifetime (<code>sizeof(Hdr)</code> is 24 bytes on LP64; the canary sits at <code>payload + align16(size)</code>, not at <code>payload + size</code>):</p>
+<pre><code class="language-c">typedef struct {
+    uint32_t magic;       /* LIVE -&gt; FREED */
+    uint32_t state_pad;
+    size_t   size;        /* user payload bytes */
+    uint64_t canary;      /* mirrored after payload */
+} Hdr;
+</code></pre>
+<p>The canary is <em>derived</em>, not constant: <code>0xCA11AB1E5EED1234 ^ (size * golden) ^ magic</code>. A constant canary is guessable by the very overflow that is supposed to trip it (an attacker — or a buggy <code>memset</code> — who writes a recognisable pattern overwrites canary and evidence together); a size-and-magic-mixed value at least makes accidental forgery improbable. The tail slot sits at <code>payload + align16(size)</code>: note the alignment padding between the user’s last byte and the canary belongs to nobody, and an overflow of the <em>unpadded</em> size writes into padding first — which is why this design aligns the payload region and canaries the aligned end. Padding honesty matters: document where your canary actually stands relative to the user’s last byte, or off-by-a-few overflows slip past.</p>
+<h2 id="2-poison-making-uninitialised-and-stale-bytes-confess"><a class="header" href="#2-poison-making-uninitialised-and-stale-bytes-confess">2. Poison: making uninitialised and stale bytes confess</a></h2>
+<p>Poisoning is the cheapest bug-class detector ever invented. This wrapper fills a fresh payload with <code>0xCD</code> before handing it out (<code>alloc-poison-cd=1</code>): any read of a byte the program forgot to write shows <code>0xCD</code> in a debugger instead of plausible leftovers. On free it fills with <code>0xDD</code> (<code>freed-poison-dd=1</code>): a use-after-free read shows scrubbed memory, not the ghost of the old object.</p>
+<p>Fact-checked against jemalloc’s fill options: <code>opt.junk=alloc</code> fills new allocations with <code>0xa5</code>, <code>free</code> fills freed blocks with <code>0x5a</code>, and <code>opt.zero</code> zeroes instead — the same two-pattern idea, <code>0xa5</code>/<code>0x5a</code> where this lesson uses <code>0xCD</code>/<code>0xDD</code>. The patterns differ; the discipline does not: <em>different</em> bytes for alloc vs free, because a single pattern cannot distinguish “never written” from “written then freed”. Poison is also a security control with a limit (§4): it scrubs secrets from freed payload <em>in this allocator’s blocks</em>, which is exactly where sensitive strings die.</p>
+<h2 id="3-the-three-detections-exactly-as-counted"><a class="header" href="#3-the-three-detections-exactly-as-counted">3. The three detections, exactly as counted</a></h2>
+<p>Each sin has a signature return code and a counter, so tests assert events, not vibes:</p>
+<ul>
+<li><strong>Overflow by one byte.</strong> Writing <code>q[16] = 0xFF</code> over a 16-byte payload lands on the first canary byte. <code>dbg_validate</code> returns 1 (<code>overflow-validate-rc=1</code>), and the subsequent free still succeeds but increments <code>corrupt=1</code>. Detection point: validate-on-free (and on demand). A periodic sweep (§11.6) shortens the fuse.</li>
+<li><strong>Double-free.</strong> The header magic flips <code>LIVE -&gt; FREED</code> at free; the second <code>dbg_free</code> sees <code>FREED</code>, increments <code>double=1</code>, returns 2 (<code>doublefree-rc=2</code>) and — crucially — poisons nothing twice and frees nothing. Idempotent refusal is the whole game.</li>
+<li><strong>Bad magic / foreign pointer.</strong> A zeroed header (the experiment manufactures one on the stack) matches neither magic: <code>badmagic-rc=3</code>, <code>bad=1</code>, no payload dereference. The wrapper must refuse to touch memory it cannot identify <em>before</em> reading fields beyond the magic.</li>
+</ul>
+<p>Totals close exactly: <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code> after two allocations, one clean free, one double-free attempt, one corrupt free, one foreign free.</p>
+<h2 id="4-quarantine-attacker-reality-and-honest-limits"><a class="header" href="#4-quarantine-attacker-reality-and-honest-limits">4. Quarantine, attacker reality, and honest limits</a></h2>
+<p>The wrapper never returns a freed block to <code>malloc</code> until <code>dbg_destroy</code>: freed blocks sit in a quarantine list, poisoned and inspectable. That retention is what makes “read the poison after free” <em>defined</em> inside this miniature — the same read on a production allocator is a use-after-free the moment the block is recycled. §11.6 builds quarantine properly (ring, eviction, reuse-after-eviction).</p>
+<p>Honest limits, stated plainly: a determined attacker who knows the layout can forge canaries; an overflow that jumps the canary (writing at <code>payload + size + 32</code>) corrupts the <em>next</em> header and is caught only when that block is validated. Canaries catch accidents and constrain exploits; they are not a sandbox. That is why stack canaries, ASan redzones, and hardware guard pages (Windows Page Heap, §5) exist at other layers — defence in depth, each layer honest about its own coverage. In production the safe posture is: debug allocator in CI and canary builds, poison where cheap, and never let a canary failure be a recoverable “warning” in a release you care about.</p>
+<h2 id="5-the-windows-twin-heap-verification-and-guard-pages"><a class="header" href="#5-the-windows-twin-heap-verification-and-guard-pages">5. The Windows twin: heap verification and guard pages</a></h2>
+<p>Windows offers the same tripwires at different depths. <code>HeapValidate</code> walks a heap checking block metadata — the validate-on-demand of §3 as an OS call. The CRT debug heap (in debug builds) fills freed blocks and keeps guard bytes around allocations, with <code>_CrtSetDbgFlag</code> controlling <code>CRTDBG_DELAY_FREE_MEM_DF</code> (a quarantine by another name) and leak dumping on exit. Application Verifier’s Page Heap takes the industrial route: one allocation per page with a guard page, so a first touch of the guard page faults <em>immediately</em> rather than at free time (the guard is one-shot: the system clears <code>PAGE_GUARD</code> after the access, and only an access that actually reaches the guard page faults there) — maximum detection, maximum overhead, chosen per-process for hunting, never shipped as default. The pattern across platforms is identical: metadata you check, patterns you fill, retention you budget for.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--canary-placement-after-aligned-payload"><a class="header" href="#card-1--canary-placement-after-aligned-payload">Card 1 — canary placement after aligned payload</a></h3>
+<pre><code class="language-c">pay = base + sizeof(Hdr);
+memset(pay, 0xCD, n);                        /* alloc poison */
+*(uint64_t *)(pay + align16(n)) = h-&gt;canary; /* tail canary  */
+</code></pre>
+<h3 id="card-2--free-check-poison-flip-magic"><a class="header" href="#card-2--free-check-poison-flip-magic">Card 2 — free: check, poison, flip magic</a></h3>
+<pre><code class="language-c">if (h-&gt;magic == MAGIC_FREED) { double_frees++; return 2; }
+if (h-&gt;magic != MAGIC_LIVE)  { bad_magic++;    return 3; }
+if (tail_canary != h-&gt;canary) corrupt++;
+memset(pay, 0xDD, h-&gt;size);                  /* free poison */
+h-&gt;magic = MAGIC_FREED;                      /* quarantine  */
+</code></pre>
+<h3 id="card-3--derived-canary-accidental-forgery-improbable"><a class="header" href="#card-3--derived-canary-accidental-forgery-improbable">Card 3 — derived canary (accidental forgery improbable)</a></h3>
+<pre><code class="language-c">static uint64_t canary_for(size_t n, uint32_t magic)
+{
+    return 0xCA11AB1E5EED1234ULL
+         ^ ((uint64_t)n * 0x9E3779B97F4A7C15ULL) ^ magic;
+}
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Tail guard</td><td>8-byte derived canary after 16-aligned payload (this lesson); ASan redzones in shadow memory</td><td>CRT debug-heap guard bytes; Page Heap guard pages</td></tr>
+<tr><td>Alloc poison</td><td><code>0xCD</code> here; jemalloc <code>opt.junk</code>: <code>0xa5</code> alloc / <code>0x5a</code> free</td><td>debug heap fill patterns (build-dependent)</td></tr>
+<tr><td>Free poison</td><td><code>0xDD</code> here, block quarantined by wrapper</td><td>delayed-free debug flag retains freed blocks</td></tr>
+<tr><td>Detection point</td><td>validate on free + on demand</td><td><code>HeapValidate</code> sweep; Page Heap faults at the first access to the guard page</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>A canary/poison wrapper over <code>malloc</code>: alloc-poison <code>0xCD</code>, payload round-trip, clean free then <code>0xDD</code> poison plus double-free refusal, a one-byte overflow caught by the tail canary, and a foreign header rejected by magic. Quarantined blocks stay wrapper-owned so poison inspection is defined behaviour:</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 11.3: canary + poison debug wrapper miniature.
+   Layout per block (malloc-owned until destroy):
+     [header sizeof(Hdr)][payload align16(n)][canary 8B][pad to 16]
+   Header magic flips LIVE-&gt;FREED; the malloc block is kept in a
+   quarantine list so poisoned bytes can be inspected safely
+   (the memory is still owned by this wrapper, never returned
+   to malloc until dbg_destroy). */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+
+#define VERSION "part11.3 miniature v1"
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+#define MAGIC_LIVE  0xC0FFEE11u
+#define MAGIC_FREED 0xDEADF00Du
+typedef struct {
+    uint32_t magic;
+    uint32_t state_pad;
+    size_t size;          /* user payload bytes */
+    uint64_t canary;      /* also mirrored after payload */
+} Hdr;
+static size_t g_allocs, g_frees, g_corrupt, g_double, g_badmagic, g_live;
+static void **g_quar_blocks;
+static size_t g_quar_n, g_quar_cap;
+
+static uint64_t canary_for(size_t n, uint32_t magic)
+{
+    return 0xCA11AB1E5EED1234ULL ^ ((uint64_t)n * 0x9E3779B97F4A7C15ULL) ^ magic;
+}
+static size_t align16(size_t n) { return (n + 15u) &amp; ~(size_t)15u; }
+
+static void *dbg_alloc(size_t n)
+{
+    size_t total = sizeof(Hdr) + align16(n) + 16;
+    unsigned char *base = (unsigned char *)malloc(total);
+    Hdr *h;
+    unsigned char *pay;
+    if (!base) return NULL;
+    h = (Hdr *)base;
+    h-&gt;magic = MAGIC_LIVE;
+    h-&gt;state_pad = 0;
+    h-&gt;size = n;
+    h-&gt;canary = canary_for(n, MAGIC_LIVE);
+    pay = base + sizeof(Hdr);
+    memset(pay, 0xCD, n);                                  /* alloc poison */
+    *(uint64_t *)(pay + align16(n)) = h-&gt;canary;           /* tail canary */
+    g_allocs++; g_live++;
+    if (g_quar_n == g_quar_cap) {
+        size_t nc = g_quar_cap ? g_quar_cap * 2 : 16;
+        void **nb = (void **)realloc(g_quar_blocks, nc * sizeof(void *));
+        if (!nb) { free(base); return NULL; }
+        g_quar_blocks = nb; g_quar_cap = nc;
+    }
+    g_quar_blocks[g_quar_n++] = base;
+    return pay;
+}
+/* Returns 0 ok, 1 canary-corrupt, 2 double-free, 3 bad-magic. */
+static int dbg_validate(void *p)
+{
+    Hdr *h;
+    unsigned char *pay;
+    if (!p) return 3;
+    pay = (unsigned char *)p;
+    h = (Hdr *)(pay - sizeof(Hdr));
+    if (h-&gt;magic != MAGIC_LIVE &amp;&amp; h-&gt;magic != MAGIC_FREED) return 3;
+    if (*(uint64_t *)(pay + align16(h-&gt;size)) != h-&gt;canary) return 1;
+    return 0;
+}
+static int dbg_free(void *p)
+{
+    Hdr *h;
+    unsigned char *pay;
+    if (!p) return 0;
+    pay = (unsigned char *)p;
+    h = (Hdr *)(pay - sizeof(Hdr));
+    if (h-&gt;magic == MAGIC_FREED) { g_double++; return 2; }
+    if (h-&gt;magic != MAGIC_LIVE) { g_badmagic++; return 3; }
+    if (*(uint64_t *)(pay + align16(h-&gt;size)) != h-&gt;canary) g_corrupt++;
+    memset(pay, 0xDD, h-&gt;size);                            /* free poison */
+    h-&gt;magic = MAGIC_FREED;
+    g_frees++; g_live--;
+    return 0;
+}
+static void dbg_destroy(void)
+{
+    size_t i;
+    for (i = 0; i &lt; g_quar_n; i++) free(g_quar_blocks[i]);
+    free(g_quar_blocks);
+    g_quar_blocks = NULL; g_quar_n = g_quar_cap = 0;
+}
+
+int main(void)
+{
+    printf("part11.3 %s\n", VERSION);
+    report("version-string", 1);
+
+    /* Fresh block is alloc-poisoned with 0xCD before user writes. */
+    {
+        unsigned char *p = (unsigned char *)dbg_alloc(16);
+        int poison_ok = p &amp;&amp; p[0] == 0xCD &amp;&amp; p[15] == 0xCD;
+        int can_ok = p &amp;&amp; dbg_validate(p) == 0;
+        printf("alloc-poison-cd=%d canary-ok=%d\n", poison_ok, can_ok);
+        report("alloc-poison-and-canary-intact", poison_ok &amp;&amp; can_ok);
+        memcpy(p, "0123456789ABCDEF", 16);
+        printf("payload-roundtrip=%d\n", memcmp(p, "0123456789ABCDEF", 16) == 0);
+        report("payload-roundtrip", memcmp(p, "0123456789ABCDEF", 16) == 0);
+        /* Clean free, then poison check + double-free detection. */
+        {
+            int rc = dbg_free(p);
+            int freed_poison = p[0] == 0xDD &amp;&amp; p[15] == 0xDD;
+            int rc2 = dbg_free(p);
+            printf("free-rc=%d freed-poison-dd=%d doublefree-rc=%d\n",
+                   rc, freed_poison, rc2);
+            report("free-poisons-and-double-free-caught",
+                   rc == 0 &amp;&amp; freed_poison &amp;&amp; rc2 == 2);
+        }
+    }
+
+    /* Overflow one byte past payload lands in the canary slot:
+       validation reports corruption, and free counts it. */
+    {
+        unsigned char *q = (unsigned char *)dbg_alloc(16);
+        int v;
+        int rc;
+        q[16] = 0xFF;   /* first canary byte */
+        v = dbg_validate(q);
+        rc = dbg_free(q);
+        printf("overflow-validate-rc=%d free-rc=%d corrupt=%d\n",
+               v, rc, (int)g_corrupt);
+        report("one-byte-overflow-caught-by-canary",
+               v == 1 &amp;&amp; rc == 0 &amp;&amp; g_corrupt == 1);
+    }
+
+    /* Unknown header (zeroed stack bytes cast as a block) is
+       reported, never dereferenced as a payload. */
+    {
+        Hdr fake;
+        unsigned char *fp;
+        int rc;
+        memset(&amp;fake, 0, sizeof(fake));
+        fp = (unsigned char *)&amp;fake + sizeof(Hdr);
+        rc = dbg_free(fp);
+        printf("badmagic-rc=%d bad=%d\n", rc, (int)g_badmagic);
+        report("bad-magic-rejected", rc == 3 &amp;&amp; g_badmagic == 1);
+    }
+
+    printf("totals allocs=%d frees=%d live=%d corrupt=%d double=%d bad=%d\n",
+           (int)g_allocs, (int)g_frees, (int)g_live, (int)g_corrupt,
+           (int)g_double, (int)g_badmagic);
+    report("final-counters-exact",
+           g_allocs == 2 &amp;&amp; g_frees == 2 &amp;&amp; g_live == 0 &amp;&amp;
+           g_corrupt == 1 &amp;&amp; g_double == 1 &amp;&amp; g_badmagic == 1);
+    dbg_destroy();
+    printf("part11.3 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part11.3 part11.3 miniature v1
+[x] version-string
+alloc-poison-cd=1 canary-ok=1
+[x] alloc-poison-and-canary-intact
+payload-roundtrip=1
+[x] payload-roundtrip
+free-rc=0 freed-poison-dd=1 doublefree-rc=2
+[x] free-poisons-and-double-free-caught
+overflow-validate-rc=1 free-rc=0 corrupt=1
+[x] one-byte-overflow-caught-by-canary
+badmagic-rc=3 bad=1
+[x] bad-magic-rejected
+totals allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1
+[x] final-counters-exact
+part11.3 checks=7 failed=0
+</code></pre>
+<ul>
+<li><code>alloc-poison-cd=1</code>: fresh payload is <code>0xCD</code> end to end before user writes.</li>
+<li><code>freed-poison-dd=1</code> and <code>doublefree-rc=2</code>: the two free-time signatures, in one free and one refused free.</li>
+<li><code>overflow-validate-rc=1 corrupt=1</code>: <code>q[16]</code> onto the canary is named at validation and counted at free.</li>
+<li><code>badmagic-rc=3 bad=1</code>: unknown headers are refused before any payload touch.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p><code>dbg_alloc(16)</code>: header magic LIVE, canary derived, payload <code>0xCD</code>×16, tail canary written past the aligned payload. Caller overwrites with <code>0123456789ABCDEF</code>; free checks magic (LIVE) and canary (match), poisons <code>0xDD</code>×16, flips magic to FREED (<code>frees=1</code>). Immediate second free: magic FREED → <code>double=1</code>, return 2, nothing touched. <code>dbg_alloc(16)</code> again; <code>q[16]=0xFF</code> corrupts canary byte 0; validate → 1; free → <code>corrupt=1</code>, still poisoned and flipped (<code>frees=2</code>). Stack fake header: magic 0 → <code>bad=1</code>, return 3. <code>dbg_destroy</code> returns both malloc blocks. Checks=7; totals <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code>.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Move the overflow two bytes further (<code>q[18]</code>) and then 32 bytes further: which offsets does the tail canary still catch, and which corrupt the <em>next</em> block’s header instead? That crossover is the canary’s coverage boundary — chart it.</li>
+<li>Change the canary to a constant <code>0xDEADBEEF</code> and simulate an attacker <code>memset(p - 8, ...)</code>-style scribble that writes the constant value over the tail: validation now passes a corrupted block. Derived canaries exist for this reason.</li>
+<li>Shrink the quarantine to zero (return blocks to <code>malloc</code> at free) and re-run the freed-poison check: the read becomes use-after-free. ASan catches it; your wrapper no longer can. Retention is the price of evidence.</li>
+<li>Add a header canary (magic word repeated <em>before</em> the payload, checked first) and corrupt the byte <em>below</em> the payload: show underflow now also has a signature. Both ends, or it did not happen.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Constant canaries: guessable, forgeable, and — worse — frequently equal to the byte pattern an overflow <code>memset</code> writes anyway.</li>
+<li>Checking the canary only at free: detection lag lets corrupted metadata run for arbitrarily long. Validate on free <em>and</em> sweep in debug builds (§11.6).</li>
+<li>Returning freed blocks to the OS allocator immediately, then “checking poison” — that read is the bug you were hunting.</li>
+<li>Aligning the payload but canarying the unaligned end (or vice versa): padding bytes become an unguarded moat.</li>
+<li>Treating a canary mismatch as recoverable in production: corruption is already done; fail loudly or not at all.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>Ship the mindset, not necessarily the overhead: every production allocator in Part 11 keeps a header magic and a state flip (cheap, always on), while full poison/quarantine stays in debug and CI builds (§11.6). ForgeServe’s release builds keep magic+canary checks at free; its test builds run the full registry. The counters (<code>corrupt</code>, <code>double</code>, <code>bad</code>) are loggable health signals — a production process that ever increments <code>double</code> has a bug worth a page, not a log line.</p>
+<h2 id="production-readiness-checklist--canary-and-poison-coverage"><a class="header" href="#production-readiness-checklist--canary-and-poison-coverage">Production readiness checklist — canary and poison coverage</a></h2>
+<p>The notes above layer the checks (magic always, full poison in debug/CI).
+The gate here is measured coverage: which corruptions each layer catches,
+and proof the cheap layer really is always on in release.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Always-on layer</td><td>Header magic + state flip present in release builds, with <code>corrupt</code>/<code>double</code>/<code>bad</code> counters exported</td><td>A release artefact built without the cheap layer is a no-go</td></tr>
+<tr><td>Debug quarantine/canary</td><td>Full poison + quarantine (&gt;0 depth) in debug and CI builds (11.6), with its measured overhead recorded in the CI artefact</td><td>Debug detection claimed with quarantine depth 0 is rejected (lab 3)</td></tr>
+<tr><td>Derived canary</td><td>Tail canary derived per block, not a forgeable constant (lab 2)</td><td>A constant-canary scribble passing validation in the drill is a blocker</td></tr>
+<tr><td>Coverage chart</td><td>Overflow/underflow offsets swept (lab 1, lab 4) mapping where tail vs header canaries catch, and where the next header is hit instead</td><td>The crossover offset is written down; “canaries catch overflows” without offsets is not evidence</td></tr>
+<tr><td>Counter response</td><td>Any production increment of <code>double</code> pages (the notes’ rule); <code>corrupt</code>/<code>bad</code> reviewed per release</td><td>A nonzero counter explained away in a log line is a no-go</td></tr>
+<tr><td>Cross-check</td><td>ASan lane (9.4) run on the same workloads, so the wrapper is never the sole detector</td><td>Wrapper-only memory evidence in CI is insufficient</td></tr>
+</tbody>
+</table>
+</div>
+<p>Observability points:</p>
+<ul>
+<li>Emit <code>corrupt</code>, <code>double</code>, <code>bad</code>, quarantine occupancy and evictions per build flavour.</li>
+<li>Dashboard: any nonzero <code>double</code> in production; canary-failure offset class in debug builds.</li>
+<li>Record which layer (magic/canary/poison/ASan) caught each CI failure — layer attribution is the coverage metric.</li>
+</ul>
+<p>Failure drills:</p>
+<ol>
+<li>Constant-canary forgery (lab 2): scribble the constant over a corrupted tail. Expected signal: validation wrongly passes with a constant; derived canary refuses. Pass = derived canary shipped.</li>
+<li>Quarantine-to-zero (lab 3): freed-poison check becomes a use-after-free. Expected signal: ASan catches what the wrapper no longer can. Pass = quarantine depth is a gated config, not a knob turned casually.</li>
+</ol>
+<p>Rollback / containment: block layout (header, payload, tail slot) is versioned. Blocks from different layout versions are never freed through the wrong build — the allocator id/magic mismatch must fail counted, never be reinterpreted. Turning layers off in release is a flavour decision recorded per artefact (11.6), not a runtime toggle.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) draw the block layout and point at both canary-sensitive offsets; (2) explain why alloc and free poison use <em>different</em> patterns; (3) give the return-code/counter signature for overflow, double-free, and foreign free; (4) state why quarantine retention makes poison inspection legitimate; (5) name the Windows counterparts (<code>HeapValidate</code>, Page Heap) and their detection points. If (3) is fuzzy, re-run lab 1’s offset chart.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 11.3: Memory safety — canaries, poison, quarantine, and honest limits.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="145-arena-pool-slab.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="147-zeroing-alignment.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="145-arena-pool-slab.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="147-zeroing-alignment.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

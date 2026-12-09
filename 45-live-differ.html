@@ -1,0 +1,670 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--193-live-differ-line-diffs--change-rendering-c99--linuxmacosbsdwindows"><a class="header" href="#part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--193-live-differ-line-diffs--change-rendering-c99--linuxmacosbsdwindows">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder — 19.3 Live Differ: Line Diffs &amp; Change Rendering (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<h2 id="the-essence-in-one-paragraph"><a class="header" href="#the-essence-in-one-paragraph">The essence in one paragraph</a></h2>
+<p>A watcher event (<code>~ a.txt</code>) tells you a file changed; it does not tell you
+what changed. TailForge’s differ turns two snapshots of a file’s text — the
+content before and after an edit, for example code being rewritten by an
+agent in real time — into a readable, stable line diff: lines that stayed
+(prefix two spaces), lines removed (<code>- </code>), lines added (<code>+ </code>), wrapped in the
+unified format every developer already reads (<code>--- a/file</code>, <code>+++ b/file</code>,
+<code>@@ -start,count +start,count @@</code>). The algorithm is the classic
+longest-common-subsequence dynamic program: fill a table of LCS lengths for
+every pair of prefixes, then walk it backwards to recover one concrete edit
+script. The walk’s tie-breaking rule must be fixed in code, because two
+equally short edit scripts can order an added/removed pair differently — and
+a golden test can only pass if the ordering is deterministic forever.</p>
+<h2 id="prerequisites-and-bridge"><a class="header" href="#prerequisites-and-bridge">Prerequisites and bridge</a></h2>
+<ul>
+<li>Lesson 19.1 (poll watcher core) and 19.2 (platform backends): events
+<code>+</code>/<code>-</code>/<code>~</code> per file name, produced by inotify, kqueue, RDCW or polling.</li>
+<li>Lesson 17.16 (TailScript): where diffs will later drive rules (19.6).</li>
+<li>Basic arrays and <code>strcmp</code> from the language parts; no new library calls
+are needed in this lesson — the differ is pure C99 computation.</li>
+<li>Bridge: 19.2’s verified experiment ends with <code>part19.2 checks=32 failed=0</code> —
+its inotify/Windows parsers and kqueue mapping agree on the constructed
+records. The next question a user asks is “show me the change”.
+This lesson answers it: feed the before/after text snapshots into a
+differ, get a unified diff plus counts. Lesson 19.4 then stores those
+snapshots over time; 19.5 streams them for growing logs.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Line diff</strong>: comparing two texts line-by-line (not byte-by-byte): each
+line is classified kept, removed, or added.</li>
+<li><strong>LCS (longest common subsequence)</strong>: the longest sequence of lines that
+appears in both texts in the same order. Kept lines are exactly an LCS.</li>
+<li><strong>DP table</strong>: <code>dp[i][j]</code> = LCS length of the first <code>i</code> old lines and first
+<code>j</code> new lines. Filled once, then walked backwards.</li>
+<li><strong>Backtrack</strong>: starting at <code>dp[m][n]</code> and stepping to <code>dp[0][0]</code>, emitting
+keep/delete/add steps in reverse; the collected steps are reversed for
+display.</li>
+<li><strong>Tie rule</strong>: when a deletion and an insertion both keep the LCS length
+maximal, the code must pick one side consistently (here: prefer deletion
+<em>during the backward walk</em>, which prints additions before deletions
+within a change block). The rule is part of the output format.</li>
+<li><strong>Unified format</strong>: the <code>---</code>/<code>+++</code>/<code>@@</code> rendering used by <code>diff -u</code>, git,
+and patch. Readers and tools already understand it.</li>
+<li><strong>Hunk</strong>: one contiguous block of the unified output. This lesson renders
+the whole file as one hunk; production differs group nearby changes.</li>
+<li><strong><code>ends_nl</code></strong>: whether the text ends with a newline. A final unterminated
+line gets the marker <code>\ No newline at end of file</code> in unified output. A
+trailing-newline-only difference (same lines, different <code>ends_nl</code>) <em>is</em> a
+change: it is not <code>identical=1</code>.</li>
+</ul>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="split_linestext_t-t-const-char-s--text-to-lines"><a class="header" href="#split_linestext_t-t-const-char-s--text-to-lines"><code>split_lines(text_t *t, const char *s)</code> — text to lines</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>Detail</th></tr>
+</thead>
+<tbody>
+<tr><td>Arguments</td><td><code>t</code> output text model; <code>s</code> NUL-terminated source text</td></tr>
+<tr><td>Returns</td><td>nothing; fills <code>t-&gt;lines[0..n-1]</code>, <code>t-&gt;n</code>, <code>t-&gt;ends_nl</code></td></tr>
+<tr><td>Behaviour</td><td>Splits on <code>'\n'</code>; a trailing newline does <strong>not</strong> create a phantom empty last line; a final unterminated line is kept and <code>ends_nl</code> becomes 0; lines longer than the cap are truncated and lines past <code>MAXL</code> are dropped (teaching caps — the shipped code flags this in <code>t-&gt;truncated</code>, production must error, see pitfalls)</td></tr>
+<tr><td>Errors</td><td>No error return. Over-cap input (a line longer than <code>MAXC-1</code>, or text past <code>MAXL</code> lines) sets <code>t-&gt;truncated = 1</code> and <code>render_diff</code> prints <code>note truncated=1</code> and never claims <code>identical=1</code> for it. The input is a NUL-terminated <code>char *</code> scanned with <code>strlen</code>, so bytes after an embedded NUL are invisible to this miniature — binary input needs the length-aware policy in Pitfalls</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="lcs-table-fill-inline-in-render_diff"><a class="header" href="#lcs-table-fill-inline-in-render_diff">LCS table fill (inline in <code>render_diff</code>)</a></h3>
+<p>Rule per cell: if <code>old[i-1]</code> equals <code>new[j-1]</code> then
+<code>dp[i][j] = dp[i-1][j-1] + 1</code>, else <code>dp[i][j] = max(dp[i-1][j], dp[i][j-1])</code>.
+Time and memory are <code>O(m*n)</code> for <code>m</code>/<code>n</code> lines — ideal for snapshot-sized
+texts, wrong for megabyte files (see production notes).</p>
+<h3 id="render_difflabel-old_t-new_t"><a class="header" href="#render_difflabel-old_t-new_t"><code>render_diff(label, old_t, new_t)</code></a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>Detail</th></tr>
+</thead>
+<tbody>
+<tr><td>Arguments</td><td><code>label</code> printed first; <code>old_t</code>, <code>new_t</code> the two text models</td></tr>
+<tr><td>Returns</td><td>nothing; prints to stdout</td></tr>
+<tr><td>Behaviour</td><td>Builds the LCS table, backtracks with the fixed tie rule, then prints: label; if unchanged — no added/removed lines, the <em>same</em> <code>ends_nl</code>, and neither input truncated — <code>identical=1</code> and stops; otherwise an optional <code>note truncated=1</code>, the unified header, one hunk, prefixed op lines, <code>\ No newline at end of file</code> markers, and a stats line <code>diff added=A removed=R kept=K</code>. A trailing-newline-only change therefore prints the hunk (all-kept lines) with the marker, never <code>identical=1</code></td></tr>
+<tr><td>Errors</td><td>none (caps; see pitfalls)</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="backtrack-tie-rule-the-reproducibility-contract"><a class="header" href="#backtrack-tie-rule-the-reproducibility-contract">Backtrack tie rule (the reproducibility contract)</a></h3>
+<p>While walking backwards from <code>(m, n)</code>: if the current lines match, emit a
+keep; else if <code>dp[i-1][j] &gt;= dp[i][j-1]</code> emit a deletion; else emit an
+insertion. The <code>&gt;=</code> is load-bearing: it is why the experiment prints
+<code>+ beta2</code> <strong>before</strong> <code>- beta</code>. Flip it to <code>&gt;</code> and the same minimal diff
+prints in the other order — still correct, but every golden file breaks.
+Pick a rule, document it, test it.</p>
+<h2 id="hand-trace-v1--v2-lcs-table"><a class="header" href="#hand-trace-v1--v2-lcs-table">Hand-trace: v1 → v2 LCS table</a></h2>
+<p>Old lines (4): <code>alpha beta gamma delta</code>. New lines (5): <code>alpha beta2 gamma delta epsilon</code>. The DP table <code>dp[i][j]</code> (rows = old prefix length, columns
+= new prefix length):</p>
+<pre><code class="language-text">      ""  alpha beta2 gamma delta epsilon
+""     0    0     0     0     0     0
+alpha  0    1     1     1     1     1
+beta   0    1     1     1     1     1
+gamma  0    1     1     2     2     2
+delta  0    1     1     2     3     3
+</code></pre>
+<p>Backward walk from <code>(4,5)</code>: <code>delta</code> vs <code>epsilon</code> differ;
+<code>dp[3][5]=2 &gt;= dp[4][4]=3</code> is false, so add <code>epsilon</code> → <code>(4,4)</code>.
+<code>delta</code> == <code>delta</code>: keep → <code>(3,3)</code>. <code>gamma</code> == <code>gamma</code>: keep → <code>(2,2)</code>.
+<code>beta</code> vs <code>beta2</code> differ; <code>dp[1][2]=1 &gt;= dp[2][1]=1</code> is true (the tie!),
+so delete <code>beta</code> → <code>(1,2)</code>. <code>alpha</code> vs <code>beta2</code> differ;
+<code>dp[0][2]=0 &gt;= dp[1][1]=1</code> is false, so add <code>beta2</code> → <code>(1,1)</code>.
+<code>alpha</code> == <code>alpha</code>: keep → <code>(0,0)</code>. Reversing the collected steps gives:
+keep <code>alpha</code>, add <code>beta2</code>, delete <code>beta</code>, keep <code>gamma</code>, keep <code>delta</code>, add
+<code>epsilon</code> — exactly the printed order. Counts: kept 3, removed 1, added 2;
+header <code>@@ -1,4 +1,5 @@</code> (old side kept+removed = 4 lines, new side
+kept+added = 5 lines, both starting at line 1).</p>
+<h2 id="experiment"><a class="header" href="#experiment">Experiment</a></h2>
+<pre><code class="language-c">/* 19.3 Live Differ: line diff (LCS) + unified rendering. C99. */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+#define MAXL 16
+#define MAXC 48
+#define MAXOPS 64
+
+typedef struct {
+    char lines[MAXL][MAXC];
+    int n;
+    int ends_nl;
+    int truncated; /* 1 if input exceeded MAXL/MAXC (teaching cap) */
+} text_t;
+
+typedef struct {
+    char kind;          /* ' ', '-', '+' */
+    const char *text;
+    int old_last;
+    int new_last;
+} op_t;
+
+static void split_lines(text_t *t, const char *s)
+{
+    int n = 0;
+    size_t len = strlen(s);
+    size_t i = 0;
+    t-&gt;truncated = 0;
+    t-&gt;ends_nl = (len == 0 || s[len - 1] == '\n') ? 1 : 0;
+    while (s[i] != '\0' &amp;&amp; n &lt; MAXL) {
+        size_t start = i;
+        while (s[i] != '\0' &amp;&amp; s[i] != '\n')
+            i++;
+        {
+            size_t ln = i - start;
+            if (ln &gt;= MAXC) {
+                ln = MAXC - 1;
+                t-&gt;truncated = 1;
+            }
+            memcpy(t-&gt;lines[n], s + start, ln);
+            t-&gt;lines[n][ln] = '\0';
+            n++;
+        }
+        if (s[i] == '\n')
+            i++;
+    }
+    if (s[i] != '\0')
+        t-&gt;truncated = 1; /* text remains past MAXL lines */
+    t-&gt;n = n;
+}
+
+/* Render unified diff of old -&gt; new. Returns nothing; prints to stdout. */
+static void render_diff(const char *label, const text_t *old_t,
+                        const text_t *new_t)
+{
+    int dp[MAXL + 1][MAXL + 1];
+    op_t ops[MAXOPS];
+    int rev_kind[MAXOPS];
+    const char *rev_text[MAXOPS];
+    int rev_ol[MAXOPS];
+    int rev_nl[MAXOPS];
+    int i, j, nops = 0, r, added = 0, removed = 0, kept = 0;
+    int old_count, new_count, old_start, new_start;
+
+    for (i = 0; i &lt;= old_t-&gt;n; i++) {
+        dp[i][0] = 0;
+    }
+    for (j = 0; j &lt;= new_t-&gt;n; j++) {
+        dp[0][j] = 0;
+    }
+    for (i = 1; i &lt;= old_t-&gt;n; i++) {
+        for (j = 1; j &lt;= new_t-&gt;n; j++) {
+            if (strcmp(old_t-&gt;lines[i - 1], new_t-&gt;lines[j - 1]) == 0)
+                dp[i][j] = dp[i - 1][j - 1] + 1;
+            else if (dp[i - 1][j] &gt;= dp[i][j - 1])
+                dp[i][j] = dp[i - 1][j];
+            else
+                dp[i][j] = dp[i][j - 1];
+        }
+    }
+    /* Backtrack from (m,n); deterministic tie rule: prefer deletion. */
+    i = old_t-&gt;n;
+    j = new_t-&gt;n;
+    while (i &gt; 0 || j &gt; 0) {
+        if (i &gt; 0 &amp;&amp; j &gt; 0 &amp;&amp;
+            strcmp(old_t-&gt;lines[i - 1], new_t-&gt;lines[j - 1]) == 0) {
+            rev_kind[nops] = ' ';
+            rev_text[nops] = old_t-&gt;lines[i - 1];
+            rev_ol[nops] = (i == old_t-&gt;n);
+            rev_nl[nops] = (j == new_t-&gt;n);
+            nops++;
+            i--;
+            j--;
+        } else if (i &gt; 0 &amp;&amp; (j == 0 || dp[i - 1][j] &gt;= dp[i][j - 1])) {
+            rev_kind[nops] = '-';
+            rev_text[nops] = old_t-&gt;lines[i - 1];
+            rev_ol[nops] = (i == old_t-&gt;n);
+            rev_nl[nops] = 0;
+            nops++;
+            i--;
+        } else {
+            rev_kind[nops] = '+';
+            rev_text[nops] = new_t-&gt;lines[j - 1];
+            rev_ol[nops] = 0;
+            rev_nl[nops] = (j == new_t-&gt;n);
+            nops++;
+            j--;
+        }
+    }
+    for (r = 0; r &lt; nops; r++) {
+        int k = nops - 1 - r;
+        ops[r].kind = (char)rev_kind[k];
+        ops[r].text = rev_text[k];
+        ops[r].old_last = rev_ol[k];
+        ops[r].new_last = rev_nl[k];
+        if (ops[r].kind == '+')
+            added++;
+        else if (ops[r].kind == '-')
+            removed++;
+        else
+            kept++;
+    }
+
+    printf("%s\n", label);
+    if (old_t-&gt;truncated || new_t-&gt;truncated)
+        printf("note truncated=1\n");
+    if (added == 0 &amp;&amp; removed == 0 &amp;&amp; old_t-&gt;ends_nl == new_t-&gt;ends_nl &amp;&amp;
+        !old_t-&gt;truncated &amp;&amp; !new_t-&gt;truncated) {
+        printf("identical=1\n");
+        return;
+    }
+    old_count = kept + removed;
+    new_count = kept + added;
+    old_start = old_count &gt; 0 ? 1 : 0;
+    new_start = new_count &gt; 0 ? 1 : 0;
+    printf("--- a/file.txt\n");
+    printf("+++ b/file.txt\n");
+    printf("@@ -%d,%d +%d,%d @@\n", old_start, old_count,
+           new_start, new_count);
+    for (r = 0; r &lt; nops; r++) {
+        printf("%c %s\n", ops[r].kind, ops[r].text);
+        if ((ops[r].kind != '+' &amp;&amp; ops[r].old_last &amp;&amp; !old_t-&gt;ends_nl) ||
+            (ops[r].kind != '-' &amp;&amp; ops[r].new_last &amp;&amp; !new_t-&gt;ends_nl))
+            printf("\\ No newline at end of file\n");
+    }
+    printf("diff added=%d removed=%d kept=%d\n", added, removed, kept);
+}
+
+int main(void)
+{
+    text_t v1, v2, v3;
+    split_lines(&amp;v1, "alpha\nbeta\ngamma\ndelta\n");
+    split_lines(&amp;v2, "alpha\nbeta2\ngamma\ndelta\nepsilon\n");
+    split_lines(&amp;v3, "alpha\nbeta-two\ndelta\nepsilon");
+
+    render_diff("diff v1-&gt;v2", &amp;v1, &amp;v2);
+    render_diff("diff v2-&gt;v3", &amp;v2, &amp;v3);
+    render_diff("diff v1-&gt;v1", &amp;v1, &amp;v1);
+    printf("differ done\n");
+    return 0;
+}
+</code></pre>
+<h2 id="expected-output"><a class="header" href="#expected-output">Expected output</a></h2>
+<p>Verified locally with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> and
+again under <code>-fsanitize=address,undefined</code> (identical output):</p>
+<pre><code class="language-text">diff v1-&gt;v2
+--- a/file.txt
++++ b/file.txt
+@@ -1,4 +1,5 @@
+  alpha
++ beta2
+- beta
+  gamma
+  delta
++ epsilon
+diff added=2 removed=1 kept=3
+diff v2-&gt;v3
+--- a/file.txt
++++ b/file.txt
+@@ -1,5 +1,4 @@
+  alpha
++ beta-two
+- beta2
+- gamma
+  delta
+  epsilon
+\ No newline at end of file
+diff added=1 removed=2 kept=3
+diff v1-&gt;v1
+identical=1
+differ done
+</code></pre>
+<p>Read it as a story of an agent editing a file: first <code>beta</code> is rewritten to
+<code>beta2</code> and <code>epsilon</code> appended; then <code>beta2</code> becomes <code>beta-two</code>, <code>gamma</code>
+is deleted, and the file loses its final newline — hence the
+<code>\ No newline at end of file</code> marker after the kept <code>epsilon</code> line. The
+third call proves the no-change path (<code>identical=1</code>, no hunk printed).</p>
+<h2 id="platform-notes"><a class="header" href="#platform-notes">Platform notes</a></h2>
+<p>The differ itself is portable pure C99 — no OS calls. Platform differences
+enter around it:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Aspect</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Algorithm</td><td>identical LCS + tie rule</td><td>identical LCS + tie rule</td></tr>
+<tr><td>Line endings in input files</td><td>LF; <code>split_lines</code> as written is exact</td><td>CRLF files split on <code>\n</code> keep a trailing <code>'\r'</code> per line; both sides consistent so equality still works, but rendering carries invisible CRs — production strips one trailing <code>'\r'</code> per line when reading snapshots</td></tr>
+<tr><td>Terminal rendering of <code>+</code>/<code>-</code> colours</td><td>ANSI colour optionally added by 19.7 dashboard</td><td>same ANSI sequences work in Windows Terminal / modern consoles; legacy <code>conhost</code> historically needed <code>ENABLE_VIRTUAL_TERMINAL_PROCESSING</code></td></tr>
+<tr><td>Long lines / huge files</td><td>fixed caps in this lesson; production streams or windows the LCS (see below)</td><td>identical</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li><strong>Flip the tie rule</strong> (<code>&gt;=</code> to <code>&gt;</code> in the deletion test). Re-run and
+compare: change blocks swap their <code>+</code>/<code>-</code> order. Both outputs describe
+the same minimal edit — prove to yourself that golden files must pin
+this rule.</li>
+<li><strong>Duplicate lines</strong>: diff <code>x, x, y</code> against <code>x, y, x</code>. The LCS is 2
+lines; which <code>x</code> is kept depends on the walk. Add a blank-line-heavy
+fixture and watch kept blank lines attach to either side.</li>
+<li><strong>CRLF fixture</strong>: feed both texts with <code>\r\n</code> endings. Confirm every
+line still compares equal to its counterpart; then strip <code>\r</code> on one
+side only and watch the diff explode into delete-all/add-all — the
+classic “whole file changed” bug.</li>
+<li><strong>Empty vs one line</strong>: diff an empty text against a single line without
+newline. Check the hunk header convention (<code>-0,0</code> when a side is
+empty) against the <code>start = count &gt; 0 ? 1 : 0</code> rule in the code.</li>
+</ol>
+<h2 id="pitfalls-and-production-notes"><a class="header" href="#pitfalls-and-production-notes">Pitfalls and production notes</a></h2>
+<ul>
+<li><strong>Caps that silently truncate lie.</strong> <code>MAXL</code>/<code>MAXC</code> in the experiment
+truncate extra lines/lines’ tails rather than failing, and set
+<code>truncated</code> (with a <code>note truncated=1</code> line and no <code>identical=1</code> claim).
+Disclosure, so nobody trusts the miniature past its caps: two texts
+differing only after char 47 of a line, or only in line 17+, are
+truncated <em>before</em> comparison, so within the caps they can look alike —
+the flag is the only signal. Production differs must return an error
+(or window the input) — a silently wrong diff is worse than none.</li>
+<li><strong>O(m·n) is a snapshot tool, not a log tool.</strong> For large files use
+Myers’ O(ND) algorithm, histogram/patience variants, or diff a sliding
+window. The LCS table here is for clarity and golden stability.</li>
+<li><strong>Binary data</strong>: a NUL byte inside a “line” breaks <code>strcmp</code>-based
+equality — and in this miniature it is broader than that: <code>split_lines</code>
+takes a NUL-terminated string and scans with <code>strlen</code>, so the whole
+input after an embedded NUL is invisible. TailForge treats binary
+files as changed/unchanged only (hash compare from 19.1) and skips
+line diffing — say so in the UI.</li>
+<li><strong>Hunking</strong>: one whole-file hunk is unreadable for a 5,000-line file
+with one change. Production groups changes with a few context lines
+between hunks — the ops stream from this lesson feeds that grouping
+unchanged.</li>
+<li><strong>Anchor the endpoints</strong>: kept lines at the very start/end (common
+prefixes/suffixes) can be trimmed before the DP, shrinking the table
+to only the changed middle. The ops are identical; only cost drops.</li>
+</ul>
+<h2 id="production-readiness-checklist--differ-determinism-and-memory-bounds"><a class="header" href="#production-readiness-checklist--differ-determinism-and-memory-bounds">Production readiness checklist — differ determinism and memory bounds</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Golden edit scripts</td><td>Fixed v1 to v2 fixtures, including insert-only, delete-only, and replace blocks</td><td>Output matches the golden unified diff byte-for-byte</td></tr>
+<tr><td>Tie-break pinned</td><td>Equal-length alternative edit scripts in one fixture</td><td>The documented walk order wins every run and every platform</td></tr>
+<tr><td>Header arithmetic</td><td>Empty-to-nonempty, nonempty-to-empty, and no-trailing-newline cases</td><td><code>@@ -start,count +start,count @@</code> counts correct in all cases</td></tr>
+<tr><td>Memory bound stated</td><td>Line/product caps for the LCS table computed before allocation</td><td>Over-cap input yields a summary fallback, never an unbounded table</td></tr>
+<tr><td>Binary and long lines</td><td>NUL-containing and very long line fixtures</td><td>Handled by policy (binary note, or capped line flagged <code>truncated</code> with <code>note truncated=1</code>), not by crash or silent truncation</td></tr>
+<tr><td>Rendering is inert</td><td>Diff lines containing terminal escapes and <code>%</code> signs</td><td>Printed as data; no escape reaches the terminal raw</td></tr>
+</tbody>
+</table>
+</div>
+<p>The LCS table costs roughly one cell per pair of lines (the hand-trace in this lesson), so
+the cap is arithmetic you state before allocating: if <code>lines_before * lines_after</code> exceeds
+the budget, do not allocate the table hoping for the best.</p>
+<p><strong>Observability points.</strong> Per diff: lines before/after, table cells allocated, cap-hit
+flag (<code>truncated</code> / <code>note truncated=1</code>), fallback used, and duration. Alert on any cap-hit in normal-sized project files —
+that means an input class you did not expect — and track diff latency p99 against the
+dashboard budget (19.7).</p>
+<p><strong>Failure drills.</strong></p>
+<ol>
+<li>Blow-up drill: two large, almost-disjoint files (cap sized small for the drill).
+Expected signal: graceful summary (changed-line counts) and a counted cap event. Fail
+on OOM, multi-minute hang, or a partial diff presented as complete.</li>
+<li>Edge drill: no trailing newline, empty file, and CRLF-versus-LF twins. Expected signal:
+golden outputs for each; CRLF/LF twins diff only by the documented policy. Fail on
+off-by-one headers or phantom whole-file changes.</li>
+</ol>
+<p><strong>Rollback / containment.</strong> The differ is a pure function behind the watcher: when it
+refuses (cap, binary), TailForge degrades to the honest <code>~ name changed</code> event plus
+counts, never to a truncated diff labelled complete. Pin the tie-break and rendering rules
+in goldens so reverting the differ means reverting its goldens in the same change.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Verify before moving on (answers are derivable from the listing and the
+hand-trace table above):</p>
+<ol>
+<li>In the v1→v2 trace, at cell <code>(2,2)</code> both predecessors equal 1. Which
+step does the tie rule emit during the backward walk, and why does the
+printed block therefore show <code>+ beta2</code> before <code>- beta</code>?</li>
+<li>Recompute <code>added/removed/kept</code> for v2→v3 from the expected output and
+confirm the header <code>@@ -1,5 +1,4 @@</code>.</li>
+<li>Why does <code>identical=1</code> require not just <code>added=removed=0</code> but also
+equal <code>ends_nl</code> (and no truncation), and what would break if a
+trailing-newline-only change printed <code>identical=1</code>?</li>
+<li>The <code>\ No newline</code> marker appears exactly once in the run. Name the
+two conditions (which op, which side) that triggered it.</li>
+<li>Change <code>v3</code> to end with a newline and predict the new output; then run
+it and diff against your prediction.</li>
+</ol>
+<h2 id="progress-tracker"><a class="header" href="#progress-tracker">Progress tracker</a></h2>
+<ul>
+<li><input disabled="" type="checkbox" checked=""> Part 18 · BuildForge (18.1–18.10)</li>
+<li><input disabled="" type="checkbox" checked=""> 19.1 TailForge Architecture &amp; the Poll Watcher Core</li>
+<li><input disabled="" type="checkbox" checked=""> 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</li>
+<li><input disabled="" type="checkbox" checked=""> 19.3 Live Differ: Line Diffs &amp; Change Rendering <em>(this lesson)</em></li>
+<li><input disabled="" type="checkbox"> 19.4 Time Snapshots &amp; the Ring Store — next</li>
+</ul>
+<hr>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="44-platform-event-backends.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="46-time-snapshots-ring-store.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="44-platform-event-backends.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="46-time-snapshots-ring-store.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

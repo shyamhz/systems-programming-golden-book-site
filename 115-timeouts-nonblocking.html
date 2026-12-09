@@ -1,0 +1,564 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>6.9 Timeouts &amp; Nonblocking (extra) - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <p>Systems Programming Golden Book — 6.9 Timeouts &amp; Nonblocking (extra) (C99 · Linux/macOS/BSD/Windows)</p>
+<p>|—|—|—|</p>
+<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p>Every blocking socket call is a promise to wait forever. <code>timeout</code> mechanisms are how a program renegotiates that promise in four dialects: the descriptor-wide <code>O_NONBLOCK</code> flag, the per-call <code>MSG_DONTWAIT</code> flag, the kernel budget <code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code>, and the readiness wait itself (<code>poll</code> with a timeout, 6.7). All four answer the same question — “nothing there yet?” — with <code>-1</code>/<code>EAGAIN</code> or a clean <code>0</code>, and all four are required equipment in a server, where one client that simply never sends must not hold a worker hostage (6.6’s lab 1; 6.13’s slowloris defence). This lesson tries all four on one quiet <code>socketpair</code> and asserts the <em>outcome</em> of each patience test, never a duration.</p>
+<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<ul>
+<li>Lesson 6.3: blocking <code>send</code>/<code>recv</code> semantics and the <code>EINTR</code> retry habit these calls inherit.</li>
+<li>Lesson 6.7: <code>poll</code> timeouts and readiness — dialect four is 6.7’s wait with the budget made explicit.</li>
+<li>Lesson 1.2: short I/O vs error I/O — <code>-1</code> with <code>EAGAIN</code> is a third category, “try later”, neither progress nor failure.</li>
+</ul>
+<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<ul>
+<li><strong>Blocking mode (default)</strong>: <code>recv</code>/<code>send</code>/<code>accept</code>/<code>connect</code> sleep until progress or failure — indefinitely.</li>
+<li><strong><code>O_NONBLOCK</code></strong>: file-status flag making every call on the descriptor return immediately (<code>-1</code>/<code>EAGAIN</code> when nothing can progress).</li>
+<li><strong><code>MSG_DONTWAIT</code></strong>: per-call twin of <code>O_NONBLOCK</code> for one <code>send</code>/<code>recv</code> — descriptor stays blocking.</li>
+<li><strong><code>SO_RCVTIMEO</code> / <code>SO_SNDTIMEO</code></strong>: socket options capping how long one <code>recv</code>/<code>send</code> may block (a <code>struct timeval</code> on POSIX).</li>
+<li><strong><code>EAGAIN</code> / <code>EWOULDBLOCK</code></strong>: the “would block” errors; POSIX allows either, so portable code tests both (often identical values).</li>
+<li><strong>Busy vs idle waiting</strong>: nonblocking + sleep-in-a-loop burns CPU; <code>poll</code> timeouts sleep in the kernel — prefer the latter (§4).</li>
+</ul>
+<h2 id="bridge-from-68"><a class="header" href="#bridge-from-68">Bridge from 6.8</a></h2>
+<p>6.8’s channel, like 6.3’s stream, blocked silently in every experiment so far — acceptable when the peer is your own forked child on a schedule. The moment a peer is a stranger, “blocks forever” becomes a vulnerability class. This short lesson is the extra Part 6 slot the index reserves for exactly that bridge: what to do when there is (yet) nothing to read, in all four dialects, with the error discipline that keeps “nothing yet” from masquerading as “broken”.</p>
+<h2 id="1-dialect-one-o_nonblock-on-the-descriptor"><a class="header" href="#1-dialect-one-o_nonblock-on-the-descriptor">1. Dialect one: <code>O_NONBLOCK</code> on the descriptor</a></h2>
+<p>Fact-checked against the <code>fcntl(2)</code>/<code>socket(7)</code> family:</p>
+<pre><code class="language-c">int flags = fcntl(fd, F_GETFL, 0);
+fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+ssize_t n = recv(fd, buf, sizeof(buf), 0);   /* -1/EAGAIN when empty */
+</code></pre>
+<ul>
+<li>The flag lives on the open file description (all dup’ed fds share it), applies to <em>every</em> operation (<code>accept</code> returns <code>EAGAIN</code> instead of sleeping — the event-loop accept drain of 6.7 lab 2 depends on this).</li>
+<li>Clearing it restores blocking mode exactly; the experiment toggles it off before dialect two to prove <code>MSG_DONTWAIT</code> is independent.</li>
+<li>On Linux, <code>accept</code> does not inherit the listener’s <code>O_NONBLOCK</code>; BSD traditionally does inherit (6.3) — set the flag where you need it, on the socket you need it on.</li>
+</ul>
+<h2 id="2-dialect-two-msg_dontwait-per-call"><a class="header" href="#2-dialect-two-msg_dontwait-per-call">2. Dialect two: <code>MSG_DONTWAIT</code> per call</a></h2>
+<pre><code class="language-c">ssize_t n = recv(fd, buf, sizeof(buf), MSG_DONTWAIT);  /* one-shot */
+</code></pre>
+<ul>
+<li>Same <code>-1</code>/<code>EAGAIN</code> answer, scoped to a single call: the workhorse of “probe without committing” inside otherwise blocking code.</li>
+<li>Availability: Linux and the BSDs/macOS provide <code>MSG_DONTWAIT</code>; Windows does not (§5). In real code the portable fallback where the flag is absent is a blocking-mode call site elsewhere — or simply rely on dialects one/three/four — never a plain blocking <code>recv</code> substituted as the probe. The experiment records original availability (<code>HAVE_MSG_DONTWAIT</code>) before defining fallback <code>0</code>, guards the <code>recv</code> itself (absent flag compiles and reports the check failed instead of hanging), and asserts the flag’s effect where the platform offers it.</li>
+</ul>
+<h2 id="3-dialect-three-so_rcvtimeo--the-kernels-per-call-budget"><a class="header" href="#3-dialect-three-so_rcvtimeo--the-kernels-per-call-budget">3. Dialect three: <code>SO_RCVTIMEO</code> — the kernel’s per-call budget</a></h2>
+<p>Fact-checked against <code>setsockopt(2)</code>:</p>
+<pre><code class="language-c">struct timeval tv = { 0, 20000 };            /* 20 ms */
+setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &amp;tv, sizeof(tv));
+ssize_t n = recv(fd, buf, sizeof(buf), 0);   /* -1/EAGAIN after ~20 ms */
+</code></pre>
+<ul>
+<li>The budget applies per <code>recv</code> call (per <code>send</code> for <code>SO_SNDTIMEO</code>), and the socket otherwise stays in ordinary blocking mode — other threads on other sockets are unaffected. This is the dialect server workers usually want (6.12 sets a 2 s receive timeout per connection; 6.13 sets 1 s): a handler reads in a loop, each read freshly budgeted, so <em>total</em> patience is a policy decision in your loop, not the kernel’s.</li>
+<li>Read-back honesty: kernels may round the stored timeval to timer granularity. On the test kernel, <code>getsockopt(SO_RCVTIMEO)</code> returned a <em>positive</em> value near — not exactly — the requested 20 ms, so the experiment asserts set-success plus positive read-back, never an exact value. (An early draft asserted equality and the kernel disagreed; the assertion now encodes the portable truth.)</li>
+<li>Timeout expiry reports <code>EAGAIN</code>/<code>EWOULDBLOCK</code> — the same code as nonblocking emptiness. Distinguishing “timed out” from “would block” at the call site is impossible and unnecessary: both mean “no progress this call”.</li>
+</ul>
+<h2 id="4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning"><a class="header" href="#4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning">4. Dialect four: <code>poll</code> with a timeout (and the busy-wait warning)</a></h2>
+<p>6.7’s <code>wait_readable(fd, 0)</code> is dialect zero-cost: <code>poll(…, 0)</code> asks “right now?” and answers <code>0</code> (not ready) with the kernel having done a nonblocking scan. With a budget it becomes the <em>sleeping</em> form of waiting: the thread blocks in the kernel until readiness or expiry. Prefer this over <code>while</code>+<code>sleep</code> polling loops, which burn scheduler quanta and add latency jitter; prefer dialects one/two when you genuinely cannot sleep (event loops that must drain, §2 of 6.7).</p>
+<p>A decision table for working code:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Need</th><th>Dialect</th></tr>
+</thead>
+<tbody>
+<tr><td>worker thread, one client, bounded patience</td><td><code>SO_RCVTIMEO</code> (3)</td></tr>
+<tr><td>event loop, never block</td><td><code>O_NONBLOCK</code> + readiness (1+6.7)</td></tr>
+<tr><td>one probe inside blocking code</td><td><code>MSG_DONTWAIT</code> (2)</td></tr>
+<tr><td>“wake me if, or when”</td><td><code>poll</code> timeout (4)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="5-the-windows-twin-fionbio-and-so_rcvtimeo-changes-type"><a class="header" href="#5-the-windows-twin-fionbio-and-so_rcvtimeo-changes-type">5. The Windows twin: <code>FIONBIO</code>, and <code>SO_RCVTIMEO</code> changes type</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>POSIX (Linux/macOS/BSD)</th><th>Windows (Winsock)</th></tr>
+</thead>
+<tbody>
+<tr><td><code>fcntl(F_SETFL, O_NONBLOCK)</code></td><td><code>ioctlsocket(h, FIONBIO, &amp;nonblock)</code> — the descriptor flag’s Winsock spelling</td></tr>
+<tr><td><code>MSG_DONTWAIT</code> per-call flag</td><td><strong>does not exist</strong>; use nonblocking mode or <code>WSAPoll</code></td></tr>
+<tr><td><code>SO_RCVTIMEO</code> value: <code>struct timeval</code></td><td><code>SO_RCVTIMEO</code> value: <strong><code>DWORD</code> milliseconds</strong> — a real type change to wrap</td></tr>
+<tr><td><code>EAGAIN</code>/<code>EWOULDBLOCK</code> in <code>errno</code></td><td><code>WSAEWOULDBLOCK</code> via <code>WSAGetLastError()</code></td></tr>
+<tr><td>nonblocking <code>connect</code> → <code>EINPROGRESS</code>, finish via <code>SO_ERROR</code></td><td>nonblocking pending returns <code>WSAEWOULDBLOCK</code> via <code>WSAGetLastError()</code> (<code>WSAEINPROGRESS</code> means a blocking Winsock 1.1 call is in progress, not this); completion is via select-writable/<code>FD_CONNECT</code> (<code>WSAEventSelect</code>/<code>WSAAsyncSelect</code>), not <code>SO_ERROR</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The wrapper seam from 6.2 grows one more member here (<code>sock_set_nonblock</code>, <code>sock_set_rcvtimeo_ms</code>): hide <code>FIONBIO</code> and the <code>DWORD</code>-vs-<code>timeval</code> split inside it once, and 6.13’s timeout policy ports unchanged.</p>
+<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<h3 id="card-1--toggle-nonblocking-cleanly"><a class="header" href="#card-1--toggle-nonblocking-cleanly">Card 1 — toggle nonblocking cleanly</a></h3>
+<pre><code class="language-c">static int set_nonblock(int fd, int on)
+{
+    int fl = fcntl(fd, F_GETFL, 0);
+    if (fl &lt; 0) return -1;
+    return fcntl(fd, F_SETFL, on ? (fl | O_NONBLOCK) : (fl &amp; ~O_NONBLOCK));
+}
+/* try: n = recv(fd, buf, len, 0);  if (n &lt; 0 &amp;&amp; (errno == EAGAIN || errno == EWOULDBLOCK)) ... */
+</code></pre>
+<h3 id="card-2--one-shot-probe-without-touching-the-descriptor"><a class="header" href="#card-2--one-shot-probe-without-touching-the-descriptor">Card 2 — one-shot probe without touching the descriptor</a></h3>
+<pre><code class="language-c">#ifdef MSG_DONTWAIT
+ssize_t n = recv(fd, buf, sizeof(buf), MSG_DONTWAIT);
+#else
+/* no per-call flag: use O_NONBLOCK/poll instead — never a plain
+   blocking recv as if it were the one-shot probe */
+#endif
+</code></pre>
+<h3 id="card-3--per-connection-receive-budget-server-worker-shape"><a class="header" href="#card-3--per-connection-receive-budget-server-worker-shape">Card 3 — per-connection receive budget (server worker shape)</a></h3>
+<pre><code class="language-c">struct timeval tv;
+memset(&amp;tv, 0, sizeof(tv));
+tv.tv_sec = 2;                                /* 6.12: 2 s per recv */
+setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &amp;tv, sizeof(tv));
+/* handler loop: recv → -1/EAGAIN ⇒ client too slow ⇒ close (6.13) */
+</code></pre>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Nonblock switch</td><td><code>fcntl</code> <code>O_NONBLOCK</code></td><td><code>ioctlsocket(FIONBIO)</code></td></tr>
+<tr><td>Per-call flag</td><td><code>MSG_DONTWAIT</code> (Linux/BSD/macOS)</td><td>absent</td></tr>
+<tr><td><code>SO_RCVTIMEO</code> payload</td><td><code>struct timeval</code></td><td><code>DWORD</code> ms</td></tr>
+<tr><td>Would-block codes</td><td><code>EAGAIN</code>/<code>EWOULDBLOCK</code> (test both)</td><td><code>WSAEWOULDBLOCK</code></td></tr>
+<tr><td>Rounding</td><td>kernel timer granularity (assert positivity, §3)</td><td>ms <code>DWORD</code> as given</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+<p>One <code>AF_UNIX</code> socketpair, four patience tests, zero timing assertions: <code>O_NONBLOCK</code> recv on empty (and again once data arrives), flag restored, <code>MSG_DONTWAIT</code> recv on empty, <code>SO_RCVTIMEO</code> (20 ms) recv on empty with set/get success, and <code>poll(fd,1,0)</code> on empty. Only return values and error codes are asserted — budgets expiring is the <em>expected</em> outcome on a quiet socket, so reruns are identical regardless of scheduler jitter. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan.</p>
+<pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
+/* Lesson 6.9: timeouts and nonblocking miniature on a socketpair.
+   Four ways to say "nothing yet", one outcome each:
+   O_NONBLOCK recv, MSG_DONTWAIT recv, SO_RCVTIMEO recv, poll(0).
+   Timing is never asserted - only that the call returns promptly
+   with EAGAIN/EWOULDBLOCK (or poll's 0) and no invented data. */
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;fcntl.h&gt;
+#include &lt;poll.h&gt;
+#include &lt;sys/types.h&gt;
+#include &lt;sys/socket.h&gt;
+#include &lt;sys/time.h&gt;
+#include &lt;unistd.h&gt;
+
+#ifndef MSG_DONTWAIT
+#define MSG_DONTWAIT 0 /* fallback value only; availability is HAVE_MSG_DONTWAIT */
+#else
+#define HAVE_MSG_DONTWAIT 1
+#endif
+
+#define VERSION "part6.9 miniature v1"
+
+static int g_checks, g_failed;
+static void report(const char *name, int ok)
+{
+    g_checks++;
+    if (ok) printf("[x] %s\n", name);
+    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+}
+
+static int is_would_block(void)
+{
+    return errno == EAGAIN || errno == EWOULDBLOCK;
+}
+
+int main(void)
+{
+    int sv[2];
+    char buf[16];
+    ssize_t n = -2;
+    int flags, eagain_nb = 0, eagain_dontwait = 0, eagain_timeout = 0;
+    int poll0 = 0, timeout_roundtrip = 0, got_ok = 0;
+    struct timeval tv;
+    struct pollfd pfd;
+
+    printf("part6.9 %s\n", VERSION);
+    fflush(stdout);
+    report("version-string", 1);
+
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, sv) != 0) {
+        printf("[ ] socketpair FAILED errno=%d\n", errno);
+        return 1;
+    }
+
+    /* 1: O_NONBLOCK on the descriptor. */
+    flags = fcntl(sv[0], F_GETFL, 0);
+    if (flags &lt; 0 || fcntl(sv[0], F_SETFL, flags | O_NONBLOCK) != 0) {
+        printf("[ ] fcntl FAILED errno=%d\n", errno);
+        return 1;
+    }
+    errno = 0;
+    n = recv(sv[0], buf, sizeof(buf), 0);
+    eagain_nb = n == -1 &amp;&amp; is_would_block();
+    printf("nonblock-recv-eagain=%d\n", eagain_nb);
+    report("nonblocking-recv-eagain", eagain_nb);
+
+    /* Data arriving makes the same nonblocking recv succeed. */
+    if (send(sv[1], "data", 4, 0) == 4) {
+        memset(buf, 0, sizeof(buf));
+        n = recv(sv[0], buf, sizeof(buf), 0);
+        got_ok = n == 4 &amp;&amp; memcmp(buf, "data", 4) == 0;
+    }
+    printf("nonblock-then-data=%d\n", got_ok);
+    report("nonblocking-recv-gets-data", got_ok);
+
+    /* Restore blocking mode before the per-call flag test. */
+    (void)fcntl(sv[0], F_SETFL, flags);
+
+    /* 2: MSG_DONTWAIT - one call only, descriptor stays blocking.
+       Guard the call itself: without the flag a plain recv would
+       block, so report the check failed instead of hanging. */
+#ifdef HAVE_MSG_DONTWAIT
+    errno = 0;
+    n = recv(sv[0], buf, sizeof(buf), MSG_DONTWAIT);
+    eagain_dontwait = n == -1 &amp;&amp; is_would_block();
+#else
+    eagain_dontwait = 0;
+#endif
+    printf("dontwait-recv-eagain=%d\n", eagain_dontwait);
+    report("msg-dontwait-eagain", eagain_dontwait);
+
+    /* 3: SO_RCVTIMEO - 20 ms budget per recv. Kernels may round the
+       stored value to their timer granularity, so assert only that
+       set+get succeed and the read-back is a positive timeout. */
+    memset(&amp;tv, 0, sizeof(tv));
+    tv.tv_sec = 0;
+    tv.tv_usec = 20000;
+    if (setsockopt(sv[0], SOL_SOCKET, SO_RCVTIMEO, &amp;tv, (socklen_t)sizeof(tv)) == 0) {
+        struct timeval back;
+        socklen_t blen = (socklen_t)sizeof(back);
+        memset(&amp;back, 0, sizeof(back));
+        if (getsockopt(sv[0], SOL_SOCKET, SO_RCVTIMEO, &amp;back, &amp;blen) == 0)
+            timeout_roundtrip = back.tv_sec &gt; 0 || back.tv_usec &gt; 0;
+    }
+    printf("rcvtimeo-set-ok=%d\n", timeout_roundtrip);
+    errno = 0;
+    n = recv(sv[0], buf, sizeof(buf), 0);
+    eagain_timeout = n == -1 &amp;&amp; is_would_block();
+    printf("rcvtimeo-eagain=%d\n", eagain_timeout);
+    report("so-rcvtimeo-times-out", timeout_roundtrip &amp;&amp; eagain_timeout);
+
+    /* 4: poll with timeout 0 - the readiness probe itself. */
+    pfd.fd = sv[0];
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    poll0 = poll(&amp;pfd, 1, 0) == 0 &amp;&amp; pfd.revents == 0;
+    printf("poll-zero-not-ready=%d\n", poll0);
+    report("poll-zero-timeout-is-clean", poll0);
+
+    close(sv[0]);
+    close(sv[1]);
+    printf("part6.9 checks=%d failed=%d\n", g_checks, g_failed);
+    return g_failed ? 1 : 0;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">part6.9 part6.9 miniature v1
+[x] version-string
+nonblock-recv-eagain=1
+[x] nonblocking-recv-eagain
+nonblock-then-data=1
+[x] nonblocking-recv-gets-data
+dontwait-recv-eagain=1
+[x] msg-dontwait-eagain
+rcvtimeo-set-ok=1
+rcvtimeo-eagain=1
+[x] so-rcvtimeo-times-out
+poll-zero-not-ready=1
+[x] poll-zero-timeout-is-clean
+part6.9 checks=6 failed=0
+</code></pre>
+<ul>
+<li><code>nonblock-recv-eagain=1</code>, then <code>nonblock-then-data=1</code>: the same nonblocking descriptor first refused politely, then delivered <code>"data"</code> once sent.</li>
+<li><code>dontwait-recv-eagain=1</code>: the per-call probe refused politely with the descriptor back in blocking mode.</li>
+<li><code>rcvtimeo-set-ok=1</code>, <code>rcvtimeo-eagain=1</code>: the 20 ms budget was accepted (positive read-back) and expired into <code>EAGAIN</code> on the empty socket.</li>
+<li><code>poll-zero-not-ready=1</code>: the readiness probe itself timed out at budget <code>0</code> with <code>revents == 0</code>.</li>
+</ul>
+<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<p>Empty pair. <code>F_SETFL|O_NONBLOCK</code> → <code>recv</code> = <code>-1/EAGAIN</code> (check 2). Peer sends <code>"data"</code> → same <code>recv</code> = 4 bytes (check 3). Clear flag. <code>recv(MSG_DONTWAIT)</code> empty → <code>-1/EAGAIN</code> (check 4). <code>setsockopt(SO_RCVTIMEO, 20 ms)</code> ok → <code>getsockopt</code> positive (kernel-rounded, §3) → <code>recv</code> blocks ~20 ms → <code>-1/EAGAIN</code> (check 5). <code>poll(0)</code> → <code>0</code>, <code>revents==0</code> (check 6). <code>checks=6 failed=0</code> counts: version, dialects 1a/1b, 2, 3, 4.</p>
+<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<ol>
+<li>Leave <code>O_NONBLOCK</code> set and call the experiment’s <code>send(sv[1], …)</code> on a <em>full</em> socket buffer (fill the pair with large sends until <code>send</code> returns <code>-1/EAGAIN</code>): partial-send territory (6.3) — note the count accepted before refusal and use <code>poll(POLLOUT)</code> (6.7) instead of spinning.</li>
+<li>Set <code>SO_RCVTIMEO</code> to <code>{0,0}</code>: that <strong>disables</strong> the timeout (blocking resumes) — a zero timeval is “forever”, an easy production footgun when a config value of 0 means “no timeout” in one place and “immediate” in another.</li>
+<li>Call blocking <code>recv</code> with no timeout on the quiet pair but <code>alarm(1)</code>/<code>SIGALRM</code> armed: <code>recv</code> fails <code>EINTR</code> (2.5), <em>not</em> <code>EAGAIN</code>. Distinguish signal-interrupt from would-block in your retry predicates — conflating them turns every signal into a timeout.</li>
+<li>On Windows, set <code>SO_RCVTIMEO</code> with a <code>timeval</code> (POSIX habit): the call misreads your bytes as a <code>DWORD</code> millisecond count and your timeout becomes arbitrary. Wrap it (Card 3’s seam, §5) — this lab is the <em>reason</em> for the wrapper.</li>
+</ol>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Testing only <code>EAGAIN</code> (POSIX permits <code>EWOULDBLOCK</code> distinctly): test both, as Card 1 does.</li>
+<li>Busy-looping on nonblocking <code>recv</code> without <code>poll</code>/<code>nanosleep</code>: a CPU furnace (§4).</li>
+<li>Setting a timeout of <code>{0,0}</code> expecting “immediate”: it means forever (lab 2).</li>
+<li>Assuming <code>getsockopt(SO_RCVTIMEO)</code> echoes your exact input: kernels round (§3) — assert sanity, not equality.</li>
+<li>Forgetting the flag is per-description: dup’ed fds share <code>O_NONBLOCK</code>; a helper that toggles it may surprise its caller (the experiment restores it explicitly).</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<p>This lesson is a component of 6.13’s hardening story: header-read timeouts (<code>SO_RCVTIMEO</code> per recv), accept-loop wakeup budgets (<code>poll</code> 50 ms in 6.13’s shutdown loop), and any future event-loop drain (6.7) all spend its dialects. The policy point to carry forward: <em>every</em> network wait in a server gets a budget and a named consequence for expiry — a timeout you cannot describe is a hang you have not met yet.</p>
+<h2 id="production-readiness-checklist--a-budget-on-every-wait"><a class="header" href="#production-readiness-checklist--a-budget-on-every-wait">Production readiness checklist — a budget on every wait</a></h2>
+<p>The <code>## Production notes</code> above state the policy; this adds the inventory, the zero-value trap, and the deadline arithmetic that keep one slow-timer trickle from defeating per-call timeouts.</p>
+<h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Wait inventory</td><td>Table of every blocking call in the server/client (accept, connect, recv, send, resolve) with its mechanism and budget</td><td>No row reads “indefinite”; <code>getaddrinfo</code> row names its enforcement (measured/alarm or async design, 6.5) since it has no timeout parameter</td></tr>
+<tr><td>Zero-value audit</td><td>Every <code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code> timeval shown non-zero where blocking is intended — <code>{0,0}</code> <em>disables</em> the timeout (man-pages <code>socket(7)</code> semantics; 6.9 lab 2)</td><td>Config <code>0</code> can never silently mean “forever” in one place and “immediate” in another; the mapping is written at the config parser</td></tr>
+<tr><td>Deadline (not just per-call) proof</td><td>Slow-trickle fixture: peer sends 1 byte just inside each per-call budget indefinitely</td><td>Total deadline from the monotonic clock evicts the trickle at the written overall budget (slowloris-shaped), not per-call resets</td></tr>
+<tr><td><code>EAGAIN</code>/<code>EINTR</code>/timeout separation</td><td>Retry predicates reviewed per call site: would-block (<code>EAGAIN</code>/<code>EWOULDBLOCK</code>, and Winsock <code>WSAEWOULDBLOCK</code>) vs interrupted vs expired</td><td>SIGALRM fixture (Break-it 3) retries on <code>EINTR</code>, evicts on timeout — signals never masquerade as timeouts or vice versa</td></tr>
+<tr><td>Nonblocking busy-wait gate</td><td>Any <code>O_NONBLOCK</code> loop waits via <code>poll</code>/<code>epoll_wait</code> with a tick timeout (6.7)</td><td>CPU measurement of an idle nonblocking loop ≈ 0; no spin path ships</td></tr>
+<tr><td>Windows timeout-type gate</td><td><code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code> DWORD-milliseconds (Winsock) vs <code>timeval</code> (POSIX) behind one wrapper, tested on both</td><td>Break-it 4 regression: POSIX-shaped bytes never reach a Winsock socket unwrapped</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="observability-points"><a class="header" href="#observability-points">Observability points</a></h3>
+<ul>
+<li>Per-phase durations from the monotonic clock: connect, header-read, body-read, response-send; counters for each timeout eviction by phase and errno/WSA code.</li>
+<li>Dashboard: evictions by phase (a header-phase spike = scan/slowloris; a send-phase spike = stuck reader), plus <code>EINTR</code> retries kept visible so signal storms are not mistaken for timeouts.</li>
+</ul>
+<h3 id="failure-drills"><a class="header" href="#failure-drills">Failure drills</a></h3>
+<ol>
+<li><strong>Zero-disables drill</strong>: set <code>{0,0}</code> in a variant, connect a silent client (Break-it 2/6.13 lab 3). Expected: hang. Pass = config audit refuses zero where a budget is required; restored budget evicts at the timed value.</li>
+<li><strong>Signal-vs-timeout drill</strong>: <code>alarm(1)</code> during a blocking <code>recv</code> (Break-it 3). Expected <code>EINTR</code>, not <code>EAGAIN</code>. Pass = handler retries correctly and the timeout counter does not move.</li>
+<li><strong>Trickle drill</strong>: one byte per interval just under the per-call timeout. Pass = overall deadline evicts at the written total.</li>
+</ol>
+<h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
+<p>Timeout <em>values</em> are config and roll back independently of the binary — but never as a half-applied envelope: a timeout set is shipped, reviewed, and rolled back as one versioned set (accept tick included). Nonblocking-mode switches go through the 6.7 seam flag so rollback does not rewrite call sites.</p>
+<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p>Before moving on, you should be able to: (1) name the four dialects and the scope of each; (2) predict the empty-socket result of each; (3) explain why <code>EAGAIN</code> and timeout expiry are indistinguishable — and fine; (4) justify positivity-over-equality for <code>SO_RCVTIMEO</code> read-back; (5) name the three Windows deltas (<code>FIONBIO</code>, <code>DWORD</code> timeouts, no <code>MSG_DONTWAIT</code>). If (4) is fuzzy, §3 is mandatory rereading.</p>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 6.9: Timeouts &amp; nonblocking (extra) — four dialects of “not yet”.</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="114-unix-sockets.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="116-http-client.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="114-unix-sockets.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="116-http-client.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>

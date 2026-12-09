@@ -1,0 +1,711 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte - Systems Programming Golden Book</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-4f120bff.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Systems Programming Golden Book</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--171-text-bytes-encodings--newlines-why-one-character-is-not-always-one-byte-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--171-text-bytes-encodings--newlines-why-one-character-is-not-always-one-byte-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<p>|—|—|—|</p>
+<p><strong>Prerequisites:</strong> 0.2 Bits, Bytes &amp; Types · 0.4 Arrays &amp; Strings · 1.4 Binary vs Text Files.</p>
+<p><strong>New words in this lesson</strong> — <em>byte</em> (8 bits, the smallest addressable unit, values 0–255) · <em>character / code point</em> (a number that names a character in a universal table: é is U+00E9) · <em>encoding</em> (the rule that turns byte patterns into characters) · <em>glyph</em> (what you see painted on screen — may be several characters wide, e.g. combined accents) · <em>continuation byte</em> (a UTF-8 byte that only completes an earlier byte) · <em>BOM</em> (byte-order mark, a signature some files put first) · <em>locale</em> (the OS settings deciding how text is interpreted and sorted).</p>
+<p><strong>Bridge:</strong> Parts 0–16 mostly treated <code>char</code> as one letter. TailForge now watches real files — logs, source code, names in many languages — where that assumption breaks diffs, search and highlighting. This lesson fixes the foundation before we build pattern search (17.4–17.8) and parsers (17.9–17.16).</p>
+<p><strong>1-line essence:</strong> Text on a machine is only bytes; an encoding is the pattern rule that turns bytes into characters — and in UTF-8, one character is 1–4 bytes.</p>
+<h2 id="1-memory-holds-numbers-not-letters"><a class="header" href="#1-memory-holds-numbers-not-letters">1. Memory holds numbers, not letters</a></h2>
+<p>A <code>char</code> in memory is a number from the <em>ASCII table</em> for plain letters: <code>'A'</code> is 65, hex <code>0x41</code>. A C string is just bytes ending in a NUL byte (<code>0</code>). So <code>strlen</code> counts <strong>bytes</strong>, never characters — this lesson is about why those two counts differ.</p>
+<p>ASCII covers values 0–127, one byte each (letters, digits, punctuation, control codes). Every other writing system needs more numbers than one byte can hold — so each encoding is a <strong>pattern rule</strong> for packing character numbers into bytes. That word <em>pattern</em> is the theme of all of Part 17.</p>
+<h2 id="2-utf-8-the-pattern-rule-used-almost-everywhere"><a class="header" href="#2-utf-8-the-pattern-rule-used-almost-everywhere">2. UTF-8: the pattern rule used almost everywhere</a></h2>
+<p>UTF-8 stores the character number (code point) in <em>data bits</em> spread across bytes. Leading bits announce how many bytes follow; trailing (continuation) bytes always start with bits <code>10</code>, so you can resynchronise mid-string:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Bytes</th><th>Leading pattern</th><th>Data bits</th><th>Code point range</th></tr>
+</thead>
+<tbody>
+<tr><td>1</td><td><code>0xxxxxxx</code></td><td>7</td><td>U+0000–U+007F (ASCII)</td></tr>
+<tr><td>2</td><td><code>110xxxxx 10xxxxxx</code></td><td>11</td><td>U+0080–U+07FF</td></tr>
+<tr><td>3</td><td><code>1110xxxx 10xxxxxx 10xxxxxx</code></td><td>16</td><td>U+0800–U+FFFF as a <em>bit-pattern</em> range — valid scalar values exclude the surrogate halves U+D800–U+DFFF, which a checked decoder refuses (see §Verbatim)</td></tr>
+<tr><td>4</td><td><code>11110xxx</code> + 3 continuation bytes</td><td>21</td><td>U+10000–U+10FFFF</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Hand-trace: <code>Aé€😀</code></strong> (A, e-acute, euro sign, grinning face):</p>
+<ul>
+<li><code>A</code> = U+0041 → 1 byte: <code>41</code></li>
+<li><code>é</code> = U+00E9 (data bits <code>00011 101001</code>) → 2 bytes: <code>C3 A9</code></li>
+<li><code>€</code> = U+20AC → 3 bytes: <code>E2 82 AC</code></li>
+<li><code>😀</code> = U+1F600 → 4 bytes: <code>F0 9F 98 80</code></li>
+</ul>
+<p><strong>Total: 4 characters = 10 bytes.</strong> So <code>strlen(s)</code> returns 10, while the character count is 4. Counting characters without decoding (well-formed UTF-8 only): count bytes where <code>(b &amp; 0xC0) != 0x80</code> (every byte that is <em>not</em> a continuation byte starts one character). Precondition: the input must already be well-formed — stray continuations, <code>F5</code>–<code>FF</code> leads and overlong <code>C0</code>/<code>C1</code> leads are miscounted by this shortcut, which is why the decoder below validates instead of trusting it.</p>
+<p><strong>Other encodings you will meet:</strong> Latin-1 (1 byte, Western European only — <code>é</code> alone as <code>E9</code>) · UTF-16 (2 or 4 bytes, Windows’ native wide text, using <em>surrogate pairs</em> for large code points) · UTF-32 (always 4 bytes). Note: Linux/macOS <code>wchar_t</code> is 32-bit; Windows <code>wchar_t</code> is 16-bit UTF-16 (see Part 7 filenames).</p>
+<h2 id="3-newlines-and-the-bom-three-traps-when-comparing-text"><a class="header" href="#3-newlines-and-the-bom-three-traps-when-comparing-text">3. Newlines and the BOM: three traps when comparing text</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Marker</th><th>Bytes</th><th>Where</th></tr>
+</thead>
+<tbody>
+<tr><td>LF</td><td><code>0A</code></td><td>Linux / macOS / BSD</td></tr>
+<tr><td>CRLF</td><td><code>0D 0A</code></td><td>Windows text files</td></tr>
+<tr><td>CR</td><td><code>0D</code></td><td>ancient Mac OS</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><strong>Windows text mode:</strong> <code>fopen(path,"r")</code> silently translates CRLF→LF on read (and LF→CRLF on write) — offsets from <code>ftell</code> then disagree with byte counts. For byte-exact work (TailForge hashes and diffs!) open with <code>"rb"</code>, and if you must use a stream, <code>_setmode(_fileno(f), _O_BINARY)</code>. POSIX systems make no such translation.</li>
+<li><strong>UTF-8 BOM:</strong> some editors prefix <code>EF BB BF</code>. Strip it before comparing or searching, or the first line never matches.</li>
+<li><strong>Comparing files:</strong> normalise CRLF→LF (and drop a BOM) before diffing, or Windows-edited files look completely changed.</li>
+</ul>
+<h2 id="4-function-cards"><a class="header" href="#4-function-cards">4. Function cards</a></h2>
+<p><strong><code>size_t strlen(const char *s)</code></strong> (<code>&lt;string.h&gt;</code>) — Bytes before the terminating NUL. Precondition: <code>s</code> must be NUL-terminated, else undefined behaviour. Returns byte count, <strong>not</strong> character count. Thread-safe: yes. Reentrant: yes. Async-signal-safe: yes (pure read).</p>
+<p><strong><code>size_t mbrtowc(wchar_t *pwc, const char *s, size_t n, mbstate_t *ps)</code></strong> (<code>&lt;wchar.h&gt;</code>, ISO C99/POSIX) — Decode one character in the current locale encoding. <code>pwc</code> may be <code>NULL</code> to just measure. Returns: bytes consumed · <code>0</code> if the character is the terminating NUL · <code>(size_t)-1</code> invalid sequence (<code>errno</code> = <code>EILSEQ</code>) · <code>(size_t)-2</code> incomplete (needs more bytes). Thread-safe: yes if each thread uses its own <code>mbstate_t</code>. Async-signal-safe: no. Windows pair: <code>MultiByteToWideChar(codepage, flags, src, len, dst, cap)</code> / <code>WideCharToMultiByte(...)</code> (<code>&lt;windows.h&gt;</code>) return characters written, or 0 with <code>GetLastError()</code>; thread-safe yes; pass <code>CP_UTF8</code> (65001) for UTF-8.</p>
+<h2 id="5-try-it-predict-first"><a class="header" href="#5-try-it-predict-first">5. Try it (predict first!)</a></h2>
+<p>Which bytes appear, and what are the two counts? Run this C99 program and check your prediction:</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void)
+{
+    const char *s = "A\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80"; /* A \u00e9 \u20ac \ud83d\ude00 as raw UTF-8 bytes */
+    size_t len = strlen(s);
+    size_t i, chars = 0;
+
+    for (i = 0; i &lt; len; i++) {
+        unsigned char b = (unsigned char)s[i];
+        printf("%02X ", (unsigned)b);
+        if ((b &amp; 0xC0) != 0x80) chars++;
+    }
+    printf("\nbytes=%zu characters=%zu\n", len, chars);
+    return 0;
+}
+</code></pre>
+<p><strong>Expected:</strong> <code>41 C3 A9 E2 82 AC F0 9F 98 80 </code> (note the trailing space after the last byte — <code>printf("%02X ", …)</code> prints one after <em>every</em> byte) then <code>bytes=10 characters=4</code>. Compile: <code>gcc -std=c99 -Wall -Wextra -Wpedantic</code> (Linux/macOS/BSD) or <code>cl /std:c11</code> (Windows).</p>
+<p><strong>Break it:</strong> (1) print <code>s[1]</code> with <code>%c</code> — half of <code>é</code>, garbage. (2) Truncate to 9 bytes — the split emoji is now <em>incomplete</em> at end of buffer (only “invalid” once you declare end-of-input; a streaming reader would carry it over). (3) Append <code>"\r\n"</code> — <code>strlen</code> grows by 2 and the decoder counts 2 new characters (CR and LF are code points U+000D/U+000A), but zero new <em>printable letters</em>. Name the encoding rule each break violates.</p>
+<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<ul>
+<li>Indexing UTF-8 by character position: <code>s[2]</code> is the <em>second byte</em>, mid-character in <code>é</code> — not the third character.</li>
+<li><code>char</code> signedness: bytes ≥0x80 are negative as plain <code>char</code> — always cast to <code>unsigned char</code> before bit tests.</li>
+<li><code>strcmp</code>/<code>memcmp</code> byte order ≠ alphabetical order for non-ASCII text (that needs locale collation).</li>
+<li>Forgetting CRLF/BOM when diffing (Section 3) — phantom whole-file changes.</li>
+</ul>
+<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<ul>
+<li>TailForge stores text as <strong>bytes + length</strong> (slices, Lesson 17.2), validates UTF-8 at boundaries, and replaces invalid sequences with U+FFFD (bytes <code>EF BF BD</code>) for display — never crash, never emit half-characters.</li>
+<li>Filenames: Linux/macOS/BSD are byte strings; Windows is UTF-16 ↔ UTF-8 conversion (Part 7).</li>
+</ul>
+<h2 id="verbatim-detail-utf-8-validation-overlong-forms-and-newline-normalisation-byte-by-byte"><a class="header" href="#verbatim-detail-utf-8-validation-overlong-forms-and-newline-normalisation-byte-by-byte">Verbatim detail: UTF-8 validation, overlong forms, and newline normalisation, byte by byte</a></h2>
+<p>The “Try it” above counted leading bytes. Counting is not validating: a byte
+pair can <em>look</em> like a two-byte sequence and still be illegal text. This deep
+dive gives the decoder a refusal list, then the newline rules a differ needs.</p>
+<h3 id="the-decoders-decision-table"><a class="header" href="#the-decoders-decision-table">The decoder’s decision table</a></h3>
+<p>Read the first byte, demand exactly the continuations the lead byte promised,
+then apply the range rules. Any failure is a hard invalid — never a guess.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>First byte</th><th>Need</th><th>Extra rule a checked decoder applies</th><th>Example</th></tr>
+</thead>
+<tbody>
+<tr><td><code>00</code>–<code>7F</code></td><td>1 byte</td><td>none (ASCII, including NUL U+0000)</td><td><code>41</code> = <code>A</code></td></tr>
+<tr><td><code>C2</code>–<code>DF</code></td><td>2 bytes</td><td><code>C0</code>/<code>C1</code> leads are banned outright: they can only encode overlong forms</td><td><code>C3 A9</code> = U+00E9</td></tr>
+<tr><td><code>E0</code>–<code>EF</code></td><td>3 bytes</td><td>decoded value must be at least U+0800; U+D800–U+DFFF (surrogate halves) are banned</td><td><code>E2 82 AC</code> = U+20AC</td></tr>
+<tr><td><code>F0</code>–<code>F4</code></td><td>4 bytes</td><td>decoded value must be at least U+10000 and at most U+10FFFF</td><td><code>F0 9F 98 80</code> = U+1F600</td></tr>
+<tr><td><code>80</code>–<code>BF</code></td><td>—</td><td>a continuation byte can never start a character</td><td>stray <code>A9</code></td></tr>
+<tr><td><code>F5</code>–<code>FF</code></td><td>—</td><td>never a lead byte in UTF-8</td><td><code>FF</code> alone</td></tr>
+</tbody>
+</table>
+</div>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Illegal byte sequence</th><th>Why it is refused</th><th>What a forgiving display layer may do instead</th></tr>
+</thead>
+<tbody>
+<tr><td><code>C0 80</code></td><td>overlong encoding of U+0000</td><td>replace the whole sequence with U+FFFD for display</td></tr>
+<tr><td><code>ED A0 80</code></td><td>UTF-8 spelling of surrogate half U+D800</td><td>replace with U+FFFD; never emit it as text</td></tr>
+<tr><td><code>F4 90 80 80</code></td><td>U+110000 — one past the last code point</td><td>replace with U+FFFD</td></tr>
+<tr><td><code>F0 9F 98</code> (end of buffer)</td><td>incomplete: a fourth byte was promised</td><td>wait for more bytes if streaming (17.2), else U+FFFD</td></tr>
+<tr><td><code>E2 82 41</code></td><td>third byte <code>41</code> is not a continuation byte (<code>10xxxxxx</code>)</td><td>U+FFFD, then re-read the <code>41</code> as <code>A</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Two consequences worth memorising. First, <em>overlong</em> is a security word, not a
+styling word: the same character hidden in extra bytes is how filters get
+bypassed, which is why decoders refuse <code>C0</code>/<code>C1</code> instead of decoding them.
+Second, “incomplete at end of buffer” and “invalid” are different answers: a
+streaming reader carries the partial bytes over (17.2), a finished file
+replaces them. The deep experiment below returns those as distinct results.</p>
+<h3 id="bom-variants-and-what-stripping-means"><a class="header" href="#bom-variants-and-what-stripping-means">BOM variants and what stripping means</a></h3>
+<p>The byte-order mark is the character U+FEFF encoded in the file’s encoding:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>File encoding</th><th>BOM bytes at offset 0</th><th>Strip by</th></tr>
+</thead>
+<tbody>
+<tr><td>UTF-8</td><td><code>EF BB BF</code></td><td>skip 3 bytes if present</td></tr>
+<tr><td>UTF-16LE</td><td><code>FF FE</code></td><td>skip 2 bytes if present</td></tr>
+<tr><td>UTF-16BE</td><td><code>FE FF</code></td><td>skip 2 bytes if present</td></tr>
+</tbody>
+</table>
+</div>
+<p>Stripping a UTF-8 BOM changes byte offsets: the first real character sits at
+offset 3, not 0. Diagnostics that report offsets must state whether they count
+from the BOM or from the first character — pick one rule per tool and write it
+in the manual page, or spans computed before and after the strip will disagree
+by exactly 3.</p>
+<h3 id="newline-counting-and-normalisation-on-one-mixed-input"><a class="header" href="#newline-counting-and-normalisation-on-one-mixed-input">Newline counting and normalisation on one mixed input</a></h3>
+<p>Take the nine bytes <code>a \n b \r\n c \r d \n</code>. Three line-ending spellings live
+in one tiny file — exactly what a log collected on several machines looks like:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Position</th><th>Bytes</th><th>Reading</th></tr>
+</thead>
+<tbody>
+<tr><td>0–1</td><td><code>a</code>, LF</td><td>line 1 ends</td></tr>
+<tr><td>2–4</td><td><code>b</code>, CR, LF</td><td>line 2 ends (the pair is one ending)</td></tr>
+<tr><td>5–7</td><td><code>c</code>, CR, <code>d</code></td><td>line 3 ends at the lone CR</td></tr>
+<tr><td>8</td><td>LF</td><td>line 4 ends</td></tr>
+</tbody>
+</table>
+</div>
+<p>Normalising (CRLF → LF, lone CR → LF) yields the eight bytes
+<code>a \n b \n c \n d \n</code>: same four lines, one spelling. The scan rule is a
+two-byte lookahead only at a CR: emit LF, and if the next byte is LF consume
+it too; a lone CR consumed alone becomes LF. A CR at the very end of a chunk
+cannot be classified yet — its LF partner may be the next chunk’s first byte
+(17.2’s carry-over rule). Normalise <em>before</em> diffing or hashing text, never
+before hashing binary.</p>
+<h3 id="code-points-characters-glyphs--three-counts-one-string"><a class="header" href="#code-points-characters-glyphs--three-counts-one-string">Code points, characters, glyphs — three counts, one string</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Text</th><th>Bytes (UTF-8)</th><th>Code points</th><th>What you see</th></tr>
+</thead>
+<tbody>
+<tr><td><code>é</code> precomposed (U+00E9)</td><td>2 (<code>C3 A9</code>)</td><td>1</td><td>one glyph</td></tr>
+<tr><td><code>é</code> decomposed (U+0065 U+0301)</td><td>3 (<code>65 CC 81</code>)</td><td>2</td><td>one glyph</td></tr>
+<tr><td><code>😀</code> (U+1F600)</td><td>4</td><td>1</td><td>one glyph</td></tr>
+</tbody>
+</table>
+</div>
+<p>Byte length, code-point count and glyph count are three different numbers that
+coincide only for plain ASCII. <code>strlen</code> gives the first; a UTF-8 walk gives
+the second; the third needs shaping rules this book does not implement. State
+which count your format stores. (The deep experiment also proves the slice
+version of this trap: an embedded NUL byte is a perfectly good code point
+inside a <code>(data, len)</code> slice, while <code>strlen</code> on the same bytes stops at 1.)</p>
+<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<p>Windows text has two native spellings and one conversion boundary. Fact-checked
+against Microsoft Learn (<code>MultiByteToWideChar</code>, <code>WideCharToMultiByte</code>):</p>
+<ul>
+<li><strong>UTF-16 is the wide spelling.</strong> Win32 <code>W</code> APIs take <code>LPCWSTR</code>: 16-bit code
+units, surrogate pairs for code points above U+FFFF. <code>wchar_t</code> is 16-bit
+there, versus 32-bit on Linux/macOS/BSD — the same source line means
+different widths per platform, so never bake <code>sizeof(wchar_t)</code> assumptions
+into a file format.</li>
+<li><strong>UTF-8 ↔ UTF-16 conversion is explicit:</strong>
+<code>MultiByteToWideChar(CP_UTF8, flags, src, src_bytes, dst, dst_wchars)</code> maps
+UTF-8 bytes to UTF-16 code units, and <code>WideCharToMultiByte</code> maps back.
+<code>CP_UTF8</code> is code page 65001. For <code>CP_UTF8</code>, Microsoft documents that flags
+must be <code>0</code> or the invalid-chars flag (<code>MB_ERR_INVALID_CHARS</code> /
+<code>WC_ERR_INVALID_CHARS</code>); other flag combinations fail with the symbolic
+<code>ERROR_INVALID_FLAGS</code>. With the strict flag set, invalid input fails the
+whole call (<code>ERROR_NO_UNICODE_TRANSLATION</code>); without it, illegal sequences
+are replaced with U+FFFD from Windows Vista onward.</li>
+<li><strong>Sizing is a two-call rhythm.</strong> Pass the destination capacity as <code>0</code> (with a
+<code>NULL</code> output pointer) to learn the required size, allocate exactly that,
+then call again. A length of <code>-1</code> means “NUL-terminated input, include the
+terminator”; an explicit positive length means “exactly these bytes/code
+units, do not expect a terminator in the output”. Mixing the two up is the
+classic off-by-one at this boundary — and output is <em>not</em> NUL-terminated
+when an explicit length without a terminator was given.</li>
+<li><strong>Opening by wide name:</strong> <code>_wfopen</code> / <code>_wfopen_s</code> take <code>const wchar_t *</code>
+paths and modes; at the Win32 level <code>CreateFileW</code> takes an <code>LPCWSTR</code> name
+(Microsoft documents that it also accepts <code>/</code> separators, but <code>\</code> remains
+the conventional separator). A byte-string path built for POSIX must be
+converted with the calls above before it may cross into a <code>W</code> API.</li>
+<li><strong>Text mode still translates.</strong> The MSVC CRT’s text mode converts CRLF on
+read and LF to CRLF on write, exactly as §3 warned; <code>_setmode(fd, _O_BINARY)</code>
+or opening with <code>"rb"</code> disables it. Win32 <code>ReadFile</code> itself never
+translates — translation lives in the CRT stream layer, which is why the
+same file gives different byte counts through the two doors.</li>
+<li><strong>The ANSI code page is a trap door.</strong> <code>CP_ACP</code> (and the CRT’s locale-based
+multibyte functions, including <code>mbrtowc</code> under the default locale) interpret
+bytes through the machine’s legacy code page, which Microsoft warns can
+differ between machines and can corrupt stored data. For anything stored or
+exchanged, name the encoding (<code>CP_UTF8</code>) or store UTF-16 — never “whatever
+this machine’s locale says”.</li>
+</ul>
+<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Topic</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+</thead>
+<tbody>
+<tr><td>Newline in text files</td><td>LF (<code>0A</code>)</td><td>CRLF (<code>0D 0A</code>) by convention</td></tr>
+<tr><td>Text-mode translation</td><td>none (<code>"r"</code> = <code>"rb"</code>)</td><td>CRT translates CRLF↔LF unless binary mode</td></tr>
+<tr><td><code>wchar_t</code></td><td>32-bit (UTF-32 on Linux/macOS)</td><td>16-bit UTF-16 code unit</td></tr>
+<tr><td>Native API filename text</td><td>UTF-8 bytes (POSIX byte strings)</td><td>UTF-16 <code>W</code> APIs, ANSI <code>A</code> APIs via code page</td></tr>
+<tr><td>Strict UTF-8 conversion API</td><td><code>mbrtowc</code>/iconv-style decode in locale encoding</td><td><code>MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, ...)</code></td></tr>
+<tr><td>BOM at file start</td><td>occasional (editors)</td><td>common from UTF-16 writers; UTF-8 BOM also seen</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
+<p>Symbolic results only — branch on the name, never on a number you memorised.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Situation</th><th>Symbolic result</th><th>Safe response</th></tr>
+</thead>
+<tbody>
+<tr><td>Invalid UTF-8 sequence, strict decode</td><td>conversion fails; <code>(size_t)-1</code> family from <code>mbrtowc</code> with <code>EILSEQ</code></td><td>report the byte offset; replace with U+FFFD only for display</td></tr>
+<tr><td>Buffer ends mid-character</td><td>incomplete result (<code>(size_t)-2</code> family / needs-more-bytes)</td><td>carry bytes to next chunk if streaming; error if at EOF</td></tr>
+<tr><td>Overlong or surrogate spelling</td><td>invalid sequence</td><td>refuse it; do not decode-and-hope</td></tr>
+<tr><td>Output buffer too small (Win32 conversion)</td><td><code>0</code> return, <code>ERROR_INSUFFICIENT_BUFFER</code></td><td>re-query required size, grow, retry once</td></tr>
+<tr><td>Bad flags for <code>CP_UTF8</code> (Win32)</td><td><code>0</code> return, <code>ERROR_INVALID_FLAGS</code></td><td>flags must be <code>0</code> or the invalid-chars flag</td></tr>
+<tr><td>Invalid bytes with strict flag (Win32)</td><td><code>0</code> return, <code>ERROR_NO_UNICODE_TRANSLATION</code></td><td>surface the offset; never silently truncate</td></tr>
+<tr><td><code>strlen</code> on a slice with embedded NUL</td><td>stops at the NUL</td><td>use the stored length (17.2)</td></tr>
+<tr><td>Path passed to a <code>W</code> API as bytes</td><td>mojibake or failure at open</td><td>convert with <code>CP_UTF8</code> first, open wide</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="break-it-labs-extra-rounds"><a class="header" href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a></h2>
+<ol>
+<li><strong>Truncation ladder.</strong> Take the <code>Try it</code> string’s emoji bytes
+<code>F0 9F 98 80</code> and feed prefixes of length 1, 2, 3 to a decoder: each is
+<em>incomplete</em>, not invalid, until you declare end-of-input. Now append a
+fourth byte <code>41</code> (<code>A</code>) instead of <code>80</code>: the sequence turns <em>invalid</em>.
+Predict both verdicts before running; the incomplete/invalid line is the
+whole streaming contract.</li>
+<li><strong>The BOM offset lie.</strong> Write a 3-byte BOM plus <code>x=1\n</code> to a scratch file,
+read it back, and search for <code>x</code> with and without skipping the BOM.
+Report found-offset in both worlds (3 versus 0) and state, in one
+sentence, which convention your tool’s diagnostics use.</li>
+<li><strong>Text-mode drift (Windows).</strong> Write <code>a\nb\n</code> through a text-mode stream
+and through a binary stream to two files; compare file sizes (6 versus 4
+bytes) and explain the difference using §3’s translation rule. Then read
+the text-mode file back in binary and note where <code>ftell</code> and byte count
+part company.</li>
+</ol>
+<h2 id="verified-experiment-deep"><a class="header" href="#verified-experiment-deep">Verified experiment (deep)</a></h2>
+<p>The “Try it” above <em>counts</em> characters. This deep experiment <em>verifies</em>:
+strict UTF-8 decoding with the refusal table above (overlong, surrogate,
+stray continuation, truncated), BOM skipping, CRLF/CR/LF normalisation on one
+mixed input, and an embedded-NUL slice. Compiled with
+<code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under
+AddressSanitizer and UndefinedBehaviorSanitizer, byte-identical output on
+rerun.</p>
+<pre><code class="language-c">#include &lt;stddef.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+static int checks = 0;
+static int failed = 0;
+
+#define CHECK(cond) do { \
+    checks++; \
+    if (!(cond)) { failed++; printf("FAIL %s:%d %s\n", __FILE__, __LINE__, #cond); } \
+} while (0)
+
+/* Decode one UTF-8 sequence at s[0..n).
+   Returns byte length 1..4 on success and stores code point in *cp,
+   0 if the sequence is invalid, -1 if it is merely incomplete. */
+static int utf8_decode(const unsigned char *s, size_t n, unsigned long *cp)
+{
+    unsigned char b0;
+    size_t need, i;
+    unsigned long v;
+
+    if (n == 0) return -1;
+    b0 = s[0];
+    if (b0 &lt; 0x80) { *cp = b0; return 1; }
+    if (b0 &lt; 0xC2) return 0;                 /* continuation or overlong C0/C1 */
+    if (b0 &lt; 0xE0) { need = 2; v = b0 &amp; 0x1F; }
+    else if (b0 &lt; 0xF0) { need = 3; v = b0 &amp; 0x0F; }
+    else if (b0 &lt;= 0xF4) { need = 4; v = b0 &amp; 0x07; }
+    else return 0;                           /* F5..FF never lead */
+    /* Inspect continuation bytes already present BEFORE the length
+       check: a short buffer whose visible byte is already illegal
+       (e.g. E2 41, F0 9F 41) is invalid (0), not merely incomplete
+       (-1) — no future byte can repair it. */
+    for (i = 1; i &lt; need &amp;&amp; i &lt; n; i++)
+        if ((s[i] &amp; 0xC0) != 0x80) return 0;
+    if (n &lt; need) return -1;
+    for (i = 1; i &lt; need; i++)
+        v = (v &lt;&lt; 6) | (unsigned long)(s[i] &amp; 0x3F);
+    if (need == 3 &amp;&amp; v &lt; 0x800UL) return 0;                /* overlong */
+    if (need == 4 &amp;&amp; v &lt; 0x10000UL) return 0;              /* overlong */
+    if (v &gt;= 0xD800UL &amp;&amp; v &lt;= 0xDFFFUL) return 0;          /* surrogate half */
+    if (v &gt; 0x10FFFFUL) return 0;
+    *cp = v;
+    return (int)need;
+}
+
+static size_t count_chars(const unsigned char *s, size_t n, int *valid)
+{
+    size_t i = 0, chars = 0;
+    *valid = 1;
+    while (i &lt; n) {
+        unsigned long cp;
+        int k = utf8_decode(s + i, n - i, &amp;cp);
+        if (k &lt;= 0) { *valid = 0; return chars; }
+        i += (size_t)k;
+        chars++;
+    }
+    return chars;
+}
+
+static size_t normalize_newlines(const unsigned char *s, size_t n,
+                                 unsigned char *out)
+{
+    size_t i, o = 0;
+    for (i = 0; i &lt; n; i++) {
+        if (s[i] == '\r') {
+            out[o++] = '\n';
+            if (i + 1 &lt; n &amp;&amp; s[i + 1] == '\n') i++;
+        } else {
+            out[o++] = s[i];
+        }
+    }
+    return o;
+}
+
+int main(void)
+{
+    static const unsigned char mix[] = "A\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80";
+    static const unsigned char bom[] = "\xEF\xBB\xBF" "hi";
+    static const unsigned char lines[] = "a\nb\r\nc\rd\n";
+    static const unsigned char trunc_utf[] = "\xF0\x9F\x98";
+    static const unsigned char stray[] = "\xA9";
+    static const unsigned char overlong[] = "\xC0\x80";
+    static const unsigned char surr[] = "\xED\xA0\x80";
+    static const unsigned char embedded[] = { 'a', 0, 'b' };
+    unsigned char norm[16];
+    unsigned long cp = 0;
+    int valid = 0;
+    size_t chars, nlen;
+
+    chars = count_chars(mix, sizeof(mix) - 1, &amp;valid);
+    CHECK(sizeof(mix) - 1 == 10);
+    CHECK(valid == 1);
+    CHECK(chars == 4);
+    CHECK(utf8_decode(mix + 1, sizeof(mix) - 2, &amp;cp) == 2 &amp;&amp; cp == 0xE9UL);
+    CHECK(count_chars(trunc_utf, sizeof(trunc_utf) - 1, &amp;valid) == 0 &amp;&amp; valid == 0);
+    CHECK(utf8_decode(trunc_utf, sizeof(trunc_utf) - 1, &amp;cp) == -1); /* incomplete, not invalid */
+    CHECK(utf8_decode(stray, sizeof(stray) - 1, &amp;cp) == 0);
+    CHECK(utf8_decode(overlong, sizeof(overlong) - 1, &amp;cp) == 0);
+    CHECK(utf8_decode(surr, sizeof(surr) - 1, &amp;cp) == 0);
+    CHECK(bom[0] == 0xEF &amp;&amp; bom[1] == 0xBB &amp;&amp; bom[2] == 0xBF);
+    CHECK(count_chars(bom + 3, sizeof(bom) - 4, &amp;valid) == 2 &amp;&amp; valid == 1);
+    nlen = normalize_newlines(lines, sizeof(lines) - 1, norm);
+    CHECK(nlen == 8);
+    CHECK(memcmp(norm, "a\nb\nc\nd\n", 8) == 0);
+    CHECK(count_chars(embedded, sizeof(embedded), &amp;valid) == 3 &amp;&amp; valid == 1);
+    CHECK(strlen((const char *)embedded) == 1);
+
+    printf("bytes=%zu chars=%zu valid=%d bom_skip=3 norm_len=%zu\n",
+           sizeof(mix) - 1, chars, valid, nlen);
+    printf("part17.1 checks=%d failed=%d\n", checks, failed);
+    return failed == 0 ? 0 : 1;
+}
+</code></pre>
+<p>Output:</p>
+<pre><code class="language-text">bytes=10 chars=4 valid=1 bom_skip=3 norm_len=8
+part17.1 checks=15 failed=0
+</code></pre>
+<ul>
+<li><code>bytes=10 chars=4</code>: the <code>Try it</code> counts, now <em>verified</em> by a decoder that
+also checks every continuation byte and range rule.</li>
+<li>The middle <code>CHECK</code>s are the refusal table felt directly: stray
+continuation, overlong <code>C0 80</code>, surrogate spelling <code>ED A0 80</code> all decode to
+<code>0</code> (“invalid”), while the truncated emoji is asserted at decode level to
+return <code>-1</code> (“incomplete”) — <code>count_chars</code> collapses both to <code>valid=0</code>, so
+the distinction must be checked on <code>utf8_decode</code> itself, as the experiment
+now does.</li>
+<li><code>norm_len=8</code>: the nine mixed bytes normalised to eight (<code>CRLF</code> pair folds
+to one LF), and the <code>memcmp</code> proves the exact spelling — normalisation is a
+byte rewrite you can test, not a hope.</li>
+<li>The last pair contrasts worlds: inside a length-carrying slice the embedded
+NUL is a third character; through <code>strlen</code> it ends the string at byte 1.</li>
+</ul>
+<h2 id="production-readiness-checklist--encoding-validation-at-the-trust-boundary"><a class="header" href="#production-readiness-checklist--encoding-validation-at-the-trust-boundary">Production readiness checklist — encoding validation at the trust boundary</a></h2>
+<p>The verified experiment above proves the decoder on its fixtures. Shipping it means every
+byte string that crosses a trust boundary proves the same thing, every run, with evidence.
+Do not re-run the lesson experiment here — gate the production validator that wraps it.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+</thead>
+<tbody>
+<tr><td>Invalid-input fuzzing</td><td>LibFuzzer target feeding arbitrary bytes to the validator, built <code>clang -g -O1 -fsanitize=fuzzer,address</code> (LLVM libFuzzer docs), seeded with valid UTF-8 plus the lesson refusal rows (overlong <code>C0 80</code>, surrogate <code>ED A0 80</code>, stray <code>A9</code>, truncated emoji)</td><td>Bounded CI run (<code>-runs=</code>/<code>-max_total_time=</code>) clean; no crash, hang, or accepted invalid sequence</td></tr>
+<tr><td>Truncation at slice end</td><td>Golden cases where a 2/3/4-byte sequence is cut by the slice end, not by EOF of the whole file</td><td>“Incomplete” is reported as incomplete — never decoded with invented continuation bytes, never read past <code>len</code> (ASan clean)</td></tr>
+<tr><td>Replacement policy</td><td>Counted test: invalid bytes in, U+FFFD (<code>EF BF BD</code>) out, or hard reject — policy named in config</td><td>Policy is one or the other per call site; counts match hand-computed expectation</td></tr>
+<tr><td>Windows conversion gate</td><td><code>MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, ...)</code> / <code>WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, ...)</code> tests (Microsoft Learn: with <code>CP_UTF8</code>/<code>65001</code> these are the only non-zero flag values allowed; failure returns 0 with <code>GetLastError()</code> = <code>ERROR_NO_UNICODE_TRANSLATION</code>)</td><td>Invalid input fails cleanly; buffer sized by the first call with output size <code>0</code>, never guessed</td></tr>
+<tr><td>Signedness audit</td><td><code>grep</code>/review for casts before bit tests on bytes <code>&gt;= 0x80</code></td><td>No plain-<code>char</code> bit test or table index on raw bytes</td></tr>
+<tr><td>Newline/BOM goldens</td><td>Mixed <code>LF</code>/<code>CRLF</code>/<code>CR</code> file and BOM-prefixed file through the real reader</td><td>Normalised output byte-identical to golden; phantom whole-file diffs = fail</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Observability:</strong> count and log invalid sequences (offset + lead byte), replacements
+emitted, incomplete-at-end events, BOM stripped, and newline-kind counts; on Windows log the
+<code>GetLastError()</code> code on conversion failure. Alert on a rising invalid-rate — it usually
+means an upstream producer changed encoding, not that users got creative.</p>
+<p><strong>Failure drills (pre-release):</strong></p>
+<ol>
+<li>Feed overlong, surrogate, stray-continuation, and truncated sequences through the
+production validator under ASan. Expected signal: reject/replace decisions with offsets,
+no sanitizer report. <strong>Pass:</strong> every row decided as documented. <strong>Fail:</strong> any accepted
+invalid sequence or over-read.</li>
+<li>Split one multi-byte character across a read boundary (use 17.2 carry-over) and at the
+final byte of input. Expected signal: the character validates whole, or reports
+“incomplete at end” — never two half-characters. <strong>Fail:</strong> U+FFFD pairs or a crash at the
+boundary.</li>
+</ol>
+<p><strong>Rollback / containment:</strong> keep stored text as bytes + length and validation as a boundary
+check, so rolling back means changing reject↔replace policy or disabling the validator for a
+named source — never rewriting stored originals. Encoding assumed for a file/format is
+versioned metadata; migrating it is a deliberate conversion job, never a silent half-applied
+rewrite of live files.</p>
+<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<ol>
+<li>How many bytes does <code>é</code> cost in UTF-8, and what does <code>strlen("\xC3\xA9")</code> return?</li>
+<li>Why can a decoder resynchronise in the middle of a UTF-8 string?</li>
+<li><em>Your turn:</em> run the lab, then modify it to count lines (LF only, CRLF, and mixed) in a text file of your choice.</li>
+</ol>
+<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<ul>
+<li><input disabled="" type="checkbox"> 17.1 done — I can explain byte vs character vs glyph and decode a UTF-8 byte or two by hand</li>
+</ul>
+<p>|—|—|—|</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="185-tailforge-tests.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="18-slices-cursors-and-streaming-buffers.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="185-tailforge-tests.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="18-slices-cursors-and-streaming-buffers.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+
+
+    </div>
+    </body>
+</html>
