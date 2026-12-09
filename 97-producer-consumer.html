@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.8 Producer-Consumer Queues: Bounded Handoff (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.8 · Stop 36 of 169 · <a href="96-thread-safety-taxonomy.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="98-lockfree.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:21%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>The producer–consumer queue is Part 4’s payoff: a bounded FIFO where producers block when full, consumers block when empty, and one mutex plus two condition variables make both blocks correct. Two producers push fifty tagged items each into a capacity-4 ring; one consumer pops all hundred; afterwards every item is verified present exactly once and every producer’s subsequence is still in order. This is the shape inside every thread pool (4.11), every log pipeline, and ForgeServe’s request distributor — learn it here at miniature scale, with the invariants stated as checkable assertions.</p>
+<p>The producer–consumer queue is Part 4’s payoff: a bounded FIFO where producers block when full, consumers block when empty, and one mutex plus two condition variables make both blocks correct.</p>
+<p>Two producers push fifty tagged items each into a capacity-4 ring; one consumer pops all hundred; afterwards every item is verified present exactly once and every producer’s subsequence is still in order.</p>
+<p>This is the shape inside every thread pool (4.11), every log pipeline, and ForgeServe’s request distributor — learn it here at miniature scale, with the invariants stated as checkable assertions.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.3: condition variables — <code>not_empty</code>/<code>not_full</code> are 4.3’s canonical wait, twice.</li>
@@ -309,7 +315,8 @@ for (p = 0; p &lt; NPROD; p++)
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Two producer threads push 50 tagged items each (<code>producer*10000 + seq</code>) into a capacity-4 ring; one consumer pops exactly 100 items, recording values and order. After the joins, <code>main</code> asserts completeness/exactly-once (100 distinct values in 100 pops) and per-producer increasing order. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Two producer threads push 50 tagged items each (<code>producer*10000 + seq</code>) into a capacity-4 ring; one consumer pops exactly 100 items, recording values and order. After the joins, <code>main</code> asserts completeness/exactly-once (100 distinct values in 100 pops) and per-producer increasing order.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.8: producer-consumer miniature.
    Bounded FIFO queue, capacity 4, one mutex + not_empty/not_full conds.
@@ -453,7 +460,8 @@ part4.8 checks=3 failed=0
 <li>Unbounded growth by default: §4. A queue without a stated bound is a memory leak with good PR.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s distributor is this queue with connection structs as payloads and 4.11’s pool as its consumers; BuildForge’s job queue (Part 18) is this queue with priorities (§4) and rejection at the trust boundary. Both inherit §3’s verification style in their test suites: tag every item with producer+sequence, assert exactly-once and per-producer order after drain. The capacity number is a tuning decision made with Part 9 measurements — start small (this lesson’s 4 found every bug the labs exhibit).</p>
+<p>ForgeServe’s distributor is this queue with connection structs as payloads and 4.11’s pool as its consumers; BuildForge’s job queue (Part 18) is this queue with priorities (§4) and rejection at the trust boundary.</p>
+<p>Both inherit §3’s verification style in their test suites: tag every item with producer+sequence, assert exactly-once and per-producer order after drain. The capacity number is a tuning decision made with Part 9 measurements — start small (this lesson’s 4 found every bug the labs exhibit).</p>
 <h2 id="production-readiness-checklist--bounded-queues-capacity-as-policy-exactly-once-as-evidence"><a class="header" href="#production-readiness-checklist--bounded-queues-capacity-as-policy-exactly-once-as-evidence">Production readiness checklist — bounded queues: capacity as policy, exactly-once as evidence</a></h2>
 <p>An unbounded queue is “a memory leak with good PR” (§Pitfalls); this gate makes the bound, the
 full-policy, and the drain semantics explicit, testable numbers instead of emergent behaviour under
@@ -496,12 +504,12 @@ previous CAP/policy values, then <em>drains</em> — never drops — in-flight i
 (§4) ship only behind the same exactly-once evidence; a priority queue’s reordering must be asserted
 as policy, not discovered as a bug.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the ring invariant and why <code>g_count</code> exists; (2) explain which CV each side signals and why <code>signal</code> suffices here but shutdown needs broadcast; (3) state the exactly-once counting argument and the per-producer order argument; (4) name the Windows translation of all four operations; (5) choose bounded-blocking vs rejection for a trust-boundary queue. If (3) is fuzzy, re-derive §3 before 4.11.</p>
+<p>Before moving on, you should be able to: (1) recite the ring invariant and why <code>g_count</code> exists; (2) explain which CV each side signals and why <code>signal</code> suffices here but shutdown needs broadcast; (3) state the exactly-once counting argument and the per-producer order argument; (4) name the Windows translation of all four operations; (5) choose bounded-blocking vs rejection for a trust-boundary queue.</p>
+<p>If (3) is fuzzy, re-derive §3 before 4.11.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.8: Producer-Consumer Queues: Bounded Handoff — one mutex, two condition variables, exactly-once proof.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -554,6 +562,7 @@ as policy, not discovered as a bug.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

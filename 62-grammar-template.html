@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Appendix J · Grammar Template (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Appendices · Appendix J · Stop 169 of 169 · <a href="61-tailscript-cheatsheet.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · 🏁 Final stop</div>
+
+<div class="journey-meter"><span style="width:100%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every small language in this book — TailScript (Appendix I), a BuildForge build description, a config file — starts life as the same handful of productions over numbers and operators. This appendix is the reusable template: write the grammar first, in EBNF-lite, and the recursive-descent parser falls out of it almost mechanically — one production becomes one function, alternation becomes a branch, repetition becomes a loop. The verified experiment is that template running: precedence, parentheses, two syntax errors reported at exact byte positions, and one runtime error kept in a separate channel from syntax.</p>
+<p>Every small language in this book — TailScript (Appendix I), a BuildForge build description, a config file — starts life as the same handful of productions over numbers and operators.</p>
+<p>This appendix is the reusable template: write the grammar first, in EBNF-lite, and the recursive-descent parser falls out of it almost mechanically — one production becomes one function, alternation becomes a branch, repetition becomes a loop.</p>
+<p>The verified experiment is that template running: precedence, parentheses, two syntax errors reported at exact byte positions, and one runtime error kept in a separate channel from syntax.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Appendix I (TailScript) for the language this template generalises, or Part 0 basics.</li>
@@ -192,7 +198,8 @@
 <li><strong>Ladder</strong>: the chain of functions <code>expr → term → factor</code> where each level handles one precedence tier.</li>
 </ul>
 <h2 id="bridge-from-appendix-i"><a class="header" href="#bridge-from-appendix-i">Bridge from Appendix I</a></h2>
-<p>Appendix I showed you one finished language (TailScript) as a cheatsheet. This appendix steps back one level: here is where languages like it come from — a grammar you can copy, bend to a new domain (build descriptions, watch rules, test scripts), and know will parse deterministically. It closes the appendices; the book’s lessons (Part 0 onward) teach the systems skills these languages live inside.</p>
+<p>Appendix I showed you one finished language (TailScript) as a cheatsheet. This appendix steps back one level: here is where languages like it come from — a grammar you can copy, bend to a new domain (build descriptions, watch rules, test scripts), and know will parse deterministically.</p>
+<p>It closes the appendices; the book’s lessons (Part 0 onward) teach the systems skills these languages live inside.</p>
 <h2 id="1-ebnf-lite-notation"><a class="header" href="#1-ebnf-lite-notation">1. EBNF-lite notation</a></h2>
 <div class="table-wrapper">
 <table>
@@ -216,7 +223,8 @@
 term   := factor { ('*' | '/') factor }
 factor := INT | '(' expr ')'
 </code></pre>
-<p>Three productions, three functions, precedence encoded by <em>nesting depth</em> rather than by an operator table: <code>*</code> and <code>/</code> are handled one level deeper than <code>+</code> and <code>-</code>, so they bind tighter for free. Parentheses reset the ladder: <code>factor</code> calling <code>expr</code> means a parenthesised sub-expression is parsed at the top level again. Scope: this core is arithmetic-only (the 17.10 shape) — <code>factor</code> has no <code>IDENT</code> and no unary <code>-</code>, so it cannot yet parse a TailScript statement such as <code>y = x - 1;</code>. §6 names the additions TailScript needs; none of them is “verbatim”.</p>
+<p>Three productions, three functions, precedence encoded by <em>nesting depth</em> rather than by an operator table: <code>*</code> and <code>/</code> are handled one level deeper than <code>+</code> and <code>-</code>, so they bind tighter for free. Parentheses reset the ladder: <code>factor</code> calling <code>expr</code> means a parenthesised sub-expression is parsed at the top level again.</p>
+<p>Scope: this core is arithmetic-only (the 17.10 shape) — <code>factor</code> has no <code>IDENT</code> and no unary <code>-</code>, so it cannot yet parse a TailScript statement such as <code>y = x - 1;</code>. §6 names the additions TailScript needs; none of them is “verbatim”.</p>
 <h2 id="3-eliminating-left-recursion"><a class="header" href="#3-eliminating-left-recursion">3. Eliminating left recursion</a></h2>
 <p>The textbook way to write the top level is shorter and wrong for this parsing style:</p>
 <pre><code>expr := expr '+' term | expr '-' term | term     (do not use)
@@ -238,9 +246,12 @@ factor := INT | '(' expr ')'
 </tbody>
 </table>
 </div>
-<p>Both land on position 2 by coincidence of construction, but the <em>reason</em> differs: one is “expected a number, input ended”, the other “expected a number, found an operator”. A position you can point at in the user’s input is a diagnostic; a blanket position is a shrug. Two supporting rules from the experiment: (a) once <code>err</code> is set, parsers return immediately without consuming further input — advancing on error is how parsers loop forever; (b) the top level checks for trailing junk (<code>run()</code> below), so <code>2x</code> is an error at position 1, not a silent <code>2</code>.</p>
+<p>Both land on position 2 by coincidence of construction, but the <em>reason</em> differs: one is “expected a number, input ended”, the other “expected a number, found an operator”. A position you can point at in the user’s input is a diagnostic; a blanket position is a shrug.</p>
+<p>Two supporting rules from the experiment: (a) once <code>err</code> is set, parsers return immediately without consuming further input — advancing on error is how parsers loop forever; (b) the top level checks for trailing junk (<code>run()</code> below), so <code>2x</code> is an error at position 1, not a silent <code>2</code>.</p>
 <h2 id="5-syntax-errors-vs-runtime-errors"><a class="header" href="#5-syntax-errors-vs-runtime-errors">5. Syntax errors vs runtime errors</a></h2>
-<p><code>8/0</code> is a perfectly legal <em>sentence</em> of the grammar — it fails only when evaluated. The experiment keeps two channels for exactly this reason: <code>err</code>/<code>errpos</code> for syntax (with position), <code>rterr</code> for runtime (division by zero in <code>parse_term</code>, where the divisor is checked before dividing). Collapse the channels and you get one of two failures: a syntax message blaming the user’s spelling for arithmetic, or — worse — unchecked <code>a / b</code> in C, which is undefined behaviour and on this platform a <code>SIGFPE</code> death (Appendix D). Integer overflow belongs to the runtime channel too: the grammar cannot see it, the evaluator must guard it.</p>
+<p><code>8/0</code> is a perfectly legal <em>sentence</em> of the grammar — it fails only when evaluated. The experiment keeps two channels for exactly this reason: <code>err</code>/<code>errpos</code> for syntax (with position), <code>rterr</code> for runtime (division by zero in <code>parse_term</code>, where the divisor is checked before dividing).</p>
+<p>Collapse the channels and you get one of two failures: a syntax message blaming the user’s spelling for arithmetic, or — worse — unchecked <code>a / b</code> in C, which is undefined behaviour and on this platform a <code>SIGFPE</code> death (Appendix D).</p>
+<p>Integer overflow belongs to the runtime channel too: the grammar cannot see it, the evaluator must guard it.</p>
 <h2 id="6-extending-the-template"><a class="header" href="#6-extending-the-template">6. Extending the template</a></h2>
 <ul>
 <li><strong>New precedence tier</strong> (comparisons, as shipped in 17.16): insert a level <em>above</em> the additive level — <code>expr := cmp { ('==' | '!=' | '&lt;' | '&gt;' | '&lt;=' | '&gt;=') cmp }</code>, <code>cmp := add { ('+' | '-') add }</code>, <code>add := term { ('*' | '/') term }</code> in the template’s terms (17.16 spells the same ladder <code>expr → comparison → additive → term → factor</code>, six comparison operators, left-associative, yielding 1/0) — and renormalise the call chain. Two things do change besides the new function: the old <code>expr</code> (+/-) level is renamed to the additive tier, and the lexer must longest-match the two-character comparisons (<code>&lt;=</code>, <code>&gt;=</code>, <code>==</code>, <code>!=</code>) before the single-character ones, or <code>&lt;=</code> lexes as <code>&lt;</code> then <code>=</code> and fails to parse.</li>
@@ -262,7 +273,8 @@ factor := INT | '(' expr ')'
 <li>Returns: value, or the appropriate error channel set.</li>
 </ul>
 <h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<p>There are none, and that is the point: a parser is pure string-in, value-out, identical on Linux, macOS, BSD and Windows. Two discipline notes carry over from earlier parts: character tests (<code>isspace</code>/<code>isdigit</code>) take an <code>unsigned char</code> cast (Part 15, Appendix I) or negative <code>char</code> values are undefined behaviour; and <code>errpos</code> is a <strong>byte offset</strong>, so on multi-byte UTF-8 input it points at a byte, not a printed column — convert explicitly if you render carets under text.</p>
+<p>There are none, and that is the point: a parser is pure string-in, value-out, identical on Linux, macOS, BSD and Windows.</p>
+<p>Two discipline notes carry over from earlier parts: character tests (<code>isspace</code>/<code>isdigit</code>) take an <code>unsigned char</code> cast (Part 15, Appendix I) or negative <code>char</code> values are undefined behaviour; and <code>errpos</code> is a <strong>byte offset</strong>, so on multi-byte UTF-8 input it points at a byte, not a printed column — convert explicitly if you render carets under text.</p>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
 <p>The template as code: a three-function ladder over a byte string, precedence by nesting, parentheses by recursion (depth-capped: 128 nested <code>(</code>, past which parsing stops with a syntax error at that byte rather than overflowing the stack — a production host must still set its own cap as configuration, §6/readiness), syntax errors with byte positions, division by zero and integer overflow (literal, <code>*</code>, <code>+</code>/<code>-</code>) in their own runtime channel, guarded before the operation so hostile inputs cannot invoke signed-overflow undefined behaviour. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
 <pre><code class="language-c">/* Appendix J: Grammar Template experiment.
@@ -471,7 +483,8 @@ grammar checks=6 failed=0
 <li>Forgetting that <code>factor</code>’s parenthesised branch must consume the closing <code>)</code> or report its absence at the exact position.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Version the grammar <em>with</em> the language it defines — when TailForge releases (Part 19.10), the TailScript grammar version in Appendix I’s sense changes only when this template’s productions change, and the golden corpus (valid inputs with values, invalid inputs with positions) becomes a Part 16 test fixture. Surface <code>errpos</code> in user-facing messages (“expected a number at byte 2”) — position-precise errors are what make a hand-written parser feel professional instead of fragile.</p>
+<p>Version the grammar <em>with</em> the language it defines — when TailForge releases (Part 19.10), the TailScript grammar version in Appendix I’s sense changes only when this template’s productions change, and the golden corpus (valid inputs with values, invalid inputs with positions) becomes a Part 16 test fixture.</p>
+<p>Surface <code>errpos</code> in user-facing messages (“expected a number at byte 2”) — position-precise errors are what make a hand-written parser feel professional instead of fragile.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
 <p>Before moving on, you should be able to: (1) write the three productions from memory and say which symbol in EBNF means repetition; (2) explain why the naive <code>expr := expr '+' term</code> hangs a recursive-descent parser and what loop replaces it; (3) trace <code>2+3*4</code> through the call ladder; (4) state the <code>errpos</code> for <code>2+</code> and for <code>2**3</code> and why they differ in meaning; (5) extend the grammar with the six-operator comparison level by naming the new production, where it sits in the ladder, and the lexer longest-match work it needs. If the ladder trace is fuzzy, re-run the experiment after lab 2 and watch <code>2+</code> turn into a wrong answer.</p>
 <h2 id="production-readiness-checklist--appendix-j-grammar-template-as-parser-production-limits"><a class="header" href="#production-readiness-checklist--appendix-j-grammar-template-as-parser-production-limits">Production readiness checklist — Appendix J: grammar template as parser production limits</a></h2>
@@ -497,7 +510,6 @@ Thresholds and drills above are the local expression of those part gates.</p>
 <ul>
 <li><input disabled="" type="checkbox"> Appendix J: Grammar Template — ladder traced, errors positioned.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -544,6 +556,7 @@ Thresholds and drills above are the local expression of those part gates.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

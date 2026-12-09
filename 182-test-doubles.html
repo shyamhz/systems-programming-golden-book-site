@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 16.3 Test Doubles: Fakes, Stubs and Spies (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 16 · Lesson 16.3 · Stop 120 of 169 · <a href="181-fixtures-isolation.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="183-fuzz-golden.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:71%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Real clocks tick, real entropy sources surprise, and real files fail at the worst moment — all three make tests flaky or slow. A <strong>test double</strong> replaces a dependency with a controllable stand-in behind the <em>same interface</em>: a <strong>fake clock</strong> that only advances when the test says so, <strong>scripted entropy</strong> that deals known bytes, an <strong>in-memory store</strong> behind the storage interface, a <strong>failing store</strong> that proves errors propagate, and <strong>spies</strong> that count calls so interactions can be asserted. This lesson wires all five through function pointers and asserts behaviour at each boundary — including the exact expiry instant.</p>
+<p>Real clocks tick, real entropy sources surprise, and real files fail at the worst moment — all three make tests flaky or slow.</p>
+<p>A <strong>test double</strong> replaces a dependency with a controllable stand-in behind the <em>same interface</em>: a <strong>fake clock</strong> that only advances when the test says so, <strong>scripted entropy</strong> that deals known bytes, an <strong>in-memory store</strong> behind the storage interface, a <strong>failing store</strong> that proves errors propagate, and <strong>spies</strong> that count calls so interactions can be asserted.</p>
+<p>This lesson wires all five through function pointers and asserts behaviour at each boundary — including the exact expiry instant.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 16.1: the harness and its exit-code contract.</li>
@@ -220,7 +226,8 @@ struct store_if {
     void *ctx;
 };
 </code></pre>
-<p>The subject (<code>is_expired</code>, <code>make_token</code>) knows only the interface; production wires <code>clock_gettime</code>/<code>getrandom</code>/real files, tests wire the doubles — <em>the same subject code runs in both</em>. No linker <code>--wrap</code>, no preprocessor redefinition of <code>time()</code>, no <code>#ifdef TEST</code> inside the subject. The <code>void *ctx</code> is the instance: the fake clock’s <code>t</code> and <code>calls</code>, the script’s <code>pos</code>, the memory store’s buffer all live in test-owned structs, which is also why two doubles never share state (16.2’s isolation, for dependencies).</p>
+<p>The subject (<code>is_expired</code>, <code>make_token</code>) knows only the interface; production wires <code>clock_gettime</code>/<code>getrandom</code>/real files, tests wire the doubles — <em>the same subject code runs in both</em>. No linker <code>--wrap</code>, no preprocessor redefinition of <code>time()</code>, no <code>#ifdef TEST</code> inside the subject.</p>
+<p>The <code>void *ctx</code> is the instance: the fake clock’s <code>t</code> and <code>calls</code>, the script’s <code>pos</code>, the memory store’s buffer all live in test-owned structs, which is also why two doubles never share state (16.2’s isolation, for dependencies).</p>
 <p>Alternatives exist — weak symbols overridden at link time, <code>--wrap</code> at link time — but they couple the whole binary to one double per symbol. Function pointers scope the double to one call site, per test.</p>
 <h2 id="3-the-fake-clock-and-the-boundary-that-matters"><a class="header" href="#3-the-fake-clock-and-the-boundary-that-matters">3. The fake clock and the boundary that matters</a></h2>
 <pre><code class="language-c">static int is_expired(const struct clock_if *clk, long deadline)
@@ -228,7 +235,8 @@ struct store_if {
     return clk-&gt;now(clk-&gt;ctx) &gt;= deadline;
 }
 </code></pre>
-<p>The experiment sets <code>t=100</code>, checks deadline 150 (not expired), sets <code>t=150</code>, checks again (<strong>expired</strong> — <code>&gt;=</code> is the boundary decision), sets <code>t=999</code>, checks again. <code>clock-before=1 at=1 after=1 calls=3</code>. Two claims are pinned: the boundary semantics you <em>chose</em> (a spec decision, made visible), and determinism — the clock only waits for the test. No <code>sleep</code>, no tolerance windows, no flake at 02:00 on a loaded CI runner.</p>
+<p>The experiment sets <code>t=100</code>, checks deadline 150 (not expired), sets <code>t=150</code>, checks again (<strong>expired</strong> — <code>&gt;=</code> is the boundary decision), sets <code>t=999</code>, checks again. <code>clock-before=1 at=1 after=1 calls=3</code>.</p>
+<p>Two claims are pinned: the boundary semantics you <em>chose</em> (a spec decision, made visible), and determinism — the clock only waits for the test. No <code>sleep</code>, no tolerance windows, no flake at 02:00 on a loaded CI runner.</p>
 <p>Scripted entropy follows the same shape: script <code>{0xDE,0xAD,0xBE,0xEF}</code> → token <code>"deadbeef"</code>, <code>script-used=4</code>, and exhaustion returns <code>-1</code> loudly — a test that consumes more entropy than it scripted is a buggy test, and it should fail like one, not improvise.</p>
 <h2 id="4-failing-doubles-and-spies-errors-propagate-interactions-are-countable"><a class="header" href="#4-failing-doubles-and-spies-errors-propagate-interactions-are-countable">4. Failing doubles and spies: errors propagate, interactions are countable</a></h2>
 <p>The memory store round-trips <code>"spool-data"</code>; the failing store returns <code>-1</code> from both operations and the consumer <em>sees</em> <code>-1</code> (<code>failing-backend-propagates=1</code>). Swallowed errors are the failure mode this half exists to catch: a consumer that ignores its backend’s return value passes against the good fake and corrupts data against the failing one.</p>
@@ -505,12 +513,12 @@ Name the owner of each retained item in the release notes, so an incident respon
 which log proves which claim without interviewing the author.</p>
 <p><strong>Rollback / containment.</strong> Doubles live behind the subject’s interface, so changing a double never changes shipped code — but a double weakened to make a release green invalidates the evidence for that release. If a fake is found to diverge from the real backend, the containment is to downgrade every claim made through it (re-run affected tests against the real backend or a corrected fake) before release, and record the divergence in the postmortem if it reached production.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) classify a double as fake/stub/spy and say what each proves; (2) wire a subject to doubles via function pointers without touching subject code; (3) explain the <code>&gt;= deadline</code> boundary test and why no sleeps are involved; (4) describe what the failing store and the spy counts each catch; (5) name the Windows production wirings behind the same interfaces. If (1) is fuzzy, re-read §1’s table against the experiment code.</p>
+<p>Before moving on, you should be able to: (1) classify a double as fake/stub/spy and say what each proves; (2) wire a subject to doubles via function pointers without touching subject code; (3) explain the <code>&gt;= deadline</code> boundary test and why no sleeps are involved; (4) describe what the failing store and the spy counts each catch; (5) name the Windows production wirings behind the same interfaces.</p>
+<p>If (1) is fuzzy, re-read §1’s table against the experiment code.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 16.3: Test doubles — fake clock, scripted entropy, memory/failing stores, spies.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -563,6 +571,7 @@ which log proves which claim without interviewing the author.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

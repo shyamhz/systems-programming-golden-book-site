@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 13.3 ANSI Escape Sequences and Resize (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 13 · Lesson 13.3 · Stop 101 of 169 · <a href="162-input-decoding.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="164-guaranteed-restore.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:60%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Raw mode (13.1) gives you the terminal’s input untouched; this lesson takes its <strong>output</strong> untouched too. A “text screen” is a small language — move cursor, clear, colour text, hide the cursor, swap in a scratch screen — spelled with one escape byte and a bracket. This lesson builds those sequences in a buffer and <code>strcmp</code>-checks them byte for byte (<code>ESC[?25l</code>, <code>ESC[2J</code>, <code>ESC[10;5H</code>, …), learns the terminal’s size with <code>ioctl(TIOCGWINSZ)</code>, resizes the pty under its feet, and catches the resize with <code>SIGWINCH</code> delivered to itself. Nothing is drawn on a real screen: every assertion is over bytes and numbers, so the experiment is deterministic in any CI box.</p>
+<p>Raw mode (13.1) gives you the terminal’s input untouched; this lesson takes its <strong>output</strong> untouched too. A “text screen” is a small language — move cursor, clear, colour text, hide the cursor, swap in a scratch screen — spelled with one escape byte and a bracket.</p>
+<p>This lesson builds those sequences in a buffer and <code>strcmp</code>-checks them byte for byte (<code>ESC[?25l</code>, <code>ESC[2J</code>, <code>ESC[10;5H</code>, …), learns the terminal’s size with <code>ioctl(TIOCGWINSZ)</code>, resizes the pty under its feet, and catches the resize with <code>SIGWINCH</code> delivered to itself.</p>
+<p>Nothing is drawn on a real screen: every assertion is over bytes and numbers, so the experiment is deterministic in any CI box.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 13.1: raw mode and why <code>\n</code> no longer returns the carriage (<code>OPOST</code> clear) — output discipline starts there.</li>
@@ -194,9 +200,11 @@
 <li><strong><code>SIGWINCH</code></strong>: “window changed” signal; default disposition is ignore, so subscribing is opt-in.</li>
 </ul>
 <h2 id="bridge-from-132"><a class="header" href="#bridge-from-132">Bridge from 13.2</a></h2>
-<p>13.2 parsed sequences the terminal <em>sends you</em> when keys are pressed. The terminal also <em>receives</em> sequences from you to move its cursor and paint pixels-as-text — same <code>ESC [</code> introducer, same parameter/final grammar, opposite direction. And the terminal has one more thing to tell you asynchronously: its size just changed. POSIX sends that as a signal plus an <code>ioctl</code>; this lesson covers both halves of output control — the language and the geometry.</p>
+<p>13.2 parsed sequences the terminal <em>sends you</em> when keys are pressed. The terminal also <em>receives</em> sequences from you to move its cursor and paint pixels-as-text — same <code>ESC [</code> introducer, same parameter/final grammar, opposite direction. And the terminal has one more thing to tell you asynchronously: its size just changed.</p>
+<p>POSIX sends that as a signal plus an <code>ioctl</code>; this lesson covers both halves of output control — the language and the geometry.</p>
 <h2 id="1-csi-grammar-and-the-sequences-a-tui-actually-uses"><a class="header" href="#1-csi-grammar-and-the-sequences-a-tui-actually-uses">1. CSI grammar and the sequences a TUI actually uses</a></h2>
-<p>Fact-checked against Microsoft’s <em>Console Virtual Terminal Sequences</em> reference (based on VT100/xterm): every CSI starts <code>ESC</code> (0x1B) <code>[</code>, parameters are variable-length decimals, omitted values and 0 mean 1 for movement counts, and a sequence may be split across writes but is best written whole. The builder in the experiment (<code>put_csi</code>: <code>ESC[</code> + params + final; <code>put_cup(row,col)</code> formatting <code>"%d;%d"</code> + <code>H</code>, clamping row/col <code>&lt; 1</code> to <code>1</code> at the builder boundary) generates, and the test <code>strcmp</code>-asserts:</p>
+<p>Fact-checked against Microsoft’s <em>Console Virtual Terminal Sequences</em> reference (based on VT100/xterm): every CSI starts <code>ESC</code> (0x1B) <code>[</code>, parameters are variable-length decimals, omitted values and 0 mean 1 for movement counts, and a sequence may be split across writes but is best written whole.</p>
+<p>The builder in the experiment (<code>put_csi</code>: <code>ESC[</code> + params + final; <code>put_cup(row,col)</code> formatting <code>"%d;%d"</code> + <code>H</code>, clamping row/col <code>&lt; 1</code> to <code>1</code> at the builder boundary) generates, and the test <code>strcmp</code>-asserts:</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -216,20 +224,26 @@
 </tbody>
 </table>
 </div>
-<p>Two disciplines fall out of the table. First, <strong>every state you set must be unset</strong>: colour with SGR is reset by <code>ESC[0m</code> before exit, hidden cursor is shown, alternate screen is left — or the shell inherits your mess (13.4 restores termios; <em>sequence</em> cleanup is the other half). Second, coordinates are <strong>1-based</strong>: <code>put_cup</code> clamps row/col <code>&lt; 1</code> to <code>1</code>, so <code>put_cup(0,0)</code> emits <code>ESC[1;1H</code> by construction. Most terminals would also treat a raw <code>ESC[0;0H</code> as <code>1;1</code>, but never rely on that terminal clamp — a classic off-by-one source (lab 1).</p>
+<p>Two disciplines fall out of the table. First, <strong>every state you set must be unset</strong>: colour with SGR is reset by <code>ESC[0m</code> before exit, hidden cursor is shown, alternate screen is left — or the shell inherits your mess (13.4 restores termios; <em>sequence</em> cleanup is the other half).</p>
+<p>Second, coordinates are <strong>1-based</strong>: <code>put_cup</code> clamps row/col <code>&lt; 1</code> to <code>1</code>, so <code>put_cup(0,0)</code> emits <code>ESC[1;1H</code> by construction. Most terminals would also treat a raw <code>ESC[0;0H</code> as <code>1;1</code>, but never rely on that terminal clamp — a classic off-by-one source (lab 1).</p>
 <h2 id="2-alternate-screen-and-cursor-hiding-the-frame-contract"><a class="header" href="#2-alternate-screen-and-cursor-hiding-the-frame-contract">2. Alternate screen and cursor hiding: the frame contract</a></h2>
-<p><code>ESC[?1049h</code> swaps to a blank alternate buffer (exactly window-sized, no scrollback); <code>ESC[?1049l</code> swaps back, revealing the user’s previous screen untouched — this is why <code>vi</code>/<code>less</code> leave no trace. Inside a frame you hide the cursor (<code>?25l</code>), paint, then show it (<code>?25h</code>) so it never blinks mid-draw. The experiment’s final check concatenates the prefix — alt-on, clear, home, hide — and asserts the whole 24-byte string at once: the frame contract 13.6’s dashboard depends on.</p>
+<p><code>ESC[?1049h</code> swaps to a blank alternate buffer (exactly window-sized, no scrollback); <code>ESC[?1049l</code> swaps back, revealing the user’s previous screen untouched — this is why <code>vi</code>/<code>less</code> leave no trace. Inside a frame you hide the cursor (<code>?25l</code>), paint, then show it (<code>?25h</code>) so it never blinks mid-draw.</p>
+<p>The experiment’s final check concatenates the prefix — alt-on, clear, home, hide — and asserts the whole 24-byte string at once: the frame contract 13.6’s dashboard depends on.</p>
 <h2 id="3-geometry-tiocgwinsz-zeroes-included"><a class="header" href="#3-geometry-tiocgwinsz-zeroes-included">3. Geometry: <code>TIOCGWINSZ</code> zeroes included</a></h2>
 <p>Fact-checked against <code>ioctl_tty(2)</code> (man-pages 6.19: <code>TIOCGWINSZ</code>/<code>TIOCSWINSZ</code> “get and set terminal window size” — the manual itself warns <code>ioctl</code> is non-portable, use the POSIX interface where one exists; for size there is none better):</p>
 <pre><code class="language-c">struct winsize { unsigned short ws_row, ws_col, ws_xpixel, ws_ypixel; };
 ioctl(fd, TIOCSWINSZ, &amp;ws);   /* set */
 ioctl(fd, TIOCGWINSZ, &amp;ws);   /* get */
 </code></pre>
-<p>The experiment sets the pty slave to 24×80, reads it back, resizes to 40×120, reads again (<code>size1=80x24</code>, <code>size2=120x40</code> — printed col×row). Warnings that matter: a fresh pty often reports <strong>0×0</strong> until someone sets it (fall back to 80×24 and the <code>COLUMNS</code>/<code>LINES</code> env vars in production); <code>ws_xpixel/yspixel</code> are 0 on most ptys and must never be divided by; and the size lives in the <em>terminal</em>, not the process — query it on every resize, never cache it as truth.</p>
+<p>The experiment sets the pty slave to 24×80, reads it back, resizes to 40×120, reads again (<code>size1=80x24</code>, <code>size2=120x40</code> — printed col×row).</p>
+<p>Warnings that matter: a fresh pty often reports <strong>0×0</strong> until someone sets it (fall back to 80×24 and the <code>COLUMNS</code>/<code>LINES</code> env vars in production); <code>ws_xpixel/yspixel</code> are 0 on most ptys and must never be divided by; and the size lives in the <em>terminal</em>, not the process — query it on every resize, never cache it as truth.</p>
 <h2 id="4-sigwinch-a-flag-then-a-re-query"><a class="header" href="#4-sigwinch-a-flag-then-a-re-query">4. <code>SIGWINCH</code>: a flag, then a re-query</a></h2>
-<p><code>SIGWINCH</code> (signal(7): “Window resize signal”, default action <strong>ignore</strong>) is delivered to the foreground process group when the terminal size changes via <code>TIOCSWINSZ</code>-equivalent events. The handler contract from 2.5 applies verbatim: the handler sets a <code>volatile sig_atomic_t</code> flag and nothing else — no <code>printf</code>, no <code>ioctl</code> (not on the async-signal-safe list), no allocation. The main loop sees the flag, clears it, re-queries <code>TIOCGWINSZ</code>, and re-renders at the new geometry (13.6 does exactly this).</p>
-<p>The <code>sa_flags</code> choice is part of that contract and the experiment’s <code>sa_flags=0</code> is deliberate: with flags=0 a blocking read/ioctl on a slow device interrupted by <code>SIGWINCH</code> returns <code>-1/EINTR</code>, so the main loop must handle <code>EINTR</code>, re-query, and resume; with <code>SA_RESTART</code> that call auto-restarts and a repaint can be delayed until the next input byte arrives (poll/select/pause are never restarted either way). Pick the wake-up design (EINTR handling, self-pipe/dummy byte, or poll timeout) to match the flag you install.</p>
-<p>The experiment installs the handler with <code>sigaction</code>, then <code>raise(SIGWINCH)</code> twice to itself: the flag goes 1, then 2 (<code>winch-after-1=1</code>). Self-delivery is synchronous for <code>raise</code> (the handler runs before <code>raise</code> returns), which is what makes the assertion deterministic without a real terminal or a sleep. In production the same flag is set by the kernel on a genuine resize — the handler code does not change, only the sender.</p>
+<p><code>SIGWINCH</code> (signal(7): “Window resize signal”, default action <strong>ignore</strong>) is delivered to the foreground process group when the terminal size changes via <code>TIOCSWINSZ</code>-equivalent events.</p>
+<p>The handler contract from 2.5 applies verbatim: the handler sets a <code>volatile sig_atomic_t</code> flag and nothing else — no <code>printf</code>, no <code>ioctl</code> (not on the async-signal-safe list), no allocation. The main loop sees the flag, clears it, re-queries <code>TIOCGWINSZ</code>, and re-renders at the new geometry (13.6 does exactly this).</p>
+<p>The <code>sa_flags</code> choice is part of that contract and the experiment’s <code>sa_flags=0</code> is deliberate: with flags=0 a blocking read/ioctl on a slow device interrupted by <code>SIGWINCH</code> returns <code>-1/EINTR</code>, so the main loop must handle <code>EINTR</code>, re-query, and resume; with <code>SA_RESTART</code> that call auto-restarts and a repaint can be delayed until the next input byte arrives (poll/select/pause are never restarted either way).</p>
+<p>Pick the wake-up design (EINTR handling, self-pipe/dummy byte, or poll timeout) to match the flag you install.</p>
+<p>The experiment installs the handler with <code>sigaction</code>, then <code>raise(SIGWINCH)</code> twice to itself: the flag goes 1, then 2 (<code>winch-after-1=1</code>). Self-delivery is synchronous for <code>raise</code> (the handler runs before <code>raise</code> returns), which is what makes the assertion deterministic without a real terminal or a sleep.</p>
+<p>In production the same flag is set by the kernel on a genuine resize — the handler code does not change, only the sender.</p>
 <h2 id="5-the-windows-twin-vt-processing-on-size-events-instead-of-a-signal"><a class="header" href="#5-the-windows-twin-vt-processing-on-size-events-instead-of-a-signal">5. The Windows twin: VT processing on, size events instead of a signal</a></h2>
 <p>Two Windows facts carry this lesson across (fact-checked against Microsoft Learn, <code>SetConsoleMode</code> and <em>Console Virtual Terminal Sequences</em>):</p>
 <ul>
@@ -292,7 +306,8 @@ static void on_winch(int sig) { (void)sig; g_winch = 1; }
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Three acts on a <code>posix_openpt</code> pty: winsize set/get at 24×80 then resized to 40×120; <code>sigaction(SIGWINCH)</code> + two self-<code>raise</code>s counted by a <code>sig_atomic_t</code>; and the §1 builder producing ten exact sequences plus the concatenated frame prefix, all <code>strcmp</code>-checked. No byte reaches a real terminal. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
+<p>Three acts on a <code>posix_openpt</code> pty: winsize set/get at 24×80 then resized to 40×120; <code>sigaction(SIGWINCH)</code> + two self-<code>raise</code>s counted by a <code>sig_atomic_t</code>; and the §1 builder producing ten exact sequences plus the concatenated frame prefix, all <code>strcmp</code>-checked. No byte reaches a real terminal.</p>
+<p>Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE 1
@@ -477,7 +492,9 @@ part13.3 checks=19 failed=0
 <li>Leaving SGR/alt-screen/hidden-cursor states set on exit: termios restore (13.4) does not undo screen state — both cleanups are required, in sequence order (13.6 §3).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>A dashboard frame is exactly this lesson’s builders at scale: enter alt screen once, hide cursor, CUP per region, SGR sparingly with resets, show cursor last — batched into one buffer and one <code>write</code> (13.6). Synchronized-output sequences (<code>ESC[?2026h/l</code>, supported on Windows console hosts and modern xterm/Konsole/mlterm terminals) exist to make the terminal render frames atomically; use them where available, degrade silently where not. And treat the 0×0/pipe fallbacks as first-class: TailForge must <code>tail</code> sanely into a file before it ever paints.</p>
+<p>A dashboard frame is exactly this lesson’s builders at scale: enter alt screen once, hide cursor, CUP per region, SGR sparingly with resets, show cursor last — batched into one buffer and one <code>write</code> (13.6).</p>
+<p>Synchronized-output sequences (<code>ESC[?2026h/l</code>, supported on Windows console hosts and modern xterm/Konsole/mlterm terminals) exist to make the terminal render frames atomically; use them where available, degrade silently where not.</p>
+<p>And treat the 0×0/pipe fallbacks as first-class: TailForge must <code>tail</code> sanely into a file before it ever paints.</p>
 <h2 id="production-readiness-checklist--screen-state-and-resize-treated-as-untrusted-input-surface"><a class="header" href="#production-readiness-checklist--screen-state-and-resize-treated-as-untrusted-input-surface">Production readiness checklist — screen state and resize treated as untrusted-input surface</a></h2>
 <p>Beyond the Production notes above: bytes painted to a terminal and geometry coming back from it are both boundary crossings. Log lines are attacker-shaped data here.</p>
 <div class="table-wrapper">
@@ -506,14 +523,15 @@ part13.3 checks=19 failed=0
 <li>Early-signal drill: raise <code>SIGWINCH</code> before installing the handler (default disposition ignores it), then install. Expected signal: flag still 0, yet rendering is correct because size is re-queried unconditionally. Pass = no stale geometry; fail = layout frozen at startup size.</li>
 <li>Red-prompt drill: forget the SGR reset in a scratch build, exit alt-screen, watch the shell prompt arrive coloured. Expected signal: sequence cleanup is state cleanup. Pass = shipped path emits reset + show-cursor + leave alt-screen (13.4 guard order); fail = inherited colours.</li>
 </ol>
-<p>Rollback / containment: gate the new sequences (e.g. synchronized-output <code>ESC[?2026h/l</code> where supported in §5) behind a capability flag with silent degradation — the Production notes’ “degrade silently where not” is the rollback shape. No persisted state. Never half-apply: do not hide the cursor on entry paths that lack the matching show on every exit path (13.4 owns the pairing).</p>
+<p>Rollback / containment: gate the new sequences (e.g. synchronized-output <code>ESC[?2026h/l</code> where supported in §5) behind a capability flag with silent degradation — the Production notes’ “degrade silently where not” is the rollback shape. No persisted state.</p>
+<p>Never half-apply: do not hide the cursor on entry paths that lack the matching show on every exit path (13.4 owns the pairing).</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) spell the bytes for hide-cursor, clear, home, CUP(10,5), SGR-red, SGR-reset, alt-screen on/off; (2) explain why coordinates are 1-based and what <code>ESC[0K</code> vs <code>ESC[2K</code> erase; (3) run the winsize get/set pair and name the 0×0 fallback; (4) state the flag-only <code>SIGWINCH</code> handler rule and why <code>raise</code> makes the test deterministic; (5) give the Windows VT-processing flag and its resize-event equivalent. If (4) is fuzzy, redo lab 3 before 13.4.</p>
+<p>Before moving on, you should be able to: (1) spell the bytes for hide-cursor, clear, home, CUP(10,5), SGR-red, SGR-reset, alt-screen on/off; (2) explain why coordinates are 1-based and what <code>ESC[0K</code> vs <code>ESC[2K</code> erase; (3) run the winsize get/set pair and name the 0×0 fallback; (4) state the flag-only <code>SIGWINCH</code> handler rule and why <code>raise</code> makes the test deterministic; (5) give the Windows VT-processing flag and its resize-event equivalent.</p>
+<p>If (4) is fuzzy, redo lab 3 before 13.4.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 13.3: ANSI escape sequences and resize — CSI builders strcmp-verified, TIOCGWINSZ round-trip, SIGWINCH flag.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -566,6 +584,7 @@ part13.3 checks=19 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

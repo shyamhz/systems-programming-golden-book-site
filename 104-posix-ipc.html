@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 5.4 POSIX IPC (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 5 · Lesson 5.4 · Stop 43 of 169 · <a href="103-sysv-ipc.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="105-file-locking.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:25%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p><strong>POSIX IPC</strong> is System V’s reformulation with file-flavoured manners: named semaphores (<code>sem_open</code>), message queues (<code>mq_open</code>), and shared memory objects (<code>shm_open</code>, 5.6) addressed by a <code>/name</code> string, created with <code>O_CREAT|O_EXCL</code> discipline, permissioned like files, and destroyed by <code>*_unlink</code> — the name goes, the object lives until the last user lets go, exactly like <code>unlink</code> on an open file. Two design wins over 5.3 are immediate: new semaphores carry an <strong>explicit initial value</strong> in the create call (no <code>SETVAL</code> race), and queues/mappings return real file descriptors you can <code>poll</code>. One asymmetry to internalise at once: <code>sem_open</code> returns a <code>sem_t*</code> pointer, <em>not</em> an fd — the semaphore is the odd one out in its own family. This lesson creates a named semaphore with <code>O_CREAT|O_EXCL</code>, cycles it 1→0→(EAGAIN)→1, then builds a message queue with explicit attributes, sends at priority 5, and receives it back — unlinking both names so reruns start clean.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -194,7 +198,10 @@
 <li><strong>Unnamed (process-shared) semaphore</strong>: <code>sem_init(sem, pshared=1, val)</code> inside a shared-memory mapping — the boundary tool 5.6 uses; created by inheritance/mapping, never by name.</li>
 </ul>
 <h2 id="bridge-from-53"><a class="header" href="#bridge-from-53">Bridge from 5.3</a></h2>
-<p>SysV named by integer key and initialised by a second, racy call; POSIX names by string (immediately recognisable, <code>ls</code>-able on Linux under <code>/dev/shm</code> for semaphores and shared memory) and initialises in the create call itself. SysV ids were opaque integers outside the fd world; POSIX queues return descriptors that enter <code>poll</code>/<code>epoll</code> (Part 14) without translation. And where SysV destruction was an explicit <code>IPC_RMID</code> on a leaked-until-removed object, POSIX destruction splits in two: <code>*_unlink</code> removes the name now — the safe moment is right after creation — while storage reaps itself when the last close lands. The semantics learners actually need (typed lanes vs priority lanes, counter rules, blocking vs <code>EAGAIN</code>) are §1–§3; the naming/lifetime audit is §4.</p>
+<p>SysV named by integer key and initialised by a second, racy call; POSIX names by string (immediately recognisable, <code>ls</code>-able on Linux under <code>/dev/shm</code> for semaphores and shared memory) and initialises in the create call itself.</p>
+<p>SysV ids were opaque integers outside the fd world; POSIX queues return descriptors that enter <code>poll</code>/<code>epoll</code> (Part 14) without translation.</p>
+<p>And where SysV destruction was an explicit <code>IPC_RMID</code> on a leaked-until-removed object, POSIX destruction splits in two: <code>*_unlink</code> removes the name now — the safe moment is right after creation — while storage reaps itself when the last close lands.</p>
+<p>The semantics learners actually need (typed lanes vs priority lanes, counter rules, blocking vs <code>EAGAIN</code>) are §1–§3; the naming/lifetime audit is §4.</p>
 <h2 id="1-named-semaphores-sem_open-family"><a class="header" href="#1-named-semaphores-sem_open-family">1. Named semaphores: <code>sem_open</code> family</a></h2>
 <p>Fact-checked against <code>sem_open(3)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;fcntl.h&gt;
@@ -260,7 +267,8 @@ int mq_close(mqd_t mq); int mq_unlink(const char *name);
 </tbody>
 </table>
 </div>
-<p>Namespace prefixes matter: <code>Local\</code> scopes to the logon session, <code>Global\</code> to the machine (Terminal Services), and unnamed objects travel by handle inheritance/<code>DuplicateHandle</code> — the Windows analogue of <code>IPC_PRIVATE</code>. Security descriptors replace mode bits, and the synchronization objects are waitable (file-mapping objects are not), which is Win32’s standing advantage: one <code>WaitForMultipleObjects</code> can sleep on semaphores, mutexes, and events simultaneously, a wait SysV/POSIX ids (semaphore pointers) cannot join — POSIX queues being the pollable exception (on Linux).</p>
+<p>Namespace prefixes matter: <code>Local\</code> scopes to the logon session, <code>Global\</code> to the machine (Terminal Services), and unnamed objects travel by handle inheritance/<code>DuplicateHandle</code> — the Windows analogue of <code>IPC_PRIVATE</code>.</p>
+<p>Security descriptors replace mode bits, and the synchronization objects are waitable (file-mapping objects are not), which is Win32’s standing advantage: one <code>WaitForMultipleObjects</code> can sleep on semaphores, mutexes, and events simultaneously, a wait SysV/POSIX ids (semaphore pointers) cannot join — POSIX queues being the pollable exception (on Linux).</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--named-semaphore-lifecycle"><a class="header" href="#card-1--named-semaphore-lifecycle">Card 1 — named semaphore lifecycle</a></h3>
 <pre><code class="language-c">sem_unlink("/app_gate");                       /* clear any stale name */
@@ -305,7 +313,8 @@ mq_unlink("/app_jobs"); mq_close(q);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A named semaphore is created <code>O_CREAT|O_EXCL</code> with value 1, try-waited to 0, proven empty by a second <code>EAGAIN</code> trywait, posted back to 1, and unlinked+closed. A message queue is created with explicit attrs (10 × 64), sent one priority-5 message (<code>mq_curmsgs</code> 0→1), received back (<code>prio==5</code>, curmsgs→0), and unlinked+closed. Both names are unlinked before creation, so a crashed prior run cannot poison reruns. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>A named semaphore is created <code>O_CREAT|O_EXCL</code> with value 1, try-waited to 0, proven empty by a second <code>EAGAIN</code> trywait, posted back to 1, and unlinked+closed. A message queue is created with explicit attrs (10 × 64), sent one priority-5 message (<code>mq_curmsgs</code> 0→1), received back (<code>prio==5</code>, curmsgs→0), and unlinked+closed.</p>
+<p>Both names are unlinked before creation, so a crashed prior run cannot poison reruns. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 5.4: POSIX IPC miniature (named semaphore + message queue).
@@ -440,7 +449,10 @@ part5.4 checks=3 failed=0
 <li><strong>Forgetting the mode needs read+write</strong> for peers that both wait and post: permissions are per-direction, and <code>0600</code> is the floor, not a suggestion.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>POSIX IPC is the modern default for same-host process pairs that outlive a single <code>fork</code>: job queues between a supervisor and workers, semaphore gates between a daemon and its helpers, shared memory with an unnamed-semaphore handshake (5.6). Its fd-shaped queues slot into <code>poll</code> loops (Part 14) where SysV ids never could, and its unlink/close lifetime model survives crashes better than <code>ipcrm</code> archaeology. The queues_max/msgsize system caps are capacity-planning inputs, not trivia — size <code>mq_maxmsg</code>/<code>mq_msgsize</code> from measured load, and log <code>mq_getattr</code>’s <code>mq_curmsgs</code> in health checks. On Windows-bound codebases, abstract at “counter” and “typed/FIFO channel” level: <code>CreateSemaphore</code> + message-mode pipes are the landing spots, with the priority-queue gap called out explicitly rather than papered over.</p>
+<p>POSIX IPC is the modern default for same-host process pairs that outlive a single <code>fork</code>: job queues between a supervisor and workers, semaphore gates between a daemon and its helpers, shared memory with an unnamed-semaphore handshake (5.6).</p>
+<p>Its fd-shaped queues slot into <code>poll</code> loops (Part 14) where SysV ids never could, and its unlink/close lifetime model survives crashes better than <code>ipcrm</code> archaeology.</p>
+<p>The queues_max/msgsize system caps are capacity-planning inputs, not trivia — size <code>mq_maxmsg</code>/<code>mq_msgsize</code> from measured load, and log <code>mq_getattr</code>’s <code>mq_curmsgs</code> in health checks.</p>
+<p>On Windows-bound codebases, abstract at “counter” and “typed/FIFO channel” level: <code>CreateSemaphore</code> + message-mode pipes are the landing spots, with the priority-queue gap called out explicitly rather than papered over.</p>
 <h2 id="production-readiness-checklist--posix-ipc-stale-names-timed-waits-on-the-right-clock-and-capacity-caps"><a class="header" href="#production-readiness-checklist--posix-ipc-stale-names-timed-waits-on-the-right-clock-and-capacity-caps">Production readiness checklist — POSIX IPC: stale names, timed waits on the right clock, and capacity caps</a></h2>
 <p>POSIX names die at <code>unlink</code> while objects live on — the mirror of SysV — so the gates here are about
 <em>not adopting yesterday’s object</em>, sizing buffers from creation contracts, and telling the truth
@@ -482,12 +494,12 @@ recorded at startup. The Windows landing (§5: named semaphore objects + message
 gap explicit) keeps the same wrapper contract, so rollback across OSes changes the transport, not
 the callers.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the name rules and the unlink/close two-step lifetime; (2) explain why <code>sem_open</code>’s in-call initial value kills 5.3’s race; (3) state priority-vs-FIFO ordering and the <code>EMSGSIZE</code> buffer rule; (4) distinguish the semaphore pointer from the queue descriptor and what each can join; (5) name the Windows landing spots and the missing queue. If (3) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) recite the name rules and the unlink/close two-step lifetime; (2) explain why <code>sem_open</code>’s in-call initial value kills 5.3’s race; (3) state priority-vs-FIFO ordering and the <code>EMSGSIZE</code> buffer rule; (4) distinguish the semaphore pointer from the queue descriptor and what each can join; (5) name the Windows landing spots and the missing queue.</p>
+<p>If (3) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 5.4: POSIX IPC — named semaphores, priority queues, and unlink/close lifetimes.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -540,6 +552,7 @@ the callers.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

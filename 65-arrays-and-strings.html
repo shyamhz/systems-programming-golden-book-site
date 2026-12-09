@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 0.4 Arrays &amp; Strings (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 0 · Lesson 0.4 · Stop 4 of 169 · <a href="64-memory-map-and-pointers.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="66-call-stack.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:2%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>In C a string is not a type — it is a <em>convention</em>: a <code>char</code> array whose bytes end with one zero byte, <code>'\0'</code>. Every <code>str*</code> function trusts that convention completely and will happily walk past the end of your buffer if the promise is broken. Professional C therefore never copies text without stating the destination capacity, and the experiment’s <code>bounded_copy</code> is the shape of every safe copy in this book: bounded, always terminated, and loud about truncation.</p>
+<p>In C a string is not a type — it is a <em>convention</em>: a <code>char</code> array whose bytes end with one zero byte, <code>'\0'</code>. Every <code>str*</code> function trusts that convention completely and will happily walk past the end of your buffer if the promise is broken.</p>
+<p>Professional C therefore never copies text without stating the destination capacity, and the experiment’s <code>bounded_copy</code> is the shape of every safe copy in this book: bounded, always terminated, and loud about truncation.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.3 (decay and base+length pairs) — this lesson is why pairs exist.</li>
@@ -220,9 +225,11 @@
 <h2 id="3-comparisons-only-the-sign-means-anything"><a class="header" href="#3-comparisons-only-the-sign-means-anything">3. Comparisons: only the sign means anything</a></h2>
 <p>The standard promises <code>strcmp</code> returns negative, zero, or positive — never a specific magnitude. Code may test <code>&lt; 0</code>, <code>== 0</code>, <code>&gt; 0</code> and nothing else; the experiment checks exactly those three outcomes. (Bytes are compared as <code>unsigned char</code> values, which is why ordering is locale-independent: <code>'Z' &lt; 'a'</code> byte-wise even though a dictionary would disagree.)</p>
 <h2 id="4-string-literals-are-read-only-territory"><a class="header" href="#4-string-literals-are-read-only-territory">4. String literals are read-only territory</a></h2>
-<p><code>"systems"</code> has static storage; writing through a pointer to it is undefined behaviour on every platform in this book (segfault on most, silent corruption on embarrassing ones). If code needs to modify text, copy it into a mutable array first — many compilers warn with <code>-Wwrite-strings</code>. Part 8’s libraries return literals constantly (<code>strerror</code> in 0.7); treat them as borrowed, <code>const</code> views.</p>
+<p><code>"systems"</code> has static storage; writing through a pointer to it is undefined behaviour on every platform in this book (segfault on most, silent corruption on embarrassing ones). If code needs to modify text, copy it into a mutable array first — many compilers warn with <code>-Wwrite-strings</code>.</p>
+<p>Part 8’s libraries return literals constantly (<code>strerror</code> in 0.7); treat them as borrowed, <code>const</code> views.</p>
 <h2 id="5-char-signedness-is-a-platform-fact"><a class="header" href="#5-char-signedness-is-a-platform-fact">5. <code>char</code> signedness is a platform fact</a></h2>
-<p>Plain <code>char</code> is <em>signed on x86, unsigned on ARM</em> by default, and the language only fixes the range, not the sign. The byte <code>0xC3</code> is <code>195</code> as <code>unsigned char</code> and <code>-61</code> as <code>signed char</code> — the experiment prints both from one byte so the trap is visible. Rules: use <code>unsigned char</code> (or <code>uint8_t</code>) for raw bytes, indexing and checksums; feed ctype functions only after casting to <code>unsigned char</code> (negative values other than EOF are UB there); reserve plain <code>char</code> for text you know is ASCII.</p>
+<p>Plain <code>char</code> is <em>signed on x86, unsigned on ARM</em> by default, and the language only fixes the range, not the sign. The byte <code>0xC3</code> is <code>195</code> as <code>unsigned char</code> and <code>-61</code> as <code>signed char</code> — the experiment prints both from one byte so the trap is visible.</p>
+<p>Rules: use <code>unsigned char</code> (or <code>uint8_t</code>) for raw bytes, indexing and checksums; feed ctype functions only after casting to <code>unsigned char</code> (negative values other than EOF are UB there); reserve plain <code>char</code> for text you know is ASCII.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="bounded_copydst-cap-src"><a class="header" href="#bounded_copydst-cap-src">bounded_copy(dst, cap, src)</a></h3>
 <ul>
@@ -367,7 +374,9 @@ part04 checks=6 failed=0
 <p>House rules from here to Part 15: every string API takes <code>(ptr, cap)</code>, every copy is bounded and returns a needed-length or error, every buffer from outside the process is first validated with a bounded terminator search, and raw bytes are <code>unsigned char</code>. Part 12’s file readers and Part 6’s wire parsers are these rules at scale.</p>
 <h2 id="5-the-windows-twin-in-depth"><a class="header" href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a></h2>
 <p>The NUL contract is identical on Windows — a <code>char</code> string ends at the first <code>'^@'</code>, <code>strlen</code> counts code units up to it, and a literal in read-only storage is still read-only — but Windows adds a second string universe that POSIX code rarely meets. <code>wchar_t</code> is <strong>2 bytes</strong> on Windows (Microsoft Learn, “Data Type Ranges”) and wide strings are <strong>UTF-16</strong>: one <code>wchar_t</code> is one 16-bit code unit, and characters above U+FFFF occupy a surrogate <em>pair</em> of code units. So <code>wcslen</code> counts code units, not characters and certainly not grapheme clusters — <code>sizeof(L"systems")</code> is 16 on Windows (8 code units × 2) against 8 for <code>"systems"</code>, and a buffer sized for “characters” underflows exactly as an off-by-one <code>strlen</code>/<code>sizeof</code> confusion does on POSIX. Win32 comes in matched pairs: <code>CreateFileW</code> takes UTF-16 paths, <code>CreateFileA</code> takes the legacy ANSI codepage (lossy for names outside the current codepage), and the encoding-neutral <code>CreateFile</code> macro picks by <code>_UNICODE</code>. Prefer <code>W</code> APIs for anything user-supplied; the <code>A</code> spelling is a conversion boundary, not a free alternative.</p>
-<p>Entry points double too: <code>wmain(int argc, wchar_t *argv[])</code> receives the command line unconverted, while narrow <code>main</code> receives <code>argv</code> converted by the CRT from the wide command line through the ANSI codepage — characters outside that codepage arrive mangled, a loss a POSIX UTF-8 <code>argv</code> never suffers. The Microsoft CRT also ships its bounds-checked <code>*_s</code> family (<code>strcpy_s</code>, <code>strcat_s</code>, <code>strncpy_s</code>, …): on truncation they return a non-zero <code>errno</code>-style code and invoke the invalid-parameter handler instead of overflowing, which makes them a useful <em>second</em> line of defence behind this lesson’s own bounded-copy discipline (they are Microsoft’s SECURECRT-style API, not ISO C99, so guard them per platform). Historical <code>MAX_PATH</code> (260) assumptions belong to the same drawer: Win32 path buffers must be sized by query and iteration policy, not by a remembered constant, and long-path support (<code>\?\</code> prefixes, manifest opt-in) is a Windows-only wrinkle with no POSIX analogue.</p>
+<p>Entry points double too: <code>wmain(int argc, wchar_t *argv[])</code> receives the command line unconverted, while narrow <code>main</code> receives <code>argv</code> converted by the CRT from the wide command line through the ANSI codepage — characters outside that codepage arrive mangled, a loss a POSIX UTF-8 <code>argv</code> never suffers.</p>
+<p>The Microsoft CRT also ships its bounds-checked <code>*_s</code> family (<code>strcpy_s</code>, <code>strcat_s</code>, <code>strncpy_s</code>, …): on truncation they return a non-zero <code>errno</code>-style code and invoke the invalid-parameter handler instead of overflowing, which makes them a useful <em>second</em> line of defence behind this lesson’s own bounded-copy discipline (they are Microsoft’s SECURECRT-style API, not ISO C99, so guard them per platform).</p>
+<p>Historical <code>MAX_PATH</code> (260) assumptions belong to the same drawer: Win32 path buffers must be sized by query and iteration policy, not by a remembered constant, and long-path support (<code>\?\</code> prefixes, manifest opt-in) is a Windows-only wrinkle with no POSIX analogue.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -446,12 +455,12 @@ part04 checks=6 failed=0
 <li>Rollback restores capacity and caller checks as one unit; a rollback that leaves a caller assuming the larger buffer reintroduces the overflow the change was fixing.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the NUL contract and which functions trust it; (2) write a bounded copy that always terminates and reports truncation; (3) say why <code>strncpy</code> is not that function; (4) explain why only the sign of <code>strcmp</code> may be tested; (5) predict the numeric value of byte <code>0xC3</code> as signed and unsigned <code>char</code>, and say which platforms make plain <code>char</code> which one. If (5) is fuzzy, rerun the experiment on paper for <code>0x80</code>.</p>
+<p>Before moving on, you should be able to: (1) state the NUL contract and which functions trust it; (2) write a bounded copy that always terminates and reports truncation; (3) say why <code>strncpy</code> is not that function; (4) explain why only the sign of <code>strcmp</code> may be tested; (5) predict the numeric value of byte <code>0xC3</code> as signed and unsigned <code>char</code>, and say which platforms make plain <code>char</code> which one.</p>
+<p>If (5) is fuzzy, rerun the experiment on paper for <code>0x80</code>.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 0.4: Arrays &amp; Strings — contracts stated, bounded copy reproduced.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -504,6 +513,7 @@ part04 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

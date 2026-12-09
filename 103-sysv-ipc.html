@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 5.3 SysV IPC (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 5 · Lesson 5.3 · Stop 42 of 169 · <a href="102-fifos-named-pipes.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="104-posix-ipc.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:25%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p><strong>System V IPC</strong> is the 1980s kernel-object family — message queues, semaphore sets, and shared-memory segments — created by name-key, owned by the kernel, and <em>persistent</em>: they survive the death of their creator until explicitly destroyed with <code>IPC_RMID</code> or a reboot. That persistence is both its power (a daemon can post a message to a queue nobody currently has open) and its curse (a crashed program leaks kernel objects that <code>ipcs</code> shows and <code>ipcrm</code> must sweep). Objects are addressed by an integer <strong>key</strong> (<code>ftok</code> a file, or <code>IPC_PRIVATE</code> for a private one), then by a small integer <strong>identifier</strong> returned from <code>msgget</code>/<code>semget</code>/<code>shmget</code> — not a file descriptor, so you cannot <code>poll</code> a message queue or <code>dup</code> a semaphore set in any portable way. This lesson creates a private queue, proves typed selective receive (<code>msgtyp</code>) — the feature with no pipe equivalent — then exercises a one-semaphore set through <code>semop</code>, and removes both objects twice over to show destruction is a first-class, checkable act.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -194,7 +198,9 @@
 <li><strong><code>IPC_RMID</code></strong>: destroy the object now; names/keys detach at once, storage frees when attached users let go (semaphores/queues immediately, shared memory after last <code>shmdt</code>).</li>
 </ul>
 <h2 id="bridge-from-52"><a class="header" href="#bridge-from-52">Bridge from 5.2</a></h2>
-<p>A FIFO publishes its rendezvous in a directory you can <code>ls</code>, secure with mode bits, and unlink when done. SysV IPC moves the registry into the kernel table: no <code>ls</code> of paths (but <code>ipcs</code> lists objects), permission bits in the <code>*get</code> flags, and removal by command (<code>IPC_RMID</code>/<code>ipcrm</code>) rather than by deleting a name. The arrival order problem disappears — a queue holds messages for a receiver that has not opened anything — but a new problem appears: <em>initialisation races</em>. A freshly created semaphore set has indeterminate values by the standard, and whoever creates it must initialise it before peers trust it (§3). This lesson uses <code>IPC_PRIVATE</code> throughout — no key collisions, no stale objects — and treats key-based rendezvous (§1) as prose, because private objects are what your own forked peers should almost always use.</p>
+<p>A FIFO publishes its rendezvous in a directory you can <code>ls</code>, secure with mode bits, and unlink when done. SysV IPC moves the registry into the kernel table: no <code>ls</code> of paths (but <code>ipcs</code> lists objects), permission bits in the <code>*get</code> flags, and removal by command (<code>IPC_RMID</code>/<code>ipcrm</code>) rather than by deleting a name.</p>
+<p>The arrival order problem disappears — a queue holds messages for a receiver that has not opened anything — but a new problem appears: <em>initialisation races</em>. A freshly created semaphore set has indeterminate values by the standard, and whoever creates it must initialise it before peers trust it (§3).</p>
+<p>This lesson uses <code>IPC_PRIVATE</code> throughout — no key collisions, no stale objects — and treats key-based rendezvous (§1) as prose, because private objects are what your own forked peers should almost always use.</p>
 <h2 id="1-keys-ids-and-creation-msgget-and-friends"><a class="header" href="#1-keys-ids-and-creation-msgget-and-friends">1. Keys, ids, and creation: <code>msgget</code> and friends</a></h2>
 <p>Fact-checked against <code>msgget(2)</code> and <code>semget(2)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;sys/types.h&gt;
@@ -238,7 +244,9 @@ int semctl(int id, int semnum, int cmd, /* union semun arg */ ...);
 <li>Removal is <code>semctl(id, 0, IPC_RMID)</code>; blocked <code>semop</code> waiters wake with <code>EIDRM</code>. There is no close: an id is just an integer anyone with permission can wield, which is why permission bits (<code>0600</code> in the experiment) are the whole access story.</li>
 </ul>
 <h2 id="4-shared-memory-in-sysv-dress-preview-of-56"><a class="header" href="#4-shared-memory-in-sysv-dress-preview-of-56">4. Shared memory in SysV dress (preview of 5.6)</a></h2>
-<p><code>shmget(key, size, flags)</code> + <code>shmat(id, addr, flags)</code> + <code>shmdt(addr)</code> is the third leg: a segment peers attach at (possibly different) addresses, zero-filled at creation, size rounded up to a page. It persists like the rest of the family until <code>shmctl(IPC_RMID)</code>, after which the name is dead instantly but pages free only when the last attach detaches (<code>shm_nattch</code> reaches 0) — the reference-counted destruction pattern §5.4’s POSIX unlink shares. 5.6 builds it for real and contrasts it with <code>shm_open</code>; here it matters only as the third member of the <em>get/ctl/RMID</em> pattern every SysV object shares: create-or-find by key, operate by id, destroy by <code>IPC_RMID</code>, and never leak — <code>ipcs</code> is unforgiving and reboot is the only other broom.</p>
+<p><code>shmget(key, size, flags)</code> + <code>shmat(id, addr, flags)</code> + <code>shmdt(addr)</code> is the third leg: a segment peers attach at (possibly different) addresses, zero-filled at creation, size rounded up to a page.</p>
+<p>It persists like the rest of the family until <code>shmctl(IPC_RMID)</code>, after which the name is dead instantly but pages free only when the last attach detaches (<code>shm_nattch</code> reaches 0) — the reference-counted destruction pattern §5.4’s POSIX unlink shares.</p>
+<p>5.6 builds it for real and contrasts it with <code>shm_open</code>; here it matters only as the third member of the <em>get/ctl/RMID</em> pattern every SysV object shares: create-or-find by key, operate by id, destroy by <code>IPC_RMID</code>, and never leak — <code>ipcs</code> is unforgiving and reboot is the only other broom.</p>
 <h2 id="5-the-windows-twin-no-sysv-object--named-kernel-handles-instead"><a class="header" href="#5-the-windows-twin-no-sysv-object--named-kernel-handles-instead">5. The Windows twin: no SysV object — named kernel handles instead</a></h2>
 <p>Windows never adopted System V IPC. The nearest neighbours are named kernel objects, all created as <code>HANDLE</code>s under one shared namespace (<code>Global\…</code> / <code>Local\…</code>), governed by security descriptors, and destroyed by reference count — last <code>CloseHandle</code> destroys:</p>
 <div class="table-wrapper">
@@ -256,7 +264,8 @@ int semctl(int id, int semnum, int cmd, /* union semun arg */ ...);
 </tbody>
 </table>
 </div>
-<p>The mapping to memorise is asymmetry, not equivalence: SysV gives you typed queues and atomic multi-semaphore ops that Win32 simply lacks, while Win32 gives you waitable handles (<code>WaitForMultipleObjects</code> on semaphores/mutexes/events/pipes) that SysV ids cannot join. Portable code therefore abstracts <em>at the operation level</em> (“send typed record”, “wait on counter”) behind one backend per platform (Part 15), never by pretending a semaphore set is a <code>CreateSemaphore</code> with extra members.</p>
+<p>The mapping to memorise is asymmetry, not equivalence: SysV gives you typed queues and atomic multi-semaphore ops that Win32 simply lacks, while Win32 gives you waitable handles (<code>WaitForMultipleObjects</code> on semaphores/mutexes/events/pipes) that SysV ids cannot join.</p>
+<p>Portable code therefore abstracts <em>at the operation level</em> (“send typed record”, “wait on counter”) behind one backend per platform (Part 15), never by pretending a semaphore set is a <code>CreateSemaphore</code> with extra members.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--private-queue-round-trip-with-typed-receive"><a class="header" href="#card-1--private-queue-round-trip-with-typed-receive">Card 1 — private queue round-trip with typed receive</a></h3>
 <pre><code class="language-c">int qid = msgget(IPC_PRIVATE, IPC_CREAT | 0600);
@@ -299,7 +308,9 @@ int qid = msgget(k, IPC_CREAT | IPC_EXCL | 0600);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A private message queue round-trips a type-7 payload, then proves selective receive: type 9 queued first, type 3 received first, type 9 second, queue removed (second <code>IPC_RMID</code> fails). A private one-semaphore set is <code>SETVAL</code>-initialised to 0, posted to 1, waited to 0, and removed. <code>IPC_PRIVATE</code> everywhere means reruns cannot collide with leftovers, and every object is destroyed. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. Only flags and payload matches are printed — no keys or ids.</p>
+<p>A private message queue round-trips a type-7 payload, then proves selective receive: type 9 queued first, type 3 received first, type 9 second, queue removed (second <code>IPC_RMID</code> fails).</p>
+<p>A private one-semaphore set is <code>SETVAL</code>-initialised to 0, posted to 1, waited to 0, and removed. <code>IPC_PRIVATE</code> everywhere means reruns cannot collide with leftovers, and every object is destroyed. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Only flags and payload matches are printed — no keys or ids.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 5.3: System V IPC miniature (message queue + semaphore set).
@@ -473,7 +484,9 @@ part5.3 checks=5 failed=0
 <li><strong>Treating ids as fds:</strong> <code>close(id)</code>, <code>poll(id)</code>, <code>dup(id)</code> are all nonsense here. Ids are kernel-object names with permission checks on every call.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>SysV IPC is legacy you must be able to <em>read, operate, and retire</em>: vast deployed systems still use it (PostgreSQL’s shared memory and semaphores are SysV-flavoured on some platforms), and <code>ipcs</code> literacy is a genuine operations skill. New designs pick 5.4’s POSIX objects (fds where you want <code>poll</code>, explicit initial values) or sockets/shm from 5.6 — but when inheriting a SysV design, wrap it immediately: one <code>*_open</code> that creates-or-initialises exactly once, one <code>*_close</code> that <code>IPC_RMID</code>s, and an <code>ipcs</code>-clean shutdown test in CI. The experiment’s double-<code>IPC_RMID</code> check is the shape of that test in miniature.</p>
+<p>SysV IPC is legacy you must be able to <em>read, operate, and retire</em>: vast deployed systems still use it (PostgreSQL’s shared memory and semaphores are SysV-flavoured on some platforms), and <code>ipcs</code> literacy is a genuine operations skill.</p>
+<p>New designs pick 5.4’s POSIX objects (fds where you want <code>poll</code>, explicit initial values) or sockets/shm from 5.6 — but when inheriting a SysV design, wrap it immediately: one <code>*_open</code> that creates-or-initialises exactly once, one <code>*_close</code> that <code>IPC_RMID</code>s, and an <code>ipcs</code>-clean shutdown test in CI.</p>
+<p>The experiment’s double-<code>IPC_RMID</code> check is the shape of that test in miniature.</p>
 <h2 id="production-readiness-checklist--sysv-ipc-initialisation-races-leak-proof-teardown-and-message-contracts"><a class="header" href="#production-readiness-checklist--sysv-ipc-initialisation-races-leak-proof-teardown-and-message-contracts">Production readiness checklist — SysV IPC: initialisation races, leak-proof teardown, and message contracts</a></h2>
 <p>SysV objects outlive their creators in kernel memory, so every SysV bug class is permanent until
 removed: an uninitialised semaphore, a leaked queue, a collided key. The gates are all about
@@ -516,12 +529,12 @@ the same API, with keys versioned so old and new objects never alias. Rollback m
 before <code>IPC_RMID</code> (removal under live waiters is their exit path, and it is tested as such). Never
 half-remove: a keyed object is either fully owned by the wrapper pair or not created at all.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) contrast key, id, and <code>IPC_PRIVATE</code> without notes; (2) explain <code>msgtyp</code> in all three signs and why pipes cannot do it; (3) state the semaphore initialisation trap and the creator’s duty; (4) describe <code>semop</code> atomicity and <code>SEM_UNDO</code>’s purpose; (5) name the Windows near-neighbours and where the equivalence breaks. If (3) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) contrast key, id, and <code>IPC_PRIVATE</code> without notes; (2) explain <code>msgtyp</code> in all three signs and why pipes cannot do it; (3) state the semaphore initialisation trap and the creator’s duty; (4) describe <code>semop</code> atomicity and <code>SEM_UNDO</code>’s purpose; (5) name the Windows near-neighbours and where the equivalence breaks.</p>
+<p>If (3) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 5.3: SysV IPC — keys and ids, typed queues, semaphore sets, and RMID discipline.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -574,6 +587,7 @@ half-remove: a keyed object is either fully owned by the wrapper pair or not cre
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

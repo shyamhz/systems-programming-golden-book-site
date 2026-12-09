@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.11 Thread Pool: Reusable Workers (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.11 · Stop 39 of 169 · <a href="99-tls-cancellation.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="101-pipes.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:23%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A thread pool pays the thread-creation cost once and amortises it over every task: a fixed set of workers loops on a shared queue (4.8, generalised to many consumers), claimants execute tasks whose results land in caller-owned slots, and shutdown is a predicate plus a broadcast — no cancellation, no sleeps, no detached threads leaking. This lesson assembles Part 4’s primitives into the pool: four workers, a bounded 64-slot task ring, 200 submitted tasks each writing <code>result[i] = i*3</code> to its own slot, then <code>closing</code> set under the lock, all workers broadcast awake, queue drained, joins returning only when every submitted task has run exactly once. It is the last <em>mechanism</em> lesson of the part and the first <em>system</em> — ForgeServe and BuildForge are both, at core, this pool with better payloads.</p>
+<p>A thread pool pays the thread-creation cost once and amortises it over every task: a fixed set of workers loops on a shared queue (4.8, generalised to many consumers), claimants execute tasks whose results land in caller-owned slots, and shutdown is a predicate plus a broadcast — no cancellation, no sleeps, no detached threads leaking.</p>
+<p>This lesson assembles Part 4’s primitives into the pool: four workers, a bounded 64-slot task ring, 200 submitted tasks each writing <code>result[i] = i*3</code> to its own slot, then <code>closing</code> set under the lock, all workers broadcast awake, queue drained, joins returning only when every submitted task has run exactly once.</p>
+<p>It is the last <em>mechanism</em> lesson of the part and the first <em>system</em> — ForgeServe and BuildForge are both, at core, this pool with better payloads.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.8: the bounded queue — the pool is that queue with N consumers and a shutdown predicate added.</li>
@@ -194,7 +200,8 @@
 <li><strong>Task slot</strong>: caller-owned result storage indexed by task; the pool writes, the submitter reads after a completion signal (here: after pool joins).</li>
 </ul>
 <h2 id="bridge-from-410"><a class="header" href="#bridge-from-410">Bridge from 4.10</a></h2>
-<p>4.10 showed how to stop a thread forcibly-but-orderly. A pool that serves production traffic should almost never need that: its workers wait on a predicate the pool itself controls, so shutdown is just another state change — set <code>closing</code>, broadcast, drain, join. This lesson is the composition exam for Part 4: create/join (4.1), mutex (4.2), condition variables (4.3), an optional semaphore conscience (4.4), ordered queues (4.8), and predicate shutdown (4.10’s preferred tool) in one mechanism.</p>
+<p>4.10 showed how to stop a thread forcibly-but-orderly. A pool that serves production traffic should almost never need that: its workers wait on a predicate the pool itself controls, so shutdown is just another state change — set <code>closing</code>, broadcast, drain, join.</p>
+<p>This lesson is the composition exam for Part 4: create/join (4.1), mutex (4.2), condition variables (4.3), an optional semaphore conscience (4.4), ordered queues (4.8), and predicate shutdown (4.10’s preferred tool) in one mechanism.</p>
 <h2 id="1-workers-the-claim-loop"><a class="header" href="#1-workers-the-claim-loop">1. Workers: the claim loop</a></h2>
 <pre><code class="language-c">static void *worker(void *arg)
 {
@@ -290,7 +297,9 @@ CloseThreadpoolWork(work); CloseThreadpool(pool); CleanupThreadpoolCallbackEnvir
 </tbody>
 </table>
 </div>
-<p>Two honest asymmetries. First, the managed pool’s queue is <em>not</em> bounded in the §2 sense: excess work queues inside the OS pool, so backpressure becomes pool-tuning rather than an admission decision — custom pools remain necessary where the bound <em>is</em> the policy (ForgeServe’s accept path, 4.4). Second, the callback environment carries TLS-ish context (<code>TP_CALLBACK_ENVIRON</code> with cleanup groups) and the CRT per-thread state story of 4.7 — pool threads are still threads, with all of Part 4’s rules about shared data. The drain contract maps exactly: <code>WaitForThreadpoolWorkCallbacks(..., FALSE)</code> waits for outstanding callbacks <em>without</em> cancelling pending ones — §3’s broadcast-and-join wearing a handle. (<code>TRUE</code> would cancel queued-but-unstarted work: lab 3’s drop policy, not drain.)</p>
+<p>Two honest asymmetries. First, the managed pool’s queue is <em>not</em> bounded in the §2 sense: excess work queues inside the OS pool, so backpressure becomes pool-tuning rather than an admission decision — custom pools remain necessary where the bound <em>is</em> the policy (ForgeServe’s accept path, 4.4).</p>
+<p>Second, the callback environment carries TLS-ish context (<code>TP_CALLBACK_ENVIRON</code> with cleanup groups) and the CRT per-thread state story of 4.7 — pool threads are still threads, with all of Part 4’s rules about shared data.</p>
+<p>The drain contract maps exactly: <code>WaitForThreadpoolWorkCallbacks(..., FALSE)</code> waits for outstanding callbacks <em>without</em> cancelling pending ones — §3’s broadcast-and-join wearing a handle. (<code>TRUE</code> would cancel queued-but-unstarted work: lab 3’s drop policy, not drain.)</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--claim-loop-with-closing-predicate"><a class="header" href="#card-1--claim-loop-with-closing-predicate">Card 1 — claim loop with closing predicate</a></h3>
 <pre><code class="language-c">while (g_count == 0 &amp;&amp; !g_shutdown)
@@ -328,7 +337,8 @@ for (i = 0; i &lt; NWORK; i++) pthread_join(th[i], NULL);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four workers start and loop on the claim predicate. <code>main</code> submits 200 tasks (<code>result[i] = i*3</code> into per-task slots) through the bounded queue, then sets <code>shutdown</code>, broadcasts, and joins all four workers. Afterwards: submitted 200, executed 200, every slot correct. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Four workers start and loop on the claim predicate. <code>main</code> submits 200 tasks (<code>result[i] = i*3</code> into per-task slots) through the bounded queue, then sets <code>shutdown</code>, broadcasts, and joins all four workers. Afterwards: submitted 200, executed 200, every slot correct.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.11: thread pool miniature.
    Four workers drain a task queue. Main submits 200 tasks (each writes
@@ -482,7 +492,8 @@ part4.11 checks=3 failed=0
 <li>Reading task results before the completion signal (here: before joins): the slot write is synchronised by the claim/done accounting, not by hope.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This pool, with payloads swapped, is ForgeServe’s worker core (Part 6) and BuildForge’s job executor (Part 18): bounded queue for backpressure, drain-on-shutdown for clean deploys, per-task slots feeding the completion paths those systems build on top. Part 5’s IPC inherits its accept-side admission from §2’s bounded submit; Part 9 measures the sizing choices §4 flags. If you remember one sentence from Part 4, make it this lesson’s: <em>fact under the lock, broadcast the fact, join the consequence.</em></p>
+<p>This pool, with payloads swapped, is ForgeServe’s worker core (Part 6) and BuildForge’s job executor (Part 18): bounded queue for backpressure, drain-on-shutdown for clean deploys, per-task slots feeding the completion paths those systems build on top.</p>
+<p>Part 5’s IPC inherits its accept-side admission from §2’s bounded submit; Part 9 measures the sizing choices §4 flags. If you remember one sentence from Part 4, make it this lesson’s: <em>fact under the lock, broadcast the fact, join the consequence.</em></p>
 <h2 id="production-readiness-checklist--thread-pool-drain-contracts-bounded-admission-and-shutdown-proof"><a class="header" href="#production-readiness-checklist--thread-pool-drain-contracts-bounded-admission-and-shutdown-proof">Production readiness checklist — thread pool: drain contracts, bounded admission, and shutdown proof</a></h2>
 <p>The pool is Part 4 assembled (§1 lifecycle, §2–§3 facts and broadcasts, §4 admission thinking, 4.6’s
 order law), so its gate re-drills the two one-word bugs that hang it — <code>signal</code> for <code>broadcast</code>, and
@@ -597,13 +608,13 @@ missing strands workers; then 4.10 predicate-only fallback (never cancel as the 
 buffer reintroduced; grep gate should have caught it — treat the gate breach as the incident.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the claim loop including the two-valued wait predicate and the exit test; (2) explain drain-on-shutdown and what assertion it licenses after the joins; (3) justify broadcast-over-signal at shutdown in one sentence; (4) choose worker count and queue bound as parameters with stated policies; (5) map submit/shutdown to the Windows managed pool and name its unbounded-queue caveat. If (3) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) recite the claim loop including the two-valued wait predicate and the exit test; (2) explain drain-on-shutdown and what assertion it licenses after the joins; (3) justify broadcast-over-signal at shutdown in one sentence; (4) choose worker count and queue bound as parameters with stated policies; (5) map submit/shutdown to the Windows managed pool and name its unbounded-queue caveat.</p>
+<p>If (3) is fuzzy, lab 1 is mandatory.</p>
 <p>Part 4 complete — the primitives are yours: create/join, mutex, condition variable, semaphore, rwlock/once, race and deadlock discipline, the safety taxonomy, queues, lock-free concepts, TLS/cancellation, and now the pool that composes them. Part 5 takes these threads across process boundaries.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.11: Thread Pool: Reusable Workers — bounded queue, drain-on-shutdown, predicate+broadcast lifecycle.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -656,6 +667,7 @@ buffer reintroduced; grep gate should have caught it — treat the gate breach a
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

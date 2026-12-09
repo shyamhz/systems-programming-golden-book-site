@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.12 ForgeServe Server Core (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.12 · Stop 57 of 169 · <a href="117-forgeserve-arch.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="119-forgeserve-hardening.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:34%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>The core is one sentence long: <strong>accept a connection, hand it to a worker, and let the worker run the whole conversation alone</strong>. That conversation — the thing 6.10’s client was built to speak — is: accumulate request bytes until the blank line (never assuming one <code>recv</code> per request), parse the request line, route (6.11), answer with a status line, <code>Content-Length</code> and <code>Connection: close</code>, <code>send_all</code> header and body, close. The experiment runs exactly that core as a forked server child: an accept loop spawning one worker thread per connection, each worker owning its socket outright, serving <code>/</code> and <code>/health</code> to two real HTTP clients from the parent process. 6.13 will harden this same core; nothing in it is thrown away.</p>
+<p>The core is one sentence long: <strong>accept a connection, hand it to a worker, and let the worker run the whole conversation alone</strong>.</p>
+<p>That conversation — the thing 6.10’s client was built to speak — is: accumulate request bytes until the blank line (never assuming one <code>recv</code> per request), parse the request line, route (6.11), answer with a status line, <code>Content-Length</code> and <code>Connection: close</code>, <code>send_all</code> header and body, close.</p>
+<p>The experiment runs exactly that core as a forked server child: an accept loop spawning one worker thread per connection, each worker owning its socket outright, serving <code>/</code> and <code>/health</code> to two real HTTP clients from the parent process. 6.13 will harden this same core; nothing in it is thrown away.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.11: the layer map this core instantiates — §1 maps each miniature piece to its layer.</li>
@@ -194,7 +200,8 @@
 <li><strong>Ownership</strong>: exactly one thread touches a connection’s fd and buffers; the acceptor’s hands leave after handoff.</li>
 </ul>
 <h2 id="bridge-from-611"><a class="header" href="#bridge-from-611">Bridge from 6.11</a></h2>
-<p>6.11 proved the seams in logic — config gate, router, bounded FIFO, config-built listener. 6.12 wires them to real sockets: the listener recipe (6.2) on an ephemeral loopback port, an accept loop in the server child’s main thread, and <code>worker()</code> doing 6.10’s conversation in reverse. One simplification is deliberate and labelled: the miniature <em>spawns</em> a thread per connection and joins both before exiting, where the production shape pre-spawns the pool behind 6.11’s queue. The worker function — the part with all the protocol risk — is identical either way; only the handoff changes (§1).</p>
+<p>6.11 proved the seams in logic — config gate, router, bounded FIFO, config-built listener. 6.12 wires them to real sockets: the listener recipe (6.2) on an ephemeral loopback port, an accept loop in the server child’s main thread, and <code>worker()</code> doing 6.10’s conversation in reverse.</p>
+<p>One simplification is deliberate and labelled: the miniature <em>spawns</em> a thread per connection and joins both before exiting, where the production shape pre-spawns the pool behind 6.11’s queue. The worker function — the part with all the protocol risk — is identical either way; only the handoff changes (§1).</p>
 <h2 id="1-acceptor-and-handoff"><a class="header" href="#1-acceptor-and-handoff">1. Acceptor and handoff</a></h2>
 <pre><code class="language-c">/* server child main thread: */
 for (i = 0; i &lt; 2; i++) {                       /* 2 in the miniature */
@@ -257,7 +264,8 @@ send_all(fd, body, strlen(body));
 <li><code>send_all</code> (6.3) absorbs short writes; <code>MSG_NOSIGNAL</code> (where defined) plus ignored <code>SIGPIPE</code> absorb dead peers. A failed send still ends in <code>close</code> — the client, not the server, owns the resulting error.</li>
 </ul>
 <h2 id="4-what-the-core-deliberately-is-not-yet"><a class="header" href="#4-what-the-core-deliberately-is-not-yet">4. What the core deliberately is not (yet)</a></h2>
-<p>Honest scope, each item owned by a named later lesson: no request bodies (GET routes only — bodies need <code>Content-Length</code> <em>reading</em> discipline, Part 12); no chunked responses (§6.10 rule 2); no keep-alive (§3); no header-field interpretation beyond the request line (routing needs only method+path); no caps beyond the read buffer (<code>431</code> is 6.13); no graceful shutdown (<code>SIGTERM</code> handling is 6.13). The core is the smallest server that is <em>correct</em>, so hardening (6.13) has a clean baseline to defend.</p>
+<p>Honest scope, each item owned by a named later lesson: no request bodies (GET routes only — bodies need <code>Content-Length</code> <em>reading</em> discipline, Part 12); no chunked responses (§6.10 rule 2); no keep-alive (§3); no header-field interpretation beyond the request line (routing needs only method+path); no caps beyond the read buffer (<code>431</code> is 6.13); no graceful shutdown (<code>SIGTERM</code> handling is 6.13).</p>
+<p>The core is the smallest server that is <em>correct</em>, so hardening (6.13) has a clean baseline to defend.</p>
 <h2 id="5-the-windows-twin-same-worker-_beginthreadex-hand"><a class="header" href="#5-the-windows-twin-same-worker-_beginthreadex-hand">5. The Windows twin: same worker, <code>_beginthreadex</code> hand</a></h2>
 <div class="table-wrapper">
 <table>
@@ -316,7 +324,8 @@ send_all(fd, body, strlen(body));
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The parent (6.10-shaped client) makes two requests; the forked child is the core: accept loop spawning a worker thread per connection, each with a 2 s receive budget. <code>/</code> must answer <code>200</code> with body exactly <code>&lt;h1&gt;ForgeServe&lt;/h1&gt;\n</code>; <code>/health</code> must answer <code>200</code> with <code>ok\n</code>; the child exits <code>66</code> only if both workers reported success after joining. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan (the job structs are freed, the threads joined), identical output on rerun.</p>
+<p>The parent (6.10-shaped client) makes two requests; the forked child is the core: accept loop spawning a worker thread per connection, each with a 2 s receive budget. <code>/</code> must answer <code>200</code> with body exactly <code>&lt;h1&gt;ForgeServe&lt;/h1&gt;\n</code>; <code>/health</code> must answer <code>200</code> with <code>ok\n</code>; the child exits <code>66</code> only if both workers reported success after joining.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan (the job structs are freed, the threads joined), identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.12: ForgeServe server core miniature.
    A forked child is the server: blocking accept loop (main
@@ -607,7 +616,8 @@ part6.12 checks=5 failed=0
 <li>Detaching workers and freeing jobs: join is your proof of completion <em>and</em> your memory-safety evidence.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>6.13’s hardening edits this file in place: the header cap learns to answer <code>431</code> (with a drain, not a RST), the <code>400</code> path gets a raw-client test, <code>SO_RCVTIMEO</code> tightens, and the accept loop gains the <code>poll</code>-tick shutdown flag. Read the diff that way — same worker, same routes, defended edges. The release artifact is this core plus those defences plus the config gate of 6.11 wired in front of <code>bind</code>.</p>
+<p>6.13’s hardening edits this file in place: the header cap learns to answer <code>431</code> (with a drain, not a RST), the <code>400</code> path gets a raw-client test, <code>SO_RCVTIMEO</code> tightens, and the accept loop gains the <code>poll</code>-tick shutdown flag. Read the diff that way — same worker, same routes, defended edges.</p>
+<p>The release artifact is this core plus those defences plus the config gate of 6.11 wired in front of <code>bind</code>.</p>
 <h2 id="production-readiness-checklist--forgeserve-core-ownership-caps-and-honest-joins"><a class="header" href="#production-readiness-checklist--forgeserve-core-ownership-caps-and-honest-joins">Production readiness checklist — ForgeServe core: ownership, caps, and honest joins</a></h2>
 <p>The <code>## Production notes</code> above point at 6.13’s hardening diff; this adds the core-level gates (job ownership, header bound, length truth) that hardening assumes but does not re-prove.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -640,12 +650,12 @@ part6.12 checks=5 failed=0
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
 <p>The core ships as one unit (acceptor + queue + workers + router) with its config envelope (6.11). Rollback: stop accepting, let workers drain under their timeouts, join, close listener, start the previous core+config pair. Ownership or bound changes are never hot-patched into a running pool — a worker’s job lifetime and header cap are fixed for its connection’s life.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) trace a connection’s ownership from <code>accept</code> to <code>close</code> across threads; (2) explain the heap-job/join/free ordering; (3) write the accumulation loop with its cap and <code>EINTR</code> handling; (4) state the response shape and why <code>Content-Length</code> is computed; (5) list §4’s deliberate omissions and their owners. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) trace a connection’s ownership from <code>accept</code> to <code>close</code> across threads; (2) explain the heap-job/join/free ordering; (3) write the accumulation loop with its cap and <code>EINTR</code> handling; (4) state the response shape and why <code>Content-Length</code> is computed; (5) list §4’s deliberate omissions and their owners.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.12: ForgeServe server core — accept, hand off, parse, route, respond, close.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -698,6 +708,7 @@ part6.12 checks=5 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 0.7 Errors &amp; errno (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 0 · Lesson 0.7 · Stop 7 of 169 · <a href="67-structs-and-alignment.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="69-separate-compilation.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:4%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Most C library and OS calls report failure in two channels at once: a return value (<code>NULL</code>, <code>-1</code>) that says <em>“failed”</em>, and <code>errno</code> that says <em>“why”</em>. <code>errno</code> is only meaningful in the instant after that failed call — capture it into a plain local (<code>int errsv = errno;</code>) before anything else runs, because the very next library call, including your own <code>printf</code>, may overwrite it. This lesson makes that one habit mechanical, and shows the preset-to-zero trick for APIs whose success values include the failure sentinel.</p>
+<p>Most C library and OS calls report failure in two channels at once: a return value (<code>NULL</code>, <code>-1</code>) that says <em>“failed”</em>, and <code>errno</code> that says <em>“why”</em>. <code>errno</code> is only meaningful in the instant after that failed call — capture it into a plain local (<code>int errsv = errno;</code>) before anything else runs, because the very next library call, including your own <code>printf</code>, may overwrite it.</p>
+<p>This lesson makes that one habit mechanical, and shows the preset-to-zero trick for APIs whose success values include the failure sentinel.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.6, and a first look at Appendix C (Error Tables) — this lesson is its hands-on companion.</li>
@@ -209,9 +214,12 @@
 </div>
 <p>The capture discipline follows: the first thing after a failed call is <code>int errsv = errno;</code>. The experiment does exactly this, then prints the captured value — even <code>printf</code> itself is a library call that may overwrite the global.</p>
 <h2 id="2-the-preset-trick-errno--0-before-the-call"><a class="header" href="#2-the-preset-trick-errno--0-before-the-call">2. The preset trick: <code>errno = 0</code> before the call</a></h2>
-<p>Some functions return a sentinel on error that is <em>also</em> a legal value: <code>strtol</code> can legitimately return <code>-1</code> (or <code>LONG_MAX</code> with <code>ERANGE</code>), <code>read</code> returning <code>0</code> means EOF not error (Part 1). The protocol: set <code>errno = 0</code> <em>before</em> the call; afterwards, if the result is the sentinel <strong>and</strong> <code>errno != 0</code>, it was an error; if <code>errno == 0</code>, it was a genuine value. The experiment demonstrates the mechanical core with <code>fopen</code>: preset 0, failing call, captured value is now the symbolic <code>ENOENT</code> — nonzero, so “something set this during the call” is detectable. (<code>strtol</code> gets its full treatment in Part 15’s parsing rules.)</p>
+<p>Some functions return a sentinel on error that is <em>also</em> a legal value: <code>strtol</code> can legitimately return <code>-1</code> (or <code>LONG_MAX</code> with <code>ERANGE</code>), <code>read</code> returning <code>0</code> means EOF not error (Part 1).</p>
+<p>The protocol: set <code>errno = 0</code> <em>before</em> the call; afterwards, if the result is the sentinel <strong>and</strong> <code>errno != 0</code>, it was an error; if <code>errno == 0</code>, it was a genuine value.</p>
+<p>The experiment demonstrates the mechanical core with <code>fopen</code>: preset 0, failing call, captured value is now the symbolic <code>ENOENT</code> — nonzero, so “something set this during the call” is detectable. (<code>strtol</code> gets its full treatment in Part 15’s parsing rules.)</p>
 <h2 id="3-strerror-borrowed-text-host-accent"><a class="header" href="#3-strerror-borrowed-text-host-accent">3. <code>strerror</code>: borrowed text, host accent</a></h2>
-<p><code>strerror(errsv)</code> returns a pointer to a buffer owned by the library (thread-safe implementations give per-thread storage; POSIX <code>strerror_r</code> writes into your buffer — Part 7). Copy or print it immediately; do not free it; do not assume its wording. On this host it prints <code>No such file or directory</code>; on a French locale or Windows MSVC it will differ. Professional tests therefore assert <em>shape</em> — non-NULL, non-empty, printable — never exact text. The experiment checks exactly that (<code>msglen=25</code>, <code>strlen &gt; 0</code>).</p>
+<p><code>strerror(errsv)</code> returns a pointer to a buffer owned by the library (thread-safe implementations give per-thread storage; POSIX <code>strerror_r</code> writes into your buffer — Part 7). Copy or print it immediately; do not free it; do not assume its wording.</p>
+<p>On this host it prints <code>No such file or directory</code>; on a French locale or Windows MSVC it will differ. Professional tests therefore assert <em>shape</em> — non-NULL, non-empty, printable — never exact text. The experiment checks exactly that (<code>msglen=25</code>, <code>strlen &gt; 0</code>).</p>
 <h2 id="4-return-conventions-at-a-glance-full-tables-appendix-c"><a class="header" href="#4-return-conventions-at-a-glance-full-tables-appendix-c">4. Return conventions at a glance (full tables: Appendix C)</a></h2>
 <div class="table-wrapper">
 <table>
@@ -257,7 +265,8 @@ if (v == -1 &amp;&amp; errsv != 0) { /* genuine error */ }
 <li>MinGW-w64 exposes the MSVCRT layer — same <code>errno</code> C rules apply to its stdio.</li>
 </ul>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A missing file produces <code>NULL</code> and <code>ENOENT</code>; the preset trick detects the set-during-call; <code>tmpfile()</code> (ISO C, anonymous temp stream) proves the success path. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The <code>msg=...</code> text is this host’s glibc English — on another host/locale the words differ while every check still passes, which is the point.</p>
+<p>A missing file produces <code>NULL</code> and <code>ENOENT</code>; the preset trick detects the set-during-call; <code>tmpfile()</code> (ISO C, anonymous temp stream) proves the success path. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
+<p>The <code>msg=...</code> text is this host’s glibc English — on another host/locale the words differ while every check still passes, which is the point.</p>
 <pre><code class="language-c">/* Lesson 0.7: Errors &amp; errno miniature.
    errno is a side-channel: meaningful only when a call has just
    reported failure, and only until the next library call. Capture
@@ -360,8 +369,13 @@ part07 checks=5 failed=0
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
 <p>House pattern from here on: check the return, capture <code>errsv</code> in the same function, then clean up and log using the <em>captured</em> value. Wrap hostile APIs into <code>(value, err)</code> pairs at your library boundary (Part 15) so callers never touch the global. Appendix C is the lookup table; this reflex is what keeps it usable.</p>
 <h2 id="5-the-windows-twin-in-depth"><a class="header" href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a></h2>
-<p>Windows keeps this lesson’s CRT layer <em>and</em> adds a second error channel, and confusing the two is the classic Windows porting bug. The CRT layer is the one you have just learned: <code>fopen</code>, <code>malloc</code>, and the other C library functions set the thread-local <code>errno</code> (MSVC exposes <code>errno</code> as a per-thread variable, via its own <code>_errno()</code> accessor) using the same symbolic names — <code>ENOENT</code>, <code>EACCES</code>, <code>EINVAL</code> — and <code>strerror</code>/<code>_strerror_s</code> render them. The Win32 layer is separate: <code>CreateFile</code>, <code>ReadFile</code>, and friends return <code>BOOL</code>/<code>HANDLE</code> failure values and set the <strong>calling thread’s last-error code</strong>, read with <code>GetLastError</code>. Microsoft Learn (“GetLastError”) stresses the protocol: the value is per-thread, functions set it when they fail (some also on success) and <em>do not</em> clear it for you — so capture it <strong>immediately</strong>, into a local <code>DWORD</code>, before any other call can overwrite it, exactly the <code>errsv</code> discipline of §1–§2 with a wider code. Text for the code comes from <code>FormatMessage</code> (with <code>FORMAT_MESSAGE_FROM_SYSTEM</code>), never from comparing <code>strerror</code> output. Winsock adds a third namespace, <code>WSAGetLastError</code>, after <code>WSAStartup</code> — codes ≥10000 that must never be fed to <code>GetLastError</code> or <code>strerror</code>.</p>
-<p>The failure <em>values</em> differ too, and this is where ports break: a Win32 file function returns <code>INVALID_HANDLE_VALUE</code>, not <code>NULL</code>, so the POSIX habit <code>if (h == NULL)</code> sails past a failed <code>CreateFile</code> and hands a bogus handle to every later call. (CRT functions called on top of Win32 usually translate: a failed <code>fopen</code> sets both <code>errno</code> — a CRT symbolic name — and <code>_doserrno</code>, the underlying Win32 code, which is your bridge when you need the precise cause.) Preserve, capture, convert, <em>then</em> report:</p>
+<p>Windows keeps this lesson’s CRT layer <em>and</em> adds a second error channel, and confusing the two is the classic Windows porting bug.</p>
+<p>The CRT layer is the one you have just learned: <code>fopen</code>, <code>malloc</code>, and the other C library functions set the thread-local <code>errno</code> (MSVC exposes <code>errno</code> as a per-thread variable, via its own <code>_errno()</code> accessor) using the same symbolic names — <code>ENOENT</code>, <code>EACCES</code>, <code>EINVAL</code> — and <code>strerror</code>/<code>_strerror_s</code> render them.</p>
+<p>The Win32 layer is separate: <code>CreateFile</code>, <code>ReadFile</code>, and friends return <code>BOOL</code>/<code>HANDLE</code> failure values and set the <strong>calling thread’s last-error code</strong>, read with <code>GetLastError</code>.</p>
+<p>Microsoft Learn (“GetLastError”) stresses the protocol: the value is per-thread, functions set it when they fail (some also on success) and <em>do not</em> clear it for you — so capture it <strong>immediately</strong>, into a local <code>DWORD</code>, before any other call can overwrite it, exactly the <code>errsv</code> discipline of §1–§2 with a wider code.</p>
+<p>Text for the code comes from <code>FormatMessage</code> (with <code>FORMAT_MESSAGE_FROM_SYSTEM</code>), never from comparing <code>strerror</code> output. Winsock adds a third namespace, <code>WSAGetLastError</code>, after <code>WSAStartup</code> — codes ≥10000 that must never be fed to <code>GetLastError</code> or <code>strerror</code>.</p>
+<p>The failure <em>values</em> differ too, and this is where ports break: a Win32 file function returns <code>INVALID_HANDLE_VALUE</code>, not <code>NULL</code>, so the POSIX habit <code>if (h == NULL)</code> sails past a failed <code>CreateFile</code> and hands a bogus handle to every later call.</p>
+<p>(CRT functions called on top of Win32 usually translate: a failed <code>fopen</code> sets both <code>errno</code> — a CRT symbolic name — and <code>_doserrno</code>, the underlying Win32 code, which is your bridge when you need the precise cause.) Preserve, capture, convert, <em>then</em> report:</p>
 <pre><code class="language-c">/* Windows capture pattern — same shape as the POSIX errsv pattern */
 HANDLE h = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ,
                        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
@@ -414,7 +428,8 @@ if (h == INVALID_HANDLE_VALUE) {
 </table>
 </div>
 <h2 id="errno-symbolic-name-table-full"><a class="header" href="#errno-symbolic-name-table-full">errno symbolic-name table (full)</a></h2>
-<p>The portable currency of this lesson is the <em>symbolic name</em>, never the number: <code>EINVAL</code> is 22 on Linux, on the BSDs/macOS and in the MSVC CRT by coincidence of history, but the codes diverge further down the list (<code>EDEADLK</code>, <code>ENAMETOOLONG</code>, …), and Win32’s <code>ERROR_*</code> values are a third numbering entirely. Print names in logs (map the number through a table like this one, generated from the macros on your own platform), keep numbers only as forensic detail, and compare against the macro — never against a remembered integer.</p>
+<p>The portable currency of this lesson is the <em>symbolic name</em>, never the number: <code>EINVAL</code> is 22 on Linux, on the BSDs/macOS and in the MSVC CRT by coincidence of history, but the codes diverge further down the list (<code>EDEADLK</code>, <code>ENAMETOOLONG</code>, …), and Win32’s <code>ERROR_*</code> values are a third numbering entirely.</p>
+<p>Print names in logs (map the number through a table like this one, generated from the macros on your own platform), keep numbers only as forensic detail, and compare against the macro — never against a remembered integer.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -499,12 +514,12 @@ if (h == INVALID_HANDLE_VALUE) {
 <li>Containment lever: because reporting is centralised at capture sites, a bad mapping can be corrected by redeploying the reporting layer alone — provided the underlying operations record the raw symbolic name, which is why capture discipline is the gate.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the five errno rules; (2) write the errsv capture pattern with nothing in between; (3) explain the preset-to-zero protocol and name an API that needs it; (4) say why <code>strerror</code> text is never string-compared and never freed; (5) list the four return conventions and which one <code>pthread_create</code> uses. If (5) is fuzzy, reread §4’s table — Part 4 depends on it.</p>
+<p>Before moving on, you should be able to: (1) recite the five errno rules; (2) write the errsv capture pattern with nothing in between; (3) explain the preset-to-zero protocol and name an API that needs it; (4) say why <code>strerror</code> text is never string-compared and never freed; (5) list the four return conventions and which one <code>pthread_create</code> uses.</p>
+<p>If (5) is fuzzy, reread §4’s table — Part 4 depends on it.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 0.7 Errors &amp; errno — failures captured before they can be clobbered.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -557,6 +572,7 @@ if (h == INVALID_HANDLE_VALUE) {
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

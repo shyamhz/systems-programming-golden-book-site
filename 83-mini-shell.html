@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 2 · Lesson 2.7 · Stop 22 of 169 · <a href="82-process-groups-and-jobs.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="84-memory-malloc-family.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:13%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A shell is a loop with three honest jobs: read a line, tokenise it, and decide — run it inside this process (a <strong>built-in</strong> like <code>cd</code> or <code>exit</code>), or <code>fork</code>+<code>execve</code> an external program and <code>waitpid</code> for it (2.3, 2.4). Everything else a real shell does — prompts, job control with process groups (2.6), redirection, pipelines — is decoration on those three. This lesson builds the dispatch core of that loop for real: a tokeniser that splits in place, built-ins <code>echo</code>/<code>cd</code>/<code>exit</code>, external execution via <code>fork</code>/<code>execv</code>/<code>waitpid</code>, and the <code>127</code> convention for “command not found” (the prompt/<code>fgets</code>/EOF front half in §1 is skeleton, not exercised — the experiment drives a scripted line array, so its empty-line <code>continue</code> is not reached either). It closes by contrasting the two ways long-lived code escapes a terminal: a POSIX <strong>daemon</strong> (double-fork, <code>setsid</code> from 2.6) versus a Windows <strong>Service</strong> (your <code>main</code> calls <code>StartServiceCtrlDispatcherW</code> and the SCM then dispatches <code>ServiceMain</code>).</p>
+<p>A shell is a loop with three honest jobs: read a line, tokenise it, and decide — run it inside this process (a <strong>built-in</strong> like <code>cd</code> or <code>exit</code>), or <code>fork</code>+<code>execve</code> an external program and <code>waitpid</code> for it (2.3, 2.4).</p>
+<p>Everything else a real shell does — prompts, job control with process groups (2.6), redirection, pipelines — is decoration on those three.</p>
+<p>This lesson builds the dispatch core of that loop for real: a tokeniser that splits in place, built-ins <code>echo</code>/<code>cd</code>/<code>exit</code>, external execution via <code>fork</code>/<code>execv</code>/<code>waitpid</code>, and the <code>127</code> convention for “command not found” (the prompt/<code>fgets</code>/EOF front half in §1 is skeleton, not exercised — the experiment drives a scripted line array, so its empty-line <code>continue</code> is not reached either).</p>
+<p>It closes by contrasting the two ways long-lived code escapes a terminal: a POSIX <strong>daemon</strong> (double-fork, <code>setsid</code> from 2.6) versus a Windows <strong>Service</strong> (your <code>main</code> calls <code>StartServiceCtrlDispatcherW</code> and the SCM then dispatches <code>ServiceMain</code>).</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 2.3: <code>fork</code>+<code>execve</code> — the external-command path is exactly that.</li>
@@ -206,14 +213,19 @@ while (printf("shell&gt; "), fflush(stdout), fgets(line, sizeof line, stdin)) {
     /* else: fork + execv(tok[0], tok) + waitpid — 2.3/2.4 verbatim */
 }
 </code></pre>
-<p>Three details the skeleton gets right and beginners get wrong: <code>fflush(stdout)</code> <em>before</em> <code>fork</code> (otherwise buffered prompt/echo output can be duplicated by both parent and child — see §3), <code>ntok</code> bounded by <code>MAXTOK</code>, and the empty-line <code>continue</code> (a bare Enter must not fork anything). Note the tokenisers differ by design: Card 1 splits <code>\n</code> too (for <code>fgets</code> lines) and sets the <code>NULL</code> terminator only when <code>n &lt; maxtok</code>, while the experiment’s <code>tokenise(buf, tok)</code> splits space/tab only (script lines carry no newline), always sets <code>tok[n] = NULL</code>, and its caller provides <code>MAXTOK+1</code> slots — they are not drop-in interchangeable.</p>
+<p>Three details the skeleton gets right and beginners get wrong: <code>fflush(stdout)</code> <em>before</em> <code>fork</code> (otherwise buffered prompt/echo output can be duplicated by both parent and child — see §3), <code>ntok</code> bounded by <code>MAXTOK</code>, and the empty-line <code>continue</code> (a bare Enter must not fork anything).</p>
+<p>Note the tokenisers differ by design: Card 1 splits <code>\n</code> too (for <code>fgets</code> lines) and sets the <code>NULL</code> terminator only when <code>n &lt; maxtok</code>, while the experiment’s <code>tokenise(buf, tok)</code> splits space/tab only (script lines carry no newline), always sets <code>tok[n] = NULL</code>, and its caller provides <code>MAXTOK+1</code> slots — they are not drop-in interchangeable.</p>
 <h2 id="2-built-ins-vs-externals-why-cd-cannot-be-external"><a class="header" href="#2-built-ins-vs-externals-why-cd-cannot-be-external">2. Built-ins vs externals: why <code>cd</code> cannot be external</a></h2>
-<p><code>chdir</code> changes only the calling process’s working directory. If <code>cd</code> ran as an external program, the child would change <em>its own</em> directory, exit, and the shell’s directory would be untouched — the command would appear to do nothing. Built-ins (<code>cd</code>, <code>exit</code>, <code>export</code> in real shells) must run in-process by definition. The experiment’s <code>cd-ok</code> check proves the shell process itself moved and came back: it <code>chdir</code>s to <code>/</code> and back to its starting directory and asserts the <code>getcwd</code> results (after the move <code>getcwd</code> is <code>/</code>; only then does it <code>chdir</code> back) — an external <code>cd</code> could never pass that check, having changed only its own directory. <code>echo</code> is likewise a built-in here so the experiment is self-contained (real shells often have both).</p>
+<p><code>chdir</code> changes only the calling process’s working directory. If <code>cd</code> ran as an external program, the child would change <em>its own</em> directory, exit, and the shell’s directory would be untouched — the command would appear to do nothing. Built-ins (<code>cd</code>, <code>exit</code>, <code>export</code> in real shells) must run in-process by definition.</p>
+<p>The experiment’s <code>cd-ok</code> check proves the shell process itself moved and came back: it <code>chdir</code>s to <code>/</code> and back to its starting directory and asserts the <code>getcwd</code> results (after the move <code>getcwd</code> is <code>/</code>; only then does it <code>chdir</code> back) — an external <code>cd</code> could never pass that check, having changed only its own directory. <code>echo</code> is likewise a built-in here so the experiment is self-contained (real shells often have both).</p>
 <p>External path, from 2.3 verbatim: <code>fork</code>, in child <code>execv(tok[0], tok)</code> (the token array is <em>already</em> the NULL-terminated argv <code>execve</code> wants — tokenising in place is what makes this free), <code>_exit(127)</code> if exec fails; in parent, <code>waitpid</code> and decode with <code>WIFEXITED</code>/<code>WEXITSTATUS</code> (2.4).</p>
 <h2 id="3-the-fflush-before-fork-trap"><a class="header" href="#3-the-fflush-before-fork-trap">3. The fflush-before-fork trap</a></h2>
-<p>stdio buffers output. If output (e.g. a <code>"shell&gt; "</code> prompt with no newline) sits in the buffer when <code>fork</code> happens, <em>both</em> processes hold a copy; if the child then flushes it — by <code>exit</code>ing or returning, as in 2.2’s double-<code>exit</code> duplication — the text prints twice. In <em>this</em> experiment the child path <code>execv</code>s (a successful exec discards the inherited buffers) or <code>_exit(127)</code>s (which does not flush), so removing the <code>fflush(stdout)</code> before <code>fork</code> here mainly <em>reorders</em> parent/child lines, it does not duplicate them. Rule: <strong>flush before fork, always</strong> — or use unbuffered <code>write</code> for anything crossing a fork.</p>
+<p>stdio buffers output. If output (e.g. a <code>"shell&gt; "</code> prompt with no newline) sits in the buffer when <code>fork</code> happens, <em>both</em> processes hold a copy; if the child then flushes it — by <code>exit</code>ing or returning, as in 2.2’s double-<code>exit</code> duplication — the text prints twice.</p>
+<p>In <em>this</em> experiment the child path <code>execv</code>s (a successful exec discards the inherited buffers) or <code>_exit(127)</code>s (which does not flush), so removing the <code>fflush(stdout)</code> before <code>fork</code> here mainly <em>reorders</em> parent/child lines, it does not duplicate them.</p>
+<p>Rule: <strong>flush before fork, always</strong> — or use unbuffered <code>write</code> for anything crossing a fork.</p>
 <h2 id="4-exit-codes-as-a-language-7-127-and-honesty"><a class="header" href="#4-exit-codes-as-a-language-7-127-and-honesty">4. Exit codes as a language: 7, 127, and honesty</a></h2>
-<p>The experiment’s self-re-exec trick (<code>/proc/self/exe --child hello</code> prints <code>ext-child arg=hello</code>, <code>_exit(7)</code>) stands in for any external program: parent observes <code>ext-status=7</code>. A missing command fails <code>execv</code>, the child <code>_exit(127)</code>s, and the parent reports <code>missing-status=127</code> — the POSIX shell convention since the Bourne shell. Two lessons: exit status is an 8-bit channel (2.4: <code>_exit(300)</code> reads back 44), and <em>where</em> failure is detected decides the code — exec failure is the child’s <code>_exit(127)</code>, never the parent guessing.</p>
+<p>The experiment’s self-re-exec trick (<code>/proc/self/exe --child hello</code> prints <code>ext-child arg=hello</code>, <code>_exit(7)</code>) stands in for any external program: parent observes <code>ext-status=7</code>. A missing command fails <code>execv</code>, the child <code>_exit(127)</code>s, and the parent reports <code>missing-status=127</code> — the POSIX shell convention since the Bourne shell.</p>
+<p>Two lessons: exit status is an 8-bit channel (2.4: <code>_exit(300)</code> reads back 44), and <em>where</em> failure is detected decides the code — exec failure is the child’s <code>_exit(127)</code>, never the parent guessing.</p>
 <h2 id="5-the-windows-twin-no-fork-createprocess-and-services"><a class="header" href="#5-the-windows-twin-no-fork-createprocess-and-services">5. The Windows twin: no fork, CreateProcess, and Services</a></h2>
 <p>Fact-checked against Microsoft Learn (<code>CreateProcessW</code>, Service Control Manager docs):</p>
 <div class="table-wrapper">
@@ -269,7 +281,8 @@ int st; waitpid(pid, &amp;st, 0);          /* 2.4 decoding applies */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The experiment is a miniature shell driven by a scripted line array (no stdin needed, output fully deterministic): built-in <code>echo</code>, built-in <code>cd</code> there-and-back, external self-re-exec (<code>--child hello</code> → status 7), missing command (→ 127), and <code>exit</code> ending the loop. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun. (On a Linux host the external uses <code>/proc/self/exe</code> via <code>execv(tok[0], tok)</code> — <code>/proc/self/exe</code> does not exist on macOS, where <code>external-ran</code> would read 127 and fail, so the experiment is verified on Linux; the missing-name case proves exec failure maps to 127; a naive always-re-exec child loops forever, which is exactly the bug the fixed version teaches.)</p>
+<p>The experiment is a miniature shell driven by a scripted line array (no stdin needed, output fully deterministic): built-in <code>echo</code>, built-in <code>cd</code> there-and-back, external self-re-exec (<code>--child hello</code> → status 7), missing command (→ 127), and <code>exit</code> ending the loop.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun. (On a Linux host the external uses <code>/proc/self/exe</code> via <code>execv(tok[0], tok)</code> — <code>/proc/self/exe</code> does not exist on macOS, where <code>external-ran</code> would read 127 and fail, so the experiment is verified on Linux; the missing-name case proves exec failure maps to 127; a naive always-re-exec child loops forever, which is exactly the bug the fixed version teaches.)</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 2.7: mini-shell miniature.
    A tiny REPL core: tokenise a line, run built-ins in-process
@@ -454,7 +467,8 @@ part2.7 checks=6 failed=0
 <li>Parent not reaping externals — zombie per command (2.4).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This miniature is the seed of everything interactive later: Part 13’s raw-terminal dashboard reuses the input side, Part 14’s event loop replaces the blocking <code>fgets</code>+<code>waitpid</code> pair, and Part 18’s BuildForge reuses fork/exec/wait for build trees (with 2.6 group kills for cancellation). The daemon half of §5 still needs a proper daemon/service treatment later in the book (Part 7 as indexed covers platform services, not daemons); get <code>setsid</code> and the double-fork right there.</p>
+<p>This miniature is the seed of everything interactive later: Part 13’s raw-terminal dashboard reuses the input side, Part 14’s event loop replaces the blocking <code>fgets</code>+<code>waitpid</code> pair, and Part 18’s BuildForge reuses fork/exec/wait for build trees (with 2.6 group kills for cancellation).</p>
+<p>The daemon half of §5 still needs a proper daemon/service treatment later in the book (Part 7 as indexed covers platform services, not daemons); get <code>setsid</code> and the double-fork right there.</p>
 <h2 id="production-readiness-checklist--the-repl-as-a-supervision-unit-builtins-inside-externals-reaped-outside"><a class="header" href="#production-readiness-checklist--the-repl-as-a-supervision-unit-builtins-inside-externals-reaped-outside">Production readiness checklist — the REPL as a supervision unit: builtins inside, externals reaped outside</a></h2>
 <p>The existing <code>## Production notes</code> above seeds the later interactive work. This section adds the missing gates: the flush/fork trap proved under a pipe, capacity limits tested, and exit-code honesty maintained at REPL scale.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -492,7 +506,8 @@ part2.7 checks=6 failed=0
 <li>Containment: a misbehaving session is bounded by its process group; terminating the group (probed first, per 2.6) ends the shell and its externals together, with no grandchildren left holding the terminal.</li>
 </ul>
 <h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
-<p>Part 2 composes into one claim: a process is supervised by construction — identity snapshotted and never trusted as a number (2.1), duplicated only through a three-way branch (2.2), replaced only at an exact path with an explicit environment (2.3), reaped and decoded without exception (2.4), interrupted only through audited handlers (2.5), herded as a group (2.6), and driven by a REPL that keeps builtins inside and accountability outside (2.7). The production question is whether every child the system ever spawns is accounted for, by name, throughout its life.</p>
+<p>Part 2 composes into one claim: a process is supervised by construction — identity snapshotted and never trusted as a number (2.1), duplicated only through a three-way branch (2.2), replaced only at an exact path with an explicit environment (2.3), reaped and decoded without exception (2.4), interrupted only through audited handlers (2.5), herded as a group (2.6), and driven by a REPL that keeps builtins inside and accountability outside (2.7).</p>
+<p>The production question is whether every child the system ever spawns is accounted for, by name, throughout its life.</p>
 <h3 id="architecture-in-production-recap"><a class="header" href="#architecture-in-production-recap">Architecture in production (recap)</a></h3>
 <ul>
 <li><strong>Identity layer (2.1):</strong> startup snapshot (pid/ppid/uid/euid/gid/egid/pgid/sid, relationship-tested), effective-credential authorisation, locks/tokens instead of PID numbers. Everything later hangs off knowing who is who.</li>
@@ -572,12 +587,12 @@ part2.7 checks=6 failed=0
 <li>Any change to reap ownership (loop ↔ handler ↔ auto-reap) requires a fresh accounting soak before it ships.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain why <code>cd</code> must be a built-in and prove it with the experiment’s check (in-process <code>chdir("/")</code>, <code>getcwd</code> reads <code>/</code>, then <code>chdir</code> back); (2) state the fflush-before-fork rule and the bug it prevents; (3) trace 127 from exec failure to parent report; (4) tokenise a line into a valid <code>execv</code> argv; (5) contrast daemon vs Service ownership. If (1) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) explain why <code>cd</code> must be a built-in and prove it with the experiment’s check (in-process <code>chdir("/")</code>, <code>getcwd</code> reads <code>/</code>, then <code>chdir</code> back); (2) state the fflush-before-fork rule and the bug it prevents; (3) trace 127 from exec failure to parent report; (4) tokenise a line into a valid <code>execv</code> argv; (5) contrast daemon vs Service ownership.</p>
+<p>If (1) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 2.7: Mini-shell — built-ins, REPL loop, 127 convention, daemons vs Services.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -630,6 +645,7 @@ part2.7 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

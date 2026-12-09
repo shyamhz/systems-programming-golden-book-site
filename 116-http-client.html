@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.10 HTTP/1.1 Client (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.10 · Stop 55 of 169 · <a href="115-timeouts-nonblocking.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="117-forgeserve-arch.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:33%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>An HTTP/1.1 client is a TCP client (6.3) with a text protocol on top — and the text protocol is unforgiving about bytes: a request is a request line, header lines, and a blank line, each terminated <code>CRLF</code>; a response is a status line, headers, a blank line, and a body whose length is governed by rules you must implement, not by how the packets happen to segment. Get the framing wrong and you read half a body, or hang waiting for a close that keep-alive servers never send. This lesson builds a complete client against a loopback stub server: connect via the 6.2/6.5 recipes, send one well-formed <code>GET</code>, read to EOF under <code>Connection: close</code>, then parse the status code and the close-delimited body (asserting the <code>Content-Length: 11</code> header text afterwards; <code>Content-Length</code> early-stop is the production parser work in §3/lab 1, not this miniature) — the exact client ForgeServe’s tests (6.13) will later use against itself.</p>
+<p>An HTTP/1.1 client is a TCP client (6.3) with a text protocol on top — and the text protocol is unforgiving about bytes: a request is a request line, header lines, and a blank line, each terminated <code>CRLF</code>; a response is a status line, headers, a blank line, and a body whose length is governed by rules you must implement, not by how the packets happen to segment.</p>
+<p>Get the framing wrong and you read half a body, or hang waiting for a close that keep-alive servers never send. This lesson builds a complete client against a loopback stub server: connect via the 6.2/6.5 recipes, send one well-formed <code>GET</code>, read to EOF under <code>Connection: close</code>, then parse the status code and the close-delimited body (asserting the <code>Content-Length: 11</code> header text afterwards; <code>Content-Length</code> early-stop is the production parser work in §3/lab 1, not this miniature) — the exact client ForgeServe’s tests (6.13) will later use against itself.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.3: <code>send_all</code>/<code>read_exact</code> — an HTTP request is a multi-<code>send</code> problem only if you let it be; §1 sends it as one <code>send_all</code>.</li>
@@ -195,7 +200,8 @@
 <li><strong>Chunked transfer coding</strong>: <code>Transfer-Encoding: chunked</code> bodies framed in hex-size chunks — the other legal body framing a full client must handle (§4).</li>
 </ul>
 <h2 id="bridge-from-69"><a class="header" href="#bridge-from-69">Bridge from 6.9</a></h2>
-<p>6.9 taught patience budgets; a client is where they get spent. Everything above the socket is new only in vocabulary: 6.3’s stream, 6.5’s address list, 6.9’s timeouts, composed in the order connect → send request → accumulate response → parse. The stub server in the experiment is intentionally strict in the one place real servers are strict — it reads until the blank line before answering (6.12’s server does the same) — so the client half of the contract is visible from both sides at last.</p>
+<p>6.9 taught patience budgets; a client is where they get spent. Everything above the socket is new only in vocabulary: 6.3’s stream, 6.5’s address list, 6.9’s timeouts, composed in the order connect → send request → accumulate response → parse.</p>
+<p>The stub server in the experiment is intentionally strict in the one place real servers are strict — it reads until the blank line before answering (6.12’s server does the same) — so the client half of the contract is visible from both sides at last.</p>
 <h2 id="1-the-request-three-parts-crlf-terminated"><a class="header" href="#1-the-request-three-parts-crlf-terminated">1. The request: three parts, <code>CRLF</code>-terminated</a></h2>
 <p>Fact-checked against RFC 9112 (HTTP/1.1, obsoleting RFC 7230):</p>
 <pre><code class="language-c">static const char request[] =
@@ -211,7 +217,8 @@
 <li>One <code>send_all</code> of the whole request: atomicity is not required by TCP, but a single buffer means your framing code has one place to be right.</li>
 </ul>
 <h2 id="2-getting-connected-resolve-try-budget"><a class="header" href="#2-getting-connected-resolve-try-budget">2. Getting connected: resolve, try, budget</a></h2>
-<p>The production client chain is 6.5’s Card skeleton (<code>getaddrinfo</code> → try each entry’s <code>socket</code>/<code>connect</code>) under 6.9’s budgets: a connect timeout (nonblocking <code>connect</code> + <code>poll</code>/<code>SO_ERROR</code>, 6.9) and a receive timeout so a silent or trickling server cannot hold the caller forever. The experiment shortens the chain — hand-built <code>sockaddr_in</code> to the stub’s ephemeral port — because its subject is HTTP framing, not resolution (6.5 already proved that half). The composition order is the lesson: resolution failures, connect failures and HTTP failures are three different reports with three different fixes.</p>
+<p>The production client chain is 6.5’s Card skeleton (<code>getaddrinfo</code> → try each entry’s <code>socket</code>/<code>connect</code>) under 6.9’s budgets: a connect timeout (nonblocking <code>connect</code> + <code>poll</code>/<code>SO_ERROR</code>, 6.9) and a receive timeout so a silent or trickling server cannot hold the caller forever.</p>
+<p>The experiment shortens the chain — hand-built <code>sockaddr_in</code> to the stub’s ephemeral port — because its subject is HTTP framing, not resolution (6.5 already proved that half). The composition order is the lesson: resolution failures, connect failures and HTTP failures are three different reports with three different fixes.</p>
 <h2 id="3-the-response-parse-dont-peek"><a class="header" href="#3-the-response-parse-dont-peek">3. The response: parse, don’t peek</a></h2>
 <p>Fact-checked against the same RFC:</p>
 <pre><code class="language-c">status = (strncmp(buf, "HTTP/1.1 ", 9) == 0) ? atoi(buf + 9) : 0;
@@ -232,9 +239,12 @@ body_len = total - (size_t)(body - buf);        /* must equal Content-Length */
 <li><strong>Close-delimited</strong>: read until EOF — legal <em>only</em> when the response is delimited by connection close (HTTP/1.0 style, or <code>Connection: close</code> negotiated). The experiment requests exactly this: <code>Connection: close</code> in the request, stub honours it by closing, client reads to <code>recv == 0</code> (6.3’s EOF) and <em>then</em> parses. Simple, deterministic — and the reason the miniature can accumulate-then-parse instead of streaming a state machine.</li>
 </ol>
 <p>Order of authority for a response: chunked framing if <code>Transfer-Encoding</code> says so, else <code>Content-Length</code> if present, else close. Status codes <code>1xx</code>, <code>204</code> and <code>304</code> (and <code>HEAD</code> responses) have no body regardless — §4’s rules apply only when a body is permitted.</p>
-<p>Framing-error caveats a client must not silently merge away: a sender MUST NOT send <code>Content-Length</code> in a message containing <code>Transfer-Encoding</code> (RFC 9112 §6.1); if both arrive, <code>Transfer-Encoding</code> overrides <code>Content-Length</code> (§6.3 rule 3) and the combination might indicate request smuggling/desync — handle it as an error, never by picking the convenient length. An invalid <code>Content-Length</code> is a framing error (rule 5); <code>Transfer-Encoding</code> present but <code>chunked</code> not final means a close-delimited response / <code>400</code> request (rules 4.2/4.3); the <code>CONNECT</code> 2xx tunnel is the rule-2 exception.</p>
+<p>Framing-error caveats a client must not silently merge away: a sender MUST NOT send <code>Content-Length</code> in a message containing <code>Transfer-Encoding</code> (RFC 9112 §6.1); if both arrive, <code>Transfer-Encoding</code> overrides <code>Content-Length</code> (§6.3 rule 3) and the combination might indicate request smuggling/desync — handle it as an error, never by picking the convenient length.</p>
+<p>An invalid <code>Content-Length</code> is a framing error (rule 5); <code>Transfer-Encoding</code> present but <code>chunked</code> not final means a close-delimited response / <code>400</code> request (rules 4.2/4.3); the <code>CONNECT</code> 2xx tunnel is the rule-2 exception.</p>
 <h2 id="5-the-windows-twin-raw-sockets-port-winhttp-is-another-library"><a class="header" href="#5-the-windows-twin-raw-sockets-port-winhttp-is-another-library">5. The Windows twin: raw sockets port; WinHTTP is another library</a></h2>
-<p>Winsock gives similar-semantics <code>socket</code>/<code>connect</code>/<code>send</code>/<code>recv</code> after <code>WSAStartup</code> (6.2), not byte-identical signatures — <code>SOCKET</code> handles, <code>int</code> lengths, <code>SOCKET_ERROR</code> via <code>WSAGetLastError</code> (and <code>WSANOTINITIALISED</code> before startup) versus POSIX <code>int</code> fds, <code>size_t</code> lengths, <code>-1</code>/<code>errno</code> — so this lesson’s client ports behind the 6.2/6.9 wrapper seams that absorb those differences. Microsoft’s high-level <code>WinHTTP</code>/<code>WinINet</code> stacks exist, but they are <em>not</em> socket code: different error model, different threading story, opaque framing. For a systems-programming client — and for testing ForgeServe (6.13) — raw sockets over <code>getaddrinfo</code> remain the transparent choice on both OSes. (TLS for <code>https://</code> is a library above this layer — OpenSSL/mbedTLS/Schannel — deliberately out of Part 6’s scope; the HTTP above it is unchanged.)</p>
+<p>Winsock gives similar-semantics <code>socket</code>/<code>connect</code>/<code>send</code>/<code>recv</code> after <code>WSAStartup</code> (6.2), not byte-identical signatures — <code>SOCKET</code> handles, <code>int</code> lengths, <code>SOCKET_ERROR</code> via <code>WSAGetLastError</code> (and <code>WSANOTINITIALISED</code> before startup) versus POSIX <code>int</code> fds, <code>size_t</code> lengths, <code>-1</code>/<code>errno</code> — so this lesson’s client ports behind the 6.2/6.9 wrapper seams that absorb those differences.</p>
+<p>Microsoft’s high-level <code>WinHTTP</code>/<code>WinINet</code> stacks exist, but they are <em>not</em> socket code: different error model, different threading story, opaque framing. For a systems-programming client — and for testing ForgeServe (6.13) — raw sockets over <code>getaddrinfo</code> remain the transparent choice on both OSes.</p>
+<p>(TLS for <code>https://</code> is a library above this layer — OpenSSL/mbedTLS/Schannel — deliberately out of Part 6’s scope; the HTTP above it is unchanged.)</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--build-and-send-a-get"><a class="header" href="#card-1--build-and-send-a-get">Card 1 — build and send a GET</a></h3>
 <pre><code class="language-c">char request[512];
@@ -274,7 +284,8 @@ if (end) { /* body = end; body_len = total - (size_t)(end - buf); */ }
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A forked stub server: <code>accept</code>, accumulate the request until the blank line, require it to begin <code>GET /hello HTTP/1.1</code>, answer a fixed <code>200</code> with <code>Content-Length: 11</code> and <code>Connection: close</code>, close. The parent client connects to the stub’s ephemeral port, sends Card 1’s request, accumulates to EOF (Card 2), and parses status + body (Card 3). Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>A forked stub server: <code>accept</code>, accumulate the request until the blank line, require it to begin <code>GET /hello HTTP/1.1</code>, answer a fixed <code>200</code> with <code>Content-Length: 11</code> and <code>Connection: close</code>, close.</p>
+<p>The parent client connects to the stub’s ephemeral port, sends Card 1’s request, accumulates to EOF (Card 2), and parses status + body (Card 3). Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.10: HTTP/1.1 client miniature against a loopback stub.
    The parent is a real client: TCP connect, one GET request,
@@ -485,7 +496,8 @@ part6.10 checks=5 failed=0
 <li>Unbounded accumulation buffers: cap the total and fail loudly (6.13’s limits apply to clients too).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe tests in 6.13 are this lesson’s client aimed at §6.12’s server: raw requests, half-close, read-to-EOF, status assertions — no external HTTP library in the loop, so a failure indicts exactly one side’s framing. That is the durable value of writing the client by hand once: every later HTTP conversation in the book (Part 12’s file transfer, Part 14’s event server) reuses its parser shape.</p>
+<p>ForgeServe tests in 6.13 are this lesson’s client aimed at §6.12’s server: raw requests, half-close, read-to-EOF, status assertions — no external HTTP library in the loop, so a failure indicts exactly one side’s framing.</p>
+<p>That is the durable value of writing the client by hand once: every later HTTP conversation in the book (Part 12’s file transfer, Part 14’s event server) reuses its parser shape.</p>
 <h2 id="production-readiness-checklist--http-client-framing-body-termination-and-deadlines"><a class="header" href="#production-readiness-checklist--http-client-framing-body-termination-and-deadlines">Production readiness checklist — HTTP client framing, body termination, and deadlines</a></h2>
 <p>The <code>## Production notes</code> above cast this client as ForgeServe’s test harness; this adds the gates that keep it from hanging on a legal server or truncating a legal response.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -518,12 +530,12 @@ part6.10 checks=5 failed=0
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
 <p>The client parser ships behind the golden-fixture suite (the stub exchanges above become CI fixtures). Rollback = previous parser version; framing capabilities (<code>chunked</code> support, close-delimited accept) are negotiated per exchange, so a rolled-back client against a new server fails loudly on unsupported framing instead of silently misreading — and that loud failure is a release gate, not a surprise.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) write a complete HTTP/1.1 <code>GET</code> request including mandatory <code>Host</code>; (2) explain why accumulate-then-parse beats per-<code>recv</code> parsing; (3) recite §4’s three body terminations and the authority order; (4) parse a status code numerically and split head/body at the blank line; (5) predict the hang in lab 1 and name its cure. If (3) is fuzzy, §4 is mandatory rereading.</p>
+<p>Before moving on, you should be able to: (1) write a complete HTTP/1.1 <code>GET</code> request including mandatory <code>Host</code>; (2) explain why accumulate-then-parse beats per-<code>recv</code> parsing; (3) recite §4’s three body terminations and the authority order; (4) parse a status code numerically and split head/body at the blank line; (5) predict the hang in lab 1 and name its cure.</p>
+<p>If (3) is fuzzy, §4 is mandatory rereading.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.10: HTTP/1.1 client — request bytes out, framed response in.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -576,6 +588,7 @@ part6.10 checks=5 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

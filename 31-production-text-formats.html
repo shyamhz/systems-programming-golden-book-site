@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,13 +176,19 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1715-production-text-formats-csv-json-subsets-logs-config--line-diffs-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1715-production-text-formats-csv-json-subsets-logs-config--line-diffs-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 17 · Lesson 17.15 · Stop 138 of 169 · <a href="30-bytecode-vms-and-sandboxed-embedding.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="32-tailscript-a-minilang-for-tailforge.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:82%"></span></div>
+
 <p><strong>Prerequisites:</strong> 17.2 slices · 17.9 lexing · 17.10 recursive-descent grammars · 17.12 diagnostics (depth limits, error flags).</p>
 <p><strong>New words in this lesson</strong> — <em>record</em> (one CSV row) · <em>field</em> (one cell of a record, after unquoting) · <em>escape</em> (two source bytes standing for one data byte) · <em>round-trip</em> (escape then unescape returns the original) · <em>hunk</em> (one changed region of a diff) · <em>subset</em> (a deliberately smaller grammar than the full standard, with the cut lines documented).</p>
 <p><strong>Bridge:</strong> 17.10–17.14 built a language of our own design. Production systems work is the reverse: formats already exist — CSV files exported by spreadsheets, JSON from APIs, log lines from servers, <code>key = value</code> configs — and each is a small grammar with sharp edges (quoted commas, escaped quotes, CRLF, comments). This lesson parses all four with the same toolkit and adds the two utilities every text tool needs: escape round-tripping and line diffing.</p>
 <p><strong>1-line essence:</strong> Every text format is a grammar plus a diagnostics policy; parse into slices/buffers, print with brackets and lengths so quoting is visible, and never trust a format you have not traced by hand.</p>
 <h2 id="1-csv-quotes-protect-commas-doubled-quotes-escape"><a class="header" href="#1-csv-quotes-protect-commas-doubled-quotes-escape">1. CSV: quotes protect commas, doubled quotes escape</a></h2>
-<p>RFC 4180 in one paragraph: a record is fields separated by commas; a field may be wrapped in double quotes, inside which commas are data; inside a quoted field, <code>""</code> means one literal quote. Lines end CRLF (<code>\r\n</code>) in the standard — production files also arrive with bare LF. Ingestion contract for <code>csv_parse</code>, stated exactly: pass <em>one record</em> (do not line-split a quoted field that contains an embedded line break — that case works only when the whole record, embedded LF included, reaches the parser in one buffer). The parser strips one trailing terminator — LF, CRLF, CR, or none — so a record still carrying its <code>\r\n</code> does not glue <code>\r</code> to the last field (Break-it 4), and it skips one leading UTF-8 BOM (<code>EF BB BF</code>) if present instead of gluing it to field 0. Rules the experiment enforces: a quote inside an <em>unquoted</em> field is an error; after a closing quote only <code>,</code> or end-of-record may follow; a trailing comma means one final empty field.</p>
+<p>RFC 4180 in one paragraph: a record is fields separated by commas; a field may be wrapped in double quotes, inside which commas are data; inside a quoted field, <code>""</code> means one literal quote. Lines end CRLF (<code>\r\n</code>) in the standard — production files also arrive with bare LF.</p>
+<p>Ingestion contract for <code>csv_parse</code>, stated exactly: pass <em>one record</em> (do not line-split a quoted field that contains an embedded line break — that case works only when the whole record, embedded LF included, reaches the parser in one buffer).</p>
+<p>The parser strips one trailing terminator — LF, CRLF, CR, or none — so a record still carrying its <code>\r\n</code> does not glue <code>\r</code> to the last field (Break-it 4), and it skips one leading UTF-8 BOM (<code>EF BB BF</code>) if present instead of gluing it to field 0.</p>
+<p>Rules the experiment enforces: a quote inside an <em>unquoted</em> field is an error; after a closing quote only <code>,</code> or end-of-record may follow; a trailing comma means one final empty field.</p>
 <p>Hand-trace <code>alpha,"beta, gamma","say ""hi""",42</code> + CR:</p>
 <pre><code>field0  unquoted          -&gt; alpha        (stops at first comma)
 field1  quoted            -&gt; beta, gamma  (comma inside quotes is data)
@@ -201,7 +208,9 @@ field3  unquoted          -&gt; 42           (trailing CR stripped first)
 <p>Config: per line, skip blanks and <code>#</code> comments, trim both ends, split at the <em>first</em> <code>=</code>, trim key and value again. <code>host = localhost</code> and <code>port=8080</code> both work because trimming happens after splitting, not instead of it. A non-comment line without <code>=</code> is a diagnostic (17.12), not a silent skip.</p>
 <h2 id="4-escapes-round-trip-and-line-diffs"><a class="header" href="#4-escapes-round-trip-and-line-diffs">4. Escapes round-trip, and line diffs</a></h2>
 <p>Escaping is a promise: <code>unescape(escape(x)) == x</code> for every x. The experiment proves it on <code>a"b\c&lt;TAB&gt;d</code> (7 bytes → 10 escaped bytes → back to 7, <code>roundtrip=OK</code>). If your escape table and unescape table ever disagree, the round-trip test catches it instantly — keep one in every test suite (Part 16).</p>
-<p>Line diff, teaching version: trim the common prefix, then the common suffix, then print the middle as <code>-</code> old lines and <code>+</code> new lines. It is exact for single-hunk changes and trivially hand-traceable — and its weakness is on display in the experiment: because the new file <em>ends</em> with an appended <code>five</code>, the common suffix is empty, so <code>three</code>/<code>four</code> show as removed+added even though they never moved. Production diffs (Git, TailForge snapshots in Part 19) use Myers’ algorithm or an LCS dynamic program to find the <em>minimal</em> edit; the prefix/suffix trim is still their standard first step. Duplicate lines make every diff algorithm ambiguous — another reason to state which one you ship.</p>
+<p>Line diff, teaching version: trim the common prefix, then the common suffix, then print the middle as <code>-</code> old lines and <code>+</code> new lines.</p>
+<p>It is exact for single-hunk changes and trivially hand-traceable — and its weakness is on display in the experiment: because the new file <em>ends</em> with an appended <code>five</code>, the common suffix is empty, so <code>three</code>/<code>four</code> show as removed+added even though they never moved.</p>
+<p>Production diffs (Git, TailForge snapshots in Part 19) use Myers’ algorithm or an LCS dynamic program to find the <em>minimal</em> edit; the prefix/suffix trim is still their standard first step. Duplicate lines make every diff algorithm ambiguous — another reason to state which one you ship.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <p><strong><code>void csv_parse(const char *line, csv_t *c)</code></strong> — Parses one record into fixed field buffers with lengths; sets <code>c-&gt;error</code> on unterminated quote, quote in unquoted field, garbage after closing quote, or overflow. Strips one trailing LF/CRLF/CR terminator and one leading UTF-8 BOM; a quoted field containing an embedded LF works only if the whole record arrives in one call (see §1). Ownership: decoded bytes live in <code>c</code> (already unescaped) — the caller may free/reuse the input line immediately (contrast 17.13 Lab 3). Thread-safe: yes, all state in <code>c</code>.</p>
 <p><strong><code>void json_value(json_t *j, int depth)</code></strong> — The recursive-descent core: whitespace skip, dispatch on first byte, depth checked before recursing, RFC 8259 §6 number grammar, <code>\b</code>/<code>\f</code> string escapes (no <code>\uXXXX</code>, no raw control bytes), duplicate-key rejection per object. Sets <code>j-&gt;error</code> and returns void on any malformed input; the caller must additionally check trailing data (<code>json_ws</code> + <code>pos == len</code>, as <code>main</code>’s pattern and the sentinel checks do). Production variants return a node or write to a streaming sink instead of printing. Thread-safe: yes with per-call <code>json_t</code>.</p>
@@ -696,7 +705,8 @@ diff:
 part17.15 checks=12 failed=0
 </code></pre>
 <p>Read the diff with §4 eyes: prefix=1 (only <code>one</code> matches at the top), suffix=0 because the new file ends in <code>five</code> while the old ends in <code>four</code> — so the naive algorithm repaints the whole middle even where lines match (<code>three</code>, <code>four</code>). That ugliness is the teaching point, not a bug: production uses Myers/LCS to keep matching lines out of the hunk.</p>
-<p>Count the escape line by hand-trace, the 17.2 way: <code>orig</code> is the 7 bytes <code>a</code>, <code>"</code>, <code>b</code>, <code>\</code>, <code>c</code>, TAB, <code>d</code> (the <code>\t</code> in the source is one TAB byte, and the final <code>d</code> is a literal letter — easy to miss). Escaping grows three of them: <code>"</code> → 2 chars, <code>\</code> → 2, TAB → 2; the other four stay 1 each: 4 + 2 + 2 + 2 = 10. That is the printed <code>len=10</code>, and <code>roundtrip=OK</code> (a <code>memcmp</code> of the unescaped copy against the original) proves escape and unescape are exact inverses. Moral: byte counts come from <code>len</code> fields and traces, never from eyeballing printed text.</p>
+<p>Count the escape line by hand-trace, the 17.2 way: <code>orig</code> is the 7 bytes <code>a</code>, <code>"</code>, <code>b</code>, <code>\</code>, <code>c</code>, TAB, <code>d</code> (the <code>\t</code> in the source is one TAB byte, and the final <code>d</code> is a literal letter — easy to miss). Escaping grows three of them: <code>"</code> → 2 chars, <code>\</code> → 2, TAB → 2; the other four stay 1 each: 4 + 2 + 2 + 2 = 10.</p>
+<p>That is the printed <code>len=10</code>, and <code>roundtrip=OK</code> (a <code>memcmp</code> of the unescaped copy against the original) proves escape and unescape are exact inverses. Moral: byte counts come from <code>len</code> fields and traces, never from eyeballing printed text.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <p><strong>Lab 1 — CSV quote in an unquoted field.</strong> Feed <code>csv_parse</code> the row <code>a"b,c</code>. The experiment’s parser sees a quote where a field is already in progress and errors instead of guessing. Real-world CSV has no single standard for this (RFC 4180 says quotes only at field start); the production lesson is to pick a rule, diagnose violations, and never silently reinterpret. Try it and watch <code>c.error</code> flip.</p>
 <p><strong>Lab 2 — JSON nesting bomb.</strong> Remove the <code>depth &gt; 32</code> check and parse 10,000 <code>[</code> characters: each level is a stack frame, so you get a stack overflow crash instead of a diagnostic. Re-enable the cap and the same input becomes <code>error: nesting too deep</code> at depth 33. Depth caps are a <em>security</em> control (Part 10), not style — untrusted input must never control your call-stack depth.</p>
@@ -758,7 +768,6 @@ half-applied format migration corrupts data downstream where nobody can see the 
 <li><strong>Your turn:</strong> extend <code>json_string</code> to resolve the six-character unicode escape (backslash-u plus four hex digits) for U+0041 into the byte <code>A</code> (full Unicode scalar handling is beyond this subset — ASCII-range only is acceptable if you diagnose escapes above 0x7F). Predict the printed output for a JSON string containing that escape followed by <code>BC</code>. (Expected: the string prints as <code>ABC</code>.)</li>
 </ol>
 <hr>
-<p>|—|—|—|</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 17.15 done — I can parse CSV/JSON-subset/log/config formats and diff lines</li>
@@ -815,6 +824,7 @@ half-applied format migration corrupts data downstream where nobody can see the 
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

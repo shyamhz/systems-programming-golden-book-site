@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 8.2 Shared Libraries &amp; DLLs (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 8 · Lesson 8.2 · Stop 66 of 169 · <a href="126-static-libs.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="128-dlopen-loadlibrary.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:39%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A shared library inverts Lesson 8.1’s economics: instead of copying code into every executable at build time, one copy lives on disk and the dynamic loader maps it into each process at start-up, relocating its references to wherever it landed. An executable linked against <code>libpf82.so</code> contains no <code>pf_add</code> code at all — it contains a record (<code>DT_NEEDED</code>) naming the library and a table of placeholders (<code>PLT</code>/<code>GOT</code>) that the loader fills in. That single decision buys you one copy in RAM shared by every process, independent patching of the library, and smaller executables; it costs you run-time dependency management, search-path rules, and an ABI you must not break. This lesson builds <code>libpf82.so</code> with <code>-fPIC -shared</code>, links against it without embedding it, and proves the binary refuses to start when the library walks away.</p>
+<p>A shared library inverts Lesson 8.1’s economics: instead of copying code into every executable at build time, one copy lives on disk and the dynamic loader maps it into each process at start-up, relocating its references to wherever it landed.</p>
+<p>An executable linked against <code>libpf82.so</code> contains no <code>pf_add</code> code at all — it contains a record (<code>DT_NEEDED</code>) naming the library and a table of placeholders (<code>PLT</code>/<code>GOT</code>) that the loader fills in.</p>
+<p>That single decision buys you one copy in RAM shared by every process, independent patching of the library, and smaller executables; it costs you run-time dependency management, search-path rules, and an ABI you must not break.</p>
+<p>This lesson builds <code>libpf82.so</code> with <code>-fPIC -shared</code>, links against it without embedding it, and proves the binary refuses to start when the library walks away.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 8.1: archives and the pull rule — shared libraries replace the pull-at-link-time model with bind-at-load-time, and every contrast below is against 8.1.</li>
@@ -194,14 +201,16 @@
 <li><strong>Visibility</strong>: which symbols a shared library exports; ELF default is “everything global”, tamed with <code>-fvisibility=hidden</code>.</li>
 </ul>
 <h2 id="bridge-from-81"><a class="header" href="#bridge-from-81">Bridge from 8.1</a></h2>
-<p>8.1 ended with a binary that runs happily after its archive is deleted. Shared libraries make the opposite promise: delete (or lose) the library and the binary will not even start. That fragility is the price of the benefits — one updatable copy, shared pages, a stable plug-in boundary — and this lesson spends its effort making the dependency explicit and controllable instead of accidental.</p>
+<p>8.1 ended with a binary that runs happily after its archive is deleted. Shared libraries make the opposite promise: delete (or lose) the library and the binary will not even start.</p>
+<p>That fragility is the price of the benefits — one updatable copy, shared pages, a stable plug-in boundary — and this lesson spends its effort making the dependency explicit and controllable instead of accidental.</p>
 <h2 id="1-position-independent-code--fpic"><a class="header" href="#1-position-independent-code--fpic">1. Position-independent code: <code>-fPIC</code></a></h2>
 <p>A shared library is loaded at an address chosen by the loader, different in every process and different from run to run (ASLR). Absolute addresses baked into the code by the compiler would point into empty memory. <code>-fPIC</code> (position-independent code) rewrites every external reference to go through tables the loader can fix up:</p>
 <ul>
 <li><strong>Function calls</strong> to symbols outside the module go through the <strong>PLT</strong>: the call instruction targets a nearby stub, the stub jumps via a GOT slot whose final address the loader (lazily, on first call, for <code>RTLD_LAZY</code> bindings) writes in.</li>
 <li><strong>Global data references</strong> go through the <strong>GOT</strong>: the code loads the variable’s address from its GOT slot (<code>R_X86_64_GOTPCREL</code> relocations on x86-64 ELF) instead of embedding an absolute address.</li>
 </ul>
-<p>The cost is one indirection per external reference; the benefit is that the text pages are identical in every process, so the kernel maps the same physical pages read-only into all of them — ten processes using <code>libpf82.so</code> hold one copy of its text in RAM. Without <code>-fPIC</code>, non-PIC objects linked into a shared library either fail (<code>relocation R_X86_64_32 against ... can not be used when making a shared object; recompile with -fPIC</code>) or force <code>TEXTREL</code> segments that make pages private and unshareable. x86-64 gets away with somewhat less pain than 32-bit targets, but the rule is universal: <strong>shared-library objects are always compiled <code>-fPIC</code></strong> (macOS compiles <code>-fPIC</code> by default for the same reason).</p>
+<p>The cost is one indirection per external reference; the benefit is that the text pages are identical in every process, so the kernel maps the same physical pages read-only into all of them — ten processes using <code>libpf82.so</code> hold one copy of its text in RAM.</p>
+<p>Without <code>-fPIC</code>, non-PIC objects linked into a shared library either fail (<code>relocation R_X86_64_32 against ... can not be used when making a shared object; recompile with -fPIC</code>) or force <code>TEXTREL</code> segments that make pages private and unshareable. x86-64 gets away with somewhat less pain than 32-bit targets, but the rule is universal: <strong>shared-library objects are always compiled <code>-fPIC</code></strong> (macOS compiles <code>-fPIC</code> by default for the same reason).</p>
 <h2 id="2-building-and-linking--shared--l--l-rpath"><a class="header" href="#2-building-and-linking--shared--l--l-rpath">2. Building and linking: <code>-shared</code>, <code>-L</code>, <code>-l</code>, rpath</a></h2>
 <p>Fact-checked build steps (GNU toolchains; macOS in §4):</p>
 <pre><code class="language-sh">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -fPIC -c pf82.c -o pf82.o
@@ -229,7 +238,9 @@ ldd exp82          # must list libpf82.so
 </ol>
 <p><strong>SONAME</strong> is the versioning mechanism on top of search: when you link with <code>gcc -shared -Wl,-soname,libpf82.so.1 pf82.o -o libpf82.so.1</code>, executables record <code>libpf82.so.1</code> as their need, and the filesystem carries <code>libpf82.so.1.2</code> (real file) with symlinks <code>libpf82.so</code> (for <code>-l</code> at build time) and <code>libpf82.so.1</code> (for the loader). Bump the SONAME when the ABI changes incompatibly (§8.6); old executables keep asking for the old name. This is the ELF answer to “which library did I link against?” — the answer is recorded <em>in the binary</em>, which is why <code>ldd</code> can print it. macOS uses install names (<code>@rpath/libpf82.dylib</code>) in the same role; Windows, §5, uses file names and side-by-side manifests.</p>
 <h2 id="4-macos-and-bsd-notes"><a class="header" href="#4-macos-and-bsd-notes">4. macOS and BSD notes</a></h2>
-<p>Mach-O shared libraries (<code>.dylib</code>) are built with <code>gcc -dynamiclib pf82.c -o libpf82.dylib</code> (clang defaults to PIC). The executable records an <strong>install name</strong> for each dependency, commonly <code>@rpath/libpf82.dylib</code>, resolved through the executable’s <code>LC_RPATH</code> entries (<code>@loader_path</code> = the executable’s directory, <code>@executable_path</code>, <code>@rpath</code> itself) or <code>DYLD_LIBRARY_PATH</code>/<code>DYLD_FALLBACK_LIBRARY_PATH</code> for debugging. <code>otool -L exp82</code> is the macOS <code>ldd</code>. BSDs follow the ELF story with their own <code>ld.so</code> and search defaults (<code>/usr/local/lib</code> commonly in <code>ld.so.conf</code>/<code>ldconfig</code> on FreeBSD). The portability rule that survives all spellings: <strong>embed a relative rpath (<code>$ORIGIN</code> / <code>@loader_path</code>) for private libraries, rely on the system search/cache for installed ones, and never ship a binary that needs <code>LD_LIBRARY_PATH</code> set by hand.</strong></p>
+<p>Mach-O shared libraries (<code>.dylib</code>) are built with <code>gcc -dynamiclib pf82.c -o libpf82.dylib</code> (clang defaults to PIC). The executable records an <strong>install name</strong> for each dependency, commonly <code>@rpath/libpf82.dylib</code>, resolved through the executable’s <code>LC_RPATH</code> entries (<code>@loader_path</code> = the executable’s directory, <code>@executable_path</code>, <code>@rpath</code> itself) or <code>DYLD_LIBRARY_PATH</code>/<code>DYLD_FALLBACK_LIBRARY_PATH</code> for debugging. <code>otool -L exp82</code> is the macOS <code>ldd</code>.</p>
+<p>BSDs follow the ELF story with their own <code>ld.so</code> and search defaults (<code>/usr/local/lib</code> commonly in <code>ld.so.conf</code>/<code>ldconfig</code> on FreeBSD).</p>
+<p>The portability rule that survives all spellings: <strong>embed a relative rpath (<code>$ORIGIN</code> / <code>@loader_path</code>) for private libraries, rely on the system search/cache for installed ones, and never ship a binary that needs <code>LD_LIBRARY_PATH</code> set by hand.</strong></p>
 <h2 id="5-the-windows-twin-dlls-exports-and-import-libraries"><a class="header" href="#5-the-windows-twin-dlls-exports-and-import-libraries">5. The Windows twin: DLLs, exports, and import libraries</a></h2>
 <p>Windows DLLs are PE images with an export table, and the build-time/run-time split is made <em>explicit</em> in a way POSIX hides:</p>
 <div class="table-wrapper">
@@ -395,7 +406,9 @@ part8.2 checks=5 failed=0
 <li>Mixing CRT flavours across a DLL boundary on Windows (§5) — memory allocated on one side, freed on the other.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Shared libraries are the default delivery vehicle for anything installed, updated, or plugged into: system services, language runtimes, and every <code>.so</code> under <code>/usr/lib</code>. The professional habits are all in this lesson: PIC always, SONAME versioning from day one, an <code>$ORIGIN</code>/<code>@loader_path</code> rpath for private bundles, visibility discipline so the export list is a designed API rather than an accident of <code>static</code>-lessness, and <code>ldd</code>/<code>otool -L</code>/<code>dumpbin /dependents</code> in every release checklist. Lesson 8.3 removes the build-time link entirely with <code>dlopen</code>.</p>
+<p>Shared libraries are the default delivery vehicle for anything installed, updated, or plugged into: system services, language runtimes, and every <code>.so</code> under <code>/usr/lib</code>.</p>
+<p>The professional habits are all in this lesson: PIC always, SONAME versioning from day one, an <code>$ORIGIN</code>/<code>@loader_path</code> rpath for private bundles, visibility discipline so the export list is a designed API rather than an accident of <code>static</code>-lessness, and <code>ldd</code>/<code>otool -L</code>/<code>dumpbin /dependents</code> in every release checklist.</p>
+<p>Lesson 8.3 removes the build-time link entirely with <code>dlopen</code>.</p>
 <h2 id="production-readiness-checklist--shared-objects-with-load-budgets"><a class="header" href="#production-readiness-checklist--shared-objects-with-load-budgets">Production readiness checklist — shared objects with load budgets</a></h2>
 <p>Adds gates beyond <code>## Production notes</code> above: measured loader
 behaviour and an export surface treated as a budget.</p>
@@ -448,12 +461,12 @@ in the fleet is refused by the loader by name — that refusal is
 the containment working. Windows: ship DLL and import library
 as one unit per version directory.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain what <code>-fPIC</code> changes and what GOT/PLT are for; (2) predict what <code>ldd</code> prints for a shared-linked binary and why deleting the <code>.so</code> kills it pre-<code>main</code>; (3) recite the loader search order and the SONAME’s role; (4) name the Windows pair (DLL + import lib) and the <code>dllexport</code>/<code>dllimport</code> split; (5) explain why <code>-l</code> finds <code>.so</code> before <code>.a</code> on ELF. If (2) is fuzzy, Lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) explain what <code>-fPIC</code> changes and what GOT/PLT are for; (2) predict what <code>ldd</code> prints for a shared-linked binary and why deleting the <code>.so</code> kills it pre-<code>main</code>; (3) recite the loader search order and the SONAME’s role; (4) name the Windows pair (DLL + import lib) and the <code>dllexport</code>/<code>dllimport</code> split; (5) explain why <code>-l</code> finds <code>.so</code> before <code>.a</code> on ELF.</p>
+<p>If (2) is fuzzy, Lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 8.2: Shared libraries &amp; DLLs — PIC code, loader search, and import libraries.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -506,6 +519,7 @@ as one unit per version directory.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

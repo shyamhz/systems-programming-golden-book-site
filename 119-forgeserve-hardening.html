@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.13 ForgeServe Hardening &amp; Release (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.13 · Stop 58 of 169 · <a href="118-forgeserve-core.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="120-users-groups-sids.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:34%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>6.12’s core is correct against polite clients. Production is the other kind. Hardening is four defences hung on the same worker code: a <strong>header cap</strong> that answers <code>431</code> (and drains politely so the answer survives), a <strong>strict request-line parse</strong> that answers <code>400</code>, a <strong>per-recv timeout</strong> that evicts clients who never finish speaking, and a <strong>graceful shutdown</strong> — a signal flag the accept loop actually notices, a listener that closes, an exit code chosen on purpose. Wrapped around them is the release discipline: fd-limit sanity at startup, the config envelope audited against <code>getrlimit</code>, and a versioned artefact whose own tests are 6.10’s client aimed at itself. This lesson proves all four defences live, in sequence, against one small server.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -194,7 +198,8 @@
 <li><strong>Envelope audit</strong>: startup arithmetic — configured caps vs OS limits (<code>RLIMIT_NOFILE</code>) — that refuses to run a config the machine cannot honour.</li>
 </ul>
 <h2 id="bridge-from-612"><a class="header" href="#bridge-from-612">Bridge from 6.12</a></h2>
-<p>6.12 ended by naming its omissions: caps that “close silently”, a <code>400</code> path the tests never exercised, a <code>SIGTERM</code> with no handler, joins that assumed workers always finish. Each omission is a hardening item with a wire-visible symptom (<code>431</code> vs vanish, <code>400</code> vs garbage-route, exit <code>42</code> vs killed-by-signal). This lesson walks the omission list in order, turns every silent failure into a counted status or a clean shutdown, and finishes with the release checklist that keeps the defended core the artefact you actually ship.</p>
+<p>6.12 ended by naming its omissions: caps that “close silently”, a <code>400</code> path the tests never exercised, a <code>SIGTERM</code> with no handler, joins that assumed workers always finish. Each omission is a hardening item with a wire-visible symptom (<code>431</code> vs vanish, <code>400</code> vs garbage-route, exit <code>42</code> vs killed-by-signal).</p>
+<p>This lesson walks the omission list in order, turns every silent failure into a counted status or a clean shutdown, and finishes with the release checklist that keeps the defended core the artefact you actually ship.</p>
 <h2 id="1-the-header-cap-speaks-431--and-survives-its-own-close"><a class="header" href="#1-the-header-cap-speaks-431--and-survives-its-own-close">1. The header cap speaks: <code>431</code> — and survives its own close</a></h2>
 <pre><code class="language-c">#define MAX_HEADER 1024
 /* accumulation loop as in 6.12, then: */
@@ -263,7 +268,8 @@ if (getrlimit(RLIMIT_NOFILE, &amp;rl) == 0)
 </li>
 </ul>
 <h2 id="6-the-windows-twin-consoleservice-events-same-flag-pattern"><a class="header" href="#6-the-windows-twin-consoleservice-events-same-flag-pattern">6. The Windows twin: console/service events, same flag pattern</a></h2>
-<p>Windows programs receive shutdown intent through console control handlers (<code>SetConsoleCtrlHandler</code>) or service control codes rather than <code>SIGTERM</code> — different delivery, same discipline: the handler sets a flag (or signals an event), the poll/accept loop (<code>WSAPoll</code>, IOCP drain in 6.7’s proactor shape) notices within its tick, stops accepting, closes, and exits with its chosen code. The caps, the <code>431</code> drain, the timeout budgets (<code>DWORD</code> form, 6.9) and the audit arithmetic are platform-neutral C99 above the 6.2/6.9 seams. A service wrapper (Part 7) supplies the delivery; ForgeServe supplies the response.</p>
+<p>Windows programs receive shutdown intent through console control handlers (<code>SetConsoleCtrlHandler</code>) or service control codes rather than <code>SIGTERM</code> — different delivery, same discipline: the handler sets a flag (or signals an event), the poll/accept loop (<code>WSAPoll</code>, IOCP drain in 6.7’s proactor shape) notices within its tick, stops accepting, closes, and exits with its chosen code.</p>
+<p>The caps, the <code>431</code> drain, the timeout budgets (<code>DWORD</code> form, 6.9) and the audit arithmetic are platform-neutral C99 above the 6.2/6.9 seams. A service wrapper (Part 7) supplies the delivery; ForgeServe supplies the response.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--cap-breach-answer-half-close-drain"><a class="header" href="#card-1--cap-breach-answer-half-close-drain">Card 1 — cap breach: answer, half-close, drain</a></h3>
 <pre><code class="language-c">respond(fd, 431, "Request Header Fields Too Large", "headers too large\n");
@@ -306,7 +312,8 @@ _exit(42);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A forked hardened server (poll-tick accept loop, sequential handling to isolate the paths) faces the raw client four times: a good <code>GET /health</code>, the garbage request line, a 3000-byte headerless flood, then <code>SIGTERM</code>. The parent asserts <code>200</code>/<code>400</code>/<code>431</code>, the deliberate exit <code>42</code>, and a refused connection afterwards. <code>RLIMIT_NOFILE</code> sanity is checked before the listener exists. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>A forked hardened server (poll-tick accept loop, sequential handling to isolate the paths) faces the raw client four times: a good <code>GET /health</code>, the garbage request line, a 3000-byte headerless flood, then <code>SIGTERM</code>.</p>
+<p>The parent asserts <code>200</code>/<code>400</code>/<code>431</code>, the deliberate exit <code>42</code>, and a refused connection afterwards. <code>RLIMIT_NOFILE</code> sanity is checked before the listener exists. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.13: ForgeServe hardening miniature.
    The 6.12 core plus: 1024-byte header cap (431 + drain, never a
@@ -640,7 +647,9 @@ part6.13 checks=8 failed=0
 <li>Shipping without the self-test (§5 item 2): a hardening regression that turns <code>200</code> into <code>400</code> for good clients is invisible until production sends the first real request — the experiment’s good-before-garbage ordering exists to catch exactly that.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s release is this lesson’s server with 6.12’s threaded workers and 6.11’s config gate wired in front: same <code>431</code> drain, same <code>400</code> gate, same budgets (sized by config), same flag-and-tick shutdown draining joined workers. Ship it with the §5 checklist executed and recorded: build flags, self-test transcript, version string, audit line. A server whose failure modes are all <em>named statuses and a chosen exit code</em> is operable; one whose failures are hangs and resets is a pager waiting to happen. Part 7 wraps it as a service; Part 14 swaps its waiting mechanism; the hardening travels unchanged.</p>
+<p>ForgeServe’s release is this lesson’s server with 6.12’s threaded workers and 6.11’s config gate wired in front: same <code>431</code> drain, same <code>400</code> gate, same budgets (sized by config), same flag-and-tick shutdown draining joined workers.</p>
+<p>Ship it with the §5 checklist executed and recorded: build flags, self-test transcript, version string, audit line. A server whose failure modes are all <em>named statuses and a chosen exit code</em> is operable; one whose failures are hangs and resets is a pager waiting to happen.</p>
+<p>Part 7 wraps it as a service; Part 14 swaps its waiting mechanism; the hardening travels unchanged.</p>
 <h2 id="production-readiness-checklist--forgeserve-hardening-431400503-timeouts-graceful-shutdown"><a class="header" href="#production-readiness-checklist--forgeserve-hardening-431400503-timeouts-graceful-shutdown">Production readiness checklist — ForgeServe hardening: <code>431</code>/<code>400</code>/<code>503</code>, timeouts, graceful shutdown</a></h2>
 <p>The <code>## Production notes</code> and §5 checklist above name the release artefacts; this names the gates that require repeated-trial evidence (N≥20) and timed shutdown proof before a release signature — the miniature supplies n=1 untimed trials per path, not that evidence. (The hardened miniature hard-codes a 1024-byte header cap; production caps come from 6.11 config.)</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -671,7 +680,8 @@ part6.13 checks=8 failed=0
 <li><strong>Zero-timeout drill</strong>: <code>SO_RCVTIMEO = {0,0}</code> variant + silent client (Break-it 3). Pass = config audit refuses the zero; restored 1 s (miniature) budget evicts on schedule.</li>
 </ol>
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
-<p>Release unit = hardened binary + its config pair + recorded checklist evidence (§5: build flags, self-test transcript, version string, audit line). Rollback: signal the new release (graceful path above), confirm listener closed and chosen exit observed, start the previous binary+config on the same port under the 6.2 reuse rule. Never roll back by <code>kill -9</code> as the normal path, and never half-apply a rollback (new binary, old caps) — caps, timeouts, and fd audit move together.</p>
+<p>Release unit = hardened binary + its config pair + recorded checklist evidence (§5: build flags, self-test transcript, version string, audit line). Rollback: signal the new release (graceful path above), confirm listener closed and chosen exit observed, start the previous binary+config on the same port under the 6.2 reuse rule.</p>
+<p>Never roll back by <code>kill -9</code> as the normal path, and never half-apply a rollback (new binary, old caps) — caps, timeouts, and fd audit move together.</p>
 <h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
 <h3 id="forgeserve-production-readiness-dossier--composing-part-6-for-release"><a class="header" href="#forgeserve-production-readiness-dossier--composing-part-6-for-release">ForgeServe production readiness dossier — composing Part 6 for release</a></h3>
 <p>This dossier is the Part-6 capstone: how lessons 6.1–6.13 compose into one operable server, what it promises, and how the on-call proves or repairs it. Nothing here re-teaches a lesson; every line points back to the lesson gate that owns the evidence.</p>
@@ -757,7 +767,6 @@ part6.13 checks=8 failed=0
 <ul>
 <li><input disabled="" type="checkbox"> 6.13: ForgeServe hardening &amp; release — caps, budgets, graceful exit, audited envelope.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -810,6 +819,7 @@ part6.13 checks=8 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

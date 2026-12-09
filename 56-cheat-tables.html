@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Appendix D · Cheat Tables (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Appendices · Appendix D · Stop 163 of 169 · <a href="55-error-tables.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="57-glossary.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:96%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Appendix C told you what failure <em>means</em>. This page is what you recite <em>before</em> you write the happy path: the lifecycles and small integer tables every systems program lives by — signals and their default actions, exit-code conventions, open flags, and the five sequences (fd, <code>FILE*</code>, socket server, thread, process) you should be able to write from memory. The verified experiment prints the numeric tables straight from the system headers’ macros, because the first rule of every cheat table is: <strong>numbers come from macros, never from memory</strong> — signal and flag values differ between Linux, macOS and the BSDs.</p>
+<p>Appendix C told you what failure <em>means</em>. This page is what you recite <em>before</em> you write the happy path: the lifecycles and small integer tables every systems program lives by — signals and their default actions, exit-code conventions, open flags, and the five sequences (fd, <code>FILE*</code>, socket server, thread, process) you should be able to write from memory.</p>
+<p>The verified experiment prints the numeric tables straight from the system headers’ macros, because the first rule of every cheat table is: <strong>numbers come from macros, never from memory</strong> — signal and flag values differ between Linux, macOS and the BSDs.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Any part of the book; this is a reference appendix you grow into. Signal defaults are taught properly in Part 2, flags in Part 1, processes in Part 2, sockets in Part 6.</li>
@@ -241,7 +246,8 @@
 </tbody>
 </table>
 </div>
-<p>Conventions to internalise: (a) anything past 1 is a <em>project</em> contract — write yours in the README (Part 15); (b) shells encode death-by-signal as <code>128 + signum</code> (<code>SIGTERM</code> death shows as 143) — that is shell arithmetic, not a code your program returns; (c) POSIX wait status carries only the low 8 bits on Linux (<code>WEXITSTATUS</code>), so <code>return 300;</code> from <code>main</code> is observed by the parent as 44. Test it mentally: 300 mod 256 = 44 (299 would give 43). Keep codes within 0–255.</p>
+<p>Conventions to internalise: (a) anything past 1 is a <em>project</em> contract — write yours in the README (Part 15); (b) shells encode death-by-signal as <code>128 + signum</code> (<code>SIGTERM</code> death shows as 143) — that is shell arithmetic, not a code your program returns; (c) POSIX wait status carries only the low 8 bits on Linux (<code>WEXITSTATUS</code>), so <code>return 300;</code> from <code>main</code> is observed by the parent as 44.</p>
+<p>Test it mentally: 300 mod 256 = 44 (299 would give 43). Keep codes within 0–255.</p>
 <h2 id="3-open-flag-cheat-table"><a class="header" href="#3-open-flag-cheat-table">3. Open-flag cheat table</a></h2>
 <div class="table-wrapper">
 <table>
@@ -260,7 +266,8 @@
 </tbody>
 </table>
 </div>
-<p>The trap row is the first one: <code>O_RDONLY == 0</code>, so <code>if (flags &amp; O_RDONLY)</code> is <em>always false</em>. Extract the access mode as a masked field: <code>int mode = flags &amp; O_ACCMODE;</code> then compare <code>mode == O_RDONLY</code>. Bit flags (<code>O_CREAT</code>, <code>O_TRUNC</code>, …) are tested with <code>&amp;</code>; the access-mode field is compared after masking. Part 6’s non-blocking sockets reuse exactly this bug pattern with <code>O_NONBLOCK</code> done right.</p>
+<p>The trap row is the first one: <code>O_RDONLY == 0</code>, so <code>if (flags &amp; O_RDONLY)</code> is <em>always false</em>. Extract the access mode as a masked field: <code>int mode = flags &amp; O_ACCMODE;</code> then compare <code>mode == O_RDONLY</code>. Bit flags (<code>O_CREAT</code>, <code>O_TRUNC</code>, …) are tested with <code>&amp;</code>; the access-mode field is compared after masking.</p>
+<p>Part 6’s non-blocking sockets reuse exactly this bug pattern with <code>O_NONBLOCK</code> done right.</p>
 <h2 id="4-lifecycle-cheats-recite-these"><a class="header" href="#4-lifecycle-cheats-recite-these">4. Lifecycle cheats (recite these)</a></h2>
 <p><strong>fd</strong> — <code>open</code> → <code>read</code>/<code>write</code> (loop until 0 or -1; short counts are normal) → <code>lseek</code> (optional) → <code>close</code>. Every <code>open</code> success owes exactly one <code>close</code>.</p>
 <p><strong>FILE*</strong> — <code>fopen</code> → <code>fread</code>/<code>fwrite</code> (check the <em>item count</em> <code>fread</code>/<code>fwrite</code> return, and the <code>FILE *</code> for <code>NULL</code> after <code>fopen</code>) → <code>fflush</code> → <code>fclose</code> (which flushes and closes; never <code>fclose</code> twice). stdio adds buffering between you and the fd — <code>fflush</code> is the visible seam.</p>
@@ -512,9 +519,11 @@ cheat checks=3 failed=0
 <li>Locking a <em>copy</em> of a mutex struct (Part 4): the lifecycle is per-object, not per-name.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Generate cheat tables from the headers in CI — compile a tiny printer like the experiment on each platform target and diff it against the committed table; a changed macro value fails the build loudly instead of your port failing quietly at 3 a.m. The same for signal defaults: they are contractual (POSIX), so a table diff there means someone changed OS, not that your table rotted.</p>
+<p>Generate cheat tables from the headers in CI — compile a tiny printer like the experiment on each platform target and diff it against the committed table; a changed macro value fails the build loudly instead of your port failing quietly at 3 a.m.</p>
+<p>The same for signal defaults: they are contractual (POSIX), so a table diff there means someone changed OS, not that your table rotted.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the five lifecycles (§4) without looking; (2) state which two signals cannot be caught and why they exist; (3) explain the <code>O_RDONLY == 0</code> trap and the mask-then-compare fix; (4) give the exit codes 0/1/2/126/127 and the shell <code>128+n</code> rule; (5) binary-search the printed signal table for 14 and state the probe path. If any answer is fuzzy, re-run the experiment with lab 4 (scrambled signal order, no <code>qsort</code>) and watch lookup 9 miss.</p>
+<p>Before moving on, you should be able to: (1) recite the five lifecycles (§4) without looking; (2) state which two signals cannot be caught and why they exist; (3) explain the <code>O_RDONLY == 0</code> trap and the mask-then-compare fix; (4) give the exit codes 0/1/2/126/127 and the shell <code>128+n</code> rule; (5) binary-search the printed signal table for 14 and state the probe path.</p>
+<p>If any answer is fuzzy, re-run the experiment with lab 4 (scrambled signal order, no <code>qsort</code>) and watch lookup 9 miss.</p>
 <h2 id="production-readiness-checklist--appendix-d-cheat-tables-as-generated-platform-checked-constants"><a class="header" href="#production-readiness-checklist--appendix-d-cheat-tables-as-generated-platform-checked-constants">Production readiness checklist — Appendix D: cheat tables as generated, platform-checked constants</a></h2>
 <div class="table-wrapper">
 <table>
@@ -537,7 +546,6 @@ Thresholds and drills above are the local expression of those part gates.</p>
 <ul>
 <li><input disabled="" type="checkbox"> Appendix D: Cheat Tables — tables recited, lookups reproduced.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -590,6 +598,7 @@ Thresholds and drills above are the local expression of those part gates.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

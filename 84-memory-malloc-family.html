@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,10 +176,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 3.1 malloc Family (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 3 · Lesson 3.1 · Stop 23 of 169 · <a href="83-mini-shell.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="85-stack-vs-heap.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:14%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every other allocation story in this book — stack frames, <code>mmap</code> regions, file mappings, arenas, pools — eventually answers to one small family: <code>malloc</code>, <code>calloc</code>, <code>realloc</code>, <code>free</code>, and the aligned cousins <code>posix_memalign</code> / <code>aligned_alloc</code>. This lesson treats that family the way a systems engineer must: not as “give me N bytes”, but as a <em>contract</em> with five clauses — alignment, initialisation, failure behaviour, overflow behaviour, and ownership lifetime. <code>malloc</code> returns uninitialised memory aligned for any object; <code>calloc</code> returns zeroes and, crucially, refuses a multiplication that would wrap; <code>realloc</code> preserves the common prefix, may move the block, and on failure leaves the original block untouched; <code>free(NULL)</code> is a no-op while freeing anything else twice is undefined behaviour. The experiment proves each clause as a relationship — distinct, aligned, zeroed, prefix-preserved, overflow-refused — never as a raw pointer value, because addresses are the one thing about the heap you may never depend on.</p>
-<p>Beneath the family sit three systems facts that explain almost every production incident. First, <strong>rounding</strong>: the allocator serves your request from internal chunks rounded up to a size class plus a header, and a large request (over glibc’s mmap threshold, 128 KiB by default) bypasses the heap arena entirely and becomes a private anonymous <code>mmap</code> — Lesson 3.4’s machinery already at work. Second, <strong>overcommit</strong>: on Linux a successful <code>malloc</code> is a promise the kernel mostly intends to keep, not a guarantee — <code>malloc(3)</code> NOTES say so explicitly; under memory pressure the OOM killer may end the process faulting those pages in (3.3). Third, <strong>fragmentation</strong>: freeing creates holes; a heap can hold plenty of free bytes and still refuse a large contiguous request. Part 11 builds custom allocators on top of exactly these facts.</p>
+<p>Every other allocation story in this book — stack frames, <code>mmap</code> regions, file mappings, arenas, pools — eventually answers to one small family: <code>malloc</code>, <code>calloc</code>, <code>realloc</code>, <code>free</code>, and the aligned cousins <code>posix_memalign</code> / <code>aligned_alloc</code>.</p>
+<p>This lesson treats that family the way a systems engineer must: not as “give me N bytes”, but as a <em>contract</em> with five clauses — alignment, initialisation, failure behaviour, overflow behaviour, and ownership lifetime. <code>malloc</code> returns uninitialised memory aligned for any object; <code>calloc</code> returns zeroes and, crucially, refuses a multiplication that would wrap; <code>realloc</code> preserves the common prefix, may move the block, and on failure leaves the original block untouched; <code>free(NULL)</code> is a no-op while freeing anything else twice is undefined behaviour. The experiment proves each clause as a relationship — distinct, aligned, zeroed, prefix-preserved, overflow-refused — never as a raw pointer value, because addresses are the one thing about the heap you may never depend on.</p>
+<p>Beneath the family sit three systems facts that explain almost every production incident. First, <strong>rounding</strong>: the allocator serves your request from internal chunks rounded up to a size class plus a header, and a large request (over glibc’s mmap threshold, 128 KiB by default) bypasses the heap arena entirely and becomes a private anonymous <code>mmap</code> — Lesson 3.4’s machinery already at work.</p>
+<p>Second, <strong>overcommit</strong>: on Linux a successful <code>malloc</code> is a promise the kernel mostly intends to keep, not a guarantee — <code>malloc(3)</code> NOTES say so explicitly; under memory pressure the OOM killer may end the process faulting those pages in (3.3).</p>
+<p>Third, <strong>fragmentation</strong>: freeing creates holes; a heap can hold plenty of free bytes and still refuse a large contiguous request. Part 11 builds custom allocators on top of exactly these facts.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.3: pointers, arrays, and <code>sizeof</code> — allocation sizes are byte counts, and pointer arithmetic is only defined inside one allocated object.</li>
@@ -197,7 +204,8 @@
 <li><strong>Ownership</strong>: who must call <code>free</code> exactly once, and who may assume the block stays put — <code>realloc</code> is the one family member allowed to move it.</li>
 </ul>
 <h2 id="bridge-from-part-2"><a class="header" href="#bridge-from-part-2">Bridge from Part 2</a></h2>
-<p>Part 2 managed processes: <code>fork</code> copies an address space, <code>execve</code> replaces it, <code>wait</code> harvests the dead. Every one of those verbs silently assumes the memory model this Part now opens up. <code>fork</code>’s surprising cheapness is copy-on-write (3.3). A leaked allocation matters because a daemon (2.7) never exits to let the kernel tidy up. And Part 11’s arena allocators will replace this exact family with <code>mmap</code>-backed bump pointers. We start where all of it starts: the four functions every C program already calls.</p>
+<p>Part 2 managed processes: <code>fork</code> copies an address space, <code>execve</code> replaces it, <code>wait</code> harvests the dead. Every one of those verbs silently assumes the memory model this Part now opens up. <code>fork</code>’s surprising cheapness is copy-on-write (3.3). A leaked allocation matters because a daemon (2.7) never exits to let the kernel tidy up.</p>
+<p>And Part 11’s arena allocators will replace this exact family with <code>mmap</code>-backed bump pointers. We start where all of it starts: the four functions every C program already calls.</p>
 <h2 id="1-the-contract-function-by-function"><a class="header" href="#1-the-contract-function-by-function">1. The contract, function by function</a></h2>
 <p><strong>Fact-checked against <code>malloc(3)</code> (man-pages 6.19) and POSIX.1-2024:</strong></p>
 <pre><code class="language-c">#include &lt;stdlib.h&gt;
@@ -218,7 +226,8 @@ void *aligned_alloc(size_t alignment, size_t size);   /* C11/C17 */
 <li><strong>Thread safety.</strong> <code>malloc(3)</code>’s ATTRIBUTES table: <strong>MT-Safe</strong>. Internally glibc serialises arena metadata with mutexes and, on contention, spawns extra arenas (each 64 MiB of <code>mmap</code>/<code>brk</code> space) so threads stop fighting over one lock. MT-Safe means the <em>functions</em> are safe under concurrency — it says nothing about your data in the block, which remains yours to synchronise (Part 4).</li>
 </ul>
 <h2 id="2-rounding-thresholds-and-where-large-blocks-really-come-from"><a class="header" href="#2-rounding-thresholds-and-where-large-blocks-really-come-from">2. Rounding, thresholds, and where large blocks really come from</a></h2>
-<p>Ask for 100 bytes and the allocator rounds up: chunk header (typically 16 bytes on 64-bit glibc) plus the request rounded to a 16-byte size class, carved from a free list or the arena top. Ask for 200 KiB and, above the default <code>MMAP_THRESHOLD</code> of 128 KiB, glibc silently switches strategy: the block becomes a page-aligned private anonymous <code>mmap</code> (rounded up to whole pages, 4096 bytes typically), and <code>free</code> becomes <code>munmap</code>. Three consequences worth internalising now:</p>
+<p>Ask for 100 bytes and the allocator rounds up: chunk header (typically 16 bytes on 64-bit glibc) plus the request rounded to a 16-byte size class, carved from a free list or the arena top.</p>
+<p>Ask for 200 KiB and, above the default <code>MMAP_THRESHOLD</code> of 128 KiB, glibc silently switches strategy: the block becomes a page-aligned private anonymous <code>mmap</code> (rounded up to whole pages, 4096 bytes typically), and <code>free</code> becomes <code>munmap</code>. Three consequences worth internalising now:</p>
 <ul>
 <li><strong>Usable size is not request size.</strong> glibc exposes <code>malloc_usable_size</code> (non-POSIX, glibc/BSD only) because the slack is real and occasionally useful for <code>realloc</code> in-place growth — but writing into slack beyond your request is still outside your object and undefined by the C abstract machine.</li>
 <li><strong>The threshold adapts.</strong> When a large mmap-backed block is freed, glibc may raise the threshold (up to 32 MiB on 64-bit) so similar sizes next time stay in the arena; <code>mallopt(M_MMAP_THRESHOLD, …)</code> and <code>MALLOC_MMAP_THRESHOLD_</code> tune it. jemalloc and mimalloc (3.6, Part 11) replace this whole machinery with size-class spans.</li>
@@ -234,7 +243,8 @@ void *aligned_alloc(size_t alignment, size_t size);   /* C11/C17 */
 if (tmp == NULL) { /* old block still valid in p: handle, then free(p) */ }
 else p = tmp;
 </code></pre>
-<p>The experiment proves the underlying relationships directly: <code>realloc(NULL, 16)</code> behaves as <code>malloc</code>, growing 16→64 keeps the first 16 bytes we stamped with <code>0xA0…</code>, shrinking 64→8 keeps the first 8. (Whether the block <em>moved</em> is deliberately not printed — on a fresh heap it usually does not move for small growths, and after ASan’s allocator it may; portability forbids caring either way. Code that cares has a bug.)</p>
+<p>The experiment proves the underlying relationships directly: <code>realloc(NULL, 16)</code> behaves as <code>malloc</code>, growing 16→64 keeps the first 16 bytes we stamped with <code>0xA0…</code>, shrinking 64→8 keeps the first 8.</p>
+<p>(Whether the block <em>moved</em> is deliberately not printed — on a fresh heap it usually does not move for small growths, and after ASan’s allocator it may; portability forbids caring either way. Code that cares has a bug.)</p>
 <p>Overflow guarding, as the experiment’s <code>checked_calloc</code>, is one divide:</p>
 <pre><code class="language-c">static void *checked_calloc(size_t n, size_t size)
 {
@@ -244,7 +254,8 @@ else p = tmp;
 </code></pre>
 <p>Prefer <code>reallocarray</code>/<code>calloc</code> where available — they do this check in the library, in <code>errno</code>-setting form — and use your own guard as the portable fallback. Part 11 turns this snippet into an allocator-wide policy.</p>
 <h2 id="4-alignment-beyond-the-default-and-what-free-really-requires"><a class="header" href="#4-alignment-beyond-the-default-and-what-free-really-requires">4. Alignment beyond the default, and what <code>free</code> really requires</a></h2>
-<p><code>posix_memalign(&amp;p, 64, 128)</code> (POSIX.1-2001) returns an error <em>number</em> (it does not set <code>errno</code>, and since POSIX.1-2008 it must not modify <code>*memptr</code> on failure); alignment must be a power of two and a multiple of <code>sizeof(void *)</code>. <code>aligned_alloc(alignment, size)</code> (C11, repaired by DR460/C17) returns a pointer in the <code>malloc</code> style, <code>errno</code> on error, and may be freed with <code>free</code>. Notes that matter in practice:</p>
+<p><code>posix_memalign(&amp;p, 64, 128)</code> (POSIX.1-2001) returns an error <em>number</em> (it does not set <code>errno</code>, and since POSIX.1-2008 it must not modify <code>*memptr</code> on failure); alignment must be a power of two and a multiple of <code>sizeof(void *)</code>. <code>aligned_alloc(alignment, size)</code> (C11, repaired by DR460/C17) returns a pointer in the <code>malloc</code> style, <code>errno</code> on error, and may be freed with <code>free</code>.</p>
+<p>Notes that matter in practice:</p>
 <ul>
 <li>Cache-line and DMA buffers want 64-byte (or device-specific, <code>pathconf(_PC_REC_XFER_ALIGN)</code>) alignment — the default 16-byte <code>malloc</code> alignment is <em>not</em> enough, which is why the experiment demands 64 and asserts <code>ptr % 64 == 0</code> as a relationship.</li>
 <li>Over-aligned allocations cost extra space: the allocator stores the original pointer just before the aligned payload. That is why aligned blocks must be freed through the normal <code>free</code> — the allocator knows how to walk back — and why on Windows <code>_aligned_malloc</code> blocks <strong>must</strong> go to <code>_aligned_free</code>, never <code>free</code> (§5).</li>
@@ -488,7 +499,9 @@ part3.1 checks=8 failed=0
 <li><strong>Comparing or subtracting pointers from different allocations</strong> — defined only within one object; the experiment compares addresses as integers for <em>relationships</em>, which is observably different from C pointer arithmetic across objects.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) will allocate per connection under a thread pool where glibc arena contention becomes visible above ~8 busy threads — measure with <code>mallinfo2</code>/arena statistics (3.5) before reaching for jemalloc. TailForge (Part 11) replaces this family twice over: first with an arena that bump-allocates from one <code>mmap</code> region and frees wholesale, then with a segregated free-list allocator — both still obeying §1’s contract toward their callers. The discipline that survives every replacement: checked multiplies at trust boundaries (<code>count</code> from the wire is attacker input), <code>NULL</code> checks with <code>errno</code> logged, temporary-pointer <code>realloc</code>, and exactly-one-<code>free</code> ownership documented per type.</p>
+<p>ForgeServe (Part 6) will allocate per connection under a thread pool where glibc arena contention becomes visible above ~8 busy threads — measure with <code>mallinfo2</code>/arena statistics (3.5) before reaching for jemalloc.</p>
+<p>TailForge (Part 11) replaces this family twice over: first with an arena that bump-allocates from one <code>mmap</code> region and frees wholesale, then with a segregated free-list allocator — both still obeying §1’s contract toward their callers.</p>
+<p>The discipline that survives every replacement: checked multiplies at trust boundaries (<code>count</code> from the wire is attacker input), <code>NULL</code> checks with <code>errno</code> logged, temporary-pointer <code>realloc</code>, and exactly-one-<code>free</code> ownership documented per type.</p>
 <h2 id="production-readiness-checklist--malloc-ownership-checked-sizes-and-the-oom-path"><a class="header" href="#production-readiness-checklist--malloc-ownership-checked-sizes-and-the-oom-path">Production readiness checklist — malloc ownership, checked sizes, and the OOM path</a></h2>
 <p>The paragraph above names where this family ends up in ForgeServe and TailForge; this gate is the
 evidence required before <em>your</em> allocation sites ship behind it. No site ships on the experiment’s
@@ -539,7 +552,6 @@ allocation <em>size</em>, version it with the format.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 3.1: malloc family — the five-clause contract, rounding, overflow guards, and the Windows heap/VirtualAlloc spine.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -592,6 +604,7 @@ allocation <em>size</em>, version it with the format.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

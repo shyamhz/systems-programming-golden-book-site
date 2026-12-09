@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.6 State Machines (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.6 · Stop 110 of 169 · <a href="171-backpressure.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="173-tailforge-event-core.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:65%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A byte stream has no respect for your buffer sizes. The header arrives split across two reads, the length byte lands alone, the body straddles a scheduling boundary — and a handler written as “read a message, parse a message” corrupts or wedges on the first unlucky chunking. The fix is a quarter-century old and fits in a <code>switch</code>: an explicit per-connection state machine fed byte by byte (or chunk by chunk, <em>through</em> the same transition function), where chunk boundaries are invisible because the machine’s state — not the read’s result — remembers where you are. This lesson builds the smallest honest protocol machine (<code>A</code>, length, body; states HDR→LEN→BODY→DONE, anything unexpected → ERR), feeds it through real <code>poll</code> reads in 2-byte and 1-byte chunks, and asserts the property that matters: same bytes, any chunking, same transitions, same payload.</p>
+<p>A byte stream has no respect for your buffer sizes. The header arrives split across two reads, the length byte lands alone, the body straddles a scheduling boundary — and a handler written as “read a message, parse a message” corrupts or wedges on the first unlucky chunking.</p>
+<p>The fix is a quarter-century old and fits in a <code>switch</code>: an explicit per-connection state machine fed byte by byte (or chunk by chunk, <em>through</em> the same transition function), where chunk boundaries are invisible because the machine’s state — not the read’s result — remembers where you are.</p>
+<p>This lesson builds the smallest honest protocol machine (<code>A</code>, length, body; states HDR→LEN→BODY→DONE, anything unexpected → ERR), feeds it through real <code>poll</code> reads in 2-byte and 1-byte chunks, and asserts the property that matters: same bytes, any chunking, same transitions, same payload.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 14.2: dispatch feeds handlers arbitrary read sizes; the FSM is what a handler <em>is</em> downstream of <code>read</code>.</li>
@@ -194,7 +200,8 @@
 <li><strong>Output state</strong>: the write-side twin (offset into a pending buffer) — partial writes resume from state, §14.5’s queue made per-connection.</li>
 </ul>
 <h2 id="bridge-from-145"><a class="header" href="#bridge-from-145">Bridge from 14.5</a></h2>
-<p>14.5 bounded <em>how much</em> data may wait; this lesson governs <em>what the waiting data means</em>. A bounded queue feeding a parser that assumes message-aligned reads is still broken — the bound protected memory while the parser wedged on a split header. Conversely, a correct FSM fed by an unbounded accumulator still drowns. The two lessons are the two halves of stream handling: §14.5 the quantities, §14.6 the grammar.</p>
+<p>14.5 bounded <em>how much</em> data may wait; this lesson governs <em>what the waiting data means</em>. A bounded queue feeding a parser that assumes message-aligned reads is still broken — the bound protected memory while the parser wedged on a split header. Conversely, a correct FSM fed by an unbounded accumulator still drowns.</p>
+<p>The two lessons are the two halves of stream handling: §14.5 the quantities, §14.6 the grammar.</p>
 <h2 id="1-the-transition-function-total-small-and-hostile-to-surprises"><a class="header" href="#1-the-transition-function-total-small-and-hostile-to-surprises">1. The transition function: total, small, and hostile to surprises</a></h2>
 <p>The experiment’s machine, in full:</p>
 <pre><code class="language-c">enum { ST_HDR, ST_LEN, ST_BODY, ST_DONE, ST_ERR };
@@ -216,11 +223,16 @@
 <pre><code class="language-text">chunked  state=3 transitions=3 payload=xyz
 bytewise state=3 transitions=3 payload=xyz
 </code></pre>
-<p>That agreement is the whole point of Part 14’s stream discipline in one output pair: the scheduler, the pipe capacity, the peer’s write sizes — none of them are protocol inputs. Concretely, this kills a class of bugs that otherwise ships: handlers that parse “whatever <code>read</code> returned” as a unit (works in loopback tests, wedges under real segmentation), and handlers whose header state secretly assumes the length byte rides along in the same read.</p>
-<p>The property generalises into a testing recipe worth stealing: for any protocol message, split the byte stream at <em>every</em> position (plus 1-byte and random chunkings driven by a seeded PRNG), assert identical final state, transition count, and payload. If your machine fails any split, the split is a counterexample the network will eventually find first. §14.7’s core feeds its sources through exactly this discipline.</p>
+<p>That agreement is the whole point of Part 14’s stream discipline in one output pair: the scheduler, the pipe capacity, the peer’s write sizes — none of them are protocol inputs.</p>
+<p>Concretely, this kills a class of bugs that otherwise ships: handlers that parse “whatever <code>read</code> returned” as a unit (works in loopback tests, wedges under real segmentation), and handlers whose header state secretly assumes the length byte rides along in the same read.</p>
+<p>The property generalises into a testing recipe worth stealing: for any protocol message, split the byte stream at <em>every</em> position (plus 1-byte and random chunkings driven by a seeded PRNG), assert identical final state, transition count, and payload.</p>
+<p>If your machine fails any split, the split is a counterexample the network will eventually find first. §14.7’s core feeds its sources through exactly this discipline.</p>
 <p>Efficiency footnote: byte-at-a-time feeding is the <em>correctness</em> baseline, not a performance requirement. A chunk-wise fast path that scans a whole buffer through the same transition logic (memcpy for BODY spans, bounds-checked) preserves invariance by construction — the invariant is about the transition function, not the loop that calls it.</p>
 <h2 id="3-the-output-side-is-a-state-machine-too"><a class="header" href="#3-the-output-side-is-a-state-machine-too">3. The output side is a state machine too</a></h2>
-<p>Reads get the glory; writes get the wedges. A nonblocking <code>write</code> returning short (or <code>EAGAIN</code>) leaves a remainder whose resumption point is pure state: <em>which message, which offset</em>. The disciplined shape mirrors §14.5’s queue per connection: pending buffer + <code>sent</code> offset + a <code>want_write</code> flag that arms <code>POLLOUT</code> interest only while <code>sent &lt; total</code> (the readiness gate, §14.5 Card 2). On <code>POLLOUT</code>, resume from the offset; on completion, advance the <em>write</em> FSM (IDLE→SENDING→IDLE) and disarm. Partial-write bugs (“drop the tail of the message”) are indistinguishable in tests from correct code until a large or slow peer arrives — the offset state is what makes them structurally impossible. The same holds for the proactor twin: a completion reporting fewer bytes than initiated is a state the handler must record, not a surprise to ignore.</p>
+<p>Reads get the glory; writes get the wedges. A nonblocking <code>write</code> returning short (or <code>EAGAIN</code>) leaves a remainder whose resumption point is pure state: <em>which message, which offset</em>.</p>
+<p>The disciplined shape mirrors §14.5’s queue per connection: pending buffer + <code>sent</code> offset + a <code>want_write</code> flag that arms <code>POLLOUT</code> interest only while <code>sent &lt; total</code> (the readiness gate, §14.5 Card 2). On <code>POLLOUT</code>, resume from the offset; on completion, advance the <em>write</em> FSM (IDLE→SENDING→IDLE) and disarm.</p>
+<p>Partial-write bugs (“drop the tail of the message”) are indistinguishable in tests from correct code until a large or slow peer arrives — the offset state is what makes them structurally impossible.</p>
+<p>The same holds for the proactor twin: a completion reporting fewer bytes than initiated is a state the handler must record, not a surprise to ignore.</p>
 <p>Timeouts attach to states, not connections: a BODY state that never completes is slowloris-shaped, and §14.4’s timers exist to bound <em>state residence time</em> (arm on entering HDR, disarm on DONE/ERR). State machines tell timers where to look; timers make state machines honest about adversaries.</p>
 <h2 id="4-from-one-switch-to-a-maintained-machine"><a class="header" href="#4-from-one-switch-to-a-maintained-machine">4. From one switch to a maintained machine</a></h2>
 <p>Growth rules that keep the miniature honest at production scale:</p>
@@ -231,7 +243,10 @@ bytewise state=3 transitions=3 payload=xyz
 <li><strong>Table vs switch</strong>: a <code>(state × input-class)</code> action table compiles the same discipline into data; choose when the class count makes the switch unwieldy. Either way the table/switch must be <em>total</em> — a missing cell is an ERR transition you forgot to write.</li>
 </ul>
 <h2 id="5-the-windows-twin-state-lives-in-the-overlapped-context"><a class="header" href="#5-the-windows-twin-state-lives-in-the-overlapped-context">5. The Windows twin: state lives in the overlapped context</a></h2>
-<p>IOCP code needs the same machine with different storage: each connection’s context struct embeds its <code>OVERLAPPED</code> (the completion’s identity, §14.3) beside <code>state</code>, offsets, and buffers. The transitions are completion-driven rather than byte-driven — ACCEPTED→READING (post read), completion→PROCESSING→WRITING (post write)→READING — but the rules transfer verbatim: total transitions, ERR sink on unexpected completion/error, length validated before body buffers are sized, DONE defined (next read posted only from the processing-completion handler). The chunk-invariance property becomes <em>operation-splitting</em> invariance: a read completing short, or a frame split across two completions, lands in the same state with the same payload. Code review question for both platforms: “show me the transition that handles the unexpected input in this state” — if the answer is a shrug, the machine is incomplete.</p>
+<p>IOCP code needs the same machine with different storage: each connection’s context struct embeds its <code>OVERLAPPED</code> (the completion’s identity, §14.3) beside <code>state</code>, offsets, and buffers.</p>
+<p>The transitions are completion-driven rather than byte-driven — ACCEPTED→READING (post read), completion→PROCESSING→WRITING (post write)→READING — but the rules transfer verbatim: total transitions, ERR sink on unexpected completion/error, length validated before body buffers are sized, DONE defined (next read posted only from the processing-completion handler).</p>
+<p>The chunk-invariance property becomes <em>operation-splitting</em> invariance: a read completing short, or a frame split across two completions, lands in the same state with the same payload.</p>
+<p>Code review question for both platforms: “show me the transition that handles the unexpected input in this state” — if the answer is a shrug, the machine is incomplete.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-feeder-chunking-proof-by-construction"><a class="header" href="#card-1--the-feeder-chunking-proof-by-construction">Card 1 — the feeder (chunking-proof by construction)</a></h3>
 <pre><code class="language-c">static void fsm_feed(struct fsm *f, unsigned char b) {
@@ -280,7 +295,8 @@ if (sent == total) { sent = 0; /* next message or disarm */ }
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four runs through a real pipe + <code>poll(…, 0)</code> harness: valid message in 2-byte chunks, valid message bytewise, bad header, trailing byte after DONE. Transition counts asserted per run, and payloads asserted on the valid and trailing-byte runs (the bad-header run asserts state and transitions; its payload is not asserted). Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Four runs through a real pipe + <code>poll(…, 0)</code> harness: valid message in 2-byte chunks, valid message bytewise, bad header, trailing byte after DONE. Transition counts asserted per run, and payloads asserted on the valid and trailing-byte runs (the bad-header run asserts state and transitions; its payload is not asserted).</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 14.6: protocol state machine miniature.
    Wire format: 'A' &lt;len '1'..'9'&gt; &lt;len payload bytes&gt;.
@@ -463,7 +479,8 @@ part14.6 checks=5 failed=0
 <li>Global/static FSM state shared across connections: dispatch (§14.2) interleaves sources; state must be per-source.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s record framing (§14.7 consumes it) and every protocol in Part 6’s server chapters run this exact feeder shape. Keep the transition counters in metrics: a rising ERR-entry rate is a protocol-skew or attack signal long before payload checks notice. When a protocol revs, the transition-count diffs from lab 1’s property test are the reviewable artifact — state machines make protocol changes auditable in a way handler spaghetti never will.</p>
+<p>TailForge’s record framing (§14.7 consumes it) and every protocol in Part 6’s server chapters run this exact feeder shape. Keep the transition counters in metrics: a rising ERR-entry rate is a protocol-skew or attack signal long before payload checks notice.</p>
+<p>When a protocol revs, the transition-count diffs from lab 1’s property test are the reviewable artifact — state machines make protocol changes auditable in a way handler spaghetti never will.</p>
 <h2 id="production-readiness-checklist--state-machine-total-chunk-invariant-and-length-checked-before-storage"><a class="header" href="#production-readiness-checklist--state-machine-total-chunk-invariant-and-length-checked-before-storage">Production readiness checklist — state machine total, chunk-invariant, and length-checked before storage</a></h2>
 <p>Beyond the Production notes above, the transition table is a protocol document: every (state, input) cell has a named outcome, and ERR entries are counted like security events.</p>
 <div class="table-wrapper">
@@ -492,14 +509,15 @@ part14.6 checks=5 failed=0
 <li>Every-split drill: all split positions of a framed message through fresh FSM instances. Expected signal: DONE with identical payload/counts each time. Pass = all splits equal; fail = any chunk-dependent outcome.</li>
 <li>Buried-message drill: bad header <code>B</code>, then a valid frame. Expected signal: ERR sink holds; the valid-looking frame is refused. Pass = sink behaviour in the shipped table; fail = recovery into HDR.</li>
 </ol>
-<p>Rollback / containment: protocol versioning lives in the frame (the <code>A</code> header class here): a rollback keeps the old table accepting the old version and rejecting the new with a counted ERR — never “best effort” acceptance. State is per-connection runtime state, dropped on rollback restart. Never half-apply: do not ship a new length rule on the write side while the read side still validates at the old bound.</p>
+<p>Rollback / containment: protocol versioning lives in the frame (the <code>A</code> header class here): a rollback keeps the old table accepting the old version and rejecting the new with a counted ERR — never “best effort” acceptance. State is per-connection runtime state, dropped on rollback restart.</p>
+<p>Never half-apply: do not ship a new length rule on the write side while the read side still validates at the old bound.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the five states and the outcome of every (state, input-class) pair; (2) state and sketch the test for chunk invariance; (3) explain why length validation lives at the LEN transition; (4) describe output-offset state and its <code>POLLOUT</code> gating; (5) map the machine onto an IOCP context struct. If (2) is fuzzy, lab 1 is mandatory — run every split before moving on.</p>
+<p>Before moving on, you should be able to: (1) recite the five states and the outcome of every (state, input-class) pair; (2) state and sketch the test for chunk invariance; (3) explain why length validation lives at the LEN transition; (4) describe output-offset state and its <code>POLLOUT</code> gating; (5) map the machine onto an IOCP context struct.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory — run every split before moving on.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.6: State Machines — total transitions, chunk invariance, and the ERR sink.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -552,6 +570,7 @@ part14.6 checks=5 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

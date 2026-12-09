@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 19 · Lesson 19.8 · Stop 157 of 169 · <a href="51-terminal-dashboard.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="51-tailforge-v1-integration.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:93%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A watcher that is correct on a quiet machine can still fail in production: editors rewrite a file twenty times while saving, a burst of build output floods the event queue, and log rotation swaps the file under your feet. This lesson adds the three standard defences — debounce (coalesce bursts per file), a bounded output queue with a drop-oldest policy and a visible drop counter, and rotation detection by file identity (device + inode), distinct from truncation (file shrank). The verified experiment runs all three on one deterministic tick loop, including a real bug we found and fixed while building it: a stat helper that overwrote the stored identity before the comparison, silently disabling rotation detection.</p>
+<p>A watcher that is correct on a quiet machine can still fail in production: editors rewrite a file twenty times while saving, a burst of build output floods the event queue, and log rotation swaps the file under your feet.</p>
+<p>This lesson adds the three standard defences — debounce (coalesce bursts per file), a bounded output queue with a drop-oldest policy and a visible drop counter, and rotation detection by file identity (device + inode), distinct from truncation (file shrank).</p>
+<p>The verified experiment runs all three on one deterministic tick loop, including a real bug we found and fixed while building it: a stat helper that overwrote the stored identity before the comparison, silently disabling rotation detection.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>19.1 poll watcher core (scan/diff events), 19.2 platform backends (overflow resync), 19.5 log follower (offset tracking, truncation).</li>
@@ -194,7 +200,8 @@
 <li><strong>Truncation</strong>: the same file became shorter than your offset (e.g. copytruncate).</li>
 </ul>
 <h2 id="bridge-from-197"><a class="header" href="#bridge-from-197">Bridge from 19.7</a></h2>
-<p>The dashboard renders whatever the pipeline emits. In 19.1–19.6 we emitted every raw change; real editors and build tools do not produce single clean changes — an atomic save is create-temp/write/rename, a formatter touches a file repeatedly, and <code>make -j</code> can create hundreds of files in one tick batch. Without defences the dashboard flickers, the snapshot store fills with near-duplicates, and a slow consumer loses events silently. This lesson hardens the middle of the pipeline: raw events enter a debouncer, debounced events enter a bounded queue, and the log follower gains identity-aware rotation handling.</p>
+<p>The dashboard renders whatever the pipeline emits. In 19.1–19.6 we emitted every raw change; real editors and build tools do not produce single clean changes — an atomic save is create-temp/write/rename, a formatter touches a file repeatedly, and <code>make -j</code> can create hundreds of files in one tick batch.</p>
+<p>Without defences the dashboard flickers, the snapshot store fills with near-duplicates, and a slow consumer loses events silently. This lesson hardens the middle of the pipeline: raw events enter a debouncer, debounced events enter a bounded queue, and the log follower gains identity-aware rotation handling.</p>
 <h2 id="1-debounce-one-event-per-burst"><a class="header" href="#1-debounce-one-event-per-burst">1. Debounce: one event per burst</a></h2>
 <p>Algorithm (per watched name): keep a pending record {name, latest kind, last_tick, count}. Every raw event either creates the record (count=1) or updates it (latest kind wins, count++). On each tick, flush every record whose <code>now - last_tick &gt;= QUIET_TICKS</code>. Flushing emits one event carrying the coalesced count, so downstream can see the burst size instead of guessing.</p>
 <pre><code>raw:  ~a.txt tick0, ~a.txt tick1, ~a.txt tick2     QUIET=2
@@ -203,11 +210,15 @@ tick3: 3-2=1 &lt; 2 (hold)   tick4: 4-2=2 &gt;= 2 (flush, coalesced=3)
 </code></pre>
 <p>Trade-off: debounce buys calm output at the price of latency. A created file is only reported once it has been quiet briefly — acceptable for dashboards, snapshots and diffs; wrong for hard real-time alarms (use an immediate path for those, and say so in your docs).</p>
 <h2 id="2-bounded-queue-with-drop-oldest"><a class="header" href="#2-bounded-queue-with-drop-oldest">2. Bounded queue with drop-oldest</a></h2>
-<p>Debounce bounds <em>per-name</em> bursts, but a producer can still outrun the consumer across many names. The output queue is a fixed ring (CAP=4 in the experiment). On overflow the policy is explicit: evict the oldest queued event, increment a dropped counter, and print the eviction. The counter is the point — silent loss is the bug; counted loss is an operational signal (“raise CAP, or your consumer is stuck”). Alternatives (block the producer, drop-newest, drop-all) are all legitimate; what is not legitimate is an unbounded queue that grows until the process dies.</p>
+<p>Debounce bounds <em>per-name</em> bursts, but a producer can still outrun the consumer across many names. The output queue is a fixed ring (CAP=4 in the experiment). On overflow the policy is explicit: evict the oldest queued event, increment a dropped counter, and print the eviction.</p>
+<p>The counter is the point — silent loss is the bug; counted loss is an operational signal (“raise CAP, or your consumer is stuck”). Alternatives (block the producer, drop-newest, drop-all) are all legitimate; what is not legitimate is an unbounded queue that grows until the process dies.</p>
 <h2 id="3-rotation-vs-truncation"><a class="header" href="#3-rotation-vs-truncation">3. Rotation vs truncation</a></h2>
-<p>The follower (19.5) tracked size vs offset. Rotation needs identity: stat the path, compare (st_dev, st_ino) against the identity stored at open. Mismatch means the path names a new file: print <code>note rotated</code>, store the new identity, reset offset to 0, and re-read from the start. Same identity but size &lt; offset means truncation: reset offset to 0 and continue. Identity first, size second — a renamed-over file is usually also shorter, and mislabelling it “truncated” hides the operational event (a new log generation) from your logs and metrics.</p>
+<p>The follower (19.5) tracked size vs offset. Rotation needs identity: stat the path, compare (st_dev, st_ino) against the identity stored at open. Mismatch means the path names a new file: print <code>note rotated</code>, store the new identity, reset offset to 0, and re-read from the start.</p>
+<p>Same identity but size &lt; offset means truncation: reset offset to 0 and continue. Identity first, size second — a renamed-over file is usually also shorter, and mislabelling it “truncated” hides the operational event (a new log generation) from your logs and metrics.</p>
 <h3 id="the-bug-this-experiment-actually-hit-teaching-beat"><a class="header" href="#the-bug-this-experiment-actually-hit-teaching-beat">The bug this experiment actually hit (teaching beat)</a></h3>
-<p>First run printed <code>note truncated</code> for a rename-over rotation, with <code>rotated=0</code>. The step logic was correct (identity checked before size), but the helper <code>follower_stat</code> copied the <em>current</em> st_ino/st_dev into the stored fields on every call — and the step called the helper <em>before</em> comparing. The comparison therefore compared the file against itself and always passed. Rule: a stat helper fills the caller’s <code>struct stat</code> and nothing else; only the open path (and the rotation branch, deliberately) may write the stored identity. If your detector “works” in tests but never fires in production, suspect the state being overwritten on the way to the comparison.</p>
+<p>First run printed <code>note truncated</code> for a rename-over rotation, with <code>rotated=0</code>. The step logic was correct (identity checked before size), but the helper <code>follower_stat</code> copied the <em>current</em> st_ino/st_dev into the stored fields on every call — and the step called the helper <em>before</em> comparing.</p>
+<p>The comparison therefore compared the file against itself and always passed. Rule: a stat helper fills the caller’s <code>struct stat</code> and nothing else; only the open path (and the rotation branch, deliberately) may write the stored identity.</p>
+<p>If your detector “works” in tests but never fires in production, suspect the state being overwritten on the way to the comparison.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="debounce_feedname-kind-tick"><a class="header" href="#debounce_feedname-kind-tick">debounce_feed(name, kind, tick)</a></h3>
 <ul>
@@ -255,7 +266,8 @@ tick3: 3-2=1 &lt; 2 (hold)   tick4: 4-2=2 &gt;= 2 (flush, coalesced=3)
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The experiment runs all three defences on a deterministic tick loop (no wall clock, no sleep): a debounce burst (three <code>~a.txt</code> raw events coalesce to one), a backpressure flood (six events into a CAP=4 queue drop the two oldest, counted), and log rotation by rename-over (identity change detected, reading continues on the new file). Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The final <code>robust ...</code> line reports the counters contract: raw, queue-dropped, pending-dropped, emitted, coalesced-total (sum of the <code>coalesced=</code> fields of emitted events), truncated, pending-max, and rotated.</p>
+<p>The experiment runs all three defences on a deterministic tick loop (no wall clock, no sleep): a debounce burst (three <code>~a.txt</code> raw events coalesce to one), a backpressure flood (six events into a CAP=4 queue drop the two oldest, counted), and log rotation by rename-over (identity change detected, reading continues on the new file).</p>
+<p>Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The final <code>robust ...</code> line reports the counters contract: raw, queue-dropped, pending-dropped, emitted, coalesced-total (sum of the <code>coalesced=</code> fields of emitted events), truncated, pending-max, and rotated.</p>
 <pre><code class="language-c">/* 19.8 Robustness: debounce, bounded queue (drop-oldest), rotation.
    Deterministic tick loop: no wall clock, no sleep. */
 #include &lt;stdio.h&gt;
@@ -547,7 +559,9 @@ robust raw=10 dropped=2 pend_dropped=0 emitted=6 coalesced=8 truncated=0 pending
 <li>Hiding drops: if g_dropped can grow, it must be printable/monitorable.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Expose the counters this experiment’s final line now reports — raw events, emitted events, queue-dropped and pending-dropped events, coalesced-total, pending-max, plus rotated/truncated counts — in your status output (19.9 CLI <code>status</code> command carries the contract onward; its <code>dropped</code> field is the queue counter, extended here with the separate pending count). Choose drop-oldest for dashboards (freshness beats completeness) and drop-newest/blocking for audit trails; write the choice down. Per-name debounce with a global tick is the right default; per-name quiet windows only when files have wildly different write patterns. Rename-over rotation is atomic against readers that open by path each step (our follower stats the path every step); if you hold an open fd instead, you keep reading the deleted inode — pick one model consciously.</p>
+<p>Expose the counters this experiment’s final line now reports — raw events, emitted events, queue-dropped and pending-dropped events, coalesced-total, pending-max, plus rotated/truncated counts — in your status output (19.9 CLI <code>status</code> command carries the contract onward; its <code>dropped</code> field is the queue counter, extended here with the separate pending count).</p>
+<p>Choose drop-oldest for dashboards (freshness beats completeness) and drop-newest/blocking for audit trails; write the choice down. Per-name debounce with a global tick is the right default; per-name quiet windows only when files have wildly different write patterns.</p>
+<p>Rename-over rotation is atomic against readers that open by path each step (our follower stats the path every step); if you hold an open fd instead, you keep reading the deleted inode — pick one model consciously.</p>
 <h2 id="production-readiness-checklist--debounce-rotation-and-backpressure-under-burst"><a class="header" href="#production-readiness-checklist--debounce-rotation-and-backpressure-under-burst">Production readiness checklist — debounce, rotation, and backpressure under burst</a></h2>
 <div class="table-wrapper">
 <table>
@@ -584,12 +598,12 @@ loss policy) is an operator-visible release-note item, and a build that cannot h
 configured bounds must degrade to poll mode (19.1) with a status line rather than grow
 without limit.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the flush rule and compute a flush tick by hand; (2) explain why the dropped counter matters more than the drop policy; (3) distinguish rotation from truncation by identity vs size, in both orders; (4) explain the identity-overwrite bug and the helper contract that prevents it; (5) name the Windows identity API. If any answer is fuzzy, re-run the experiment with QUIET_TICKS and CAP changed and predict the new final counters before running.</p>
+<p>Before moving on, you should be able to: (1) state the flush rule and compute a flush tick by hand; (2) explain why the dropped counter matters more than the drop policy; (3) distinguish rotation from truncation by identity vs size, in both orders; (4) explain the identity-overwrite bug and the helper contract that prevents it; (5) name the Windows identity API.</p>
+<p>If any answer is fuzzy, re-run the experiment with QUIET_TICKS and CAP changed and predict the new final counters before running.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 19.8 Robustness: Debounce, Rotation &amp; Backpressure — experiment understood and break-it labs run.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -642,6 +656,7 @@ without limit.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

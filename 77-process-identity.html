@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 2.1 Process Identity</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 2 · Lesson 2.1 · Stop 16 of 169 · <a href="76-portable-cp.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="78-fork.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:9%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Part 1 moved bytes between files. Part 2 asks a prior question: <em>who is running, and in what family?</em> Every process carries an identity card — its own PID, its parent’s PID, the user and group it really belongs to and the ones it effectively acts as, its process group, and its session. The kernel stamps this card at creation, the functions in <code>&lt;unistd.h&gt;</code> and <code>&lt;sys/types.h&gt;</code> read it back, and almost every later lesson in this part — <code>fork</code>, <code>exec</code>, <code>wait</code>, signals, job control, daemons — is manipulation of one field on this card. This lesson reads the whole card once, carefully, and never prints a raw ID: IDs differ on every run, so programs and tests assert <em>relationships</em> instead.</p>
+<p>Part 1 moved bytes between files. Part 2 asks a prior question: <em>who is running, and in what family?</em> Every process carries an identity card — its own PID, its parent’s PID, the user and group it really belongs to and the ones it effectively acts as, its process group, and its session.</p>
+<p>The kernel stamps this card at creation, the functions in <code>&lt;unistd.h&gt;</code> and <code>&lt;sys/types.h&gt;</code> read it back, and almost every later lesson in this part — <code>fork</code>, <code>exec</code>, <code>wait</code>, signals, job control, daemons — is manipulation of one field on this card.</p>
+<p>This lesson reads the whole card once, carefully, and never prints a raw ID: IDs differ on every run, so programs and tests assert <em>relationships</em> instead.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 1 complete: <code>open</code>/<code>read</code>/<code>write</code>, pipes of failure discipline.</li>
@@ -213,9 +219,11 @@
 </tbody>
 </table>
 </div>
-<p>Fact-checked against <code>getpid(2)</code>, <code>getppid(2)</code>, <code>getuid(2)</code>, <code>getgid(2)</code>, <code>getpgrp(2)</code> and <code>getsid(2)</code> (man-pages 6.19): the <code>get*id</code> readers cannot fail in the normal sense — they return the value directly, no <code>-1</code>+<code>errno</code> ambiguity (the sole documented exception is <code>getsid</code> on an unavailable PID). Identity readers are therefore treated as plain value reads, not error channels.</p>
+<p>Fact-checked against <code>getpid(2)</code>, <code>getppid(2)</code>, <code>getuid(2)</code>, <code>getgid(2)</code>, <code>getpgrp(2)</code> and <code>getsid(2)</code> (man-pages 6.19): the <code>get*id</code> readers cannot fail in the normal sense — they return the value directly, no <code>-1</code>+<code>errno</code> ambiguity (the sole documented exception is <code>getsid</code> on an unavailable PID).</p>
+<p>Identity readers are therefore treated as plain value reads, not error channels.</p>
 <h2 id="2-real-vs-effective-the-two-name-problem"><a class="header" href="#2-real-vs-effective-the-two-name-problem">2. Real vs effective: the two-name problem</a></h2>
-<p>A process answers to two user names. Your <strong>real</strong> UID says who logged in. Your <strong>effective</strong> UID says whose permissions the kernel applies to your <code>open</code>, <code>kill</code>, and <code>ptrace</code> calls. They agree in ordinary life — both are checked in the experiment — and diverge when privilege differs — the classic case is a setuid-root program (the traditional <code>sudo</code>, <code>passwd</code>, <code>mount</code> pattern), where the file carries the owner’s effective identity into your process for its lifetime; setgid programs and file capabilities diverge them too.</p>
+<p>A process answers to two user names. Your <strong>real</strong> UID says who logged in. Your <strong>effective</strong> UID says whose permissions the kernel applies to your <code>open</code>, <code>kill</code>, and <code>ptrace</code> calls.</p>
+<p>They agree in ordinary life — both are checked in the experiment — and diverge when privilege differs — the classic case is a setuid-root program (the traditional <code>sudo</code>, <code>passwd</code>, <code>mount</code> pattern), where the file carries the owner’s effective identity into your process for its lifetime; setgid programs and file capabilities diverge them too.</p>
 <p>Professional rules that survive contact with reality:</p>
 <ul>
 <li><strong>Never authorise by real UID alone.</strong> The kernel checks the effective one; a check against the wrong twin is a security hole (Part 10 builds the full model).</li>
@@ -393,7 +401,8 @@ part2.1 checks=10 failed=0
 <li><strong>Your own cached variable.</strong> <code>pid_t me = getpid();</code> before <code>fork()</code> (2.2) is a value copied into the child along with everything else. In the child, <code>me</code> is the <em>parent’s</em> PID. The child must call <code>getpid()</code> again (or use <code>fork</code>’s return value of 0). §2.1’s break-it lab 5 is exactly this; it is also the most common PID bug in real forks.</li>
 <li><strong>Library caching, historical but instructive.</strong> glibc 2.3.4–2.24 cached the PID inside its <code>getpid()</code> wrapper to avoid a syscall. Correctness depended on glibc’s <code>fork</code>/<code>vfork</code>/<code>clone</code> wrappers refreshing the cache in the child; code that bypassed the wrappers with raw <code>syscall(SYS_clone, …)</code> got the <em>parent’s</em> PID back from <code>getpid()</code> in the child, and some <code>clone</code> paths were wrong even through the wrapper. glibc removed the cache in 2.25 — <code>getpid()</code> always performs the syscall (fact-checked against <code>getpid(2)</code>, man-pages 6.19, HISTORY). The lesson survives the fix: any cache of identity must be invalidated at every process-creation boundary, and the safest cache is none.</li>
 </ol>
-<p><code>vfork</code> sharpens the point. Between <code>vfork()</code> and the child’s <code>execve</code>/<code>_exit</code>, parent and child <strong>share one address space including the stack</strong> (parent suspended), and POSIX makes it undefined behaviour for the child to modify any data other than the <code>pid_t</code> result variable, return from the calling function, or call any function other than <code>_exit</code>/<code>exec</code>. A child that “just calls a helper to log its identity” is mutating the suspended parent’s memory through library code. Treat the <code>vfork</code> child window exactly like the post-<code>fork</code> window of §2.2 §3 — async-signal-safe calls only, heading for <code>exec</code> — and prefer <code>fork</code>+<code>exec</code> or <code>posix_spawn</code> unless measurement says otherwise (fact-checked against <code>vfork(2)</code>).</p>
+<p><code>vfork</code> sharpens the point. Between <code>vfork()</code> and the child’s <code>execve</code>/<code>_exit</code>, parent and child <strong>share one address space including the stack</strong> (parent suspended), and POSIX makes it undefined behaviour for the child to modify any data other than the <code>pid_t</code> result variable, return from the calling function, or call any function other than <code>_exit</code>/<code>exec</code>.</p>
+<p>A child that “just calls a helper to log its identity” is mutating the suspended parent’s memory through library code. Treat the <code>vfork</code> child window exactly like the post-<code>fork</code> window of §2.2 §3 — async-signal-safe calls only, heading for <code>exec</code> — and prefer <code>fork</code>+<code>exec</code> or <code>posix_spawn</code> unless measurement says otherwise (fact-checked against <code>vfork(2)</code>).</p>
 <p>One more identity nuance for namespace-era systems: <code>getpid()</code> from the kernel’s view is the thread-group ID (TGID), shared by all threads of the process; Linux per-thread identity is <code>gettid()</code> (Part 4). And if your parent lives in a different PID namespace, <code>getppid()</code> returns 0 — a successful return carrying value 0, not an error (see the error table).</p>
 <h3 id="sessiongroup-basics-recap"><a class="header" href="#sessiongroup-basics-recap">Session/group basics recap</a></h3>
 <div class="table-wrapper">
@@ -497,12 +506,12 @@ part2.1 checks=10 failed=0
 <li>A half-applied identity change (some decisions on old credentials, some on new) is worse than either version; the snapshot assertion makes mixed states fail loudly at startup.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) name all eight identity fields and their readers; (2) explain real vs effective UID and which one the kernel checks; (3) describe adoption and what <code>getppid()</code> returns after your parent dies; (4) distinguish process group from session; (5) map the card to Windows (<code>GetCurrentProcessId</code>, tokens/SIDs, Toolhelp parents). If (2) is fuzzy, reread §2 before 2.2 — <code>fork</code> inherits both names.</p>
+<p>Before moving on, you should be able to: (1) name all eight identity fields and their readers; (2) explain real vs effective UID and which one the kernel checks; (3) describe adoption and what <code>getppid()</code> returns after your parent dies; (4) distinguish process group from session; (5) map the card to Windows (<code>GetCurrentProcessId</code>, tokens/SIDs, Toolhelp parents).</p>
+<p>If (2) is fuzzy, reread §2 before 2.2 — <code>fork</code> inherits both names.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 2.1: Process identity — the eight fields, real vs effective, groups and sessions, Windows token twin.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -555,6 +564,7 @@ part2.1 checks=10 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

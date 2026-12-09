@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -174,8 +175,11 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <p>|—|—|—|</p>
-<h1 id="systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--194-time-snapshots--the-ring-store-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--194-time-snapshots--the-ring-store-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store (C99 · Linux/macOS/BSD/Windows)</a></h1>
+                        <h1 id="systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--194-time-snapshots--the-ring-store-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--194-time-snapshots--the-ring-store-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<div class="journey-trail">🗺️ Part 19 · Lesson 19.4 · Stop 153 of 169 · <a href="45-live-differ.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="47-following-a-growing-log.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:91%"></span></div>
+
 <blockquote>
 <p><strong>Essence:</strong> a watcher that only <em>notices</em> changes is half a tool. TailForge also has to <em>remember</em> — to keep timed copies of file contents so “what did this file look like five minutes ago?” is always answerable. This lesson builds the memory: sequence-numbered snapshot files, content-hash deduplication so unchanged files cost nothing, and a per-file ring retention policy that bounds disk use by pruning the oldest snapshots. Every behaviour is wired to a watched-file scenario you can replay.</p>
 </blockquote>
@@ -190,7 +194,8 @@
   0004-a.txt
   0005-b.log
 </code></pre>
-<p>An in-memory <strong>index</strong> (<code>snap_t</code> array) mirrors the directory: sequence, watched file, store name, size, and FNV-1a content hash (18.3’s teaching hash, streamed from bytes already in hand — no second read of the watched file). The index is rebuilt at startup by scanning the store directory; it is a cache of what is on disk, never a source of truth that can drift from it without detection, because listing and restore always re-read the files.</p>
+<p>An in-memory <strong>index</strong> (<code>snap_t</code> array) mirrors the directory: sequence, watched file, store name, size, and FNV-1a content hash (18.3’s teaching hash, streamed from bytes already in hand — no second read of the watched file).</p>
+<p>The index is rebuilt at startup by scanning the store directory; it is a cache of what is on disk, never a source of truth that can drift from it without detection, because listing and restore always re-read the files.</p>
 <p><strong>Naming: sequence first, time second.</strong> The experiment names snapshots with the sequence number (<code>0001-</code>, <code>0002-</code>, …) — deterministic and collision-proof. Production TailForge names by wall-clock time (<code>2026-12-09T143022-a.txt</code>, from <code>strftime</code>) <strong>plus</strong> the sequence as a tie-breaker, because two edits inside one clock second (an agent rewriting a file twice) must never overwrite each other’s only copy. Clock granularity is the lesson 18.3 pin collision all over again: never let a low-resolution value be a unique key. Sequence alone is unique; time alone is human-readable; production keeps both.</p>
 <h2 id="2--deduplication--identical-bytes-zero-cost"><a class="header" href="#2--deduplication--identical-bytes-zero-cost">2 · Deduplication — identical bytes, zero cost</a></h2>
 <p>Agents and editors rewrite files constantly — including rewriting <em>the same bytes</em> (save with no changes, formatter re-run on formatted code). Snapshot-taking therefore dedups:</p>
@@ -199,7 +204,8 @@ if (latest &amp;&amp; latest-&gt;hash == hash &amp;&amp; latest-&gt;size == (lon
     /* unchanged since the newest snapshot: keep nothing new */
 }
 </code></pre>
-<p>The rule compares against the <strong>latest snapshot of the same file only</strong>. The same bytes appearing in two <em>different</em> watched files are two facts (“both files contain this”), not a dedup opportunity — and content that reverts to an older state (“undo my undo”) is a genuinely new point in time, so it snapshots again. Hash <strong>and</strong> size are compared: equal hash with different size is a collision alarm, not a match. (FNV-1a here is a teaching hash; production TailForge uses the SHA-256 path from 18.3/17.15 for dedup keys — the algorithm slot is identical, the collision resistance is not.)</p>
+<p>The rule compares against the <strong>latest snapshot of the same file only</strong>. The same bytes appearing in two <em>different</em> watched files are two facts (“both files contain this”), not a dedup opportunity — and content that reverts to an older state (“undo my undo”) is a genuinely new point in time, so it snapshots again.</p>
+<p>Hash <strong>and</strong> size are compared: equal hash with different size is a collision alarm, not a match. (FNV-1a here is a teaching hash; production TailForge uses the SHA-256 path from 18.3/17.15 for dedup keys — the algorithm slot is identical, the collision resistance is not.)</p>
 <h2 id="3--retention--the-ring-rule"><a class="header" href="#3--retention--the-ring-rule">3 · Retention — the ring rule</a></h2>
 <p>Unbounded snapshots are a disk-filling denial of service against your own future self, so the store enforces a per-file cap (<code>KEEP_PER_FILE = 3</code> in the experiment):</p>
 <pre><code class="language-c">while (count_of(file) &gt; KEEP_PER_FILE) {
@@ -207,9 +213,12 @@ if (latest &amp;&amp; latest-&gt;hash == hash &amp;&amp; latest-&gt;size == (lon
     printf("prune %s\n", oldest-&gt;snap);
 }
 </code></pre>
-<p>Pruning is per-file ring logic: <code>b.log</code>’s snapshots never evict <code>a.txt</code>’s, and a busy file cannot starve a quiet one. The printout is part of the contract — every deletion is announced, so a user (or a TailScript rule in 19.6) can react to “your oldest copy is gone” instead of discovering it at restore time. Operators who need longer history raise the cap or archive pruned snapshots elsewhere; the ring guarantees the bound either way. A <em>global</em> byte cap is the production extension (sum of <code>size</code> over the index, prune globally-oldest until under budget); the per-file ring is the deterministic core taught here.</p>
+<p>Pruning is per-file ring logic: <code>b.log</code>’s snapshots never evict <code>a.txt</code>’s, and a busy file cannot starve a quiet one. The printout is part of the contract — every deletion is announced, so a user (or a TailScript rule in 19.6) can react to “your oldest copy is gone” instead of discovering it at restore time.</p>
+<p>Operators who need longer history raise the cap or archive pruned snapshots elsewhere; the ring guarantees the bound either way. A <em>global</em> byte cap is the production extension (sum of <code>size</code> over the index, prune globally-oldest until under budget); the per-file ring is the deterministic core taught here.</p>
 <h2 id="4--listing-and-restore--verify-never-trust"><a class="header" href="#4--listing-and-restore--verify-never-trust">4 · Listing and restore — verify, never trust</a></h2>
-<p><code>list_snapshots</code> prints the active index in sequence order: number, watched file, size, hash. <code>restore_matches(seq)</code> re-reads the snapshot file, recomputes size and hash, and compares against the index — <code>matches=1</code> means the bytes on disk are the bytes that were snapshotted. Restore-to-a-path (copying the snapshot back over the watched file) is the same read with a write; the verification step is not optional garnish, it is how a corrupted or truncated store entry is caught at use time instead of trusted blindly. Restoring a <em>pruned</em> sequence is an honest miss (<code>matches=0</code>, no crash) — the ring already told you it was gone.</p>
+<p><code>list_snapshots</code> prints the active index in sequence order: number, watched file, size, hash. <code>restore_matches(seq)</code> re-reads the snapshot file, recomputes size and hash, and compares against the index — <code>matches=1</code> means the bytes on disk are the bytes that were snapshotted.</p>
+<p>Restore-to-a-path (copying the snapshot back over the watched file) is the same read with a write; the verification step is not optional garnish, it is how a corrupted or truncated store entry is caught at use time instead of trusted blindly.</p>
+<p>Restoring a <em>pruned</em> sequence is an honest miss (<code>matches=0</code>, no crash) — the ring already told you it was gone.</p>
 <h2 id="5--the-experiment--five-ticks-one-dedup-one-prune"><a class="header" href="#5--the-experiment--five-ticks-one-dedup-one-prune">5 · The experiment — five ticks, one dedup, one prune</a></h2>
 <pre><code class="language-c">/* Lesson 19.4 experiment: time snapshots and the ring store.
  * Determinism: sequence numbers replace wall-clock time (production
@@ -535,9 +544,9 @@ widen or narrow future pruning; never retroactively delete below the configured 
 snapshots a user may still need, and never half-prune (index updated, files left, or vice
 versa) without the startup rebuild reconciling it.</p>
 <h2 id="11--checkpoint"><a class="header" href="#11--checkpoint">11 · Checkpoint</a></h2>
-<p>You are ready for 19.5 when you can answer without looking: (1) Why does a snapshot name need a sequence even when it has a timestamp? (2) Dedup compares against <em>what</em>, exactly — and why not against all history? (3) Trace ticks t1–t5 and predict, before running, the <code>prune</code> line and the final counters. (4) What does <code>restore_matches</code> verify that a plain <code>fread</code> does not? (5) On Windows, what goes wrong when prune meets an open snapshot file, and what is the fix direction?</p>
+<p>You are ready for 19.5 when you can answer without looking: (1) Why does a snapshot name need a sequence even when it has a timestamp? (2) Dedup compares against <em>what</em>, exactly — and why not against all history? (3) Trace ticks t1–t5 and predict, before running, the <code>prune</code> line and the final counters.</p>
+<p>(4) What does <code>restore_matches</code> verify that a plain <code>fread</code> does not? (5) On Windows, what goes wrong when prune meets an open snapshot file, and what is the fix direction?</p>
 <p><strong>Progress:</strong> Part 19 — 19.1 ✓ watcher core · 19.2 ✓ backends · 19.3 ✓ differ · <strong>19.4 ✓ snapshots &amp; ring store (you are here)</strong> · 19.5 log following · 19.6 TailScript rules · 19.7 dashboard · 19.8 robustness · 19.9 v1.0 · 19.10 graduation. Book boxes: 51 of the Index complete.</p>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -590,6 +599,7 @@ versa) without the startup rebuild reconciling it.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

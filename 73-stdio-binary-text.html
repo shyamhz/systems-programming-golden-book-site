@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 1.4 stdio Binary &amp; Text (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 1 · Lesson 1.4 · Stop 12 of 169 · <a href="72-lseek-and-stat.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="74-directories-and-links.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:7%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>stdio adds a buffered layer over the raw descriptors of Lessons 1.1-1.3, and on Windows it also adds a <em>translation</em> layer: in text mode, line endings are converted between LF and CRLF, and a Ctrl-Z byte (0x1A) masquerades as end-of-file. POSIX systems do none of this. The portable habit that makes the difference invisible: open every data file in binary mode (<code>"rb"</code>, <code>"wb"</code>) on every platform, and treat text mode as a deliberate, human-facing choice only.</p>
+<p>stdio adds a buffered layer over the raw descriptors of Lessons 1.1-1.3, and on Windows it also adds a <em>translation</em> layer: in text mode, line endings are converted between LF and CRLF, and a Ctrl-Z byte (0x1A) masquerades as end-of-file. POSIX systems do none of this.</p>
+<p>The portable habit that makes the difference invisible: open every data file in binary mode (<code>"rb"</code>, <code>"wb"</code>) on every platform, and treat text mode as a deliberate, human-facing choice only.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.3 (raw <code>open</code>/<code>read</code>/<code>lseek</code>) and Lesson 0.7 (capture <code>errno</code> immediately on failure).</li>
@@ -208,7 +213,8 @@
 </tbody>
 </table>
 </div>
-<p>Rules that bite: suffixes are <strong>appended, never prefixed</strong> (<code>"wb"</code>, not <code>"bw"</code> — a prefixed mode is invalid and returns <code>NULL</code>); when neither <code>b</code> nor <code>t</code> appears, Windows falls back to the global <code>_fmode</code> (text by default), while POSIX behaves as binary either way. Invalid arguments (NULL or empty mode/path) fail with <code>NULL</code> and <code>errno</code> set (<code>EINVAL</code> on MSVC) — the 0.7 capture pattern applies unchanged.</p>
+<p>Rules that bite: suffixes are <strong>appended, never prefixed</strong> (<code>"wb"</code>, not <code>"bw"</code> — a prefixed mode is invalid and returns <code>NULL</code>); when neither <code>b</code> nor <code>t</code> appears, Windows falls back to the global <code>_fmode</code> (text by default), while POSIX behaves as binary either way.</p>
+<p>Invalid arguments (NULL or empty mode/path) fail with <code>NULL</code> and <code>errno</code> set (<code>EINVAL</code> on MSVC) — the 0.7 capture pattern applies unchanged.</p>
 <h2 id="2-windows-text-mode-translation-fact-checked"><a class="header" href="#2-windows-text-mode-translation-fact-checked">2. Windows text-mode translation (fact-checked)</a></h2>
 <p>From Microsoft’s <code>_setmode</code> and <code>fopen</code> documentation:</p>
 <ul>
@@ -219,7 +225,8 @@
 <li><strong>Filenames.</strong> Narrow names are interpreted in the ANSI code page; <code>_wfopen</code> is the wide-character twin (Part 7).</li>
 </ul>
 <h2 id="3-posix-reality-no-translation-ever"><a class="header" href="#3-posix-reality-no-translation-ever">3. POSIX reality: no translation, ever</a></h2>
-<p>Linux, macOS and BSD perform no byte translation in either mode: <code>"w"</code> and <code>"wb"</code> produce identical files, and the <code>b</code> suffix is accepted and ignored. The experiment proves this on this host (<code>posix-text-same=1</code>). The danger is asymmetric: code developed only on POSIX “works” without <code>b</code>, then silently corrupts data on Windows. Writing <code>b</code> everywhere costs nothing on POSIX and is the only portable defence.</p>
+<p>Linux, macOS and BSD perform no byte translation in either mode: <code>"w"</code> and <code>"wb"</code> produce identical files, and the <code>b</code> suffix is accepted and ignored. The experiment proves this on this host (<code>posix-text-same=1</code>). The danger is asymmetric: code developed only on POSIX “works” without <code>b</code>, then silently corrupts data on Windows.</p>
+<p>Writing <code>b</code> everywhere costs nothing on POSIX and is the only portable defence.</p>
 <h2 id="4-feof-vs-ferror-ended-is-not-failed"><a class="header" href="#4-feof-vs-ferror-ended-is-not-failed">4. feof vs ferror: ended is not failed</a></h2>
 <p>A stream carries two sticky indicators:</p>
 <ul>
@@ -264,7 +271,8 @@ clearerr(f);                          /* reset indicators before reuse */
 <li><strong>Wide filenames:</strong> <code>_wfopen</code> / <code>CreateFileW</code> territory (Parts 7 and 1.7); narrow <code>fopen</code> names use the ANSI code page on Windows.</li>
 </ul>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Writes four payload bytes <code>{0x00, 'A', 0xFF, 0x0A}</code> — a NUL, a letter, a high byte, and a newline, the byte classes text mode mishandles — in binary mode, reads them back and compares; repeats in POSIX text mode to show the no-translation POSIX behaviour; then demonstrates <code>feof</code>/<code>ferror</code>/<code>clearerr</code> on a fresh stream. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The <code>posix-text-same=1</code> line would read differently on Windows — that asymmetry is the lesson.</p>
+<p>Writes four payload bytes <code>{0x00, 'A', 0xFF, 0x0A}</code> — a NUL, a letter, a high byte, and a newline, the byte classes text mode mishandles — in binary mode, reads them back and compares; repeats in POSIX text mode to show the no-translation POSIX behaviour; then demonstrates <code>feof</code>/<code>ferror</code>/<code>clearerr</code> on a fresh stream.</p>
+<p>Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The <code>posix-text-same=1</code> line would read differently on Windows — that asymmetry is the lesson.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 1.4: stdio Binary &amp; Text miniature.
    A data file written in binary mode must read back byte-for-byte,
@@ -448,7 +456,9 @@ part1.4 checks=10 failed=0
 </table>
 </div>
 <p>POSIX column for both tables: every row is identity. <code>"w"</code> and <code>"wb"</code> write the same bytes; <code>"r"</code> and <code>"rb"</code> read the same bytes. That asymmetry is why the bug class is invisible in Linux-only testing: no POSIX run can ever produce the <code>0D 0D 0A</code> file, so no POSIX test fails when CRLF handling is wrong.</p>
-<p>Two consequences follow directly from the tables. First, <strong>byte counts are not portable in text mode</strong>: a file of <em>N</em> LF-terminated lines is <em>N</em> bytes larger on Windows disk than in the program’s buffer, so <code>ftell</code> values in text mode are stream cookies to hand back to <code>fseek</code>, not arithmetic byte offsets to add to. Second, <strong>Ctrl-Z is a stream event, not a byte value</strong>: after the <code>0x1A</code>, the stream reports EOF (<code>feof</code>) although the descriptor still has bytes. Seeking and appending around a <code>^Z</code> near end-of-file is exactly the awkward corner Microsoft calls out: <code>"a+"</code> removes a trailing EOF marker before appending, <code>"a"</code> leaves it in place so later data hides behind it.</p>
+<p>Two consequences follow directly from the tables. First, <strong>byte counts are not portable in text mode</strong>: a file of <em>N</em> LF-terminated lines is <em>N</em> bytes larger on Windows disk than in the program’s buffer, so <code>ftell</code> values in text mode are stream cookies to hand back to <code>fseek</code>, not arithmetic byte offsets to add to.</p>
+<p>Second, <strong>Ctrl-Z is a stream event, not a byte value</strong>: after the <code>0x1A</code>, the stream reports EOF (<code>feof</code>) although the descriptor still has bytes.</p>
+<p>Seeking and appending around a <code>^Z</code> near end-of-file is exactly the awkward corner Microsoft calls out: <code>"a+"</code> removes a trailing EOF marker before appending, <code>"a"</code> leaves it in place so later data hides behind it.</p>
 <h3 id="which-knob-wins-_fmode-mode-suffix-_setmode-_o_binary"><a class="header" href="#which-knob-wins-_fmode-mode-suffix-_setmode-_o_binary">Which knob wins: <code>_fmode</code>, mode suffix, <code>_setmode</code>, <code>_O_BINARY</code></a></h3>
 <p>Four MSVC mechanisms set translation mode. They layer, they do not compete randomly:</p>
 <div class="table-wrapper">
@@ -574,12 +584,12 @@ part1.4 checks=10 failed=0
 <li>Containment: because mode is chosen at open, a bad release can be contained by config (force binary mode) without redeploy — but files already written in the wrong mode are quarantined by checksum, not reinterpreted.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the three Windows text-mode effects (CRLF conversion both ways, Ctrl-Z EOF) and why POSIX has none; (2) explain why suffixes append (<code>"wb"</code>) and what the default is when neither <code>b</code> nor <code>t</code> appears on each platform; (3) say precisely when <code>feof</code> becomes true; (4) write the post-loop <code>ferror</code>-first check and the <code>clearerr</code> reset; (5) explain what <code>_setmode</code> returns and when it must be called. If (3) is fuzzy, rerun the experiment and watch <code>feof</code> stay 0 until the extra <code>fgetc</code>.</p>
+<p>Before moving on, you should be able to: (1) state the three Windows text-mode effects (CRLF conversion both ways, Ctrl-Z EOF) and why POSIX has none; (2) explain why suffixes append (<code>"wb"</code>) and what the default is when neither <code>b</code> nor <code>t</code> appears on each platform; (3) say precisely when <code>feof</code> becomes true; (4) write the post-loop <code>ferror</code>-first check and the <code>clearerr</code> reset; (5) explain what <code>_setmode</code> returns and when it must be called.</p>
+<p>If (3) is fuzzy, rerun the experiment and watch <code>feof</code> stay 0 until the extra <code>fgetc</code>.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 1.4: stdio Binary &amp; Text — translation understood, EOF told from error.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -632,6 +642,7 @@ part1.4 checks=10 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

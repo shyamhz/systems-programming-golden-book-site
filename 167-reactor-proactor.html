@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.1 Reactor vs Proactor (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.1 · Stop 105 of 169 · <a href="166-tailforge-dashboard.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="168-loop-anatomy.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:62%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Two sentences describe almost every event-driven program ever written. <strong>Reactor:</strong> “tell me when a descriptor is <em>ready</em>, and I will do the I/O myself.” <strong>Proactor:</strong> “here is a buffer, do the I/O for me, and tell me when it is <em>done</em>.” POSIX readiness APIs — <code>poll</code>, <code>epoll</code>, <code>kqueue</code> — are reactors: the kernel notification carries no data, so the callback still has to call <code>read</code> or <code>write</code>. Windows I/O Completion Ports are proactors: you hand the kernel an overlapped operation and a buffer up front, and the completion packet that comes back already carries the status and the byte count. This lesson builds both halves of the experiment on one Linux host — a <code>poll</code> reactor whose callbacks perform the reads, and a completion queue whose buffers arrive pre-filled, exactly as a proactor consumer receives them. Part 14 then spends six lessons inside the reactor world (the portable C99 world), returning to the proactor contrast whenever it sharpens a decision.</p>
+<p>Two sentences describe almost every event-driven program ever written. <strong>Reactor:</strong> “tell me when a descriptor is <em>ready</em>, and I will do the I/O myself.” <strong>Proactor:</strong> “here is a buffer, do the I/O for me, and tell me when it is <em>done</em>.” POSIX readiness APIs — <code>poll</code>, <code>epoll</code>, <code>kqueue</code> — are reactors: the kernel notification carries no data, so the callback still has to call <code>read</code> or <code>write</code>.</p>
+<p>Windows I/O Completion Ports are proactors: you hand the kernel an overlapped operation and a buffer up front, and the completion packet that comes back already carries the status and the byte count.</p>
+<p>This lesson builds both halves of the experiment on one Linux host — a <code>poll</code> reactor whose callbacks perform the reads, and a completion queue whose buffers arrive pre-filled, exactly as a proactor consumer receives them.</p>
+<p>Part 14 then spends six lessons inside the reactor world (the portable C99 world), returning to the proactor contrast whenever it sharpens a decision.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 2.5: signals and the self-pipe idea — a reactor loop is what a signal handler wishes it could be: work deferred to normal context.</li>
@@ -194,7 +201,8 @@
 <li><strong>Dispatch</strong>: turning one demultiplexer result into application callbacks, in loop context, one source at a time (§14.2).</li>
 </ul>
 <h2 id="bridge-from-part-13"><a class="header" href="#bridge-from-part-13">Bridge from Part 13</a></h2>
-<p>Part 13 ends with a terminal dashboard that must redraw, resize, and read keys without blocking. Every such program faces the same fork: block on one input, or be notified about many. The reactor is how POSIX programs answer — Part 13’s backend and this part’s servers share the skeleton. The proactor is the answer Windows built into its I/O manager. Naming both patterns now prevents the most common beginner confusion: expecting <code>epoll_wait</code> to hand you bytes (it hands you permission), or expecting an IOCP completion to need one more <code>ReadFile</code> (the bytes are already there).</p>
+<p>Part 13 ends with a terminal dashboard that must redraw, resize, and read keys without blocking. Every such program faces the same fork: block on one input, or be notified about many. The reactor is how POSIX programs answer — Part 13’s backend and this part’s servers share the skeleton.</p>
+<p>The proactor is the answer Windows built into its I/O manager. Naming both patterns now prevents the most common beginner confusion: expecting <code>epoll_wait</code> to hand you bytes (it hands you permission), or expecting an IOCP completion to need one more <code>ReadFile</code> (the bytes are already there).</p>
 <h2 id="1-the-reactor-contract-readiness-then-your-own-read"><a class="header" href="#1-the-reactor-contract-readiness-then-your-own-read">1. The reactor contract: readiness, then your own read</a></h2>
 <p>Fact-checked against <code>poll(2)</code> (man-pages 6.19). <code>poll</code> watches a <code>struct pollfd</code> array; the kernel fills <code>revents</code> with bits such as <code>POLLIN</code> (“there is data to read”) and <code>POLLOUT</code> (“writing is now possible”). Three contract points matter:</p>
 <ul>
@@ -202,9 +210,11 @@
 <li><strong><code>revents</code> can exceed your request.</strong> <code>POLLERR</code>, <code>POLLHUP</code>, and <code>POLLNVAL</code> are reported whether or not you asked for them. A hangup with data still buffered means: drain first, then treat the following zero-length read as EOF (§14.2 pits this against behaviour).</li>
 <li><strong>Timeout discipline is part of the contract.</strong> <code>0</code> returns immediately; a negative timeout waits forever. A correct loop computes its timeout from its nearest timer deadline (§14.4) instead of guessing.</li>
 </ul>
-<p>The experiment’s reactor half is deliberately the smallest honest version: three sources (two pipe read ends, one socketpair end), all pre-written, one loop that polls with timeout 0, dispatches per-source callbacks, and stops when a poll returns 0. The callbacks count hits and bytes. Output proves the contract: <code>reactor-hits=111</code>, <code>reactor-bytes=231</code> — three sources fired once each, and the asserted byte counts (2, 3, 1) are exactly what the callbacks’ own <code>read</code> calls moved.</p>
+<p>The experiment’s reactor half is deliberately the smallest honest version: three sources (two pipe read ends, one socketpair end), all pre-written, one loop that polls with timeout 0, dispatches per-source callbacks, and stops when a poll returns 0. The callbacks count hits and bytes.</p>
+<p>Output proves the contract: <code>reactor-hits=111</code>, <code>reactor-bytes=231</code> — three sources fired once each, and the asserted byte counts (2, 3, 1) are exactly what the callbacks’ own <code>read</code> calls moved.</p>
 <h2 id="2-the-proactor-contract-initiation-then-completion"><a class="header" href="#2-the-proactor-contract-initiation-then-completion">2. The proactor contract: initiation, then completion</a></h2>
-<p>Fact-checked against Microsoft Learn, “I/O Completion Ports”. <code>CreateIoCompletionPort</code> creates a port and associates file handles with it. An overlapped operation (<code>ReadFile</code>, <code>WSARecv</code>, <code>AcceptEx</code>, …) is <em>initiated</em> with a buffer and an <code>OVERLAPPED</code> context; when the operation completes, a completion packet is queued FIFO to the port. <code>GetQueuedCompletionStatus</code> dequeues a packet carrying the byte count, the per-file completion key supplied to <code>CreateIoCompletionPort</code>, and the <code>lpOverlapped</code> pointer identifying the completed operation, and the application processes the <em>already-filled</em> buffer. Microsoft’s own summary of the split is worth memorising: threads block in <code>GetQueuedCompletionStatus</code> “rather than waiting directly for the asynchronous I/O to complete.”</p>
+<p>Fact-checked against Microsoft Learn, “I/O Completion Ports”. <code>CreateIoCompletionPort</code> creates a port and associates file handles with it.</p>
+<p>An overlapped operation (<code>ReadFile</code>, <code>WSARecv</code>, <code>AcceptEx</code>, …) is <em>initiated</em> with a buffer and an <code>OVERLAPPED</code> context; when the operation completes, a completion packet is queued FIFO to the port. <code>GetQueuedCompletionStatus</code> dequeues a packet carrying the byte count, the per-file completion key supplied to <code>CreateIoCompletionPort</code>, and the <code>lpOverlapped</code> pointer identifying the completed operation, and the application processes the <em>already-filled</em> buffer. Microsoft’s own summary of the split is worth memorising: threads block in <code>GetQueuedCompletionStatus</code> “rather than waiting directly for the asynchronous I/O to complete.”</p>
 <p>Consequences that follow from the contract, not from taste:</p>
 <ul>
 <li><strong>The application never issues the read that the completion reports.</strong> Reactor code paths (<code>wait → read</code>) collapse into one (<code>wait → process</code>).</li>
@@ -229,7 +239,8 @@
 </tbody>
 </table>
 </div>
-<p>Neither pattern is “faster” in the abstract — Part 14’s position is that the reactor is the portable C99 baseline you can reason about identically on Linux, macOS, BSD, and (via <code>WSAPoll</code> for sockets, §14.3) Windows, while the proactor is the native Windows shape you must recognise when reading or writing IOCP code. A portable codebase therefore <em>models</em> its core as a reactor and adapts Windows behind it — or accepts IOCP semantics wholesale on Windows.</p>
+<p>Neither pattern is “faster” in the abstract — Part 14’s position is that the reactor is the portable C99 baseline you can reason about identically on Linux, macOS, BSD, and (via <code>WSAPoll</code> for sockets, §14.3) Windows, while the proactor is the native Windows shape you must recognise when reading or writing IOCP code.</p>
+<p>A portable codebase therefore <em>models</em> its core as a reactor and adapts Windows behind it — or accepts IOCP semantics wholesale on Windows.</p>
 <h2 id="4-the-loop-shaped-summary"><a class="header" href="#4-the-loop-shaped-summary">4. The loop-shaped summary</a></h2>
 <p>Strip both patterns to their skeleton and the same four beats appear:</p>
 <ol>
@@ -255,7 +266,8 @@
 </tbody>
 </table>
 </div>
-<p>Two cautions belong in every C99-portable design doc. First, IOCP file/socket handles support overlapped I/O only — console and some device handles do not complete through a port, which is why portable layers often still carry a reactor backend on Windows. Second, the simpler modern route Microsoft now recommends for moderate concurrency is <code>CreateThreadpoolIo</code>, which runs an IOCP internally; the pattern distinction in this lesson is unchanged.</p>
+<p>Two cautions belong in every C99-portable design doc. First, IOCP file/socket handles support overlapped I/O only — console and some device handles do not complete through a port, which is why portable layers often still carry a reactor backend on Windows.</p>
+<p>Second, the simpler modern route Microsoft now recommends for moderate concurrency is <code>CreateThreadpoolIo</code>, which runs an IOCP internally; the pattern distinction in this lesson is unchanged.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--reactor-collect--dispatch-portable-c99"><a class="header" href="#card-1--reactor-collect--dispatch-portable-c99">Card 1 — reactor collect + dispatch (portable C99)</a></h3>
 <pre><code class="language-c">struct pollfd pf[3];
@@ -296,7 +308,8 @@ while (compq_dequeue(&amp;cq, &amp;c))
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>One program, two halves, all input pre-written so every wait is <code>poll(…, 0)</code>: the reactor fires three callbacks that perform their own reads; the proactor half dequeues completions whose buffers were filled before posting. No sleeps, no raw descriptor numbers in the output. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>One program, two halves, all input pre-written so every wait is <code>poll(…, 0)</code>: the reactor fires three callbacks that perform their own reads; the proactor half dequeues completions whose buffers were filled before posting. No sleeps, no raw descriptor numbers in the output.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 14.1: reactor vs proactor miniature.
    Reactor: poll() says "ready", the callback then performs read().
@@ -498,7 +511,8 @@ part14.1 checks=7 failed=0
 <li>Assuming <code>POLLIN</code> excludes <code>POLLHUP</code>: with buffered data both bits arrive together.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s event core (§14.7) is written as a reactor because its sources — files, pipes, sockets, signals — must behave identically on every POSIX target. When a Windows build needs the proactor shape, the same core sits behind an IOCP backend whose completion handler translates packets back into the reactor’s read/callback vocabulary. Keep the translation at the backend boundary: mixing “buffer already filled” bugs into portable code is how double-reads are born.</p>
+<p>TailForge’s event core (§14.7) is written as a reactor because its sources — files, pipes, sockets, signals — must behave identically on every POSIX target. When a Windows build needs the proactor shape, the same core sits behind an IOCP backend whose completion handler translates packets back into the reactor’s read/callback vocabulary.</p>
+<p>Keep the translation at the backend boundary: mixing “buffer already filled” bugs into portable code is how double-reads are born.</p>
 <h2 id="production-readiness-checklist--reactorproactor-contract-chosen-by-measurement-not-by-fashion"><a class="header" href="#production-readiness-checklist--reactorproactor-contract-chosen-by-measurement-not-by-fashion">Production readiness checklist — reactor/proactor contract chosen by measurement, not by fashion</a></h2>
 <p>Beyond the Production notes above, the contract choice is a capacity decision: readiness-without-read livelocks and double-reads after completions are both budget failures that show up as latency, not as errors.</p>
 <div class="table-wrapper">
@@ -527,14 +541,15 @@ part14.1 checks=7 failed=0
 <li>No-read livelock drill: delete the callback reads in a scratch build. Expected signal: hits stay high, bytes stay zero, loop never quiesces. Pass = shipped build consumes and terminates; the drill’s counter signature is written into the runbook.</li>
 <li><code>POLLHUP</code>-with-data drill: close the write end after queueing bytes. Expected signal: data delivered, then EOF. Pass = all buffered bytes read before EOF handling; fail = discarded tail bytes.</li>
 </ol>
-<p>Rollback / containment: keep the model switch at the backend boundary (reactor core, optional proactor backend) so rollback is a configuration/build selection, not a handler rewrite. No persisted state changes. Never half-apply: a handler must not assume completion-filled buffers in the reactor build, and must not re-read in the proactor build — one vocabulary per backend, enforced in review.</p>
+<p>Rollback / containment: keep the model switch at the backend boundary (reactor core, optional proactor backend) so rollback is a configuration/build selection, not a handler rewrite. No persisted state changes.</p>
+<p>Never half-apply: a handler must not assume completion-filled buffers in the reactor build, and must not re-read in the proactor build — one vocabulary per backend, enforced in review.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state who moves the bytes in each pattern; (2) explain why a reactor iteration can end with an empty poll while a proactor loop ends with an empty queue; (3) name the re-arm duty in each pattern; (4) describe <code>GetQueuedCompletionStatus</code>’s payload and <code>PostQueuedCompletionStatus</code>’s role; (5) argue when a portable C99 core should still choose reactor semantics. If (1) is fuzzy, rerun the experiment with lab 1 applied.</p>
+<p>Before moving on, you should be able to: (1) state who moves the bytes in each pattern; (2) explain why a reactor iteration can end with an empty poll while a proactor loop ends with an empty queue; (3) name the re-arm duty in each pattern; (4) describe <code>GetQueuedCompletionStatus</code>’s payload and <code>PostQueuedCompletionStatus</code>’s role; (5) argue when a portable C99 core should still choose reactor semantics.</p>
+<p>If (1) is fuzzy, rerun the experiment with lab 1 applied.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.1: Reactor vs Proactor — readiness vs completion, and who moves the bytes.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -587,6 +602,7 @@ part14.1 checks=7 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

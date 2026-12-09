@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--178-regular-expressions-ii-posix-erebre-safe-tiny-engines--redos-defense-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--178-regular-expressions-ii-posix-erebre-safe-tiny-engines--redos-defense-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 17 · Lesson 17.8 · Stop 131 of 169 · <a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="25-lexing-tokenizers-maximal-munch.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:78%"></span></div>
+
 <p><strong>Prerequisites:</strong> 17.7 Regular Expressions I (your own backtracking engine) · 0.7 Errors &amp; <code>errno</code> habits · Part 8 feature-test macros.</p>
 <p><strong>New words in this lesson</strong> — <em>ERE</em> (Extended Regular Expressions, the modern POSIX dialect) · <em>BRE</em> (Basic Regular Expressions, the older dialect) · <em>leftmost-longest</em> (POSIX promise: earliest start, then longest match) · <em>ReDoS</em> (Regular-expression Denial of Service: a crafted pattern+input that makes a matcher run exponentially long).</p>
 <p><strong>Bridge:</strong> in 17.7 you built a teaching regex engine and watched greedy and lazy spans differ. Now meet the regex engine your userspace already ships — POSIX <code>&lt;regex.h&gt;</code> — learn its two dialects, its different match promise, and how to defend every matcher you own (including yours) from ReDoS.</p>
@@ -197,7 +201,8 @@
 </table>
 </div>
 <p>Rule of thumb: <strong>always pass <code>REG_EXTENDED</code></strong> unless you must read an old BRE pattern. ERE operators are the ones you wrote in 17.7; in BRE the same symbols are literal until escaped — the exact opposite spelling. Mixing them up is the classic silent bug: the pattern compiles, matches the wrong thing, and never complains.</p>
-<p>Useful <code>regcomp</code> flags: <code>REG_EXTENDED</code> (ERE dialect) · <code>REG_ICASE</code> (case-insensitive) · <code>REG_NEWLINE</code> (<code>.</code> and <code>[^...]</code> stop at newlines, <code>^</code>/<code>$</code> also match after/before embedded newlines) · <code>REG_NOSUB</code> (skip subgroup reporting, faster). Matching flags for <code>regexec</code>: <code>REG_NOTBOL</code> (text is not at line start) and <code>REG_NOTEOL</code> (text is not at line end) — needed when you feed a matcher one slice of a longer line (17.2).</p>
+<p>Useful <code>regcomp</code> flags: <code>REG_EXTENDED</code> (ERE dialect) · <code>REG_ICASE</code> (case-insensitive) · <code>REG_NEWLINE</code> (<code>.</code> and <code>[^...]</code> stop at newlines, <code>^</code>/<code>$</code> also match after/before embedded newlines) · <code>REG_NOSUB</code> (skip subgroup reporting, faster).</p>
+<p>Matching flags for <code>regexec</code>: <code>REG_NOTBOL</code> (text is not at line start) and <code>REG_NOTEOL</code> (text is not at line end) — needed when you feed a matcher one slice of a longer line (17.2).</p>
 <h2 id="2-function-cards-compile-once-match-many"><a class="header" href="#2-function-cards-compile-once-match-many">2. Function cards: compile once, match many</a></h2>
 <p><strong><code>int regcomp(regex_t *preg, const char *pattern, int cflags)</code></strong> (<code>&lt;regex.h&gt;</code>, POSIX — not C99) — Compiles <code>pattern</code> into <code>*preg</code>. Returns 0 on success, non-zero error code on failure (read it with <code>regerror</code>). On success you own the compiled pattern and must release it with <code>regfree</code>. Sets no <code>errno</code> guarantee. Thread-safe: yes, per-pattern, provided the pattern is not mutated while in use. Reentrant: yes.</p>
 <p><strong><code>int regexec(const regex_t *preg, const char *string, size_t nmatch, regmatch_t pmatch[], int eflags)</code></strong> — Matches the compiled pattern against <code>string</code>. Returns 0 on match, <code>REG_NOMATCH</code> when there is no match, other codes on error. Results land in <code>pmatch[]</code>: entry 0 is the whole match, entries 1.. are capture groups. Thread-safe/reentrant: yes (no hidden globals; one compiled pattern may be matched concurrently if your platform documents it — glibc and the BSDs allow it).</p>
@@ -220,8 +225,11 @@
 <p>Same pattern pair, reversed order, POSIX shrugs and returns <code>ab</code> both times. Order stops mattering for the <em>span</em> (groups can still differ in tricky cases). Practical consequence: code that assumes <code>a|ab</code> captures just <code>a</code> works on your engine and silently changes meaning under POSIX. Anchor your patterns (<code>^...$</code>) when the whole line must match, and test spans, not vibes.</p>
 <p>Groups: <code>([a-z]+)@([a-z]+)</code> on <code>user@host</code> gives whole match 0..9, group 1 = <code>user</code> (0..4), group 2 = <code>host</code> (5..9). <code>rm_eo</code> is one past the end, so length = <code>rm_eo - rm_so</code> — the slice rule from 17.2, wearing POSIX clothes.</p>
 <h2 id="4-platform-truth-posix-sadly-is-not-c99"><a class="header" href="#4-platform-truth-posix-sadly-is-not-c99">4. Platform truth: POSIX, sadly, is not C99</a></h2>
-<p><code>&lt;regex.h&gt;</code> is POSIX.1, present on Linux (glibc, musl), macOS, and the BSDs — with the same <code>regcomp</code>/<code>regexec</code>/<code>regfree</code> API and leftmost-longest promise. <strong>Windows has no POSIX regex in MSVC</strong>: <code>regcomp</code> does not exist there. Portable plan: use <code>&lt;regex.h&gt;</code> under <code>#if defined(__unix__) || defined(__APPLE__)</code> (Part 8 feature tests), and ship your 17.7 engine (or a public-domain engine) as the Windows fallback behind one internal <code>rx_match()</code> wrapper. TailForge does exactly this.</p>
-<p>One glibc deviation matters for §5: glibc accepts <code>\1</code> back-references in ERE (a GNU extension — <code>(a)\1</code> compiles and matches <code>aa</code> on glibc), even though the ERE standard has none; a pattern using it forfeits the no-back-reference DFA guarantee. Under strict <code>-std=c99</code>, glibc hides POSIX declarations until you ask: compile with <code>-D_POSIX_C_SOURCE=200809L</code> (the experiment does it in-source with <code>#define _POSIX_C_SOURCE 200809L</code> before the includes) or use <code>-std=gnu99</code>. macOS and BSD headers are more forgiving; the <code>#define</code> is harmless there. Windows/MinGW note: MinGW-w64 may link a <code>regex</code> from its runtime in some toolchains — do not depend on it; feature-test and fall back.</p>
+<p><code>&lt;regex.h&gt;</code> is POSIX.1, present on Linux (glibc, musl), macOS, and the BSDs — with the same <code>regcomp</code>/<code>regexec</code>/<code>regfree</code> API and leftmost-longest promise. <strong>Windows has no POSIX regex in MSVC</strong>: <code>regcomp</code> does not exist there.</p>
+<p>Portable plan: use <code>&lt;regex.h&gt;</code> under <code>#if defined(__unix__) || defined(__APPLE__)</code> (Part 8 feature tests), and ship your 17.7 engine (or a public-domain engine) as the Windows fallback behind one internal <code>rx_match()</code> wrapper. TailForge does exactly this.</p>
+<p>One glibc deviation matters for §5: glibc accepts <code>\1</code> back-references in ERE (a GNU extension — <code>(a)\1</code> compiles and matches <code>aa</code> on glibc), even though the ERE standard has none; a pattern using it forfeits the no-back-reference DFA guarantee.</p>
+<p>Under strict <code>-std=c99</code>, glibc hides POSIX declarations until you ask: compile with <code>-D_POSIX_C_SOURCE=200809L</code> (the experiment does it in-source with <code>#define _POSIX_C_SOURCE 200809L</code> before the includes) or use <code>-std=gnu99</code>. macOS and BSD headers are more forgiving; the <code>#define</code> is harmless there.</p>
+<p>Windows/MinGW note: MinGW-w64 may link a <code>regex</code> from its runtime in some toolchains — do not depend on it; feature-test and fall back.</p>
 <h2 id="5-redos-defense-never-let-a-pattern-or-input-melt-your-matcher"><a class="header" href="#5-redos-defense-never-let-a-pattern-or-input-melt-your-matcher">5. ReDoS defense: never let a pattern (or input) melt your matcher</a></h2>
 <p>The 17.7 warning, cashed out: a backtracking matcher on <code>(a+)+$</code> against thirty <code>a</code>s followed by <code>b</code> explores exponentially many ways to group the <code>a</code>s across the nested <code>+</code>s, because every grouping fails at the final <code>b</code> and it backtracks through all of them. An attacker who controls either the pattern <em>or</em> the input file gets a hung TailForge. Defenses, in order of strength:</p>
 <ol>
@@ -550,7 +558,6 @@ is evidence-based.</p>
 <li>A group did not participate in the match. What are its <code>rm_so</code>/<code>rm_eo</code>, and what must you check before printing it?</li>
 <li><em>Your turn:</em> predict POSIX ERE <code>ab|a</code> on <code>ab</code> <strong>and</strong> a Perl-style backtracker on the same pair. Then run both (experiment line 2 is the POSIX half) and confirm: POSIX 0..2, backtracker 0..2 — same span, different reason. Change the pattern to <code>a|ab</code> and feel the difference.</li>
 </ol>
-<p>|—|—|—|</p>
 <ul>
 <li><input disabled="" type="checkbox"> 17.8 done — I can use ERE safely, explain leftmost-longest, and defend a matcher from ReDoS</li>
 </ul>
@@ -606,6 +613,7 @@ is evidence-based.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

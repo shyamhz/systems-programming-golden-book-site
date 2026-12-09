@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.8 Unix Domain Sockets (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.8 · Stop 53 of 169 · <a href="113-epoll-kqueue-iocp.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="115-timeouts-nonblocking.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:31%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Not every socket deserves the network. <strong>Unix domain sockets</strong> reuse the entire socket API — <code>socket</code>, <code>bind</code>, <code>listen</code>, <code>accept</code>, <code>connect</code>, <code>send</code>, <code>recv</code> — inside a single machine, addressed by a filesystem path instead of an IP/port pair. Bytes never touch a wire, never traverse IP, and are usually faster and more private (protected by filesystem permissions) than loopback TCP. Two flavours matter: named stream sockets bound to a path (a local server other processes connect to by name) and <code>socketpair()</code> endpoints (a pipe-like channel between related processes, no name at all). This lesson runs both, with the filesystem socket’s full lifecycle — bind, exchange, <code>unlink</code> — cleaned up before exit.</p>
+<p>Not every socket deserves the network. <strong>Unix domain sockets</strong> reuse the entire socket API — <code>socket</code>, <code>bind</code>, <code>listen</code>, <code>accept</code>, <code>connect</code>, <code>send</code>, <code>recv</code> — inside a single machine, addressed by a filesystem path instead of an IP/port pair.</p>
+<p>Bytes never touch a wire, never traverse IP, and are usually faster and more private (protected by filesystem permissions) than loopback TCP.</p>
+<p>Two flavours matter: named stream sockets bound to a path (a local server other processes connect to by name) and <code>socketpair()</code> endpoints (a pipe-like channel between related processes, no name at all). This lesson runs both, with the filesystem socket’s full lifecycle — bind, exchange, <code>unlink</code> — cleaned up before exit.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.3: stream semantics — a Unix stream socket segments, orders and EOFs exactly like TCP; only the address differs.</li>
@@ -195,7 +201,8 @@
 <li><strong>Credential passing</strong>: <code>sendmsg</code> ancillary data (<code>SCM_CREDENTIALS</code>/<code>SCM_RIGHTS</code>) attaching peer identity or fds to a datagram/message — the family’s signature extra.</li>
 </ul>
 <h2 id="bridge-from-67"><a class="header" href="#bridge-from-67">Bridge from 6.7</a></h2>
-<p>6.7 abstracted <em>waiting</em> across platforms; this lesson removes the network from the other axis. A local daemon (Part 7’s services, ForgeServe’s admin channel in later parts) does not need IP reachability — it needs filesystem-guarded reachability. Unix sockets give that with code that is 90% the TCP recipes you already know: the same <code>serve_one</code> loop, the same framing, the same readiness calls, pointed at a path instead of <code>127.0.0.1:port</code>.</p>
+<p>6.7 abstracted <em>waiting</em> across platforms; this lesson removes the network from the other axis. A local daemon (Part 7’s services, ForgeServe’s admin channel in later parts) does not need IP reachability — it needs filesystem-guarded reachability.</p>
+<p>Unix sockets give that with code that is 90% the TCP recipes you already know: the same <code>serve_one</code> loop, the same framing, the same readiness calls, pointed at a path instead of <code>127.0.0.1:port</code>.</p>
 <h2 id="1-the-address-sockaddr_un"><a class="header" href="#1-the-address-sockaddr_un">1. The address: <code>sockaddr_un</code></a></h2>
 <p>Fact-checked against <code>unix(7)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;sys/un.h&gt;
@@ -228,7 +235,9 @@ struct sockaddr_un {
 <li>The experiment’s act A is the minimal proof: <code>send(sv[0],"pair")</code> → <code>recv(sv[1])</code> returns the four bytes. From here, both ends behave exactly like connected TCP sockets (§1 of 6.3) — readiness, shutdown EOF, everything.</li>
 </ul>
 <h2 id="4-beyond-bytes-credentials-and-fd-passing-the-signature-extra"><a class="header" href="#4-beyond-bytes-credentials-and-fd-passing-the-signature-extra">4. Beyond bytes: credentials and fd passing (the signature extra)</a></h2>
-<p>With <code>sendmsg</code>/<code>recvmsg</code> ancillary data, a Unix socket message can carry the sender’s credentials (<code>SCM_CREDENTIALS</code>: pid/uid/gid, kernel-checked — an ordinary sender cannot forge it, though a privileged sender may specify non-matching pid/uid/gid) or even open file descriptors (<code>SCM_RIGHTS</code>) to the peer. A server can thus authenticate a client by kernel assertion rather than by password, and a supervisor can hand a worker its listening socket without <code>fork</code> inheritance tricks. Neither exists on TCP or pipes. The calls are beyond this lesson’s experiment (flagged for Part 7/14 service work); know the capability exists before reaching for ad-hoc “send my pid” protocols.</p>
+<p>With <code>sendmsg</code>/<code>recvmsg</code> ancillary data, a Unix socket message can carry the sender’s credentials (<code>SCM_CREDENTIALS</code>: pid/uid/gid, kernel-checked — an ordinary sender cannot forge it, though a privileged sender may specify non-matching pid/uid/gid) or even open file descriptors (<code>SCM_RIGHTS</code>) to the peer.</p>
+<p>A server can thus authenticate a client by kernel assertion rather than by password, and a supervisor can hand a worker its listening socket without <code>fork</code> inheritance tricks. Neither exists on TCP or pipes.</p>
+<p>The calls are beyond this lesson’s experiment (flagged for Part 7/14 service work); know the capability exists before reaching for ad-hoc “send my pid” protocols.</p>
 <h2 id="5-the-windows-twin-af_unix-arrived-named-pipes-remain"><a class="header" href="#5-the-windows-twin-af_unix-arrived-named-pipes-remain">5. The Windows twin: <code>AF_UNIX</code> arrived, named pipes remain</a></h2>
 <div class="table-wrapper">
 <table>
@@ -244,7 +253,8 @@ struct sockaddr_un {
 </tbody>
 </table>
 </div>
-<p>The Windows-native local IPC flagship remains <strong>named pipes</strong> (<code>CreateNamedPipe</code>, message/byte modes) — a different API lineage from Part 5’s FIFO cousins. When the peer is your own process family on Windows, pipes usually win; when porting a socket-shaped local protocol, <code>AF_UNIX</code> now keeps the code nearly identical. Either way, the §2 lifecycle duties (unique path, stale cleanup, permissioning) translate one-for-one.</p>
+<p>The Windows-native local IPC flagship remains <strong>named pipes</strong> (<code>CreateNamedPipe</code>, message/byte modes) — a different API lineage from Part 5’s FIFO cousins. When the peer is your own process family on Windows, pipes usually win; when porting a socket-shaped local protocol, <code>AF_UNIX</code> now keeps the code nearly identical.</p>
+<p>Either way, the §2 lifecycle duties (unique path, stale cleanup, permissioning) translate one-for-one.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--socketpair-channel-act-a"><a class="header" href="#card-1--socketpair-channel-act-a">Card 1 — socketpair channel (act A)</a></h3>
 <pre><code class="language-c">int sv[2];
@@ -289,7 +299,8 @@ recv(fd, buf, sizeof(buf), 0);                        /* "path-ok", 7 */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A is a <code>socketpair</code> echo in one process. Act B binds a stream socket to a short PID-unique path under <code>/tmp</code>, connects a client by path in the same process (the handshake queues in the backlog, §2), accepts, exchanges <code>"via-path"</code>/<code>"path-ok"</code>, closes everything, <code>unlink</code>s, and asserts the path is gone. The PID makes the path collision-free across reruns and parallel processes; cleanup makes it traceless. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Act A is a <code>socketpair</code> echo in one process. Act B binds a stream socket to a short PID-unique path under <code>/tmp</code>, connects a client by path in the same process (the handshake queues in the backlog, §2), accepts, exchanges <code>"via-path"</code>/<code>"path-ok"</code>, closes everything, <code>unlink</code>s, and asserts the path is gone.</p>
+<p>The PID makes the path collision-free across reruns and parallel processes; cleanup makes it traceless. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.8: Unix domain sockets miniature.
    A: socketpair() - two connected unnamed stream endpoints.
@@ -448,7 +459,8 @@ part6.8 checks=4 failed=0
 <li>Assuming Windows parity for <code>socketpair</code>/abstract names (§5): port the <em>protocol</em>, pick the local transport per OS.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Local control channels are where Unix sockets earn their keep: a daemon’s admin/status socket, a supervisor↔worker channel, a per-user agent. The pattern is Card 2 plus 6.13’s hardening — short path in a permissioned directory, <code>chmod</code> after bind, timeouts on accept/read, <code>unlink</code> on graceful exit, credential checks (§4) where identity matters. ForgeServe’s public face stays TCP (6.12); its hypothetical admin port is this lesson, unmodified.</p>
+<p>Local control channels are where Unix sockets earn their keep: a daemon’s admin/status socket, a supervisor↔worker channel, a per-user agent.</p>
+<p>The pattern is Card 2 plus 6.13’s hardening — short path in a permissioned directory, <code>chmod</code> after bind, timeouts on accept/read, <code>unlink</code> on graceful exit, credential checks (§4) where identity matters. ForgeServe’s public face stays TCP (6.12); its hypothetical admin port is this lesson, unmodified.</p>
 <h2 id="production-readiness-checklist--unix-domain-socket-path-stale-files-and-peer-identity"><a class="header" href="#production-readiness-checklist--unix-domain-socket-path-stale-files-and-peer-identity">Production readiness checklist — Unix-domain socket path, stale files, and peer identity</a></h2>
 <p>The <code>## Production notes</code> above sketch the admin-socket pattern; this adds gates for the three ways a pathname socket fails in production: stale file, overlong path, and unauthenticated peer.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -479,14 +491,15 @@ part6.8 checks=4 failed=0
 <li><strong>Pre-listen drill</strong>: <code>connect</code> after <code>bind</code> but before <code>listen</code>, and after <code>close</code> but before <code>unlink</code> (Break-it 3). Pass = both refused as connection errors, proving the file’s existence is never treated as readiness.</li>
 </ol>
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
-<p>Version the socket path per release (e.g. a <code>v2</code> suffix) so old and new admin endpoints can coexist during a handoff without either stealing the other’s name. Rollback: close the new listener, <em>then</em> unlink <em>only its own</em> path, start the previous release on its path. Abstract-namespace names (Linux-only) get their own config switch and are never the default where BSD/macOS must run.</p>
+<p>Version the socket path per release (e.g. a <code>v2</code> suffix) so old and new admin endpoints can coexist during a handoff without either stealing the other’s name. Rollback: close the new listener, <em>then</em> unlink <em>only its own</em> path, start the previous release on its path.</p>
+<p>Abstract-namespace names (Linux-only) get their own config switch and are never the default where BSD/macOS must run.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the two addressing modes (pathname vs unnamed pair) and when each wins; (2) recite the named lifecycle including both <code>unlink</code> duties; (3) compute a portable <code>sockaddr_un</code> address length; (4) explain why a stale socket file breaks <code>bind</code> but proves nothing about liveness; (5) describe credential/fd passing and name its TCP absence. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the two addressing modes (pathname vs unnamed pair) and when each wins; (2) recite the named lifecycle including both <code>unlink</code> duties; (3) compute a portable <code>sockaddr_un</code> address length; (4) explain why a stale socket file breaks <code>bind</code> but proves nothing about liveness; (5) describe credential/fd passing and name its TCP absence.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.8: Unix domain sockets — the socket API, minus the network.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -539,6 +552,7 @@ part6.8 checks=4 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

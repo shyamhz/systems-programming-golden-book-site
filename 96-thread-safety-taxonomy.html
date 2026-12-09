@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.7 Thread-Safety Taxonomy: What You May Call Where (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.7 · Stop 35 of 169 · <a href="95-races-deadlock.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="97-producer-consumer.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:21%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Not every library function may be called from every thread, and the manual pages say so — in the ATTRIBUTES table most programmers never read. POSIX sorts functions into classes: <strong>MT-Safe</strong> (callable from any thread), <strong>MT-Unsafe</strong> (needs your lock or avoidance), <strong>MT-Unsafe race</strong> (a race on internal state), and <strong>async-signal-safe</strong> (callable from a handler, 2.5’s list) — plus this book’s shorthand “MT-Unsafe use” (not a man7 ATTRIBUTES value) for correct calls corrupted by a second thread misusing shared arguments. This lesson teaches the taxonomy and then proves the three fixes that matter daily: the <code>_r</code> reentrant variants that take caller-owned buffers (<code>gmtime_r</code>, <code>strerror_r</code>), <code>strtok_r</code>’s explicit save-pointer replacing <code>strtok</code>’s hidden static, and <code>errno</code> itself — per-thread by design, which the experiment demonstrates by giving four threads four different <code>errno</code> values at once.</p>
+<p>Not every library function may be called from every thread, and the manual pages say so — in the ATTRIBUTES table most programmers never read.</p>
+<p>POSIX sorts functions into classes: <strong>MT-Safe</strong> (callable from any thread), <strong>MT-Unsafe</strong> (needs your lock or avoidance), <strong>MT-Unsafe race</strong> (a race on internal state), and <strong>async-signal-safe</strong> (callable from a handler, 2.5’s list) — plus this book’s shorthand “MT-Unsafe use” (not a man7 ATTRIBUTES value) for correct calls corrupted by a second thread misusing shared arguments.</p>
+<p>This lesson teaches the taxonomy and then proves the three fixes that matter daily: the <code>_r</code> reentrant variants that take caller-owned buffers (<code>gmtime_r</code>, <code>strerror_r</code>), <code>strtok_r</code>’s explicit save-pointer replacing <code>strtok</code>’s hidden static, and <code>errno</code> itself — per-thread by design, which the experiment demonstrates by giving four threads four different <code>errno</code> values at once.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.1: threads — four workers here run independent classifications concurrently into private result slots.</li>
@@ -194,7 +200,8 @@
 <li><strong>Async-signal-safe</strong>: may be called from a signal handler (2.5’s short table); the strictest class in C.</li>
 </ul>
 <h2 id="bridge-from-46"><a class="header" href="#bridge-from-46">Bridge from 4.6</a></h2>
-<p>4.6 taught you to guard <em>your</em> data. The taxonomy is the guard labelled for <em>the library’s</em> data: every function either keeps its state in caller buffers (safe), in a lock (safe-caller’s-problem), in TLS (safe, like <code>errno</code>), or in a plain static (unsafe, like <code>strtok</code> and <code>gmtime</code>). Reading a function’s ATTRIBUTES row tells you which world you are calling into — before the race, not after.</p>
+<p>4.6 taught you to guard <em>your</em> data. The taxonomy is the guard labelled for <em>the library’s</em> data: every function either keeps its state in caller buffers (safe), in a lock (safe-caller’s-problem), in TLS (safe, like <code>errno</code>), or in a plain static (unsafe, like <code>strtok</code> and <code>gmtime</code>).</p>
+<p>Reading a function’s ATTRIBUTES row tells you which world you are calling into — before the race, not after.</p>
 <h2 id="1-the-classes-and-where-they-are-written"><a class="header" href="#1-the-classes-and-where-they-are-written">1. The classes, and where they are written</a></h2>
 <p>Fact-checked against the Linux manual-pages ATTRIBUTES convention (visible on <code>pthread_create(3)</code>, <code>sem_init(3)</code> in earlier lessons):</p>
 <pre><code class="language-text">Interface            Attribute     Value
@@ -221,7 +228,8 @@ int strerror_r(int errnum, char *buf, size_t buflen);        /* XSI form: messag
 </ul>
 <h2 id="3-errno-is-per-thread-the-good-citizen"><a class="header" href="#3-errno-is-per-thread-the-good-citizen">3. <code>errno</code> is per-thread: the good citizen</a></h2>
 <p>POSIX requires <code>errno</code> to be a thread-local object: each thread sees its own value, set by its own failing calls, undisturbed by siblings. The experiment demonstrates this as an assertion: <code>main</code> sets <code>errno = EDOM</code>, each worker sets its own distinct value (<code>EINVAL</code>, <code>ENOENT</code>, <code>EACCES</code>, <code>EPERM</code>) and reads its own back, and <code>main</code>’s <code>EDOM</code> survives all four workers untouched.</p>
-<p>Two consequences. First, the 4.1 rule inverts sanely: <code>pthread_*</code> never set <code>errno</code>, so a thread’s <code>errno</code> after a pthread call is simply whatever it was before — read returns, not <code>errno</code>, there. Second, error paths that carry <code>errno</code> across a join must copy it into a slot <em>inside</em> the thread (errno is not transferred by joining); the result-struct pattern of 4.1 is the vehicle.</p>
+<p>Two consequences. First, the 4.1 rule inverts sanely: <code>pthread_*</code> never set <code>errno</code>, so a thread’s <code>errno</code> after a pthread call is simply whatever it was before — read returns, not <code>errno</code>, there.</p>
+<p>Second, error paths that carry <code>errno</code> across a join must copy it into a slot <em>inside</em> the thread (errno is not transferred by joining); the result-struct pattern of 4.1 is the vehicle.</p>
 <p><code>errno</code> is also why “MT-Unsafe” folklore misleads: functions that are MT-Safe <em>because</em> they report via TLS <code>errno</code> feel magical until you meet the functions that report via statics instead.</p>
 <h2 id="4-the-functions-this-book-bans-guards-or-blesses"><a class="header" href="#4-the-functions-this-book-bans-guards-or-blesses">4. The functions this book bans, guards, or blesses</a></h2>
 <p>A working shortlist for the ForgeServe/BuildForge rules (Part 15 codifies it):</p>
@@ -269,7 +277,9 @@ strerror_s(buf, sizeof buf, errnum);
 </tbody>
 </table>
 </div>
-<p>The Windows lesson inside the lesson: argument order flips for <code>gmtime_s</code>/<code>strerror_s</code> (destination first) but not for <code>strtok_s</code>, whose context stays last and which returns <code>NULL</code> on failure like <code>strtok_r</code>; other return conventions differ (<code>NULL</code> on failure vs error code). Portability layers (Part 8) hide exactly this seam behind internal <code>x_gmtime()</code>/<code>x_strerror()</code> wrappers — one place that knows both orders. <code>rand</code>’s Windows twin <code>rand_s</code> fills a caller buffer from the OS CSPRNG (define <code>_CRT_RAND_S</code> before <code>&lt;stdlib.h&gt;</code>): MT-Safe by construction, the taxonomy’s ideal. (<code>_beginthreadex</code> additionally requires linking a multithreaded CRT.)</p>
+<p>The Windows lesson inside the lesson: argument order flips for <code>gmtime_s</code>/<code>strerror_s</code> (destination first) but not for <code>strtok_s</code>, whose context stays last and which returns <code>NULL</code> on failure like <code>strtok_r</code>; other return conventions differ (<code>NULL</code> on failure vs error code).</p>
+<p>Portability layers (Part 8) hide exactly this seam behind internal <code>x_gmtime()</code>/<code>x_strerror()</code> wrappers — one place that knows both orders. <code>rand</code>’s Windows twin <code>rand_s</code> fills a caller buffer from the OS CSPRNG (define <code>_CRT_RAND_S</code> before <code>&lt;stdlib.h&gt;</code>): MT-Safe by construction, the taxonomy’s ideal.</p>
+<p>(<code>_beginthreadex</code> additionally requires linking a multithreaded CRT.)</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--tokenise-privately"><a class="header" href="#card-1--tokenise-privately">Card 1 — tokenise privately</a></h3>
 <pre><code class="language-c">strcpy(buf, input); char *save = NULL;
@@ -299,7 +309,8 @@ seen = errno;                       /* reads back its own value */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four workers run concurrently, each into a private result slot: <code>strtok_r</code> over its own string (must report its own second token), <code>gmtime_r</code> into its own <code>struct tm</code> (must report hour == index for epochs 0/3600/7200/10800), <code>strerror_r</code> into its own buffer, and its own distinct <code>errno</code> value read back — while <code>main</code>’s <code>errno == EDOM</code> must survive untouched. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Four workers run concurrently, each into a private result slot: <code>strtok_r</code> over its own string (must report its own second token), <code>gmtime_r</code> into its own <code>struct tm</code> (must report hour == index for epochs 0/3600/7200/10800), <code>strerror_r</code> into its own buffer, and its own distinct <code>errno</code> value read back — while <code>main</code>’s <code>errno == EDOM</code> must survive untouched.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.7: thread-safety taxonomy miniature.
    Four threads run concurrently, each on its own buffers:
@@ -447,7 +458,8 @@ part4.7 checks=2 failed=0
 <li>Mixing up <code>_r</code> and <code>_s</code> argument orders at a portability seam (§5): one wrapper, tested both ways.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Part 15’s coding standard adopts §4’s table as policy: <code>_r</code> forms mandatory in threaded code, a grep gate (<code>strtok\(</code>, <code>gmtime\(</code>, <code>strerror\(</code> without suffixes flagged in review) in CI, and locale/TZ setup fenced to startup. ForgeServe’s request threads tokenise headers and format dates on every request — §2’s patterns are on its hottest path, which is why the book teaches them as taxonomy rather than trivia. When a new library function enters the codebase, its ATTRIBUTES row goes into the commit message next to the call.</p>
+<p>Part 15’s coding standard adopts §4’s table as policy: <code>_r</code> forms mandatory in threaded code, a grep gate (<code>strtok\(</code>, <code>gmtime\(</code>, <code>strerror\(</code> without suffixes flagged in review) in CI, and locale/TZ setup fenced to startup.</p>
+<p>ForgeServe’s request threads tokenise headers and format dates on every request — §2’s patterns are on its hottest path, which is why the book teaches them as taxonomy rather than trivia. When a new library function enters the codebase, its ATTRIBUTES row goes into the commit message next to the call.</p>
 <h2 id="production-readiness-checklist--thread-safety-taxonomy-as-a-ci-gate"><a class="header" href="#production-readiness-checklist--thread-safety-taxonomy-as-a-ci-gate">Production readiness checklist — thread-safety taxonomy as a CI gate</a></h2>
 <p>§4’s table is policy in this book’s standard (§Production notes): the gate below turns “read the
 ATTRIBUTES row” into an auditable, grep-able release requirement, because unsafe functions fail by
@@ -495,7 +507,6 @@ function per concept, tested on both platforms.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 4.7: Thread-Safety Taxonomy: What You May Call Where — MT classes, <code>_r</code> buffers, and thread-local <code>errno</code>.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -548,6 +559,7 @@ function per concept, tested on both platforms.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

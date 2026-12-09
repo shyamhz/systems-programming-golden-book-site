@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,8 +176,11 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System</a></h1>
+<div class="journey-trail">🗺️ Part 18 · Lesson 18.9 · Stop 148 of 169 · <a href="40-hybrid-mode.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="42-buildforge-v1-integration-release.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:88%"></span></div>
+
 <h2 id="189-round-trip-golden-tests"><a class="header" href="#189-round-trip-golden-tests">18.9 Round-Trip Golden Tests</a></h2>
-<p>|—|—|—|</p>
 <p><strong>Essence.</strong> A round-trip test exports a model to another format and imports it straight back; if the model survives the journey unchanged, the exporter and importer agree. A golden test compares output byte-for-byte against a committed expected file. Together they pin your formats forever: any change that alters meaning breaks a test with an exact first-differing-line report, instead of silently corrupting downstream builds.</p>
 <h2 id="what-you-need-before-this-lesson"><a class="header" href="#what-you-need-before-this-lesson">What you need before this lesson</a></h2>
 <ul>
@@ -193,9 +197,11 @@
 <li><strong>First differing line</strong> — the cheapest useful diff: where, exactly, did reality part from expectation?</li>
 </ul>
 <h2 id="the-bridge-from-187"><a class="header" href="#the-bridge-from-187">The bridge from 18.7</a></h2>
-<p>18.7 taught you to read CMake and Makefiles written by other tools. 18.6 taught you to write them. This lesson closes the loop and turns “seems to work” into proof: take the forgeapp model, walk it through manifest → CMake → model and manifest → Makefile → model, and require all three canonical dumps to be identical, byte for byte. Then attack your own test with a mutation and watch it catch the change.</p>
+<p>18.7 taught you to read CMake and Makefiles written by other tools. 18.6 taught you to write them. This lesson closes the loop and turns “seems to work” into proof: take the forgeapp model, walk it through manifest → CMake → model and manifest → Makefile → model, and require all three canonical dumps to be identical, byte for byte.</p>
+<p>Then attack your own test with a mutation and watch it catch the change.</p>
 <h2 id="1--why-canonicalisation-comes-first"><a class="header" href="#1--why-canonicalisation-comes-first">1 · Why canonicalisation comes first</a></h2>
-<p>Text comparison only works if both sides render identically <strong>by construction</strong>. The canonical dump sorts targets by name, fixes the field order (<code>project=… cc=… std=… cflags=[…]</code>, then <code>target … type=… sources=[…] deps=[…]</code>), and excludes anything unstable — timestamps, absolute paths, map iteration order. But it deliberately <strong>preserves source order</strong>: <code>main.c util.c</code> and <code>util.c main.c</code> are different builds (link order can change semantics), so the dump must keep them distinct. Sorting everything would be a worse test, not a better one.</p>
+<p>Text comparison only works if both sides render identically <strong>by construction</strong>. The canonical dump sorts targets by name, fixes the field order (<code>project=… cc=… std=… cflags=[…]</code>, then <code>target … type=… sources=[…] deps=[…]</code>), and excludes anything unstable — timestamps, absolute paths, map iteration order.</p>
+<p>But it deliberately <strong>preserves source order</strong>: <code>main.c util.c</code> and <code>util.c main.c</code> are different builds (link order can change semantics), so the dump must keep them distinct. Sorting everything would be a worse test, not a better one.</p>
 <h2 id="2--three-paths-one-dump"><a class="header" href="#2--three-paths-one-dump">2 · Three paths, one dump</a></h2>
 <p>The experiment builds the same model three ways:</p>
 <ol>
@@ -218,7 +224,8 @@
 <li>Caps are loud, not silent: at most 8 targets, 8 sources per target, and 4 deps (<code>MAXT</code>/<code>MAXS</code>/<code>MAXD</code>). Overflow increments <code>errors</code> and prints a diagnostic — a dropped source never passes a round-trip quietly (contrast: a truncated model would otherwise compare equal to itself).</li>
 </ul>
 <h2 id="4--mutation-testing-prove-the-test-can-fail"><a class="header" href="#4--mutation-testing-prove-the-test-can-fail">4 · Mutation testing: prove the test can fail</a></h2>
-<p>A test that cannot fail proves nothing. The mutation lab swaps app’s source order in the model, re-exports, re-imports, and compares against the golden. The harness reports the first differing line (line 2 — the app target line) with want/got text. Every exporter/importer change should pass this smell test: if you cannot construct a mutation your golden catches, your golden is too weak.</p>
+<p>A test that cannot fail proves nothing. The mutation lab swaps app’s source order in the model, re-exports, re-imports, and compares against the golden. The harness reports the first differing line (line 2 — the app target line) with want/got text.</p>
+<p>Every exporter/importer change should pass this smell test: if you cannot construct a mutation your golden catches, your golden is too weak.</p>
 <h2 id="function-and-technique-cards"><a class="header" href="#function-and-technique-cards">Function and technique cards</a></h2>
 <div class="table-wrapper">
 <table>
@@ -238,7 +245,8 @@
 </div>
 <p><strong>Platform notes.</strong> Goldens are text; on Windows a checkout may convert LF→CRLF and make every golden “differ”. Compare after line-ending normalisation, or pin <code>* text=auto eol=lf</code> in <code>.gitattributes</code> for golden files. Makefile goldens must preserve TAB recipe bytes on every platform — editors that expand tabs will break the round-trip (which is exactly what the test is for).</p>
 <h2 id="the-experiment"><a class="header" href="#the-experiment">The experiment</a></h2>
-<p><code>exp189.c</code> — three import paths, canonical dumps, golden file, and a mutation lab. Compile with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp189 exp189.c</code>. First create the golden deliberately — <code>./exp189 --update-golden</code> (review and commit <code>bf_gold9/expected.txt</code>) — then the verified run below is the compare-only <code>./exp189</code>, which never rewrites the golden and exits nonzero on any mismatch.</p>
+<p><code>exp189.c</code> — three import paths, canonical dumps, golden file, and a mutation lab. Compile with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -o exp189 exp189.c</code>.</p>
+<p>First create the golden deliberately — <code>./exp189 --update-golden</code> (review and commit <code>bf_gold9/expected.txt</code>) — then the verified run below is the compare-only <code>./exp189</code>, which never rewrites the golden and exits nonzero on any mismatch.</p>
 <pre><code class="language-c">/* 18.9 experiment: round-trip golden tests.
  * manifest -&gt; model -&gt; export CMake -&gt; import -&gt; model
  *                     -&gt; export Makefile -&gt; import -&gt; model
@@ -1192,7 +1200,6 @@ release ship with goldens that match the code only because nobody read the diff.
 <li><input disabled="" type="checkbox"> I can explain the golden update discipline (human-reviewed, never automatic in CI).</li>
 <li><input disabled="" type="checkbox"> I predicted a break-it lab outcome correctly before running it.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -1245,6 +1252,7 @@ release ship with goldens that match the code only because nobody read the diff.
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

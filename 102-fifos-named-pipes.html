@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 5.2 FIFOs &amp; Named Pipes (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 5 · Lesson 5.2 · Stop 41 of 169 · <a href="101-pipes.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="103-sysv-ipc.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:24%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A <strong>FIFO</strong> (named pipe) is 5.1’s pipe with a filesystem name: <code>mkfifo(path, mode)</code> enters a FIFO special file in a directory, and from then on <em>any</em> process that knows the path — related or not, started in any order — can <code>open</code> it for reading or writing, exactly like an ordinary file it cannot <code>lseek</code>. The catch is the rendezvous: opening a FIFO for reading blocks until a writer opens it, and opening for writing blocks until a reader does, so the two ends must arrive. Once both are open, the semantics are 5.1’s byte stream verbatim — buffering, <code>PIPE_BUF</code> atomicity, EOF when the last writer closes — which is why a FIFO is the client/server rendezvous primitive underneath generations of Unix tooling, from <code>tar</code> writing into a compressing pipeline to log shippers feeding one collector process. This lesson creates one, proves <code>EEXIST</code> on a duplicate create, runs the blocking open rendezvous between parent and child, and shows the nonblocking reader that sees immediate EOF with no writer at all.</p>
+<p>A <strong>FIFO</strong> (named pipe) is 5.1’s pipe with a filesystem name: <code>mkfifo(path, mode)</code> enters a FIFO special file in a directory, and from then on <em>any</em> process that knows the path — related or not, started in any order — can <code>open</code> it for reading or writing, exactly like an ordinary file it cannot <code>lseek</code>.</p>
+<p>The catch is the rendezvous: opening a FIFO for reading blocks until a writer opens it, and opening for writing blocks until a reader does, so the two ends must arrive.</p>
+<p>Once both are open, the semantics are 5.1’s byte stream verbatim — buffering, <code>PIPE_BUF</code> atomicity, EOF when the last writer closes — which is why a FIFO is the client/server rendezvous primitive underneath generations of Unix tooling, from <code>tar</code> writing into a compressing pipeline to log shippers feeding one collector process.</p>
+<p>This lesson creates one, proves <code>EEXIST</code> on a duplicate create, runs the blocking open rendezvous between parent and child, and shows the nonblocking reader that sees immediate EOF with no writer at all.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 5.1: pipe stream semantics, EOF = last writer closed, <code>SIGPIPE</code>/<code>EPIPE</code>, <code>PIPE_BUF</code> — everything here is reused unchanged once the ends are open.</li>
@@ -193,7 +200,9 @@
 <li><strong>Unlinking a live FIFO</strong>: <code>unlink(path)</code> removes the <em>name</em>; processes already holding ends keep talking, new openers cannot find it — the same name/data split as regular files.</li>
 </ul>
 <h2 id="bridge-from-51"><a class="header" href="#bridge-from-51">Bridge from 5.1</a></h2>
-<p>5.1’s pipe was anonymous and kinship-bound: only processes that inherited the descriptors could speak, and the only way to get a peer was to <code>fork</code> it yourself. A FIFO keeps the kernel buffer and every stream rule, but replaces inheritance with a <em>path</em>. That single change decouples the pair in startup order (server first, client later — or either order with nonblocking opens), in ancestry (unrelated processes), and even in lifetime (re-open after the first writer closes). The price is filesystem concerns the pipe never had: who may create the name, who may open it, and who unlinks it. This lesson is those two concerns plus proof the stream underneath is unchanged.</p>
+<p>5.1’s pipe was anonymous and kinship-bound: only processes that inherited the descriptors could speak, and the only way to get a peer was to <code>fork</code> it yourself. A FIFO keeps the kernel buffer and every stream rule, but replaces inheritance with a <em>path</em>.</p>
+<p>That single change decouples the pair in startup order (server first, client later — or either order with nonblocking opens), in ancestry (unrelated processes), and even in lifetime (re-open after the first writer closes). The price is filesystem concerns the pipe never had: who may create the name, who may open it, and who unlinks it.</p>
+<p>This lesson is those two concerns plus proof the stream underneath is unchanged.</p>
 <h2 id="1-creating-the-name-mkfifo"><a class="header" href="#1-creating-the-name-mkfifo">1. Creating the name: <code>mkfifo</code></a></h2>
 <p>Fact-checked against <code>mkfifo(3)</code> (man-pages 6.19) and <code>fifo(7)</code>:</p>
 <pre><code class="language-c">#include &lt;sys/types.h&gt;
@@ -222,7 +231,9 @@ int mkfifo(const char *path, mode_t mode);   /* 0, or -1 with errno */
 </tbody>
 </table>
 </div>
-<p>Two consequences shape real designs. First, <strong>startup order stops mattering</strong> only if at least one side opens nonblocking or both sides loop: a server that <code>open(O_RDONLY)</code>s first simply waits there for its first client — often exactly what you want. Second, <strong>EOF is per-generation</strong>: when a writer closes, the reader drains buffered bytes, sees <code>0</code>, and the FIFO is <em>not</em> dead — a new writer can open it again and the same reader (which must not have closed its end) reads the next generation. Servers either embrace that (reopen per client), or hold a dummy <code>O_RDWR</code>/<code>O_WRONLY</code> fd themselves to suppress EOF entirely. The experiment’s act B is the minimal generation: child blocks in <code>open(O_WRONLY)</code> until the parent opens <code>O_RDONLY</code>, writes 18 known bytes, closes; the parent reads to EOF.</p>
+<p>Two consequences shape real designs. First, <strong>startup order stops mattering</strong> only if at least one side opens nonblocking or both sides loop: a server that <code>open(O_RDONLY)</code>s first simply waits there for its first client — often exactly what you want.</p>
+<p>Second, <strong>EOF is per-generation</strong>: when a writer closes, the reader drains buffered bytes, sees <code>0</code>, and the FIFO is <em>not</em> dead — a new writer can open it again and the same reader (which must not have closed its end) reads the next generation.</p>
+<p>Servers either embrace that (reopen per client), or hold a dummy <code>O_RDWR</code>/<code>O_WRONLY</code> fd themselves to suppress EOF entirely. The experiment’s act B is the minimal generation: child blocks in <code>open(O_WRONLY)</code> until the parent opens <code>O_RDONLY</code>, writes 18 known bytes, closes; the parent reads to EOF.</p>
 <h2 id="3-talking-through-it-stream-rules-reused"><a class="header" href="#3-talking-through-it-stream-rules-reused">3. Talking through it: stream rules reused</a></h2>
 <p>Once both ends are open, nothing is new — deliberately:</p>
 <ul>
@@ -257,7 +268,8 @@ int mkfifo(const char *path, mode_t mode);   /* 0, or -1 with errno */
 </tbody>
 </table>
 </div>
-<p>The overlap-mode (<code>FILE_FLAG_OVERLAPPED</code>) design is the Windows event-driven answer (Part 14’s IOCP is its grown-up form). The porting moral: a FIFO is “a named pipe with one instance and a filesystem address”; a Windows named pipe is “a named rendezvous with explicit instances, message mode, and ACLs”. Code that assumes one shared buffer and <code>open</code>-by-path maps to instances-and-<code>ConnectNamedPipe</code>, not line by line.</p>
+<p>The overlap-mode (<code>FILE_FLAG_OVERLAPPED</code>) design is the Windows event-driven answer (Part 14’s IOCP is its grown-up form). The porting moral: a FIFO is “a named pipe with one instance and a filesystem address”; a Windows named pipe is “a named rendezvous with explicit instances, message mode, and ACLs”.</p>
+<p>Code that assumes one shared buffer and <code>open</code>-by-path maps to instances-and-<code>ConnectNamedPipe</code>, not line by line.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--create-or-observe-a-fifo-safely"><a class="header" href="#card-1--create-or-observe-a-fifo-safely">Card 1 — create-or-observe a FIFO safely</a></h3>
 <pre><code class="language-c">if (mkfifo(path, 0600) &lt; 0 &amp;&amp; errno != EEXIST) { /* real failure */ }
@@ -296,7 +308,8 @@ close(fd);                       /* EOF when last writer closes */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Three acts: <code>mkfifo</code> creates the FIFO and <code>stat</code> proves <code>S_ISFIFO</code> while a duplicate create fails <code>EEXIST</code>; a forked writer blocks in <code>open(O_WRONLY)</code> until the parent opens <code>O_RDONLY</code>, then sends 18 known bytes to a read-to-EOF; a nonblocking reader-only open succeeds with no writer and reads EOF. The FIFO path is unlinked at start and end — nothing is left behind. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Three acts: <code>mkfifo</code> creates the FIFO and <code>stat</code> proves <code>S_ISFIFO</code> while a duplicate create fails <code>EEXIST</code>; a forked writer blocks in <code>open(O_WRONLY)</code> until the parent opens <code>O_RDONLY</code>, then sends 18 known bytes to a read-to-EOF; a nonblocking reader-only open succeeds with no writer and reads EOF.</p>
+<p>The FIFO path is unlinked at start and end — nothing is left behind. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 5.2: FIFOs (named pipes) miniature.
    A: mkfifo creates a FIFO file; a second mkfifo gets EEXIST.
@@ -440,7 +453,8 @@ part5.2 checks=4 failed=0
 <li><strong>Forgetting who unlinks:</strong> a leftover FIFO file is a stale rendezvous; the next run’s <code>EEXIST</code> handling must decide own-vs-observe deliberately, as Card 1 shows.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>FIFOs earn their keep as local, zero-setup rendezvous points: a daemon’s control FIFO (<code>echo reload &gt; ctl</code>), <code>tail -f</code> log ingestion, Makefile-style producer→consumer plumbing without a supervisor. Their limits are the lesson’s limits: one shared stream, local filesystem only, naming security is yours to arrange. ForgeServe-era designs (Part 6) reach for Unix sockets instead when they need credentials, <code>poll</code> readiness, or bidirectional streams — but the rendezvous intuition (a name both sides open, kernel buffer behind it, EOF per generation) transfers intact, and Windows services typically land on named pipes with instances from the start.</p>
+<p>FIFOs earn their keep as local, zero-setup rendezvous points: a daemon’s control FIFO (<code>echo reload &gt; ctl</code>), <code>tail -f</code> log ingestion, Makefile-style producer→consumer plumbing without a supervisor. Their limits are the lesson’s limits: one shared stream, local filesystem only, naming security is yours to arrange.</p>
+<p>ForgeServe-era designs (Part 6) reach for Unix sockets instead when they need credentials, <code>poll</code> readiness, or bidirectional streams — but the rendezvous intuition (a name both sides open, kernel buffer behind it, EOF per generation) transfers intact, and Windows services typically land on named pipes with instances from the start.</p>
 <h2 id="production-readiness-checklist--fifos-rendezvous-ownership-path-security-and-generation-lifecycles"><a class="header" href="#production-readiness-checklist--fifos-rendezvous-ownership-path-security-and-generation-lifecycles">Production readiness checklist — FIFOs: rendezvous ownership, path security, and generation lifecycles</a></h2>
 <p>A FIFO’s name is its trust boundary and its lifetime: the production failures are a pre-planted
 path, a blocked <code>open</code> with nobody coming, and a stale name outliving its generation. Each gate
@@ -488,7 +502,6 @@ for removing the name, including on crash paths (startup classification decides 
 <ul>
 <li><input disabled="" type="checkbox"> 5.2: FIFOs &amp; Named Pipes — pathname rendezvous, open-mode rules, and stream reuse.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -541,6 +554,7 @@ for removing the name, including on crash paths (startup classification decides 
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 3.4 mmap / MapViewOfFile (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 3 · Lesson 3.4 · Stop 26 of 169 · <a href="86-virtual-memory.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="88-inspecting-memory.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:15%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p><code>read</code> copies bytes from the kernel to your buffer; <code>mmap</code> makes the <em>file itself</em> addressable, so a byte at file offset <em>k</em> is read by dereferencing a pointer — no syscall per access, no copy buffer, and the kernel pages file content in on fault (3.3) only for pages you actually touch. The same call, pointed at nothing (<code>MAP_ANONYMOUS</code>), is the raw material underneath 3.1’s large allocations and Part 11’s arenas. And with <code>MAP_SHARED</code>, two processes mapping one file see each other’s writes through memory — the oldest shared-memory API on POSIX, still the backbone of log-structured stores and snapshot journals.</p>
+<p><code>read</code> copies bytes from the kernel to your buffer; <code>mmap</code> makes the <em>file itself</em> addressable, so a byte at file offset <em>k</em> is read by dereferencing a pointer — no syscall per access, no copy buffer, and the kernel pages file content in on fault (3.3) only for pages you actually touch.</p>
+<p>The same call, pointed at nothing (<code>MAP_ANONYMOUS</code>), is the raw material underneath 3.1’s large allocations and Part 11’s arenas. And with <code>MAP_SHARED</code>, two processes mapping one file see each other’s writes through memory — the oldest shared-memory API on POSIX, still the backbone of log-structured stores and snapshot journals.</p>
 <p>The contract has four moving parts this lesson proves one by one: a private read-only file mapping reads back <strong>byte-exact</strong>, including after the file descriptor is closed; the partial page past EOF reads as zeroes on this host; a <code>MAP_SHARED</code> write made durable-checked with <code>msync</code> <strong>persists to the file</strong> (verified by an independent <code>pread</code>), while a <code>MAP_PRIVATE</code> write is copy-on-write and <strong>does not</strong>; file <strong>offsets must be page-aligned</strong> (a 17-byte offset is refused with <code>EINVAL</code>), so mid-file access goes through a page-aligned window plus a delta. Windows spells the whole story <code>CreateFileMapping</code> + <code>MapViewOfFile</code>, with one sharp difference: view offsets must align to the 64 KiB allocation granularity, not the 4 KiB page. That single constant is where naive ports of mmap code go to die.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -196,7 +201,8 @@
 <li><strong>View</strong> (Windows): one mapped window of a file mapping object; several views can coexist at different offsets and base addresses.</li>
 </ul>
 <h2 id="bridge-from-33"><a class="header" href="#bridge-from-33">Bridge from 3.3</a></h2>
-<p>3.3 mapped anonymous memory and watched COW isolate a child’s write. Swap the anonymous backing for a file and only two things change: faults may now go to disk (major faults), and <code>MAP_SHARED</code> writes escape the process into the file itself. This lesson changes exactly those two variables. Everything else — alignment to page, rounding of length, zero partial page — is 3.3, reused verbatim.</p>
+<p>3.3 mapped anonymous memory and watched COW isolate a child’s write. Swap the anonymous backing for a file and only two things change: faults may now go to disk (major faults), and <code>MAP_SHARED</code> writes escape the process into the file itself. This lesson changes exactly those two variables.</p>
+<p>Everything else — alignment to page, rounding of length, zero partial page — is 3.3, reused verbatim.</p>
 <h2 id="1-the-call-and-the-rules-that-come-with-it"><a class="header" href="#1-the-call-and-the-rules-that-come-with-it">1. The call, and the rules that come with it</a></h2>
 <p><strong>Fact-checked against <code>mmap(2)</code> (man-pages 6.19), POSIX.1-2024:</strong></p>
 <pre><code class="language-c">#include &lt;sys/mman.h&gt;
@@ -246,7 +252,9 @@ UnmapViewOfFile(p);  CloseHandle(hMap);
 </table>
 </div>
 <h2 id="4-anonymous-mappings-mmap-as-the-region-allocator"><a class="header" href="#4-anonymous-mappings-mmap-as-the-region-allocator">4. Anonymous mappings: <code>mmap</code> as the region allocator</a></h2>
-<p>The experiment’s control act maps one anonymous page and finds it zero and writable — the same bytes 3.1’s large <code>malloc</code> would have returned, minus the allocator. This is the primitive Part 11 builds on: reserve a vast anonymous region, commit-bump through it (stack-style allocation over demand-paged pages, 3.3), and release it wholesale. <code>MAP_NORESERVE</code> (§3.3) and <code>MADV_HUGEPAGE</code>/<code>MAP_HUGETLB</code> tune admission and TLB behaviour; <code>mlock</code> pins. The allocator lesson is deferred to Part 11, but note the shape now: every arena, pool and slab in this book is §4 with bookkeeping.</p>
+<p>The experiment’s control act maps one anonymous page and finds it zero and writable — the same bytes 3.1’s large <code>malloc</code> would have returned, minus the allocator.</p>
+<p>This is the primitive Part 11 builds on: reserve a vast anonymous region, commit-bump through it (stack-style allocation over demand-paged pages, 3.3), and release it wholesale. <code>MAP_NORESERVE</code> (§3.3) and <code>MADV_HUGEPAGE</code>/<code>MAP_HUGETLB</code> tune admission and TLB behaviour; <code>mlock</code> pins.</p>
+<p>The allocator lesson is deferred to Part 11, but note the shape now: every arena, pool and slab in this book is §4 with bookkeeping.</p>
 <h2 id="5-the-windows-twin-consolidated"><a class="header" href="#5-the-windows-twin-consolidated">5. The Windows twin, consolidated</a></h2>
 <div class="table-wrapper">
 <table>
@@ -530,7 +538,9 @@ part3.4 checks=9 failed=0
 <li><strong>Porting the alignment constant.</strong> POSIX page size ≠ Windows 64 KiB offset granularity (§3/§5) — query per platform, per call family.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s snapshot journal (Part 12) is this lesson at production scale: <code>ftruncate</code>-sized file, <code>MAP_SHARED</code> windows, <code>msync</code>ed commits, offsets (never pointers) in the on-disk records. ForgeServe (Part 6) meets mapping as a read path for static assets and memory-mapped log indexes, where the close-the-fd-immediately rule and demand paging (§3.3) are the performance story. Part 11’s arena allocator is §4 with a free-list on top; Part 13’s terminal renderer will page its scrollback through windows exactly like Card 3. Everywhere the pattern repeats: size first, align the offset, witness persistence independently.</p>
+<p>TailForge’s snapshot journal (Part 12) is this lesson at production scale: <code>ftruncate</code>-sized file, <code>MAP_SHARED</code> windows, <code>msync</code>ed commits, offsets (never pointers) in the on-disk records.</p>
+<p>ForgeServe (Part 6) meets mapping as a read path for static assets and memory-mapped log indexes, where the close-the-fd-immediately rule and demand paging (§3.3) are the performance story. Part 11’s arena allocator is §4 with a free-list on top; Part 13’s terminal renderer will page its scrollback through windows exactly like Card 3.</p>
+<p>Everywhere the pattern repeats: size first, align the offset, witness persistence independently.</p>
 <h2 id="production-readiness-checklist--mapped-regions-in-production-sizing-fallback-and-commit-discipline"><a class="header" href="#production-readiness-checklist--mapped-regions-in-production-sizing-fallback-and-commit-discipline">Production readiness checklist — mapped regions in production: sizing, fallback, and commit discipline</a></h2>
 <p>This is the lesson the allocator parts build on (§4 anonymous <code>mmap</code> is Part 11’s region allocator
 in embryo), so its gates are written for production use of mappings as <em>allocation</em>: exhaustion must
@@ -579,7 +589,6 @@ under the new policy or not at all.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 3.4: mmap / MapViewOfFile — file-backed pages, shared-vs-private persistence, offset windows, and the Windows granularity trap.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -632,6 +641,7 @@ under the new policy or not at all.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

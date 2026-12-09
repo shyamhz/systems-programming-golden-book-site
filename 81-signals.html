@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 2.5 Signals &amp; Handlers (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 2 · Lesson 2.5 · Stop 20 of 169 · <a href="80-wait-zombies.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="82-process-groups-and-jobs.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:12%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A signal is an asynchronous knock on the door: it can arrive between any two instructions, interrupt a blocking system call, and run your handler in place of whatever the kernel was doing. That power has one honest use pattern — the handler does almost nothing (set a <code>volatile sig_atomic_t</code> flag, or <code>write</code> one byte to a self-pipe), and the main loop does the real work. Everything else — printf in a handler, malloc in a handler, locking a mutex a handler might also lock — is how programs deadlock at 3 a.m. This lesson installs handlers with <code>sigaction</code>, sends signals with <code>kill</code>/<code>raise</code>, blocks and inspects pending signals with <code>sigprocmask</code>/<code>sigpending</code>, and proves the three behaviours that surprise every beginner: delivery happens only when the signal is unblocked, three blocked raises coalesce into one delivery, and the handler may run at the exact moment you least expect.</p>
+<p>A signal is an asynchronous knock on the door: it can arrive between any two instructions, interrupt a blocking system call, and run your handler in place of whatever the kernel was doing.</p>
+<p>That power has one honest use pattern — the handler does almost nothing (set a <code>volatile sig_atomic_t</code> flag, or <code>write</code> one byte to a self-pipe), and the main loop does the real work. Everything else — printf in a handler, malloc in a handler, locking a mutex a handler might also lock — is how programs deadlock at 3 a.m.</p>
+<p>This lesson installs handlers with <code>sigaction</code>, sends signals with <code>kill</code>/<code>raise</code>, blocks and inspects pending signals with <code>sigprocmask</code>/<code>sigpending</code>, and proves the three behaviours that surprise every beginner: delivery happens only when the signal is unblocked, three blocked raises coalesce into one delivery, and the handler may run at the exact moment you least expect.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 2.4: <code>waitpid</code> returns <code>-1</code>/<code>EINTR</code> when a handler runs — this lesson explains why, and how to live with it.</li>
@@ -217,7 +223,8 @@ int raise(int sig);              /* kill(getpid(), sig) */
 </tbody>
 </table>
 </div>
-<p><code>sig == 0</code> sends nothing: it is the existence/permission probe — success proves the target exists and you may signal it. Permission rule: your real or effective UID must match the target’s real or saved-set-UID (or you hold <code>CAP_KILL</code>); <code>SIGCONT</code> is the one exception across sessions. Returns <code>0</code> on success (for a group: at least one delivery), <code>-1</code> with <code>errno</code> — <code>EINVAL</code> (bad signal), <code>EPERM</code> (not permitted), <code>ESRCH</code> (no such process/group). A zombie still exists for <code>kill</code> purposes.</p>
+<p><code>sig == 0</code> sends nothing: it is the existence/permission probe — success proves the target exists and you may signal it. Permission rule: your real or effective UID must match the target’s real or saved-set-UID (or you hold <code>CAP_KILL</code>); <code>SIGCONT</code> is the one exception across sessions.</p>
+<p>Returns <code>0</code> on success (for a group: at least one delivery), <code>-1</code> with <code>errno</code> — <code>EINVAL</code> (bad signal), <code>EPERM</code> (not permitted), <code>ESRCH</code> (no such process/group). A zombie still exists for <code>kill</code> purposes.</p>
 <p><strong>Group kill is the job-control weapon</strong> (2.6): <code>kill(-pgid, SIGTERM)</code> stops a whole pipeline at once. That is exactly what the 2.6 experiment does to two paused children.</p>
 <h2 id="2-installing-handlers-sigaction-is-the-only-serious-door"><a class="header" href="#2-installing-handlers-sigaction-is-the-only-serious-door">2. Installing handlers: <code>sigaction</code> is the only serious door</a></h2>
 <p>Fact-checked against <code>sigaction(2)</code> (man-pages 6.19):</p>
@@ -245,10 +252,13 @@ struct sigaction {
 int sigpending(sigset_t *set);
 int sigismember(const sigset_t *set, int signum);
 </code></pre>
-<p><code>how</code> is <code>SIG_BLOCK</code>, <code>SIG_UNBLOCK</code>, or <code>SIG_SETMASK</code>. While <code>SIGUSR1</code> is blocked, <code>raise(SIGUSR1)</code> three times generates the signal three times — but the kernel keeps a <em>set</em>, not a queue, for standard signals. <code>sigpending</code> + <code>sigismember</code> prove it is pending; one unblock delivers it exactly once. The experiment asserts the count moves 1 → 2 → (blocked, still 2, pending) → 3 after unblock: coalescing measured, not believed.</p>
+<p><code>how</code> is <code>SIG_BLOCK</code>, <code>SIG_UNBLOCK</code>, or <code>SIG_SETMASK</code>. While <code>SIGUSR1</code> is blocked, <code>raise(SIGUSR1)</code> three times generates the signal three times — but the kernel keeps a <em>set</em>, not a queue, for standard signals. <code>sigpending</code> + <code>sigismember</code> prove it is pending; one unblock delivers it exactly once.</p>
+<p>The experiment asserts the count moves 1 → 2 → (blocked, still 2, pending) → 3 after unblock: coalescing measured, not believed.</p>
 <p>Why block at all? To make a check-and-wait atomic: block the signal, test the flag, then <code>sigsuspend</code> (2.5’s production pattern; Part 14 builds on it). The race “signal arrives between test and sleep, sleep forever” is the classic lost-wakeup, and the mask is its cure.</p>
 <h2 id="4-eintr-and-the-self-pipe-living-with-interruption"><a class="header" href="#4-eintr-and-the-self-pipe-living-with-interruption">4. <code>EINTR</code> and the self-pipe: living with interruption</a></h2>
-<p>A handler that runs during <code>read</code>/<code>waitpid</code>/<code>accept</code> makes the call return <code>-1</code> with <code>errno == EINTR</code> unless the call is in <code>SA_RESTART</code>’s restartable set and <code>SA_RESTART</code> is set; never-restart calls (<code>poll</code>/<code>select</code>/<code>epoll_*</code>, <code>pause</code>/<code>sigsuspend</code>, <code>nanosleep</code>, …) return <code>EINTR</code> regardless of <code>SA_RESTART</code>. Production loops either retry on <code>EINTR</code> (capture <code>errsv</code>, compare symbolically — 0.7) or treat interruption as the wakeup mechanism itself. The mature pattern, previewed here and built in Part 14: the handler writes one byte to a non-blocking self-pipe; the event loop <code>poll</code>s the pipe alongside its real inputs; the handler never touches application state. Flags (<code>volatile sig_atomic_t</code>) are the minimal version, used in the experiment.</p>
+<p>A handler that runs during <code>read</code>/<code>waitpid</code>/<code>accept</code> makes the call return <code>-1</code> with <code>errno == EINTR</code> unless the call is in <code>SA_RESTART</code>’s restartable set and <code>SA_RESTART</code> is set; never-restart calls (<code>poll</code>/<code>select</code>/<code>epoll_*</code>, <code>pause</code>/<code>sigsuspend</code>, <code>nanosleep</code>, …) return <code>EINTR</code> regardless of <code>SA_RESTART</code>.</p>
+<p>Production loops either retry on <code>EINTR</code> (capture <code>errsv</code>, compare symbolically — 0.7) or treat interruption as the wakeup mechanism itself.</p>
+<p>The mature pattern, previewed here and built in Part 14: the handler writes one byte to a non-blocking self-pipe; the event loop <code>poll</code>s the pipe alongside its real inputs; the handler never touches application state. Flags (<code>volatile sig_atomic_t</code>) are the minimal version, used in the experiment.</p>
 <h2 id="5-the-windows-twin-console-control-events-not-signals"><a class="header" href="#5-the-windows-twin-console-control-events-not-signals">5. The Windows twin: console control events, not signals</a></h2>
 <p>Fact-checked against Microsoft Learn, <code>SetConsoleCtrlHandler</code> (ConsoleApi.h):</p>
 <pre><code class="language-c">BOOL WINAPI SetConsoleCtrlHandler(PHANDLER_ROUTINE Handler, BOOL Add);
@@ -271,7 +281,9 @@ int sigismember(const sigset_t *set, int signum);
 </tbody>
 </table>
 </div>
-<p>Two traps with no POSIX analogue: <code>SetConsoleCtrlHandler(NULL, TRUE)</code> makes Ctrl+C be <em>ignored</em> (and children inherit that ignoring); and console functions may not work reliably from inside close/logoff/shutdown handlers — do minimal work, get out. The handler runs on a new system-created thread, so synchronise with other threads; <code>CTRL_CLOSE_EVENT</code> allows only about 5 s and logoff/shutdown have their own timeouts (<code>CTRL_C</code>/<code>CTRL_BREAK</code> have none), and for close/logoff/shutdown returning <code>TRUE</code> stops the other handlers and the system terminates the process. A Windows service’s stop story is Part 7’s territory; here the lesson is parity of <em>concept</em>: asynchronous external request → tiny handler → main loop does the work.</p>
+<p>Two traps with no POSIX analogue: <code>SetConsoleCtrlHandler(NULL, TRUE)</code> makes Ctrl+C be <em>ignored</em> (and children inherit that ignoring); and console functions may not work reliably from inside close/logoff/shutdown handlers — do minimal work, get out.</p>
+<p>The handler runs on a new system-created thread, so synchronise with other threads; <code>CTRL_CLOSE_EVENT</code> allows only about 5 s and logoff/shutdown have their own timeouts (<code>CTRL_C</code>/<code>CTRL_BREAK</code> have none), and for close/logoff/shutdown returning <code>TRUE</code> stops the other handlers and the system terminates the process.</p>
+<p>A Windows service’s stop story is Part 7’s territory; here the lesson is parity of <em>concept</em>: asynchronous external request → tiny handler → main loop does the work.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--install-and-restore-a-handler"><a class="header" href="#card-1--install-and-restore-a-handler">Card 1 — install and restore a handler</a></h3>
 <pre><code class="language-c">static volatile sig_atomic_t g_seen;
@@ -313,7 +325,8 @@ sigprocmask(SIG_UNBLOCK, &amp;usr, NULL);             /* handler runs once */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The experiment installs <code>on_usr1</code> with <code>sigaction</code> (saving the old disposition), delivers via <code>raise</code> and via <code>kill(getpid(), …)</code>, then blocks <code>SIGUSR1</code>, raises three times, inspects the pending set, unblocks (one coalesced delivery), and restores the original disposition. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>The experiment installs <code>on_usr1</code> with <code>sigaction</code> (saving the old disposition), delivers via <code>raise</code> and via <code>kill(getpid(), …)</code>, then blocks <code>SIGUSR1</code>, raises three times, inspects the pending set, unblocks (one coalesced delivery), and restores the original disposition.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 2.5: signals miniature.
    A sigaction handler only sets a volatile sig_atomic_t flag.
@@ -474,12 +487,12 @@ part2.5 checks=7 failed=0
 <li>Containment lever: because handlers defer to flags/pipes, the real work loop can be rolled back independently of signal plumbing — provided the flag semantics (what the main loop believes the flag means) are versioned with the handler.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the handler contract and name three async-signal-safe functions; (2) explain coalescing and why counting handler invocations is a bug; (3) run the block → pending → unblock sequence and predict each counter; (4) describe the Windows console-event twin and its chain semantics; (5) explain what <code>execve</code> does to dispositions. If (2) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the handler contract and name three async-signal-safe functions; (2) explain coalescing and why counting handler invocations is a bug; (3) run the block → pending → unblock sequence and predict each counter; (4) describe the Windows console-event twin and its chain semantics; (5) explain what <code>execve</code> does to dispositions.</p>
+<p>If (2) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 2.5: Signals &amp; handlers — sigaction discipline, coalescing, and the async-safe contract.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -532,6 +545,7 @@ part2.5 checks=7 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

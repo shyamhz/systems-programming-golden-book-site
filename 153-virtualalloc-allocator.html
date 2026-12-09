@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.10 · Stop 92 of 169 · <a href="152-freelist-segregated-allocator.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="155-robust-io.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:54%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>The final creator lesson replays §11.8’s recipe on Windows — <code>VirtualAlloc</code> reserve-then-commit instead of <code>mmap</code>-then-<code>mprotect</code> — and then closes Part 11 with the instrument every allocator in this part has been feeding: a <strong>metrics and benchmark harness</strong> whose counters are exact, whose timings are honest, and whose workload trace (a checksum over live payloads) makes allocator changes observable without printing an address or a nanosecond. The Windows design is taught in full as labelled design code (a sketch, not compilable as printed), and marked clearly as <em>not compiled on this POSIX host</em>: the experiment compiles the POSIX twin with the same reserve/commit counter discipline, so the semantics you verify here are the semantics the Windows twin inherits.</p>
+<p>The final creator lesson replays §11.8’s recipe on Windows — <code>VirtualAlloc</code> reserve-then-commit instead of <code>mmap</code>-then-<code>mprotect</code> — and then closes Part 11 with the instrument every allocator in this part has been feeding: a <strong>metrics and benchmark harness</strong> whose counters are exact, whose timings are honest, and whose workload trace (a checksum over live payloads) makes allocator changes observable without printing an address or a nanosecond.</p>
+<p>The Windows design is taught in full as labelled design code (a sketch, not compilable as printed), and marked clearly as <em>not compiled on this POSIX host</em>: the experiment compiles the POSIX twin with the same reserve/commit counter discipline, so the semantics you verify here are the semantics the Windows twin inherits.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.8: the <code>mmap</code> creator this lesson twins on Windows (page rounding, whole-teardown).</li>
@@ -193,10 +198,15 @@
 <li><strong>Metrics harness</strong>: counters first (assertable), timings second (reported with method) — never conflated in one number.</li>
 </ul>
 <h2 id="bridge-from-119"><a class="header" href="#bridge-from-119">Bridge from 11.9</a></h2>
-<p>§11.8 built the creator on <code>mmap</code>; §11.9 taught it to search, split and segregate. §11.10 asks the production questions the creator deferred: what does reserve/commit buy over map-everything (address-space economics, §1), how do you <em>prove</em> one allocator is better than another (§4’s harness), and what does the Windows twin of everything look like when a deployment target flips? Part 11 ends with an allocator you can build (11.8/11.9), place (11.7), defend (11.3/11.6), and measure (here).</p>
+<p>§11.8 built the creator on <code>mmap</code>; §11.9 taught it to search, split and segregate. §11.10 asks the production questions the creator deferred: what does reserve/commit buy over map-everything (address-space economics, §1), how do you <em>prove</em> one allocator is better than another (§4’s harness), and what does the Windows twin of everything look like when a deployment target flips?</p>
+<p>Part 11 ends with an allocator you can build (11.8/11.9), place (11.7), defend (11.3/11.6), and measure (here).</p>
 <h2 id="1-reserve-vs-commit-address-space-is-the-budget-pages-are-the-spend"><a class="header" href="#1-reserve-vs-commit-address-space-is-the-budget-pages-are-the-spend">1. Reserve vs commit: address space is the budget, pages are the spend</a></h2>
-<p>Fact-checked against Microsoft’s <code>VirtualAlloc</code> documentation: <code>MEM_RESERVE</code> claims a virtual address range “without allocating any actual physical storage in memory or in the paging file”; <code>MEM_COMMIT</code> charges memory and guarantees zero contents on first access; the two combine in one call or sequence. Granularity matters twice: a reserve address rounds <em>down</em> to the allocation granularity (<code>dwAllocationGranularity</code>, 64 KiB — get it from <code>GetSystemInfo</code>, never assume), while sizes round <em>up</em> to page boundaries. The experiment’s POSIX twin makes the same two-step physical with <code>mmap(PROT_NONE)</code> (at 4 KiB pages, reserve 20480 bytes = 5 pages for a 20000 request, <strong>committed = 0</strong> at birth: <code>reserved-pages=5</code>) and page-at-a-time <code>mprotect</code> commits.</p>
-<p>The economics: reserving is cheap and committing is the spend, so the twin commits lazily — alloc100 commits exactly one page (<code>commit-calls=1</code>, committed=4096 at 4 KiB pages), alloc5000 commits to the next page boundary (8192, calls=2 at 4 KiB pages). On 32-bit Windows the reserve itself can exhaust address space, which is why jemalloc’s manual (fact-checked) notes <code>opt.retain</code> — retaining virtual memory instead of <code>munmap</code>/<code>MEM_RELEASE</code>-ing, because Windows “disallows split/merged regions with MEM_RELEASE” — is disabled by default on 32-bit. Reserve sizing is an address-space budget decision; commit sizing is a working-set decision. State both numbers, always.</p>
+<p>Fact-checked against Microsoft’s <code>VirtualAlloc</code> documentation: <code>MEM_RESERVE</code> claims a virtual address range “without allocating any actual physical storage in memory or in the paging file”; <code>MEM_COMMIT</code> charges memory and guarantees zero contents on first access; the two combine in one call or sequence.</p>
+<p>Granularity matters twice: a reserve address rounds <em>down</em> to the allocation granularity (<code>dwAllocationGranularity</code>, 64 KiB — get it from <code>GetSystemInfo</code>, never assume), while sizes round <em>up</em> to page boundaries.</p>
+<p>The experiment’s POSIX twin makes the same two-step physical with <code>mmap(PROT_NONE)</code> (at 4 KiB pages, reserve 20480 bytes = 5 pages for a 20000 request, <strong>committed = 0</strong> at birth: <code>reserved-pages=5</code>) and page-at-a-time <code>mprotect</code> commits.</p>
+<p>The economics: reserving is cheap and committing is the spend, so the twin commits lazily — alloc100 commits exactly one page (<code>commit-calls=1</code>, committed=4096 at 4 KiB pages), alloc5000 commits to the next page boundary (8192, calls=2 at 4 KiB pages).</p>
+<p>On 32-bit Windows the reserve itself can exhaust address space, which is why jemalloc’s manual (fact-checked) notes <code>opt.retain</code> — retaining virtual memory instead of <code>munmap</code>/<code>MEM_RELEASE</code>-ing, because Windows “disallows split/merged regions with MEM_RELEASE” — is disabled by default on 32-bit.</p>
+<p>Reserve sizing is an address-space budget decision; commit sizing is a working-set decision. State both numbers, always.</p>
 <h2 id="2-the-windows-creator-taught-not-compiled-on-this-host"><a class="header" href="#2-the-windows-creator-taught-not-compiled-on-this-host">2. The Windows creator, taught (not compiled on this host)</a></h2>
 <p><strong>This section’s code is Windows design, not compiled here</strong> — the verified experiment is the POSIX twin in §3 with the same counters (<code>va_create/alloc/free/destroy</code> — the §2 sketch shows only the reserve/commit functions, not alloc/free/destroy bodies). The Windows creator, step for step against §11.8:</p>
 <pre><code class="language-c">/* Windows twin of the 11.8 creator -- design code, POSIX host */
@@ -218,9 +228,11 @@ int va_commit_win(void *base, size_t *committed, size_t need_page)
 }
 /* destroy: VirtualFree(base, 0, MEM_RELEASE); -- whole reservation, once */
 </code></pre>
-<p>Note the three Windows-specific disciplines the POSIX twin cannot teach: (a) <code>GetLastError</code>, not <code>errno</code>, reports failure; (b) <code>VirtualFree</code> with <code>MEM_RELEASE</code> requires <code>dwSize=0</code> and the <em>original base</em> — the whole-reservation rule of §11.8 step 9, enforced by the OS; (c) committing already-committed pages is legal (the docs say so), which makes commit idempotent where the twin’s <code>mprotect</code> loop is merely careful. Executable pages additionally need <code>FlushInstructionCache</code> after writing code — out of scope for a data allocator, stated so nobody JITs into this heap by accident.</p>
+<p>Note the three Windows-specific disciplines the POSIX twin cannot teach: (a) <code>GetLastError</code>, not <code>errno</code>, reports failure; (b) <code>VirtualFree</code> with <code>MEM_RELEASE</code> requires <code>dwSize=0</code> and the <em>original base</em> — the whole-reservation rule of §11.8 step 9, enforced by the OS; (c) committing already-committed pages is legal (the docs say so), which makes commit idempotent where the twin’s <code>mprotect</code> loop is merely careful.</p>
+<p>Executable pages additionally need <code>FlushInstructionCache</code> after writing code — out of scope for a data allocator, stated so nobody JITs into this heap by accident.</p>
 <h2 id="3-the-posix-twin-compiled-same-counters-same-discipline"><a class="header" href="#3-the-posix-twin-compiled-same-counters-same-discipline">3. The POSIX twin compiled: same counters, same discipline</a></h2>
-<p><code>va_create(capacity)</code> reserves <code>align_up(capacity, ps)</code> with <code>PROT_NONE</code>; <code>va_alloc</code> bump-allocates 16-aligned, committing pages (<code>mprotect</code> RW) until the bump end is writable; <code>va_free(p, n)</code> is accounting-only in the bump design (bytes become arena waste — the §11.2 session trade, now with page-granular commit underneath); <code>va_destroy</code> <code>munmap</code>s the whole reservation. The scripted workload leaves an exact fingerprint at 4 KiB pages: reserve 20480, commit 4096 after 100 bytes, 8192 after 5000 more, <code>live=5000</code> after freeing the first block (peak 5100), <code>live=5064</code> after a third 64-byte block, waste = committed − used = 8192 − 5184 = <strong>3008</strong>, and a payload checksum over the two live blocks of <strong>2766530261</strong> — the trace that proves identical work happened on every rerun, address-free and time-free.</p>
+<p><code>va_create(capacity)</code> reserves <code>align_up(capacity, ps)</code> with <code>PROT_NONE</code>; <code>va_alloc</code> bump-allocates 16-aligned, committing pages (<code>mprotect</code> RW) until the bump end is writable; <code>va_free(p, n)</code> is accounting-only in the bump design (bytes become arena waste — the §11.2 session trade, now with page-granular commit underneath); <code>va_destroy</code> <code>munmap</code>s the whole reservation.</p>
+<p>The scripted workload leaves an exact fingerprint at 4 KiB pages: reserve 20480, commit 4096 after 100 bytes, 8192 after 5000 more, <code>live=5000</code> after freeing the first block (peak 5100), <code>live=5064</code> after a third 64-byte block, waste = committed − used = 8192 − 5184 = <strong>3008</strong>, and a payload checksum over the two live blocks of <strong>2766530261</strong> — the trace that proves identical work happened on every rerun, address-free and time-free.</p>
 <p>That checksum is the harness’s honesty device: a benchmark whose workload <em>touches different bytes</em> than last run’s is measuring a different program. Compute it in the harness, assert it in CI, and only then believe the timings.</p>
 <h2 id="4-the-metricsbenchmark-harness-counters-assert-timings-report"><a class="header" href="#4-the-metricsbenchmark-harness-counters-assert-timings-report">4. The metrics/benchmark harness: counters assert, timings report</a></h2>
 <p>Part 11’s harness has two layers, and conflating them is the §11.5 pitfall this lesson retires:</p>
@@ -228,7 +240,9 @@ int va_commit_win(void *base, size_t *committed, size_t need_page)
 <p><strong>Layer 2 — timed comparison (reported, never asserted).</strong> The method, stated as procedure: (1) replay the <em>same traced workload</em> (checksum-verified) against each allocator variant; (2) warm up (page caches, arena growth, branch predictors), then take many repetitions and report the <strong>median</strong>, not the minimum or a single run; (3) use <code>clock_gettime(CLOCK_MONOTONIC)</code> on POSIX / <code>QueryPerformanceCounter</code> on Windows, and say which; (4) report ops/sec and ns/op <em>alongside</em> layer-1 counters (peak, waste, permille) so a faster-but-fatter allocator cannot hide its retention; (5) pin the machine state you can (frequency scaling noted, other load absent) and print the environment with the number.</p>
 <p>The experiment deliberately prints <strong>no timings</strong>: golden output must be byte-identical on rerun (every lesson in this book), and Layer 2’s numbers belong in a benchmark report attached to the change, with method §4 attached — not in a <code>checks=</code> line. Counters gate the merge; timings inform the decision.</p>
 <h2 id="5-the-windows-twin-is-the-lesson-virtualalloc-creator--harness-notes"><a class="header" href="#5-the-windows-twin-is-the-lesson-virtualalloc-creator--harness-notes">5. The Windows twin is the lesson: VirtualAlloc creator + harness notes</a></h2>
-<p>For completeness, the platform ledger of this lesson: reserve semantics (<code>MEM_RESERVE</code>/<code>PROT_NONE</code>) and commit semantics (<code>MEM_COMMIT</code>/<code>mprotect</code>) are the twin pair; zero-on-commit is documented on Windows and for anonymous POSIX mappings alike; teardown is whole-reservation <code>VirtualFree(..., MEM_RELEASE)</code> vs recorded-length <code>munmap</code>. Harness timing on Windows uses <code>QueryPerformanceCounter</code> (with its frequency from <code>QueryPerformanceFrequency</code>) where POSIX uses <code>CLOCK_MONOTONIC</code> — same layer-2 discipline, different clock spellings, identical layer-1 counters. LFH/<code>HeapCreate</code> remain the no-hand-rolling alternative (§11.9 §5); the creator path here is for when counted, traced, reserve/commit control is the requirement.</p>
+<p>For completeness, the platform ledger of this lesson: reserve semantics (<code>MEM_RESERVE</code>/<code>PROT_NONE</code>) and commit semantics (<code>MEM_COMMIT</code>/<code>mprotect</code>) are the twin pair; zero-on-commit is documented on Windows and for anonymous POSIX mappings alike; teardown is whole-reservation <code>VirtualFree(..., MEM_RELEASE)</code> vs recorded-length <code>munmap</code>.</p>
+<p>Harness timing on Windows uses <code>QueryPerformanceCounter</code> (with its frequency from <code>QueryPerformanceFrequency</code>) where POSIX uses <code>CLOCK_MONOTONIC</code> — same layer-2 discipline, different clock spellings, identical layer-1 counters.</p>
+<p>LFH/<code>HeapCreate</code> remain the no-hand-rolling alternative (§11.9 §5); the creator path here is for when counted, traced, reserve/commit control is the requirement.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--windows-reservecommit-design-code-not-compiled-here"><a class="header" href="#card-1--windows-reservecommit-design-code-not-compiled-here">Card 1 — Windows reserve/commit (design code, not compiled here)</a></h3>
 <pre><code class="language-c">base = VirtualAlloc(NULL, reserved, MEM_RESERVE, PAGE_NOACCESS);
@@ -511,7 +525,8 @@ part11.10 checks=10 failed=0
 <li><code>waste=3008 committed=8192 used=5184</code>: committed-minus-used, exact — Layer-1 metrics, assertable.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Create(20000): ps=4096, reserved=align_up=20480, PROT_NONE mmap, committed=0. alloc100: need112, commit to 4096 (calls=1), used112, live100, peak100. alloc5000: need5008 at offset112, used5120, commit to 8192 (calls=2), live5100=peak. free(p1,100): live5000, payload poisoned 0xEE (accounting). alloc64: used5184, live5064. Checksum: h=5381; feed 5000 x 0x42 then 64 x 0x43 (h=h*33+b) -&gt; 2766530261. Waste=8192-5184=3008. alloc 1MiB: need&gt;reserved-used -&gt; NULL, fails=1. destroy: munmap(base,20480)=0. Checks=10.</p>
+<p>Create(20000): ps=4096, reserved=align_up=20480, PROT_NONE mmap, committed=0. alloc100: need112, commit to 4096 (calls=1), used112, live100, peak100. alloc5000: need5008 at offset112, used5120, commit to 8192 (calls=2), live5100=peak. free(p1,100): live5000, payload poisoned 0xEE (accounting). alloc64: used5184, live5064.</p>
+<p>Checksum: h=5381; feed 5000 x 0x42 then 64 x 0x43 (h=h*33+b) -&gt; 2766530261. Waste=8192-5184=3008. alloc 1MiB: need&gt;reserved-used -&gt; NULL, fails=1. destroy: munmap(base,20480)=0. Checks=10.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Commit-policy probe: change the twin to commit in 4-page chunks. <code>commit_calls</code> falls, <code>waste</code> rises by up to 12288. Which Layer-1 numbers move, and which Layer-2 quantity (syscall count) improves? Argue the trade from both layers.</li>
@@ -528,7 +543,9 @@ part11.10 checks=10 failed=0
 <li>Reporting a single timing run (or a minimum) as “the” number: Layer 2 is medians over repetitions with method attached, or it is weather.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Part 11 closes with the operating rule: <strong>counters gate merges, timings inform decisions, and every allocator ships its Layer-1 fingerprint</strong> (reserved/committed/live/peak/waste/fails + trace checksum) in CI. ForgeServe’s allocator-change template literally diffs those counters; TailForge’s session arenas (§11.7) report the same shape per file. When a future part (14’s event loop, 18’s BuildForge) needs a new allocator, you now have the creator recipe (11.8), the search machinery (11.9), the Windows twin (here), and the harness to prove it earns its place.</p>
+<p>Part 11 closes with the operating rule: <strong>counters gate merges, timings inform decisions, and every allocator ships its Layer-1 fingerprint</strong> (reserved/committed/live/peak/waste/fails + trace checksum) in CI.</p>
+<p>ForgeServe’s allocator-change template literally diffs those counters; TailForge’s session arenas (§11.7) report the same shape per file.</p>
+<p>When a future part (14’s event loop, 18’s BuildForge) needs a new allocator, you now have the creator recipe (11.8), the search machinery (11.9), the Windows twin (here), and the harness to prove it earns its place.</p>
 <h2 id="production-readiness-checklist--virtualalloc-reservecommit-and-the-metrics-harness"><a class="header" href="#production-readiness-checklist--virtualalloc-reservecommit-and-the-metrics-harness">Production readiness checklist — VirtualAlloc reserve/commit and the metrics harness</a></h2>
 <p>This creator’s gates are tailored to reserve/commit discipline on the
 Windows side and its POSIX twin: address space is the budget, committed
@@ -653,7 +670,6 @@ the exhaustion-fallback record (11.10).</li>
 <ul>
 <li><input disabled="" type="checkbox"> 11.10: VirtualAlloc allocator + metrics harness — reserve/commit, twins, and honest benchmarks.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -706,6 +722,7 @@ the exhaustion-fallback record (11.10).</li>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

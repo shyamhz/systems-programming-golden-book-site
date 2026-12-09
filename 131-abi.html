@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 8.6 ABI &amp; Calling Conventions (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 8 · Lesson 8.6 · Stop 70 of 169 · <a href="130-make-cmake.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="132-gdb-lldb.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:41%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>An API is what a header promises; an <strong>ABI</strong> (application binary interface) is what actually happens: the size and layout of every type, the registers or stack slots arguments travel in, who cleans the stack, how structs are padded and returned, and how names are spelled in the symbol table. The C standard guarantees relations and minima — <code>sizeof(char) == 1</code>, object pointers all one size, <code>long long</code> at least <code>long</code> — and leaves almost everything else to the platform ABI. That is why code compiled against one header can link cleanly against a library built with another and still corrupt memory: the archive never checked (§8.1), the shared library never asked (§8.2), and <code>dlopen</code> checks names only (§8.3). This lesson probes a real ABI with relational asserts the standard actually makes, prints the platform numbers for contrast, and maps the calling conventions that decide what “compatible” means on Linux, macOS, BSD, and Windows.</p>
+<p>An API is what a header promises; an <strong>ABI</strong> (application binary interface) is what actually happens: the size and layout of every type, the registers or stack slots arguments travel in, who cleans the stack, how structs are padded and returned, and how names are spelled in the symbol table.</p>
+<p>The C standard guarantees relations and minima — <code>sizeof(char) == 1</code>, object pointers all one size, <code>long long</code> at least <code>long</code> — and leaves almost everything else to the platform ABI.</p>
+<p>That is why code compiled against one header can link cleanly against a library built with another and still corrupt memory: the archive never checked (§8.1), the shared library never asked (§8.2), and <code>dlopen</code> checks names only (§8.3).</p>
+<p>This lesson probes a real ABI with relational asserts the standard actually makes, prints the platform numbers for contrast, and maps the calling conventions that decide what “compatible” means on Linux, macOS, BSD, and Windows.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.6: structs, alignment, and padding mechanics — this lesson is that machinery viewed from across a library boundary.</li>
@@ -194,7 +201,8 @@
 <li><strong>ABI break</strong>: any layout/convention change requiring recompilation of <em>every</em> consumer — the reason SONAMEs and DLL versioning exist.</li>
 </ul>
 <h2 id="bridge-from-85"><a class="header" href="#bridge-from-85">Bridge from 8.5</a></h2>
-<p>The build system stamped our binary with its provenance; it could not stamp compatibility. Two objects built by the <em>same</em> recipe but against <em>different</em> headers, or with different <code>_FILE_OFFSET_BITS</code> (8.4), or one <code>/MD</code> and one <code>/MT</code> (8.1 §5), are link-compatible and ABI-incompatible. This final lesson of Part 8 names the contract all those cases violate and measures the parts of it the C standard actually pins down.</p>
+<p>The build system stamped our binary with its provenance; it could not stamp compatibility. Two objects built by the <em>same</em> recipe but against <em>different</em> headers, or with different <code>_FILE_OFFSET_BITS</code> (8.4), or one <code>/MD</code> and one <code>/MT</code> (8.1 §5), are link-compatible and ABI-incompatible.</p>
+<p>This final lesson of Part 8 names the contract all those cases violate and measures the parts of it the C standard actually pins down.</p>
 <h2 id="1-what-c99-guarantees--relations-and-minima-never-exact-sizes"><a class="header" href="#1-what-c99-guarantees--relations-and-minima-never-exact-sizes">1. What C99 guarantees — relations and minima, never exact sizes</a></h2>
 <p>Fact-checked against C99 (§5.2.4.2.1, §6.2.5, §6.5.3.4):</p>
 <ul>
@@ -203,7 +211,8 @@
 <li><strong>All pointers to object types share one representation and size</strong> (<code>char*</code>, <code>int*</code>, <code>long*</code>, <code>void*</code> are interchangeable in size) — contrast function pointers, whose size the standard leaves <em>unspecified</em> and merely promises non-<code>NULL</code> pointers compare unequal to <code>NULL</code> etc. (§6.3.2.3). On every mainstream ABI they happen to be 8 bytes on 64-bit; the standard does not promise it, so the experiment prints the function-pointer size but asserts nothing about it.</li>
 <li>Struct rules (§6.7.2.1): members in declaration order at increasing addresses, padding allowed between/after members, <code>offsetof</code> gives the implementor’s chosen offsets. Padding <em>only grows</em>: <code>sizeof(struct { char; long; char; }) &gt;= sizeof(char)+sizeof(long)+sizeof(char)</code>.</li>
 </ul>
-<p>The experiment asserts exactly these — every check is a relation or a standard minimum, so the same binary logic passes on LP64 Linux, LLP64 Windows, and a 32-bit BSD. The raw sizes it prints (<code>int-sizes=1,2,4,8,8</code>, <code>probe-size=24 offset-l=8 offset-d=16</code> on this LP64 x86-64 Linux host) are information, legitimately different elsewhere: a Windows x64 run prints <code>long</code> as 4, a 32-bit run prints pointers as 4. Anyone asserting exact sizes in a library boundary has written a bug that compiles.</p>
+<p>The experiment asserts exactly these — every check is a relation or a standard minimum, so the same binary logic passes on LP64 Linux, LLP64 Windows, and a 32-bit BSD.</p>
+<p>The raw sizes it prints (<code>int-sizes=1,2,4,8,8</code>, <code>probe-size=24 offset-l=8 offset-d=16</code> on this LP64 x86-64 Linux host) are information, legitimately different elsewhere: a Windows x64 run prints <code>long</code> as 4, a 32-bit run prints pointers as 4. Anyone asserting exact sizes in a library boundary has written a bug that compiles.</p>
 <h2 id="2-data-models-lp64-versus-llp64-is-the-famous-identity-crisis"><a class="header" href="#2-data-models-lp64-versus-llp64-is-the-famous-identity-crisis">2. Data models: LP64 versus LLP64 is the famous identity crisis</a></h2>
 <div class="table-wrapper">
 <table>
@@ -218,7 +227,8 @@
 </tbody>
 </table>
 </div>
-<p>The <code>long</code> row is the single most productive source of porting bugs in C systems code: a struct with a <code>long</code> field hashed/sent/serialised as “8 bytes” on Linux is a 4-byte field on Windows, and no compiler on either side complains — both headers are internally consistent, which is the definition of an ABI break (§4). The portable rule: <strong>library boundaries use fixed-width types</strong> (<code>int64_t</code>, <code>uint32_t</code> from <code>&lt;stdint.h&gt;</code>, whose sizes are exact where they exist) and explicit serialisation for anything crossing a process, file-format, or machine boundary. <code>size_t</code> is an ABI type too: 8 bytes on 64-bit everywhere here, but it is a <em>compiler-chosen</em> typedef — passing a <code>long*</code> where a library expects <code>size_t*</code> works until it doesn’t.</p>
+<p>The <code>long</code> row is the single most productive source of porting bugs in C systems code: a struct with a <code>long</code> field hashed/sent/serialised as “8 bytes” on Linux is a 4-byte field on Windows, and no compiler on either side complains — both headers are internally consistent, which is the definition of an ABI break (§4).</p>
+<p>The portable rule: <strong>library boundaries use fixed-width types</strong> (<code>int64_t</code>, <code>uint32_t</code> from <code>&lt;stdint.h&gt;</code>, whose sizes are exact where they exist) and explicit serialisation for anything crossing a process, file-format, or machine boundary. <code>size_t</code> is an ABI type too: 8 bytes on 64-bit everywhere here, but it is a <em>compiler-chosen</em> typedef — passing a <code>long*</code> where a library expects <code>size_t*</code> works until it doesn’t.</p>
 <p>Two more standard-silences worth naming. <strong><code>enum</code> size</strong> is implementation-chosen (any compatible integer type — often <code>int</code>, sometimes smaller); <code>sizeof(enum)</code> in a published header is a portability wager. <strong><code>_Bool</code></strong> (C99) has implementation-defined size (1 on mainstream ABIs) and a restricted value set; storing it into a struct literally shared with a library built expecting <code>char</code> booleans is safe only because real ABIs chose 1 byte — know that you are relying on the ABI, not the standard.</p>
 <h2 id="3-layout-alignment-and-byte-order"><a class="header" href="#3-layout-alignment-and-byte-order">3. Layout, alignment, and byte order</a></h2>
 <p><strong>Alignment</strong> is where layout becomes insertion of padding: a <code>long</code> member wants an address multiple of its ABI alignment (8 on LP64 x86-64 SysV, 4 under LLP64), so <code>struct { char c; long l; char d; }</code> places <code>l</code> at offset 8 and <code>d</code> at 16, size 24 — exactly the probe’s printed numbers. Reorder the members (<code>long, char, char</code>) and the size shrinks; both layouts are <em>correct C</em>, which is why layout must be agreed, versioned, and never inferred (§4). C99 gives no <code>_Alignof</code> (that is C11); the offset-probe idiom in the experiment — <code>offsetof(struct { char c; T t; }, t)</code> — is the portable C99 way to <em>observe</em> alignment, and the reason this lesson’s checks use <code>offsetof</code> relations rather than an alignment operator.</p>
@@ -230,7 +240,8 @@ memcpy(&amp;first, &amp;one, 1);   /* first == 1  =&gt;  little-endian host */
 <h2 id="4-calling-conventions-where-the-arguments-physically-go"><a class="header" href="#4-calling-conventions-where-the-arguments-physically-go">4. Calling conventions: where the arguments physically go</a></h2>
 <p>The ABI’s most consequential clause. Same C, incompatibly different machine reality:</p>
 <p><strong>SysV AMD64 (Linux/macOS/BSD x86-64):</strong> integer/pointer args in <code>rdi, rsi, rdx, rcx, r8, r9</code>; floating-point in <code>xmm0–7</code>; stack spillover cleaned by the <em>caller</em>; 16-byte stack alignment maintained <em>before</em> a <code>call</code> (so callee finds it misaligned by the pushed return address — a fact every hand-written asm trampoline and <code>dlopen</code> plug-in host eventually trips over); structs up to two eightbytes returned in <code>rax:rdx</code>, larger via a hidden first pointer argument to a caller-allocated buffer. <strong>Microsoft x64 (Windows):</strong> args in <code>rcx, rdx, r8, r9</code> (floats in the matching <code>xmm</code>), first four <em>stack slots</em> are caller-allocated “shadow space” the callee may spill home parameters into, 32 bytes reserved even for register-passed calls; structs &gt; 8 bytes returned through a hidden pointer in <code>rcx</code> (an exactly-8-byte struct fits the ≤64-bit scalar return in <code>rax</code>). <strong>32-bit x86</strong> is where conventions multiply: <code>cdecl</code> (caller cleans, C default, varargs-capable), <code>stdcall</code> (callee cleans with <code>ret n</code>, Win32 API default, decorated names <code>_f@8</code>), <code>fastcall</code> (ECX/EDX first) — mismatched cleanup corrupts the stack silently, which is why Lesson 8.3’s Windows typedef must spell the convention: under SysV/Win64 there is one convention and no spelling; under Win32 x86 the spelling <em>is</em> the ABI.</p>
-<p>Consequences for libraries: a plug-in resolved by <code>dlsym</code>/<code>GetProcAddress</code> (8.3) must be called with the exact convention of its build target — the loader hands you an address and no forgiveness. Inline functions and macros in headers are ABI <em>by inclusion</em>: change the header’s struct or inline body and every consumer needs recompilation, which is precisely what a SONAME bump (8.2 §3) announces.</p>
+<p>Consequences for libraries: a plug-in resolved by <code>dlsym</code>/<code>GetProcAddress</code> (8.3) must be called with the exact convention of its build target — the loader hands you an address and no forgiveness.</p>
+<p>Inline functions and macros in headers are ABI <em>by inclusion</em>: change the header’s struct or inline body and every consumer needs recompilation, which is precisely what a SONAME bump (8.2 §3) announces.</p>
 <h2 id="5-the-windows-twin-decoration-crt-halves-and-side-by-side"><a class="header" href="#5-the-windows-twin-decoration-crt-halves-and-side-by-side">5. The Windows twin: decoration, CRT halves, and side-by-side</a></h2>
 <div class="table-wrapper">
 <table>
@@ -246,7 +257,8 @@ memcpy(&amp;first, &amp;one, 1);   /* first == 1  =&gt;  little-endian host */
 </tbody>
 </table>
 </div>
-<p>The glibc row deserves a sentence of admiration: symbol <em>versioning</em> (<code>pf_add@@MyLib_2</code>) lets old and new ABIs coexist in one library file, with the loader binding each executable recorded version — the POSIX answer to “how do I evolve an ABI without a flag day”, and the reason <code>nm -D</code> on system libraries shows <code>@@</code> suffixes. Windows’ answer historically is SxS manifests and disciplined DLL replacement; the failure mode when neither discipline is used is the infamous “DLL hell” this book’s versioning rules exist to prevent.</p>
+<p>The glibc row deserves a sentence of admiration: symbol <em>versioning</em> (<code>pf_add@@MyLib_2</code>) lets old and new ABIs coexist in one library file, with the loader binding each executable recorded version — the POSIX answer to “how do I evolve an ABI without a flag day”, and the reason <code>nm -D</code> on system libraries shows <code>@@</code> suffixes.</p>
+<p>Windows’ answer historically is SxS manifests and disciplined DLL replacement; the failure mode when neither discipline is used is the infamous “DLL hell” this book’s versioning rules exist to prevent.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-relational-probe-assert-relations-print-sizes"><a class="header" href="#card-1--the-relational-probe-assert-relations-print-sizes">Card 1 — the relational probe (assert relations, print sizes)</a></h3>
 <pre><code class="language-c">sizeof(char) &lt;= sizeof(short) &amp;&amp; sizeof(short) &lt;= sizeof(int) &amp;&amp;
@@ -397,7 +409,8 @@ part8.6 checks=6 failed=0
 <li><code>probe-size=24 offset-l=8 offset-d=16</code>: padding at work — <code>long</code> aligned to offset 8, trailing <code>char</code> padded to the struct’s 8-byte alignment (§3). Recompile the same file under a Windows x64 compiler and <code>long</code> is 4 bytes while every check still passes.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Compile-time: sizes and offsets are constant expressions; comparisons fold to the printed booleans. Run: <code>report</code> counts six behaviours — version, size ordering, object-pointer equality, minima, <code>sizeof(char)==1</code>, padding shape — while size/offset numbers print as platform facts. Identical on rerun because an ABI, unlike a process, does not change between executions of the same binary. The one asymmetry to internalise: change the <em>compiler flags</em> (a <code>-m32</code> build, a different <code>_FILE_OFFSET_BITS</code>) and you have a different ABI in a file with the same name — the loader will not warn you.</p>
+<p>Compile-time: sizes and offsets are constant expressions; comparisons fold to the printed booleans. Run: <code>report</code> counts six behaviours — version, size ordering, object-pointer equality, minima, <code>sizeof(char)==1</code>, padding shape — while size/offset numbers print as platform facts.</p>
+<p>Identical on rerun because an ABI, unlike a process, does not change between executions of the same binary. The one asymmetry to internalise: change the <em>compiler flags</em> (a <code>-m32</code> build, a different <code>_FILE_OFFSET_BITS</code>) and you have a different ABI in a file with the same name — the loader will not warn you.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li><strong>Break the ordering assumption</strong>: write a header declaring a struct’s field as <code>long</code>, compile the library LP64, compile the consumer with <code>-m32</code> (ILP32), link, and run: the consumer reads the field at the wrong offset with wrong width. No diagnostic anywhere — §4’s contract violated in its purest form. Fix: <code>int64_t</code> in the shared header (Card 2).</li>
@@ -414,7 +427,9 @@ part8.6 checks=6 failed=0
 <li>Treating this host’s printed sizes (8, 24, …) as expected values in tests — they are platform facts (§Verified experiment).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Part 8’s through-line ends here: <code>ar</code> (8.1) cannot check layout, the loader (8.2) checks only names and SONAMEs, <code>dlopen</code> (8.3) checks only symbol presence, feature macros (8.4) can silently change type widths, and the build system (8.5) will happily stamp an incompatible pair with the same version string. The ABI discipline that closes every hole: fixed-width types at boundaries, structs versioned and never resized in place, byte order declared in formats, calling conventions spelled in plug-in typedefs, SONAME/manifest bumps on any break, and a relational probe like this lesson’s compiled into CI <em>per platform</em> — it passes everywhere precisely because it asserts only what the standard promises. Forge-quality libraries are the ones whose ABI document is shorter than their API document and stricter than both.</p>
+<p>Part 8’s through-line ends here: <code>ar</code> (8.1) cannot check layout, the loader (8.2) checks only names and SONAMEs, <code>dlopen</code> (8.3) checks only symbol presence, feature macros (8.4) can silently change type widths, and the build system (8.5) will happily stamp an incompatible pair with the same version string.</p>
+<p>The ABI discipline that closes every hole: fixed-width types at boundaries, structs versioned and never resized in place, byte order declared in formats, calling conventions spelled in plug-in typedefs, SONAME/manifest bumps on any break, and a relational probe like this lesson’s compiled into CI <em>per platform</em> — it passes everywhere precisely because it asserts only what the standard promises.</p>
+<p>Forge-quality libraries are the ones whose ABI document is shorter than their API document and stricter than both.</p>
 <h2 id="production-readiness-checklist--abi-breaks-refused-at-admission"><a class="header" href="#production-readiness-checklist--abi-breaks-refused-at-admission">Production readiness checklist — ABI breaks refused at admission</a></h2>
 <p>Adds gates beyond <code>## Production notes</code> above: the relational
 probe plus a layout manifest, enforced per platform.</p>
@@ -542,12 +557,12 @@ sizes and implements no such pair), not by release-day vigilance.</p>
 </table>
 </div>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) list the C99 size relations/minima and explain why exact sizes must never be asserted; (2) contrast LP64 and LLP64 and name the <code>long</code> trap; (3) explain struct padding from the probe’s offsets; (4) sketch SysV vs MS-x64 argument passing and the Win32 x86 convention zoo; (5) state the boundary-type rule (<code>&lt;stdint.h&gt;</code>, declared byte order, versioned structs). If (2) is fuzzy, Lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) list the C99 size relations/minima and explain why exact sizes must never be asserted; (2) contrast LP64 and LLP64 and name the <code>long</code> trap; (3) explain struct padding from the probe’s offsets; (4) sketch SysV vs MS-x64 argument passing and the Win32 x86 convention zoo; (5) state the boundary-type rule (<code>&lt;stdint.h&gt;</code>, declared byte order, versioned structs).</p>
+<p>If (2) is fuzzy, Lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 8.6: ABI &amp; calling conventions — the binary contract behind every header.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -600,6 +615,7 @@ sizes and implements no such pair), not by release-day vigilance.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

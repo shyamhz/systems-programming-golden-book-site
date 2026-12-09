@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.11 ForgeServe Architecture (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.11 · Stop 56 of 169 · <a href="116-http-client.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="118-forgeserve-core.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:33%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>ForgeServe is this book’s production HTTP/1.1 server, built across three lessons: architecture (6.11), core (6.12), hardening &amp; release (6.13). Its design is five separations, each earned in an earlier lesson: <strong>configuration</strong> validated before any socket exists; an <strong>acceptor</strong> that only creates and enqueues connections; a <strong>bounded queue</strong> that makes overload a loud, countable event instead of a memory accident; a fixed <strong>worker pool</strong> whose threads run connection handlers; and a <strong>router</strong> that turns parsed requests into status codes with discipline (<code>404</code>/<code>405</code>, never a shrug). Everything else — timeouts, header caps, graceful shutdown — is policy hung on those five seams. This lesson proves the seams with a logic miniature: config validation, route dispatch, a FIFO queue that refuses overflow, and a listener built from config.</p>
+<p>ForgeServe is this book’s production HTTP/1.1 server, built across three lessons: architecture (6.11), core (6.12), hardening &amp; release (6.13).</p>
+<p>Its design is five separations, each earned in an earlier lesson: <strong>configuration</strong> validated before any socket exists; an <strong>acceptor</strong> that only creates and enqueues connections; a <strong>bounded queue</strong> that makes overload a loud, countable event instead of a memory accident; a fixed <strong>worker pool</strong> whose threads run connection handlers; and a <strong>router</strong> that turns parsed requests into status codes with discipline (<code>404</code>/<code>405</code>, never a shrug).</p>
+<p>Everything else — timeouts, header caps, graceful shutdown — is policy hung on those five seams. This lesson proves the seams with a logic miniature: config validation, route dispatch, a FIFO queue that refuses overflow, and a listener built from config.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 6.1–6.10 entire: ForgeServe reuses every one — conversions (6.1), lifecycle (6.2), stream loops (6.3), address resolution (6.5), patterns (6.6), and the client as its test harness (6.10).</li>
@@ -195,7 +201,9 @@
 <li><strong>Graceful shutdown</strong>: stop accepting, let workers finish or time out in-flight work, close the listener, exit with a deliberate code (6.13).</li>
 </ul>
 <h2 id="bridge-from-610"><a class="header" href="#bridge-from-610">Bridge from 6.10</a></h2>
-<p>6.10 built a client that could interrogate any server; ForgeServe is the server that must survive that interrogation — plus ten thousand of its friends. The architectural jump from 6.6’s patterns is choosing <em>which</em> pattern’s envelope you can defend: fork-per-connection spends a process per client (unbounded by nature), thread-per-connection spends a thread per client (unbounded until creation fails), and the bounded pool spends exactly <code>workers + queue_depth</code> connection slots, full stop. Everything in this lesson exists to make that envelope explicit and testable.</p>
+<p>6.10 built a client that could interrogate any server; ForgeServe is the server that must survive that interrogation — plus ten thousand of its friends.</p>
+<p>The architectural jump from 6.6’s patterns is choosing <em>which</em> pattern’s envelope you can defend: fork-per-connection spends a process per client (unbounded by nature), thread-per-connection spends a thread per client (unbounded until creation fails), and the bounded pool spends exactly <code>workers + queue_depth</code> connection slots, full stop.</p>
+<p>Everything in this lesson exists to make that envelope explicit and testable.</p>
 <h2 id="1-the-layer-map"><a class="header" href="#1-the-layer-map">1. The layer map</a></h2>
 <pre><code> client ──TCP──▶ [listener] ─accept─▶ [acceptor] ─push─▶ [bounded queue]
                                                               │ pop
@@ -240,10 +248,15 @@ static int queue_pop(struct job_queue *q);             /* FIFO        */
 <pre><code class="language-c">/* &gt;0 handler id, -404 unknown path, -405 known path, wrong method */
 static int dispatch(const char *method, const char *path);
 </code></pre>
-<p>Routes in the miniature: <code>GET /</code> → 1, <code>GET /health</code> → 2, <code>POST /echo</code> → 3. The assertions are the contract: <code>GET /health</code> → <code>2</code>; <code>GET /nope</code> → <code>-404</code>; <code>POST /health</code> → <code>-405</code> (path exists, method does not). Collapsing “unknown” and “wrong method” into one <code>404</code> loses information operators rely on; collapsing them into a handler call loses safety. The parser (6.12) maps dispatch results to wire statuses <code>404 Not Found</code> / <code>405 Method Not Allowed</code>, malformed input to <code>400</code> (6.13), oversize to <code>431</code> — the status taxonomy is architecture, written down before code. A <code>405</code> response must also carry <code>Allow</code> (RFC 9110 §15.5.6 MUST); neither this dispatch nor 6.12/6.13 <code>respond()</code> emits it yet, a deferred wire detail. Both <code>dispatch</code> and §2’s <code>config_valid</code> require non-NULL arguments and dereference them without a check, so callers must guarantee non-NULL.</p>
+<p>Routes in the miniature: <code>GET /</code> → 1, <code>GET /health</code> → 2, <code>POST /echo</code> → 3. The assertions are the contract: <code>GET /health</code> → <code>2</code>; <code>GET /nope</code> → <code>-404</code>; <code>POST /health</code> → <code>-405</code> (path exists, method does not).</p>
+<p>Collapsing “unknown” and “wrong method” into one <code>404</code> loses information operators rely on; collapsing them into a handler call loses safety.</p>
+<p>The parser (6.12) maps dispatch results to wire statuses <code>404 Not Found</code> / <code>405 Method Not Allowed</code>, malformed input to <code>400</code> (6.13), oversize to <code>431</code> — the status taxonomy is architecture, written down before code.</p>
+<p>A <code>405</code> response must also carry <code>Allow</code> (RFC 9110 §15.5.6 MUST); neither this dispatch nor 6.12/6.13 <code>respond()</code> emits it yet, a deferred wire detail. Both <code>dispatch</code> and §2’s <code>config_valid</code> require non-NULL arguments and dereference them without a check, so callers must guarantee non-NULL.</p>
 <h2 id="5-lifecycle-and-the-portability-seam"><a class="header" href="#5-lifecycle-and-the-portability-seam">5. Lifecycle and the portability seam</a></h2>
-<p>Startup order is a contract too: parse config → validate → resolve/bind via <code>getaddrinfo</code> (6.5; the miniature binds loopback-ephemeral to stay deterministic) → listen → spawn workers → acceptor-thread loop (6.12’s miniature folds the acceptor into its child main thread). Shutdown (6.13) reverses it: flag → acceptor stops (its <code>poll</code> tick notices) → listener closes → queue closed and idle workers woken (broadcast on the condvar — socket timeouts alone do not bound queue-pop waits) → workers drain under timeouts → join → deliberate exit code (this miniature returns 0/1 via <code>g_failed</code>; <code>42</code> is 6.13’s hardened miniature constant, chosen and recorded in production logs).</p>
-<p>Portability lives at two seams only: (a) the 6.2 wrapper (<code>sock_t</code>, close, error channel, nonblock setter from 6.9) and (b) the Winsock init in <code>main</code>. Everything above — config, queue, router, handlers, framing — is plain C99 + pthreads-shaped logic that Windows builds with its thread API behind the same seam (6.6 §5). If a platform call appears outside the seams, the architecture has leaked; review catches it there.</p>
+<p>Startup order is a contract too: parse config → validate → resolve/bind via <code>getaddrinfo</code> (6.5; the miniature binds loopback-ephemeral to stay deterministic) → listen → spawn workers → acceptor-thread loop (6.12’s miniature folds the acceptor into its child main thread).</p>
+<p>Shutdown (6.13) reverses it: flag → acceptor stops (its <code>poll</code> tick notices) → listener closes → queue closed and idle workers woken (broadcast on the condvar — socket timeouts alone do not bound queue-pop waits) → workers drain under timeouts → join → deliberate exit code (this miniature returns 0/1 via <code>g_failed</code>; <code>42</code> is 6.13’s hardened miniature constant, chosen and recorded in production logs).</p>
+<p>Portability lives at two seams only: (a) the 6.2 wrapper (<code>sock_t</code>, close, error channel, nonblock setter from 6.9) and (b) the Winsock init in <code>main</code>. Everything above — config, queue, router, handlers, framing — is plain C99 + pthreads-shaped logic that Windows builds with its thread API behind the same seam (6.6 §5).</p>
+<p>If a platform call appears outside the seams, the architecture has leaked; review catches it there.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-validation-gate"><a class="header" href="#card-1--the-validation-gate">Card 1 — the validation gate</a></h3>
 <pre><code class="language-c">if (!config_valid(&amp;cfg)) { /* log which field; exit before socket() */ }
@@ -283,7 +296,8 @@ q-&gt;count++;
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The architecture in logic: a valid config accepted; port <code>70000</code> rejected; zero clients rejected; route dispatch returns handler <code>2</code>, <code>-404</code>, <code>-405</code> as designed; a listener is built purely from config (port <code>0</code> → ephemeral, asserted nonzero); and a depth-4 FIFO returns <code>11,22,33</code> in order and refuses a fifth element. No request is served — that is 6.12. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>The architecture in logic: a valid config accepted; port <code>70000</code> rejected; zero clients rejected; route dispatch returns handler <code>2</code>, <code>-404</code>, <code>-405</code> as designed; a listener is built purely from config (port <code>0</code> → ephemeral, asserted nonzero); and a depth-4 FIFO returns <code>11,22,33</code> in order and refuses a fifth element.</p>
+<p>No request is served — that is 6.12. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.11: ForgeServe architecture miniature - pure logic.
    No request is served here. The pieces under test are the ones
@@ -502,7 +516,8 @@ part6.11 checks=9 failed=0
 <li>Platform calls outside the two seams (§5): the port stops being a recompile and becomes a rewrite.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>6.12 instantiates the acceptor loop, heap-job handoff and routes <code>/</code> and <code>/health</code> — but its miniature spawns one worker thread per connection rather than pre-spawning the pool behind the bounded queue, so the pool/queue above remains the production design a real wiring instantiates, not what 6.12’s code literally does. 6.13 then hangs policy on the seams — header cap → <code>431</code>, malformed → <code>400</code>, queue-full → <code>503</code>, timeouts → close, <code>SIGTERM</code> → drain-and-exit. If a future feature does not fit a seam, the architecture lesson’s answer is to widen a seam deliberately, never to smuggle a cross-cutting hack past it.</p>
+<p>6.12 instantiates the acceptor loop, heap-job handoff and routes <code>/</code> and <code>/health</code> — but its miniature spawns one worker thread per connection rather than pre-spawning the pool behind the bounded queue, so the pool/queue above remains the production design a real wiring instantiates, not what 6.12’s code literally does.</p>
+<p>6.13 then hangs policy on the seams — header cap → <code>431</code>, malformed → <code>400</code>, queue-full → <code>503</code>, timeouts → close, <code>SIGTERM</code> → drain-and-exit. If a future feature does not fit a seam, the architecture lesson’s answer is to widen a seam deliberately, never to smuggle a cross-cutting hack past it.</p>
 <h2 id="production-readiness-checklist--forgeserve-architecture-seams-config-queue-routes"><a class="header" href="#production-readiness-checklist--forgeserve-architecture-seams-config-queue-routes">Production readiness checklist — ForgeServe architecture seams: config, queue, routes</a></h2>
 <p>The <code>## Production notes</code> above map the seams to 6.12/6.13; this adds the pre-<code>bind</code> evidence that the architecture’s promises (validated config, bounded queue, honest taxonomy) are testable at miniature scale before any socket exists.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -533,14 +548,14 @@ part6.11 checks=9 failed=0
 <li><strong>Spawn-before-validate drill</strong> (Break-it 4): bad config in a spawn-first variant actually binds/threads before dying. Pass = reordered shipped startup dies with zero sockets and zero threads.</li>
 </ol>
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
-<p>Binary and config roll back <em>as a pair</em>: the new binary must not silently accept an old config outside its envelope, and the old binary must not be handed a new config it misinterprets. Each seam change (new route, new queue policy) ships behind a recorded config version, and a rollback restores the version pair atomically at a drained restart — never a half-applied envelope on a live pool.</p>
+<p>Binary and config roll back <em>as a pair</em>: the new binary must not silently accept an old config outside its envelope, and the old binary must not be handed a new config it misinterprets.</p>
+<p>Each seam change (new route, new queue policy) ships behind a recorded config version, and a rollback restores the version pair atomically at a drained restart — never a half-applied envelope on a live pool.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
 <p>Before moving on, you should be able to: (1) draw the five layers and state each one’s single job; (2) recite the four config rules and why validation precedes <code>socket()</code>; (3) explain what queue-full becomes on the wire; (4) distinguish <code>-404</code> from <code>-405</code> and name their statuses; (5) name the two portability seams. If (3) is fuzzy, lab 3 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.11: ForgeServe architecture — config, acceptor, bounded queue, pool, router.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -593,6 +608,7 @@ part6.11 checks=9 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

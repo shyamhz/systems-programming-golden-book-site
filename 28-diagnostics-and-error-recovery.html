@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1712-diagnostics--error-recovery-spans-carets--synchronized-panic-modes-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1712-diagnostics--error-recovery-spans-carets--synchronized-panic-modes-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 17 · Lesson 17.12 · Stop 135 of 169 · <a href="27-asts-and-arenas.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="29-symbol-tables-and-interpreters.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:80%"></span></div>
+
 <p><strong>Prerequisites:</strong> 17.9 tokens with spans · 17.10 error flag · 0.7 error philosophy (codes for machines, messages for humans).</p>
 <p><strong>New words in this lesson</strong> — <em>diagnostic</em> (one structured report of one problem: message + span + severity) · <em>span</em> (start offset + length, from 17.9) · <em>reporter</em> (the one function that prints diagnostics) · <em>caret</em> (the ‘^’ placed under the offending byte) · <em>panic mode</em> (skip input until a known-good boundary, then resume) · <em>synchronizing token</em> (a token safe to resume after, like ‘;’).</p>
 <p><strong>Bridge:</strong> 17.10’s parser set a bare <code>error = 1</code> and stopped — useless to a human staring at a 200-line file. This lesson turns that flag into a <em>diagnostic</em>: where, what, and a caret pointing at the byte. It also answers the follow-up: after <code>2+*3</code>, the file may still have good statements following it — how does the parser resume instead of quitting?</p>
@@ -188,9 +192,11 @@
     const char *msg;     /* human-readable text */
 } diag_t;
 </code></pre>
-<p>One <strong>reporter</strong> prints every diagnostic the same way, so format stays consistent and testable. The experiment’s <code>diag()</code> is the minimal version: <code>error@&lt;offset&gt;: &lt;msg&gt;</code>, then the offending slice, then a caret line. Two production rules ride along: cap the count (the experiment caps at 20 — after 20 errors it prints <code>...giving up after 20 errors</code> and <code>main</code> stops dispatching segments, so a garbage file cannot flood the terminal), and never let the reporter itself fail silently (a broken diagnostic is worse than none; the teaching reporter prints to <code>stdout</code> with no allocation, and the <code>stderr</code> fallback in §Pitfalls is a production requirement it does not yet implement). The <code>diag_t</code> above is the production shape — the experiment’s <code>diag()</code> carries message + span only, with no severity/warning path.</p>
+<p>One <strong>reporter</strong> prints every diagnostic the same way, so format stays consistent and testable. The experiment’s <code>diag()</code> is the minimal version: <code>error@&lt;offset&gt;: &lt;msg&gt;</code>, then the offending slice, then a caret line.</p>
+<p>Two production rules ride along: cap the count (the experiment caps at 20 — after 20 errors it prints <code>...giving up after 20 errors</code> and <code>main</code> stops dispatching segments, so a garbage file cannot flood the terminal), and never let the reporter itself fail silently (a broken diagnostic is worse than none; the teaching reporter prints to <code>stdout</code> with no allocation, and the <code>stderr</code> fallback in §Pitfalls is a production requirement it does not yet implement). The <code>diag_t</code> above is the production shape — the experiment’s <code>diag()</code> carries message + span only, with no severity/warning path.</p>
 <h2 id="2-span-to-line-and-column"><a class="header" href="#2-span-to-line-and-column">2. Span to line and column</a></h2>
-<p>Learners think in lines, not offsets. <em>Production</em> reporters convert once: walk the source from the last printed position counting ‘\n’ bytes; the line of a span is the count of newlines before its start, its column is offset-minus-line-start. Walk incrementally (remember the last position) so diagnostics stay O(1) amortized instead of rescanning per error. Tabs break naive column math — either expand tabs to spaces in the caret line or count a tab as moving to the next multiple of 8. Pick one rule, document it, test it (Break-it 3).</p>
+<p>Learners think in lines, not offsets. <em>Production</em> reporters convert once: walk the source from the last printed position counting ‘\n’ bytes; the line of a span is the count of newlines before its start, its column is offset-minus-line-start.</p>
+<p>Walk incrementally (remember the last position) so diagnostics stay O(1) amortized instead of rescanning per error. Tabs break naive column math — either expand tabs to spaces in the caret line or count a tab as moving to the next multiple of 8. Pick one rule, document it, test it (Break-it 3).</p>
 <p>Honest scope for the miniature: the experiment does <strong>not</strong> implement line/column conversion. Its <code>error@&lt;offset&gt;</code> is a per-segment byte offset (segments are split by <code>main</code> at ‘;’, §4), and its slice printing shows the first line of the remaining segment only, expanding tabs as it prints (so a caret on a later line of a multi-line segment is not reliable — that is exactly what the production conversion above is for).</p>
 <p>Multi-line spans (a string literal over three lines) print the first line plus <code>...</code> or underline each line — teaching rule: underline the first line only, say so, move on.</p>
 <h2 id="3-printing-the-caret-the-10-second-comprehension-win"><a class="header" href="#3-printing-the-caret-the-10-second-comprehension-win">3. Printing the caret (the 10-second comprehension win)</a></h2>
@@ -220,7 +226,9 @@
 </table>
 </div>
 <p>Panic mode in one sentence: <em>discard until you recognize solid ground, then pretend the broken unit never existed.</em> The synchronizing set must be tokens that cannot legitimately appear mid-unit — ‘;’ works for statements because it ends them; inside parentheses ‘)’ does the same job. Skipping to the wrong set eats valid code (Break-it 2).</p>
-<p>How the miniature actually recovers (two layers, both in the code below): <code>main</code> pre-splits the input at ‘;’ <em>bytes</em> into per-statement segments, so a broken segment is dispatched to <code>run_stmt</code> on its own and can never swallow the next statement; and <code>run_stmt</code>, on any error path, calls <code>synchronize(p)</code>, which advances token-by-token until <code>cur</code> is ‘;’ or EOF and consumes the ‘;’ — draining the rest of the broken segment before returning. A final unterminated tail (no ‘;’) is dispatched as a last segment rather than dropped: EOF ends it, a valid expression there still prints its value, and an invalid one reports its diagnostic. Two laws: (1) a unit that produced any diagnostic is <strong>never executed</strong> — running half-valid code is how silent corruption is born; (2) suppress cascades — if the root cause already reported, inner layers return quietly (the experiment checks <code>if (p-&gt;error) return 0;</code> after every recursive call so one <code>*</code> produces exactly one diagnostic, not nine).</p>
+<p>How the miniature actually recovers (two layers, both in the code below): <code>main</code> pre-splits the input at ‘;’ <em>bytes</em> into per-statement segments, so a broken segment is dispatched to <code>run_stmt</code> on its own and can never swallow the next statement; and <code>run_stmt</code>, on any error path, calls <code>synchronize(p)</code>, which advances token-by-token until <code>cur</code> is ‘;’ or EOF and consumes the ‘;’ — draining the rest of the broken segment before returning.</p>
+<p>A final unterminated tail (no ‘;’) is dispatched as a last segment rather than dropped: EOF ends it, a valid expression there still prints its value, and an invalid one reports its diagnostic.</p>
+<p>Two laws: (1) a unit that produced any diagnostic is <strong>never executed</strong> — running half-valid code is how silent corruption is born; (2) suppress cascades — if the root cause already reported, inner layers return quietly (the experiment checks <code>if (p-&gt;error) return 0;</code> after every recursive call so one <code>*</code> produces exactly one diagnostic, not nine).</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <p><strong><code>void diag(parser_t *p, const char *msg)</code></strong> (this lesson, teaching version) — Prints <code>error@&lt;cur.start&gt;: &lt;msg&gt;</code>, the slice from <code>expr_start</code>, and the caret line. Sets nothing itself; callers set <code>p-&gt;error = 1</code>. Thread-safe: yes if each thread owns its parser (all state is in <code>parser_t</code>). Reentrant: yes. Async-signal-safe: no.</p>
 <p><strong><code>int parse_factor(parser_t *p)</code></strong> (17.10–17.12) — Args: <code>p</code> owns the token cursor. INT: consume, return value (overflow-checked). ‘-’: consume, recurse, negate (error-checked). ‘(’: consume, <code>parse_expr</code>, require ‘)’ else <code>diag(p, "expected ')'")</code>. Anything else: <code>diag(p, "expected number, '(' or '-'")</code>, error=1, return 0 — the value is meaningless once <code>error</code> is set, and every caller must check before using it. Returns: the factor value, or 0 with <code>p-&gt;error</code> set. Thread-safe/reentrant: yes with one parser per thread/run; async-signal-safe: no (calls <code>diag</code>/printing on error paths). Platform: pure C99.</p>
@@ -678,7 +686,6 @@ guarantee — the Checklist goldens pin the shipped rule.</p>
 <li><strong>Your turn:</strong> predict the full output for input <code>q = 8/0; r = 1+2;</code> — which statement prints a value, which prints a diagnostic, and what is the caret under?</li>
 </ol>
 <hr>
-<p>|—|—|—|</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 17.12 done — I can print a caret diagnostic and recover at a synchronizing token</li>
@@ -735,6 +742,7 @@ guarantee — the Checklist goldens pin the shipped rule.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

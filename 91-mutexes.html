@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.2 Mutexes: Mutual Exclusion (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.2 · Stop 30 of 169 · <a href="90-threads-create-join.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="92-condition-variables.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:18%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A mutex is a lock with exactly one owner at a time: whoever holds it may touch the guarded data, everyone else waits at the door. That single sentence is the entire fix for the lost-update race of 4.6’s model — wrap “read, increment, store” in lock/unlock and the read-modify-write becomes atomic with respect to every other holder. This lesson builds that wrap: static and dynamic initialisation, the <code>trylock</code> probe, and the two specialised kinds (recursive, error-checking) that turn two classic bugs — accidental relock and wrong-thread unlock — from silent hangs into diagnosable behaviour. As in 4.1, <code>pthread_mutex_*</code> returns error numbers; <code>errno</code> is never the channel.</p>
+<p>A mutex is a lock with exactly one owner at a time: whoever holds it may touch the guarded data, everyone else waits at the door. That single sentence is the entire fix for the lost-update race of 4.6’s model — wrap “read, increment, store” in lock/unlock and the read-modify-write becomes atomic with respect to every other holder.</p>
+<p>This lesson builds that wrap: static and dynamic initialisation, the <code>trylock</code> probe, and the two specialised kinds (recursive, error-checking) that turn two classic bugs — accidental relock and wrong-thread unlock — from silent hangs into diagnosable behaviour.</p>
+<p>As in 4.1, <code>pthread_mutex_*</code> returns error numbers; <code>errno</code> is never the channel.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.1: thread creation and joins — every act here creates and joins its workers.</li>
@@ -194,7 +200,8 @@
 <li><strong>Error-checking mutex</strong>: relock by the owner returns <code>EDEADLK</code>; unlock by a non-owner returns <code>EPERM</code>. Slow, honest, invaluable while developing.</li>
 </ul>
 <h2 id="bridge-from-41"><a class="header" href="#bridge-from-41">Bridge from 4.1</a></h2>
-<p>4.1’s workers each wrote to their <em>own</em> slot, so no synchronisation was needed — deliberately. Real programs share one counter, one queue, one cache, and threads arrive at it simultaneously. The mutex is the smallest synchronisation primitive that covers shared mutable state, and every larger primitive in Part 4 (condition variables, rwlocks, queues, pools) is built by composing it with something else.</p>
+<p>4.1’s workers each wrote to their <em>own</em> slot, so no synchronisation was needed — deliberately. Real programs share one counter, one queue, one cache, and threads arrive at it simultaneously.</p>
+<p>The mutex is the smallest synchronisation primitive that covers shared mutable state, and every larger primitive in Part 4 (condition variables, rwlocks, queues, pools) is built by composing it with something else.</p>
 <h2 id="1-lock-unlock-and-the-guarded-invariant"><a class="header" href="#1-lock-unlock-and-the-guarded-invariant">1. Lock, unlock, and the guarded invariant</a></h2>
 <p>Fact-checked against <code>pthread_mutex_init(3)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;pthread.h&gt;
@@ -213,7 +220,8 @@ int pthread_mutex_destroy(pthread_mutex_t *m);   /* m must be unlocked */
 <h2 id="2-trylock-asking-instead-of-waiting"><a class="header" href="#2-trylock-asking-instead-of-waiting">2. <code>trylock</code>: asking instead of waiting</a></h2>
 <pre><code class="language-c">int pthread_mutex_trylock(pthread_mutex_t *m);  /* 0, or EBUSY if held */
 </code></pre>
-<p><code>trylock</code> never blocks: it returns <code>0</code> with the mutex owned, or <code>EBUSY</code> if another thread (or, for a fast mutex, the caller itself) holds it. Its uses are (a) avoiding deadlock by backing off and retrying in a canonical order (4.6), (b) skipping work that someone else is already doing, and (c) tests and diagnostics. The experiment’s middle act holds the gate mutex in <code>main</code>, spawns a worker whose <code>trylock</code> must fail <code>EBUSY</code>, and has the worker announce that failure on a condition variable <em>before</em> <code>main</code> unlocks — the ordering is proven by synchronisation, never by a sleep. After the join, the same probe on a free mutex succeeds.</p>
+<p><code>trylock</code> never blocks: it returns <code>0</code> with the mutex owned, or <code>EBUSY</code> if another thread (or, for a fast mutex, the caller itself) holds it. Its uses are (a) avoiding deadlock by backing off and retrying in a canonical order (4.6), (b) skipping work that someone else is already doing, and (c) tests and diagnostics.</p>
+<p>The experiment’s middle act holds the gate mutex in <code>main</code>, spawns a worker whose <code>trylock</code> must fail <code>EBUSY</code>, and has the worker announce that failure on a condition variable <em>before</em> <code>main</code> unlocks — the ordering is proven by synchronisation, never by a sleep. After the join, the same probe on a free mutex succeeds.</p>
 <h2 id="3-kinds-fast-recursive-error-checking"><a class="header" href="#3-kinds-fast-recursive-error-checking">3. Kinds: fast, recursive, error-checking</a></h2>
 <p>Fact-checked against the same manual page’s DESCRIPTION of mutex kinds:</p>
 <ul>
@@ -247,7 +255,8 @@ int pthread_mutex_destroy(pthread_mutex_t *m);   /* m must be unlocked */
 </tbody>
 </table>
 </div>
-<p>Slim Reader/Writer locks (<code>SRWLock</code>, 4.5) are the modern fast path when a critical section is not enough, and <code>std::mutex</code> in C++ wraps <code>CRITICAL_SECTION</code> on MSVC. The spec to carry across: recursive-by-default and spin-counted on Windows (uncontended acquisition is a single test-and-set with a spin), checked-by-request on POSIX. <code>InitializeCriticalSectionAndSpinCount</code> even lets Windows code tune how long a waiter spins before sleeping — no portable POSIX equivalent.</p>
+<p>Slim Reader/Writer locks (<code>SRWLock</code>, 4.5) are the modern fast path when a critical section is not enough, and <code>std::mutex</code> in C++ wraps <code>CRITICAL_SECTION</code> on MSVC.</p>
+<p>The spec to carry across: recursive-by-default and spin-counted on Windows (uncontended acquisition is a single test-and-set with a spin), checked-by-request on POSIX. <code>InitializeCriticalSectionAndSpinCount</code> even lets Windows code tune how long a waiter spins before sleeping — no portable POSIX equivalent.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--guard-the-invariant-nothing-else"><a class="header" href="#card-1--guard-the-invariant-nothing-else">Card 1 — guard the invariant, nothing else</a></h3>
 <pre><code class="language-c">pthread_mutex_lock(&amp;g_mu);
@@ -283,7 +292,8 @@ pthread_mutex_init(&amp;errmu, &amp;attr);      /* second lock -&gt; EDEADLK    
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: four threads each increment one shared counter 25,000 times under a mutex — the total must be exactly 100,000. Act B: <code>main</code> holds a gate mutex while a worker’s <code>trylock</code> fails with <code>EBUSY</code> (announced over a condition variable before the unlock), then succeeds on a free mutex after the join. Act C: a recursive mutex locks twice under one owner; an error-checking mutex reports <code>EDEADLK</code> on self-relock. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act A: four threads each increment one shared counter 25,000 times under a mutex — the total must be exactly 100,000. Act B: <code>main</code> holds a gate mutex while a worker’s <code>trylock</code> fails with <code>EBUSY</code> (announced over a condition variable before the unlock), then succeeds on a free mutex after the join.</p>
+<p>Act C: a recursive mutex locks twice under one owner; an error-checking mutex reports <code>EDEADLK</code> on self-relock. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.2: mutexes miniature.
    A: four threads increment one counter 25000 times each under a mutex.
@@ -455,7 +465,8 @@ part4.2 checks=6 failed=0
 <li>Holding the lock across a blocking call (I/O, join, allocation that can fail-slow): the critical section becomes the program’s serial bottleneck (see §4).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s connection table (Part 6/11) will live behind exactly this pattern: a fast mutex around a hash-table touch, held for microseconds. The <code>trylock</code>-or-skip shape appears in its accept path to avoid piling workers onto a contended table. Error-checking mutexes behind a debug build flag are the cheapest race-hunting tool this book owns — Part 16 wires them into the test-suite build. Remember §4’s async-signal rule when signal handling (2.5) meets locked tables: handlers set flags, threads take locks.</p>
+<p>ForgeServe’s connection table (Part 6/11) will live behind exactly this pattern: a fast mutex around a hash-table touch, held for microseconds. The <code>trylock</code>-or-skip shape appears in its accept path to avoid piling workers onto a contended table.</p>
+<p>Error-checking mutexes behind a debug build flag are the cheapest race-hunting tool this book owns — Part 16 wires them into the test-suite build. Remember §4’s async-signal rule when signal handling (2.5) meets locked tables: handlers set flags, threads take locks.</p>
 <h2 id="production-readiness-checklist--mutex-discipline-invariants-kinds-and-hold-time-budgets"><a class="header" href="#production-readiness-checklist--mutex-discipline-invariants-kinds-and-hold-time-budgets">Production readiness checklist — mutex discipline: invariants, kinds, and hold-time budgets</a></h2>
 <p>The experiment proves a mutex makes a counter exact; production needs the surrounding law: what
 invariant each mutex guards, which kind, how long it is held, and what happens on every error path
@@ -498,12 +509,12 @@ but changing recursive semantics while callers rely on recounting is a code chan
 lab-4 audit. The guarded invariant and its lock-order rank are versioned in the header comment with
 the code — a rollback that restores code must restore its lock-order documentation with it.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the every-access-every-thread rule and what one violation costs; (2) explain why the experiment’s EBUSY observation needs a condition variable, not a sleep; (3) contrast fast, recursive, and error-checking kinds by their failure behaviour; (4) name the Windows critical-section lifecycle and its recursion difference; (5) predict the result of unlocking an unheld fast mutex (nothing good — undefined). If (3) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the every-access-every-thread rule and what one violation costs; (2) explain why the experiment’s EBUSY observation needs a condition variable, not a sleep; (3) contrast fast, recursive, and error-checking kinds by their failure behaviour; (4) name the Windows critical-section lifecycle and its recursion difference; (5) predict the result of unlocking an unheld fast mutex (nothing good — undefined).</p>
+<p>If (3) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.2: Mutexes: Mutual Exclusion — one owner, guarded invariants, trylock, and the three kinds.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -556,6 +567,7 @@ the code — a rollback that restores code must restore its lock-order documenta
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

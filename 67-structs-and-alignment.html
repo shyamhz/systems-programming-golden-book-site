@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 0.6 Structs &amp; Alignment (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 0 · Lesson 0.6 · Stop 6 of 169 · <a href="66-call-stack.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="68-errors-and-errno.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:4%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A struct is not a tight packing of its fields — it is a <em>layout</em> the compiler chooses, inserting unnamed padding bytes so every member sits at an address divisible by its alignment. That padding is invisible (you cannot name it or rely on its contents), it costs memory, and it is exactly why dumping a struct to a file or socket is a portability and information-leak bug. This lesson measures the layout with pointer differences, removes waste by reordering, and serialises the safe way: field by field.</p>
+<p>A struct is not a tight packing of its fields — it is a <em>layout</em> the compiler chooses, inserting unnamed padding bytes so every member sits at an address divisible by its alignment.</p>
+<p>That padding is invisible (you cannot name it or rely on its contents), it costs memory, and it is exactly why dumping a struct to a file or socket is a portability and information-leak bug. This lesson measures the layout with pointer differences, removes waste by reordering, and serialises the safe way: field by field.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.2 (<code>sizeof</code> per type, endianness) and Lesson 0.3 (pointer differences as measurement).</li>
@@ -243,7 +248,8 @@ off_i = (long)offsetof(struct sample, i);
 </code></pre>
 <p><code>0x41</code> is <code>'A'</code> (the <code>char</code> member, verbatim), then <code>i = 0x01020304</code> most-significant byte first, then <code>s = 0x0506</code>. Seven bytes, no padding, same bytes on every machine, forever. Reading is the mirror function. Part 6 (protocols) and Part 12 (record files) use this pattern everywhere.</p>
 <h2 id="5-packed-structs-are-the-wrong-tool"><a class="header" href="#5-packed-structs-are-the-wrong-tool">5. “Packed” structs are the wrong tool</a></h2>
-<p>GCC’s <code>__attribute__((packed))</code> and MSVC’s <code>#pragma pack</code> remove padding by <em>allowing misaligned members</em> — non-ISO-C99 extensions with real costs: unaligned access is UB in C99, slow on x86, and faults outright on strict-alignment ARM. If you genuinely need a tight on-the-wire layout, byte-serialise field by field (§4) and keep your in-memory structs natural. A packed struct is acceptable only as a cast-free view over a byte buffer you fully control, member by member — and even then only with the accesses the host tolerates.</p>
+<p>GCC’s <code>__attribute__((packed))</code> and MSVC’s <code>#pragma pack</code> remove padding by <em>allowing misaligned members</em> — non-ISO-C99 extensions with real costs: unaligned access is UB in C99, slow on x86, and faults outright on strict-alignment ARM.</p>
+<p>If you genuinely need a tight on-the-wire layout, byte-serialise field by field (§4) and keep your in-memory structs natural. A packed struct is acceptable only as a cast-free view over a byte buffer you fully control, member by member — and even then only with the accesses the host tolerates.</p>
 <p>Designated initialisers (C99) make struct literals self-documenting and reorder-safe:</p>
 <pre><code class="language-c">struct sample v = { .c = 'A', .i = 0x01020304, .s = 0x0506 };
 </code></pre>
@@ -268,7 +274,8 @@ off_i = (long)offsetof(struct sample, i);
 <li><strong>Endianness changes bytes, not offsets.</strong> A big-endian host lays out the same offsets; only the serialised byte order in §4 would flip if you chose host order — another reason to <em>state</em> the order in your format.</li>
 </ul>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Manual <code>offsetof</code> by pointer subtraction, agreement with the macro, the pad-byte count, the reordering win, and a field-by-field serialisation round-trip. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. Offsets and sizes are <em>this host’s</em>; rebuild on 32-bit Windows and the same code prints its own correct answers (that is the point).</p>
+<p>Manual <code>offsetof</code> by pointer subtraction, agreement with the macro, the pad-byte count, the reordering win, and a field-by-field serialisation round-trip. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
+<p>Offsets and sizes are <em>this host’s</em>; rebuild on 32-bit Windows and the same code prints its own correct answers (that is the point).</p>
 <pre><code class="language-c">/* Lesson 0.6: Structs &amp; alignment miniature.
    Offsets are printed from THIS host by pointer difference (manual
    offsetof). Checks are relationships (off_c==0, off_i&gt;off_c,
@@ -399,10 +406,17 @@ part06 checks=6 failed=0
 <li>Reordering members of a struct that appears in a file format, wire protocol, or shared-library ABI without a version bump.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Treat every struct that crosses a boundary (file, socket, shared library, another process) as a <em>format</em>, designed field-by-field with stated byte order and version (Part 12). Inside one program, reorder hot structs by descending alignment and assert <code>sizeof</code> expectations in tests so accidental layout bloat or ABI drift fails loudly. Designated initialisers + named construction prevent positional-init bugs when members are added (Part 15).</p>
+<p>Treat every struct that crosses a boundary (file, socket, shared library, another process) as a <em>format</em>, designed field-by-field with stated byte order and version (Part 12). Inside one program, reorder hot structs by descending alignment and assert <code>sizeof</code> expectations in tests so accidental layout bloat or ABI drift fails loudly.</p>
+<p>Designated initialisers + named construction prevent positional-init bugs when members are added (Part 15).</p>
 <h2 id="5-the-windows-twin-in-depth"><a class="header" href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a></h2>
-<p>Struct layout follows the same alignment rules on Windows — member at the next offset that is a multiple of its alignment, struct alignment the maximum member alignment, size rounded up with tail padding — but the <em>numbers</em> are ABI facts that differ by data model, and MSVC gives you extra switches. The compiler option <code>/ZpN</code> (Microsoft Learn, “/Zp (Struct Member Alignment)”) packs every structure in a module on the smaller of the member’s natural alignment or N bytes; the defaults are <strong><code>/Zp8</code> for x86, ARM and ARM64, and <code>/Zp16</code> for x64 and ARM64EC</strong> — and Microsoft warns explicitly that the Windows SDK headers assume the platform default, so changing the global setting (or <code>#pragma pack</code> around SDK headers) “may cause memory corruption at runtime”. Locally, <code>#pragma pack(push, 1)</code> / <code>pack(pop)</code> squeezes one struct, and <code>__declspec(align(n))</code> / <code>__unaligned</code> annotate individual types — all non-portable spellings of what GCC/Clang express as <code>__attribute__((packed))</code>/<code>aligned</code>, and all subject to §5’s verdict: packed structs are for matching a <em>documented</em> wire/file layout, never as a space-saving default. (The SDK itself is full of pushpack/popack surgery around individual structs — evidence that even Microsoft treats packing as per-struct, negotiated state.)</p>
-<p>The LLP64 model makes layout differences concrete: <code>struct { char c; long x; char d; }</code> is 24 bytes on Linux LP64 (<code>long</code> 8-byte aligned at offset 8) but <strong>12 bytes on Windows</strong> (<code>long</code> is 4 bytes at offset 4, tail padding to a 4-byte multiple). A pointer member aligns 8 on 64-bit builds of both and 4 on 32-bit builds of both; <code>double</code>/<code>int64_t</code> alignment follows the ABI (8-byte on 64-bit Windows, smaller on 32-bit — measure, never recite). Endianness changes the <em>bytes</em> a field serialises to, not the offsets: mainstream Windows (x86/x64/ARM64) is little-endian, so §4’s field-by-field writer produces identical files on Linux x86_64 and Windows x64, while a big-endian host flips every multi-byte field. Measure with the manual <code>offsetof</code> of §2 (or <code>offsetof</code> from <code>&lt;stddef.h&gt;</code>) compiled <em>for the target</em>, and state byte order in your file format — a raw <code>fwrite(&amp;s, sizeof s, 1, f)</code> captures padding garbage, leaks uninitialised memory, and changes meaning between LP64 and LLP64, on Windows every bit as much as on Linux.</p>
+<p>Struct layout follows the same alignment rules on Windows — member at the next offset that is a multiple of its alignment, struct alignment the maximum member alignment, size rounded up with tail padding — but the <em>numbers</em> are ABI facts that differ by data model, and MSVC gives you extra switches.</p>
+<p>The compiler option <code>/ZpN</code> (Microsoft Learn, “/Zp (Struct Member Alignment)”) packs every structure in a module on the smaller of the member’s natural alignment or N bytes; the defaults are <strong><code>/Zp8</code> for x86, ARM and ARM64, and <code>/Zp16</code> for x64 and ARM64EC</strong> — and Microsoft warns explicitly that the Windows SDK headers assume the platform default, so changing the global setting (or <code>#pragma pack</code> around SDK headers) “may cause memory corruption at runtime”.</p>
+<p>Locally, <code>#pragma pack(push, 1)</code> / <code>pack(pop)</code> squeezes one struct, and <code>__declspec(align(n))</code> / <code>__unaligned</code> annotate individual types — all non-portable spellings of what GCC/Clang express as <code>__attribute__((packed))</code>/<code>aligned</code>, and all subject to §5’s verdict: packed structs are for matching a <em>documented</em> wire/file layout, never as a space-saving default.</p>
+<p>(The SDK itself is full of pushpack/popack surgery around individual structs — evidence that even Microsoft treats packing as per-struct, negotiated state.)</p>
+<p>The LLP64 model makes layout differences concrete: <code>struct { char c; long x; char d; }</code> is 24 bytes on Linux LP64 (<code>long</code> 8-byte aligned at offset 8) but <strong>12 bytes on Windows</strong> (<code>long</code> is 4 bytes at offset 4, tail padding to a 4-byte multiple).</p>
+<p>A pointer member aligns 8 on 64-bit builds of both and 4 on 32-bit builds of both; <code>double</code>/<code>int64_t</code> alignment follows the ABI (8-byte on 64-bit Windows, smaller on 32-bit — measure, never recite).</p>
+<p>Endianness changes the <em>bytes</em> a field serialises to, not the offsets: mainstream Windows (x86/x64/ARM64) is little-endian, so §4’s field-by-field writer produces identical files on Linux x86_64 and Windows x64, while a big-endian host flips every multi-byte field.</p>
+<p>Measure with the manual <code>offsetof</code> of §2 (or <code>offsetof</code> from <code>&lt;stddef.h&gt;</code>) compiled <em>for the target</em>, and state byte order in your file format — a raw <code>fwrite(&amp;s, sizeof s, 1, f)</code> captures padding garbage, leaks uninitialised memory, and changes meaning between LP64 and LLP64, on Windows every bit as much as on Linux.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -481,12 +495,12 @@ part06 checks=6 failed=0
 <li>Never half-apply a layout change across units: header, all objects, and the shared library deploy as one atomic rebuild.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) compute offsets and padding for <code>struct { char c; int i; short s; }</code> from alignment rules alone; (2) write the manual offsetof subtraction and say when the macro is preferable; (3) predict the tight ordering and its size; (4) explain the two reasons raw struct dumps are banned from files and sockets; (5) serialise a 3-field record to bytes in a stated order from memory. If (1) is fuzzy, change the experiment’s member order in a copy and re-derive the printed offsets.</p>
+<p>Before moving on, you should be able to: (1) compute offsets and padding for <code>struct { char c; int i; short s; }</code> from alignment rules alone; (2) write the manual offsetof subtraction and say when the macro is preferable; (3) predict the tight ordering and its size; (4) explain the two reasons raw struct dumps are banned from files and sockets; (5) serialise a 3-field record to bytes in a stated order from memory.</p>
+<p>If (1) is fuzzy, change the experiment’s member order in a copy and re-derive the printed offsets.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 0.6: Structs &amp; Alignment — offsets measured, padding priced, fields serialised.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -539,6 +553,7 @@ part06 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

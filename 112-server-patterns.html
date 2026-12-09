@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.6 Server Patterns (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.6 · Stop 51 of 169 · <a href="111-getaddrinfo.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="113-epoll-kqueue-iocp.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:30%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A listening socket only <em>queues</em> clients; a <strong>server pattern</strong> decides who serves each accepted connection and what happens to the next client meanwhile. The naive answer — serve one connection completely, then <code>accept</code> the next — is correct, simple, and catastrophically serial: one slow client stalls everyone queued behind it. The classic escapes are a process per connection (<code>fork</code>), a thread per connection, and a fixed worker pool fed by the accept loop; the modern escape is readiness-driven event loops (6.7). This lesson builds the iterative pattern, watches it serve two clients strictly in order, and names the exact seam where each faster pattern replaces it.</p>
+<p>A listening socket only <em>queues</em> clients; a <strong>server pattern</strong> decides who serves each accepted connection and what happens to the next client meanwhile. The naive answer — serve one connection completely, then <code>accept</code> the next — is correct, simple, and catastrophically serial: one slow client stalls everyone queued behind it.</p>
+<p>The classic escapes are a process per connection (<code>fork</code>), a thread per connection, and a fixed worker pool fed by the accept loop; the modern escape is readiness-driven event loops (6.7).</p>
+<p>This lesson builds the iterative pattern, watches it serve two clients strictly in order, and names the exact seam where each faster pattern replaces it.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.3: <code>accept</code> returning a new socket, <code>read_exact</code>/<code>send_all</code> loops — the per-connection work unit being scheduled here.</li>
@@ -195,7 +201,8 @@
 <li><strong>Zombie</strong>: an exited forked child not yet reaped by <code>waitpid</code> (2.4) — a per-connection fork server that never reaps fills the process table with them.</li>
 </ul>
 <h2 id="bridge-from-65"><a class="header" href="#bridge-from-65">Bridge from 6.5</a></h2>
-<p>6.5 ended with addresses resolved and skeletons sketched: create, bind, listen, then… the skeleton’s loop was left as an exercise. The loop’s <em>interior</em> — who calls <code>accept</code>, who serves, who waits — is the entire design space of server concurrency. Prefork Apache, thread-per-connection toy servers, nginx’s event loop and ForgeServe’s pool are four answers to the same three lines of code. This lesson writes the simplest answer in working form so the faster ones have something concrete to replace.</p>
+<p>6.5 ended with addresses resolved and skeletons sketched: create, bind, listen, then… the skeleton’s loop was left as an exercise. The loop’s <em>interior</em> — who calls <code>accept</code>, who serves, who waits — is the entire design space of server concurrency.</p>
+<p>Prefork Apache, thread-per-connection toy servers, nginx’s event loop and ForgeServe’s pool are four answers to the same three lines of code. This lesson writes the simplest answer in working form so the faster ones have something concrete to replace.</p>
 <h2 id="1-the-iterative-loop"><a class="header" href="#1-the-iterative-loop">1. The iterative loop</a></h2>
 <pre><code class="language-c">for (;;) {
     int conn = accept(listener, NULL, NULL);
@@ -301,7 +308,8 @@ close(fd);                              /* frees server to accept next */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A forked child runs the iterative loop for exactly two rounds; the parent is the client twice, sequentially, closing each connection before opening the next. Replies must be <code>ack:one</code> then <code>ack:two</code>, and the child’s exit code <code>88</code> certifies it read them in that order — one at a time. <code>SO_REUSEADDR</code> is asserted on the listener before binding. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>A forked child runs the iterative loop for exactly two rounds; the parent is the client twice, sequentially, closing each connection before opening the next.</p>
+<p>Replies must be <code>ack:one</code> then <code>ack:two</code>, and the child’s exit code <code>88</code> certifies it read them in that order — one at a time. <code>SO_REUSEADDR</code> is asserted on the listener before binding. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.6: iterative server pattern miniature.
    One listener, one child process handling connections strictly
@@ -503,7 +511,8 @@ part6.6 checks=5 failed=0
 <li>Setting <code>SO_REUSEADDR</code> after <code>bind</code> (6.2’s ordering rule) and concluding “reuse doesn’t work”.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (6.11) chooses the bounded pool precisely because §4’s envelope is provable: <em>N</em> workers, queue depth <em>Q</em>, <em>max_clients</em> accepted — each a config number validated before the first <code>bind</code>. The iterative loop of this lesson survives inside it as <code>serve_one</code>’s ancestor: 6.12’s worker thread <em>is</em> this handler with HTTP framing, timeouts and status codes where a bare <code>ack:</code> line used to be.</p>
+<p>ForgeServe (6.11) chooses the bounded pool precisely because §4’s envelope is provable: <em>N</em> workers, queue depth <em>Q</em>, <em>max_clients</em> accepted — each a config number validated before the first <code>bind</code>.</p>
+<p>The iterative loop of this lesson survives inside it as <code>serve_one</code>’s ancestor: 6.12’s worker thread <em>is</em> this handler with HTTP framing, timeouts and status codes where a bare <code>ack:</code> line used to be.</p>
 <h2 id="production-readiness-checklist--server-pattern-chosen-bounded-and-load-proven"><a class="header" href="#production-readiness-checklist--server-pattern-chosen-bounded-and-load-proven">Production readiness checklist — server pattern chosen, bounded, and load-proven</a></h2>
 <p>The <code>## Production notes</code> above record ForgeServe’s bounded-pool choice; this adds the gates that prove the chosen pattern’s envelope under a silent client, a full backlog, and a full queue.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -536,12 +545,12 @@ part6.6 checks=5 failed=0
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
 <p>Pattern and envelope ship together: <code>N</code>/<code>Q</code>/backlog/timeouts are one versioned config set. Rollback = drain (stop accepting, finish or time out in-flight, join/reap all workers), close listener, start previous binary+config. Never shrink <code>Q</code> or <code>N</code> under a live queue — apply envelope changes only at a drained restart.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) draw the iterative loop and locate its head-of-line defect; (2) explain what the backlog buys a busy iterative server and what it cannot buy; (3) recite fork-per-connection’s two mandatory closes and its reaping duty; (4) contrast thread-per-connection and bounded pool on resource envelope; (5) name the Windows-preferred row of §5’s table. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) draw the iterative loop and locate its head-of-line defect; (2) explain what the backlog buys a busy iterative server and what it cannot buy; (3) recite fork-per-connection’s two mandatory closes and its reaping duty; (4) contrast thread-per-connection and bounded pool on resource envelope; (5) name the Windows-preferred row of §5’s table.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.6: Server patterns — iterative today, pool-shaped tomorrow.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -594,6 +603,7 @@ part6.6 checks=5 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

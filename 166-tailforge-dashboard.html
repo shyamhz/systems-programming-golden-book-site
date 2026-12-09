@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 13.6 TailForge Dashboard in Raw Mode (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 13 · Lesson 13.6 · Stop 104 of 169 · <a href="165-portable-backend.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="167-reactor-proactor.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:62%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Part 13, assembled: <em>TailForge</em> — the book’s log-tailing daemon — grows a face. A full-screen dashboard that enters the alternate screen, hides the cursor, paints a title, the last log lines, counters, and a key-help footer pinned to the bottom row, then waits in raw mode for <code>q</code>. This lesson builds that frame as a pure string builder and asserts its layout invariants (row count equals terminal height, no row wider than the terminal, every LF carries its CR, the bottom row is reached by an absolute cursor move), renders it at 80×24 taken from a real pty’s winsize and again at 40×10 after a resize, feeds the <code>q</code> quit byte through the raw pty, and restores the terminal <code>memcmp</code>-clean. The miniature builds and asserts the bytes in memory and never writes the frame to any terminal (the only pty write is <code>q</code>), so real-emulator rendering, repaint erasure, wrap/scroll and Windows parsing are <em>not</em> proved here — the shipped loop’s job. The capstone of Part 13 is deliberately headless: the <em>bytes</em> are the product, and they are all asserted.</p>
+<p>Part 13, assembled: <em>TailForge</em> — the book’s log-tailing daemon — grows a face. A full-screen dashboard that enters the alternate screen, hides the cursor, paints a title, the last log lines, counters, and a key-help footer pinned to the bottom row, then waits in raw mode for <code>q</code>.</p>
+<p>This lesson builds that frame as a pure string builder and asserts its layout invariants (row count equals terminal height, no row wider than the terminal, every LF carries its CR, the bottom row is reached by an absolute cursor move), renders it at 80×24 taken from a real pty’s winsize and again at 40×10 after a resize, feeds the <code>q</code> quit byte through the raw pty, and restores the terminal <code>memcmp</code>-clean.</p>
+<p>The miniature builds and asserts the bytes in memory and never writes the frame to any terminal (the only pty write is <code>q</code>), so real-emulator rendering, repaint erasure, wrap/scroll and Windows parsing are <em>not</em> proved here — the shipped loop’s job.</p>
+<p>The capstone of Part 13 is deliberately headless: the <em>bytes</em> are the product, and they are all asserted.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 13.1–13.5, in order: raw mode + CRLF discipline (13.1), the <code>q</code> token (13.2), ANSI builders + winsize/SIGWINCH (13.3), the restore guard (13.4), and the backend seam the dashboard draws through (13.5). This lesson composes them; it teaches no new mechanism.</li>
@@ -191,7 +198,8 @@
 <li><strong>Padded/truncated row</strong>: every row exactly <code>cols</code> visible cells for supported widths (<code>cols &lt;= 255</code>; wider geometries are refused — see §1), space-padded or cut, so a shorter new line can never leave stale characters from the previous frame behind.</li>
 </ul>
 <h2 id="bridge-from-135"><a class="header" href="#bridge-from-135">Bridge from 13.5</a></h2>
-<p>13.5 ended with a backend whose verbs a dashboard could call without knowing POSIX from Windows. What remains is the thing the dashboard <em>says</em>: layout math, a bounded string builder, and the invariants that keep a frame honest at any supported size (<code>cols &lt;= 255</code>; <code>render_dashboard</code> refuses wider terminals rather than silently capping rows). The renderer below is backend-agnostic pure C — feed it rows/cols from either <code>get_size</code>, it returns bytes that are correct on both — and the pty in the experiment plays the terminal’s part: supplying geometry and the quit byte.</p>
+<p>13.5 ended with a backend whose verbs a dashboard could call without knowing POSIX from Windows. What remains is the thing the dashboard <em>says</em>: layout math, a bounded string builder, and the invariants that keep a frame honest at any supported size (<code>cols &lt;= 255</code>; <code>render_dashboard</code> refuses wider terminals rather than silently capping rows).</p>
+<p>The renderer below is backend-agnostic pure C — feed it rows/cols from either <code>get_size</code>, it returns bytes that are correct on both — and the pty in the experiment plays the terminal’s part: supplying geometry and the quit byte.</p>
 <h2 id="1-layout-fixed-rows-data-slots-a-pinned-footer"><a class="header" href="#1-layout-fixed-rows-data-slots-a-pinned-footer">1. Layout: fixed rows, data slots, a pinned footer</a></h2>
 <p><code>render_dashboard(out, cap, rows, cols, logs, nlogs)</code> lays out <code>rows</code> visible rows:</p>
 <div class="table-wrapper">
@@ -208,7 +216,8 @@
 </tbody>
 </table>
 </div>
-<p>The slot arithmetic is the lesson’s one trap, caught by its own invariants: early drafts clamped the slot count to the log length and forgot the filler rows — the frame came out 10 rows tall on a 24-row terminal (<code>segs=10</code>) and the counter asserted it. <code>slots</code> stays <code>rows-4</code> regardless of <code>nlogs</code>; <code>shown = min(slots, nlogs)</code>; the tail <code>slots-shown</code> rows are blank <em>padded</em> rows. Geometry guards: <code>rows &lt; 5</code>, <code>cols &lt; 8</code>, or <code>cols &gt; 255</code> refuse to render (return -1) rather than painting nonsense — the row buffer caps a row at 255 cells, so wider terminals get an honest refusal, not a silently truncated “exactly cols” row.</p>
+<p>The slot arithmetic is the lesson’s one trap, caught by its own invariants: early drafts clamped the slot count to the log length and forgot the filler rows — the frame came out 10 rows tall on a 24-row terminal (<code>segs=10</code>) and the counter asserted it. <code>slots</code> stays <code>rows-4</code> regardless of <code>nlogs</code>; <code>shown = min(slots, nlogs)</code>; the tail <code>slots-shown</code> rows are blank <em>padded</em> rows.</p>
+<p>Geometry guards: <code>rows &lt; 5</code>, <code>cols &lt; 8</code>, or <code>cols &gt; 255</code> refuse to render (return -1) rather than painting nonsense — the row buffer caps a row at 255 cells, so wider terminals get an honest refusal, not a silently truncated “exactly cols” row.</p>
 <h2 id="2-the-builder-bounded-appends-padded-rows-crlf-always"><a class="header" href="#2-the-builder-bounded-appends-padded-rows-crlf-always">2. The builder: bounded appends, padded rows, CRLF always</a></h2>
 <p>Three builder rules, all enforced by assertions rather than hope:</p>
 <ul>
@@ -217,11 +226,16 @@
 <li><strong>CRLF</strong>: rows join with <code>\r\n</code>, never bare <code>\n</code> — 13.1 cleared <code>OPOST</code>, so a bare LF staircases down the screen. The invariant <code>every_lf_has_cr</code> scans the finished frame. Prefix discipline from 13.3: the frame opens <code>\x1b[?1049h\x1b[2J\x1b[1;1H\x1b[?25l</code> (alt screen, clear, home, hide cursor — 24 bytes, asserted by <code>strncmp</code>), and closes <code>\x1b[0m\x1b[?25h\x1b[?1049l</code> (SGR reset, show cursor, leave alternate screen — the <code>?1049l</code> matching the prefix <code>?1049h</code>, so a painted frame never strands the terminal in the alternate screen) with the footer placed by absolute CUP so repaints never scroll.</li>
 </ul>
 <h2 id="3-invariants-as-the-test-suite"><a class="header" href="#3-invariants-as-the-test-suite">3. Invariants as the test suite</a></h2>
-<p><code>measure(frame)</code> re-walks the finished bytes with a small state machine (normal / saw-ESC / in-CSI — where <code>[</code> after ESC is the <em>introducer</em>, not a final byte, cf. 13.3’s grammar) and reports segment count and maximum visible width. The experiment asserts, at both geometries: <code>segs == rows</code>; <code>maxvis &lt;= cols</code> and in fact <code>maxvis == cols</code> (padding works; asserted at 80 and 40 — <code>cols &lt;= 255</code> is the supported range, wider is refused); <code>every_lf_has_cr</code>; prefix bytes; title and last/error log lines present (<code>strstr</code> for <code>TailForge dashboard</code>, <code>retry failed</code>, <code>disk almost full</code> — no first-log-line assertion is made); counters <code>lines=6 … errors=2</code>; footer CUPs <code>ESC[24;1H</code> at 24 rows and <code>ESC[10;1H</code> at 10. These are <em>layout invariants</em>, not snapshots: they survive content changes and catch the slot bug of §1, the CSI-state bug of the measurer itself, and any future edit that breaks padding — the three failure classes a dashboard actually ships.</p>
+<p><code>measure(frame)</code> re-walks the finished bytes with a small state machine (normal / saw-ESC / in-CSI — where <code>[</code> after ESC is the <em>introducer</em>, not a final byte, cf. 13.3’s grammar) and reports segment count and maximum visible width.</p>
+<p>The experiment asserts, at both geometries: <code>segs == rows</code>; <code>maxvis &lt;= cols</code> and in fact <code>maxvis == cols</code> (padding works; asserted at 80 and 40 — <code>cols &lt;= 255</code> is the supported range, wider is refused); <code>every_lf_has_cr</code>; prefix bytes; title and last/error log lines present (<code>strstr</code> for <code>TailForge dashboard</code>, <code>retry failed</code>, <code>disk almost full</code> — no first-log-line assertion is made); counters <code>lines=6 … errors=2</code>; footer CUPs <code>ESC[24;1H</code> at 24 rows and <code>ESC[10;1H</code> at 10. These are <em>layout invariants</em>, not snapshots: they survive content changes and catch the slot bug of §1, the CSI-state bug of the measurer itself, and any future edit that breaks padding — the three failure classes a dashboard actually ships.</p>
 <h2 id="4-the-loop-around-the-frame-size-quit-byte-restore"><a class="header" href="#4-the-loop-around-the-frame-size-quit-byte-restore">4. The loop around the frame: size, quit byte, restore</a></h2>
 <p>The experiment’s frame is painted into memory, but its inputs come from a real raw pty: <code>TIOCSWINSZ</code> plants 80×24, <code>TIOCGWINSZ</code> supplies the render geometry (<code>pty-size=80x24</code>); after the 40×10 re-render the winsize is re-queried — in production this is the <code>SIGWINCH</code> flag of 13.3 wired to the same re-render call; <code>q</code> is written to the master and read back from the raw slave as the byte <code>113</code> (a bare byte compare in the miniature — no 13.2 decoder is invoked; in 13.2’s terms that byte is <code>K_CHAR 'q'</code>, the quit key); finally a normal-path <code>tcsetattr(TCSANOW, &amp;orig)</code> restore runs and the slave <code>memcmp</code>s clean (the 13.4 guard/<code>atexit</code>/signal wiring is the production loop’s, not present in this miniature). One <code>write</code> of the whole frame per repaint is the production rule (flicker + interleave safety); the experiment asserts the buffer instead of writing it, which is stronger <em>for the bytes</em>: the bytes a single write <em>would</em> send are fully verified before any terminal sees them — but terminal rendering, repaint erasure, wrap/scroll, alt-screen switching and Windows parsing are not exercised (no frame is ever written to a terminal/emulator/host).</p>
 <h2 id="5-the-windows-twin-same-bytes-flag-gated"><a class="header" href="#5-the-windows-twin-same-bytes-flag-gated">5. The Windows twin: same bytes, flag-gated</a></h2>
-<p>The renderer needs no Windows variant: under <code>ENABLE_VIRTUAL_TERMINAL_PROCESSING | ENABLE_PROCESSED_OUTPUT</code> on the output handle (13.5 §3), the console host parses the same sequences, including <code>?1049h</code>/<code>?1049l</code> and the footer CUP (a source-supported statement about sequence support — this POSIX-only miniature never tests Windows parsing or rendering). Geometry comes from <code>GetConsoleScreenBufferInfo</code>; the resize that triggers a re-render arrives as <code>WINDOW_BUFFER_SIZE_EVENT</code> (13.3 §5) or, in VT-input byte mode, the loop simply re-queries size on its poll tick. Input: <code>ReadFile</code> under <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> delivers <code>q</code> as the byte 13.2 decodes; the event path delivers <code>KEY_EVENT</code> with <code>uChar == L'q'</code> to the same quit branch (13.2 §5, 13.5 §1). The Windows-specific edge is the final column of <em>any</em> row — every row here is padded to full <code>cols</code> width, so it is not only the footer’s bottom-right cell: writing the final cell of any row can trigger an immediate wrap on some hosts, and <code>DISABLE_NEWLINE_AUTO_RETURN</code> (13.5’s step-down companion flag) exists precisely to defer that wrap. The invariants in §3 are over the byte frame and hold identically on both platforms; only their <em>rendering</em> has edges, and both are named here rather than discovered by users.</p>
+<p>The renderer needs no Windows variant: under <code>ENABLE_VIRTUAL_TERMINAL_PROCESSING | ENABLE_PROCESSED_OUTPUT</code> on the output handle (13.5 §3), the console host parses the same sequences, including <code>?1049h</code>/<code>?1049l</code> and the footer CUP (a source-supported statement about sequence support — this POSIX-only miniature never tests Windows parsing or rendering).</p>
+<p>Geometry comes from <code>GetConsoleScreenBufferInfo</code>; the resize that triggers a re-render arrives as <code>WINDOW_BUFFER_SIZE_EVENT</code> (13.3 §5) or, in VT-input byte mode, the loop simply re-queries size on its poll tick.</p>
+<p>Input: <code>ReadFile</code> under <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> delivers <code>q</code> as the byte 13.2 decodes; the event path delivers <code>KEY_EVENT</code> with <code>uChar == L'q'</code> to the same quit branch (13.2 §5, 13.5 §1).</p>
+<p>The Windows-specific edge is the final column of <em>any</em> row — every row here is padded to full <code>cols</code> width, so it is not only the footer’s bottom-right cell: writing the final cell of any row can trigger an immediate wrap on some hosts, and <code>DISABLE_NEWLINE_AUTO_RETURN</code> (13.5’s step-down companion flag) exists precisely to defer that wrap.</p>
+<p>The invariants in §3 are over the byte frame and hold identically on both platforms; only their <em>rendering</em> has edges, and both are named here rather than discovered by users.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--one-padded-row"><a class="header" href="#card-1--one-padded-row">Card 1 — one padded row</a></h3>
 <pre><code class="language-c">static void b_row(struct B *b, const char *text, int cols, int last)
@@ -278,7 +292,8 @@ b_puts(&amp;b, "\x1b[0m\x1b[?25h\x1b[?1049l");          /* reset, show, leave al
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Real pty for geometry and input, pure builder for output: raw mode on the slave, winsize 80×24 in and out, frame rendered and measured (24 segments, max visible 80), headers/counters/footer asserted, resize to 40×10 re-rendered and re-asserted (10 segments, footer <code>ESC[10;1H</code>), <code>q</code> from master read back on the slave (bare byte compare — no 13.2 decoder in the miniature), normal-path restore <code>memcmp</code>-equal. The frame itself is never written to the pty/terminal in the miniature. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
+<p>Real pty for geometry and input, pure builder for output: raw mode on the slave, winsize 80×24 in and out, frame rendered and measured (24 segments, max visible 80), headers/counters/footer asserted, resize to 40×10 re-rendered and re-asserted (10 segments, footer <code>ESC[10;1H</code>), <code>q</code> from master read back on the slave (bare byte compare — no 13.2 decoder in the miniature), normal-path restore <code>memcmp</code>-equal.</p>
+<p>The frame itself is never written to the pty/terminal in the miniature. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE 1
@@ -542,7 +557,9 @@ part13.6 checks=21 failed=0
 <li>Writing frames with many small <code>write</code>s: flicker and interleaving under Part 14 concurrency. Build the whole frame, write it once.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This is the terminal face of TailForge; its other faces are the file/tail engine (Part 12), the event reactor that will own the poll loop, resize flag, and <code>q</code> handling (Part 14), and the backend seam that keeps it portable (13.5). Ship-shaped next steps, in order: single-write frames through the backend (with <code>b_row</code>’s payload escape fence — ESC/control bytes stripped before copying — kept and tested with hostile log lines), <code>r</code> refresh re-reading the log tail, arrow-key scrolling of the viewport via 13.2 tokens, and the not-a-tty fallback (lab 2 of 13.5) so <code>tailforge &gt; file</code> stays a file. The invariants of §3 belong in CI permanently — they are the dashboard’s test suite, terminal-free by design.</p>
+<p>This is the terminal face of TailForge; its other faces are the file/tail engine (Part 12), the event reactor that will own the poll loop, resize flag, and <code>q</code> handling (Part 14), and the backend seam that keeps it portable (13.5).</p>
+<p>Ship-shaped next steps, in order: single-write frames through the backend (with <code>b_row</code>’s payload escape fence — ESC/control bytes stripped before copying — kept and tested with hostile log lines), <code>r</code> refresh re-reading the log tail, arrow-key scrolling of the viewport via 13.2 tokens, and the not-a-tty fallback (lab 2 of 13.5) so <code>tailforge &gt; file</code> stays a file.</p>
+<p>The invariants of §3 belong in CI permanently — they are the dashboard’s test suite, terminal-free by design.</p>
 <h2 id="production-readiness-checklist--dashboard-invariants-in-ci-hostile-log-bytes-fenced"><a class="header" href="#production-readiness-checklist--dashboard-invariants-in-ci-hostile-log-bytes-fenced">Production readiness checklist — dashboard invariants in CI, hostile log bytes fenced</a></h2>
 <p>Beyond the Production notes above, the dashboard is where untrusted log content meets a live terminal: treat every log line as a potential escape-injection payload and every frame as a bounded-allocation claim.</p>
 <div class="table-wrapper">
@@ -674,7 +691,6 @@ must use explicit <code>\r\n</code> → 13.1, 13.6.</li>
 <ul>
 <li><input disabled="" type="checkbox"> 13.6: TailForge dashboard in raw mode — invariant-checked frame builder at two geometries, q-quit through a raw pty, clean restore.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -727,6 +743,7 @@ must use explicit <code>\r\n</code> → 13.1, 13.6.</li>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

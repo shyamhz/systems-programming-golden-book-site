@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 13.2 Input Decoding from Bytes to Keys (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 13 · Lesson 13.2 · Stop 100 of 169 · <a href="161-termios-raw.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="163-ansi-resize.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:59%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>In raw mode (13.1) the terminal stops sending you <em>lines</em> and sends you <em>bytes</em> — and a keypress is not always one byte. Arrow keys arrive as three-byte escape sequences, F-keys as five, Ctrl+Right as six, and a bare Escape keypress as a single byte indistinguishable from the first third of an arrow sequence. This lesson builds a pure <strong>decoder</strong>: a function from a byte buffer to a key token plus a consumed count. It handles printable characters, control bytes, CSI and SS3 sequences, <code>~</code>-terminated special keys, modifiers, Alt combinations, and UTF-8 characters — and it is fed both synthetic buffers and real bytes pushed through a pty master. The decoder owns no terminal state, which is exactly why it is testable headlessly and reusable in every UI that follows.</p>
+<p>In raw mode (13.1) the terminal stops sending you <em>lines</em> and sends you <em>bytes</em> — and a keypress is not always one byte. Arrow keys arrive as three-byte escape sequences, F-keys as five, Ctrl+Right as six, and a bare Escape keypress as a single byte indistinguishable from the first third of an arrow sequence.</p>
+<p>This lesson builds a pure <strong>decoder</strong>: a function from a byte buffer to a key token plus a consumed count. It handles printable characters, control bytes, CSI and SS3 sequences, <code>~</code>-terminated special keys, modifiers, Alt combinations, and UTF-8 characters — and it is fed both synthetic buffers and real bytes pushed through a pty master.</p>
+<p>The decoder owns no terminal state, which is exactly why it is testable headlessly and reusable in every UI that follows.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 13.1: raw mode, <code>VMIN</code>/<code>VTIME</code>. The decoder consumes whatever chunk sizes a raw <code>read</code> delivers.</li>
@@ -193,7 +199,9 @@
 <li><strong>Incomplete sequence</strong>: a buffer ending mid-sequence (<code>ESC [</code> with nothing after) — <code>decode_key</code> on that fragment alone returns <code>K_ESC</code> consumed=1 as an <em>undecidable</em> signal; the event loop must retain the whole partial prefix (<code>ESC</code> included, likewise truncated SS3/UTF-8) and wait for more bytes (or a timeout) before committing any token.</li>
 </ul>
 <h2 id="bridge-from-131"><a class="header" href="#bridge-from-131">Bridge from 13.1</a></h2>
-<p>13.1 ended with bytes arriving untransformed: <code>x</code> is <code>x</code>, Ctrl-C is <code>0x03</code>, and the arrow key — which 13.1 never pressed — is secretly three bytes. A raw <code>read</code> may also return <em>two keys at once</em> (type-ahead) or <em>half a key</em> (a slow link, a split packet from an SSH client). So the unit of work moves up one level: buffer bytes, decode the prefix into a token, retain the unconsumed suffix, repeat — and when the prefix is an incomplete sequence, retain the <em>whole</em> undecided fragment (ESC included) until more bytes arrive, because <code>decode_key</code> alone on a fragment can only say “undecidable”. This lesson is that function’s specification, implementation, and test suite.</p>
+<p>13.1 ended with bytes arriving untransformed: <code>x</code> is <code>x</code>, Ctrl-C is <code>0x03</code>, and the arrow key — which 13.1 never pressed — is secretly three bytes. A raw <code>read</code> may also return <em>two keys at once</em> (type-ahead) or <em>half a key</em> (a slow link, a split packet from an SSH client).</p>
+<p>So the unit of work moves up one level: buffer bytes, decode the prefix into a token, retain the unconsumed suffix, repeat — and when the prefix is an incomplete sequence, retain the <em>whole</em> undecided fragment (ESC included) until more bytes arrive, because <code>decode_key</code> alone on a fragment can only say “undecidable”.</p>
+<p>This lesson is that function’s specification, implementation, and test suite.</p>
 <h2 id="1-one-byte-keys-characters-controls-and-del"><a class="header" href="#1-one-byte-keys-characters-controls-and-del">1. One-byte keys: characters, controls, and DEL</a></h2>
 <p>Fact-checked against the VT/xterm sequence references Microsoft’s <em>Console Virtual Terminal Sequences</em> page points to (vt100.net, xterm ctlseqs):</p>
 <ul>
@@ -203,7 +211,8 @@
 <li>Bytes <code>&gt;= 0x80</code> are never ASCII keys: they are UTF-8 lead/continuation bytes (§4).</li>
 </ul>
 <h2 id="2-csi-sequences-esc---final-byte"><a class="header" href="#2-csi-sequences-esc---final-byte">2. CSI sequences: <code>ESC [</code> … final byte</a></h2>
-<p>A CSI sequence is <code>ESC</code>, <code>[</code>, zero or more parameter bytes (<code>0x30</code>–<code>0x3f</code>: digits, <code>;</code>, <code>&lt;=&gt;?</code>), optional intermediate bytes (<code>0x20</code>–<code>0x2f</code>), and one final byte (<code>0x40</code>–<code>0x7e</code>). The decoder scans parameters and intermediates to the final byte (so <code>consumed</code> covers the whole sequence) and dispatches only plain digit/<code>;</code> forms on the final; private (<code>&lt;=&gt;?</code>) or intermediate forms return <code>K_UNKNOWN</code> consuming the whole sequence. Long digit runs saturate/clamp instead of overflowing (see the experiment):</p>
+<p>A CSI sequence is <code>ESC</code>, <code>[</code>, zero or more parameter bytes (<code>0x30</code>–<code>0x3f</code>: digits, <code>;</code>, <code>&lt;=&gt;?</code>), optional intermediate bytes (<code>0x20</code>–<code>0x2f</code>), and one final byte (<code>0x40</code>–<code>0x7e</code>).</p>
+<p>The decoder scans parameters and intermediates to the final byte (so <code>consumed</code> covers the whole sequence) and dispatches only plain digit/<code>;</code> forms on the final; private (<code>&lt;=&gt;?</code>) or intermediate forms return <code>K_UNKNOWN</code> consuming the whole sequence. Long digit runs saturate/clamp instead of overflowing (see the experiment):</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -220,7 +229,9 @@
 </div>
 <p>The experiment asserts all of the first four rows plus the modifier parse (<code>ctrl-right-mod=5</code>, consumed=6 — the consumed count is what lets a caller decode <code>ESC[1;5Cq</code> as two keys). Note the <code>~</code> family: the number is a <em>parameter</em>, so the parser accumulates digits until the final byte, it does not hard-code lengths.</p>
 <h2 id="3-ss3-sequences-application-cursor-mode"><a class="header" href="#3-ss3-sequences-application-cursor-mode">3. SS3 sequences: application cursor mode</a></h2>
-<p>Terminals have a cursor-keys mode (DECCKM): normal mode sends arrows as CSI (<code>ESC [ A</code>), application mode as SS3 (<code>ESC O A</code>). Fact-checked against the same Microsoft VT reference, which tabulates both modes for cursor keys and the numpad/F-key SS3 codes: <code>ESC O P</code> is F1 (<code>Q</code>/<code>R</code>/<code>S</code> are F2/F3/F4), and mode is toggled by <code>ESC [ ? 1 h</code> / <code>ESC [ ? 1 l</code>. The experiment decodes <code>ESC O A</code> → UP and <code>ESC O P</code> → F1. A decoder that only knows CSI breaks the moment the application (or the user’s other terminal session) flips DECCKM — production decoders accept both, as this one does.</p>
+<p>Terminals have a cursor-keys mode (DECCKM): normal mode sends arrows as CSI (<code>ESC [ A</code>), application mode as SS3 (<code>ESC O A</code>).</p>
+<p>Fact-checked against the same Microsoft VT reference, which tabulates both modes for cursor keys and the numpad/F-key SS3 codes: <code>ESC O P</code> is F1 (<code>Q</code>/<code>R</code>/<code>S</code> are F2/F3/F4), and mode is toggled by <code>ESC [ ? 1 h</code> / <code>ESC [ ? 1 l</code>. The experiment decodes <code>ESC O A</code> → UP and <code>ESC O P</code> → F1.</p>
+<p>A decoder that only knows CSI breaks the moment the application (or the user’s other terminal session) flips DECCKM — production decoders accept both, as this one does.</p>
 <h2 id="4-the-ambiguous-bytes-bare-esc-alt-incomplete-utf-8"><a class="header" href="#4-the-ambiguous-bytes-bare-esc-alt-incomplete-utf-8">4. The ambiguous bytes: bare ESC, Alt, incomplete, UTF-8</a></h2>
 <ul>
 <li><strong>Bare ESC.</strong> A lone <code>0x1b</code> is the Escape key — or the first byte of a sequence that has not arrived yet. No decoder can decide from one byte alone. The experiment’s contract: <code>ESC</code> at end-of-buffer decodes as <code>K_ESC</code> consumed=1, and <code>ESC [</code> (and truncated <code>ESC O</code>) at end-of-buffer also yields <code>K_ESC</code> consumed=1 <em>from <code>decode_key</code> alone</em> — that is an undecidable signal on this fragment, not a final Escape token. A real event loop therefore retains the whole fragment (<code>ESC [</code> included), appends the next read, and decodes again; retaining only <code>[</code> after consuming <code>ESC</code> can never become UP (<code>[A</code> decodes as <code>'['</code>). Only a timing peek (<code>VMIN=0/VTIME=1</code>, 13.1 §3, or a poll timeout ~25–50 ms) with no follow-up byte commits a bare ESC. The same whole-prefix retention applies to a split UTF-8 lead byte.</li>
@@ -228,8 +239,10 @@
 <li><strong>UTF-8.</strong> A lead byte <code>110xxxxx</code> promises one continuation byte <code>10xxxxxx</code>, <code>1110xxxx</code> two, <code>11110xxx</code> three. The decoder verifies continuations and returns <code>K_UTF8</code> with the sequence length — the experiment checks <code>é</code> (<code>c3 a9</code>, consumed=2). Valid leads are narrower than the shapes: 2-byte <code>C2</code>–<code>DF</code> (<code>C0</code>/<code>C1</code> never occur), 3-byte <code>E0</code>–<code>EF</code> with <code>E0</code> second byte <code>&gt;= A0</code> (no overlong) and <code>ED</code> second byte <code>&lt;= 9F</code> (no surrogates <code>D800</code>–<code>DFFF</code>), 4-byte <code>F0</code>–<code>F4</code> with <code>F0</code> second byte <code>&gt;= 90</code> and <code>F4</code> second byte <code>&lt;= 8F</code> (nothing above <code>U+10FFFF</code>); <code>F5</code>–<code>FF</code> are invalid (RFC 3629 §§3–4, utf-8(7): only the shortest form is valid). Overlong/surrogate/out-of-range forms decode <code>K_UNKNOWN</code> consumed=1, as does a lead whose continuations are missing/invalid in this buffer: resynchronise, never over-consume — and an event loop retains a merely <em>truncated valid</em> lead whole until the rest arrives.</li>
 </ul>
 <h2 id="5-the-windows-twin-events-instead-of-bytes-or-bytes-again-if-you-ask"><a class="header" href="#5-the-windows-twin-events-instead-of-bytes-or-bytes-again-if-you-ask">5. The Windows twin: events instead of bytes (or bytes again, if you ask)</a></h2>
-<p>With default console modes, Windows does not give you bytes at all — <code>ReadConsoleInput</code> (fact-checked against Microsoft Learn) fills <code>INPUT_RECORD</code> structures: <code>KEY_EVENT_RECORD</code> carries <code>wVirtualKeyCode</code>, the Unicode <code>uChar</code>, and <code>dwControlKeyState</code> (already-decoded modifiers, no <code>;5</code> parsing); <code>WINDOW_BUFFER_SIZE_EVENT</code> is the resize notification (13.3); mouse and focus events ride along. The OS has done 13.2’s job for you — at the price of a Windows-only event type (13.5’s backend must translate).</p>
-<p>But you can ask for the POSIX world back: set <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> (0x0200) on the input handle and the console host <em>encodes</em> keys as VT sequences — arrows as <code>ESC [ A</code> (or <code>ESC O A</code> in application mode), F1 as <code>ESC O P</code>, F5 as <code>ESC [ 15 ~</code>, Delete as <code>ESC [ 3 ~</code>, Ctrl+arrows as <code>ESC [ 1 ; 5 A</code>, exactly the tables in §2–§3. Then <code>ReadFile</code> returns a byte stream and <em>this lesson’s decoder runs unchanged</em>. That convergence is the bridge 13.5 builds its backend on.</p>
+<p>With default console modes, Windows does not give you bytes at all — <code>ReadConsoleInput</code> (fact-checked against Microsoft Learn) fills <code>INPUT_RECORD</code> structures: <code>KEY_EVENT_RECORD</code> carries <code>wVirtualKeyCode</code>, the Unicode <code>uChar</code>, and <code>dwControlKeyState</code> (already-decoded modifiers, no <code>;5</code> parsing); <code>WINDOW_BUFFER_SIZE_EVENT</code> is the resize notification (13.3); mouse and focus events ride along.</p>
+<p>The OS has done 13.2’s job for you — at the price of a Windows-only event type (13.5’s backend must translate).</p>
+<p>But you can ask for the POSIX world back: set <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> (0x0200) on the input handle and the console host <em>encodes</em> keys as VT sequences — arrows as <code>ESC [ A</code> (or <code>ESC O A</code> in application mode), F1 as <code>ESC O P</code>, F5 as <code>ESC [ 15 ~</code>, Delete as <code>ESC [ 3 ~</code>, Ctrl+arrows as <code>ESC [ 1 ; 5 A</code>, exactly the tables in §2–§3.</p>
+<p>Then <code>ReadFile</code> returns a byte stream and <em>this lesson’s decoder runs unchanged</em>. That convergence is the bridge 13.5 builds its backend on.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-decoder-contract"><a class="header" href="#card-1--the-decoder-contract">Card 1 — the decoder contract</a></h3>
 <pre><code class="language-c">struct Key { int kind; unsigned char ch; int consumed; int mod; };
@@ -276,7 +289,9 @@ read(slave, buf, 1);               /* -&gt; K_CHAR 'q' */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Two layers. Layer one: pure-buffer checks over <code>decode_key</code> inside the 20 total <code>checks</code> (which also include the version-string report, payload-only char/ctrl checks, and the pty open/read/restore reports) — the <code>expect()</code> calls check kind <em>and</em> consumed count for arrows, Home/End, SS3 Up/F1, the <code>~</code> keys, the modifier parse, bare/incomplete ESC, Alt, and 2-byte UTF-8. Not every §1–§4 row is asserted: SS3 F2–F4 are stubbed <code>K_UNKNOWN</code> (lab 1), Insert <code>2~</code> and 3-/4-byte UTF-8 are described but not asserted. Layer two: a real <code>posix_openpt</code> pty in raw mode — <code>ESC[A</code> written to the master is read from the slave and decodes to UP; <code>q</code> decodes to <code>K_CHAR 'q'</code>; restore <code>memcmp</code>-equal. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
+<p>Two layers. Layer one: pure-buffer checks over <code>decode_key</code> inside the 20 total <code>checks</code> (which also include the version-string report, payload-only char/ctrl checks, and the pty open/read/restore reports) — the <code>expect()</code> calls check kind <em>and</em> consumed count for arrows, Home/End, SS3 Up/F1, the <code>~</code> keys, the modifier parse, bare/incomplete ESC, Alt, and 2-byte UTF-8.</p>
+<p>Not every §1–§4 row is asserted: SS3 F2–F4 are stubbed <code>K_UNKNOWN</code> (lab 1), Insert <code>2~</code> and 3-/4-byte UTF-8 are described but not asserted. Layer two: a real <code>posix_openpt</code> pty in raw mode — <code>ESC[A</code> written to the master is read from the slave and decodes to UP; <code>q</code> decodes to <code>K_CHAR 'q'</code>; restore <code>memcmp</code>-equal.</p>
+<p>Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE 1
@@ -546,7 +561,8 @@ part13.2 checks=20 failed=0
 <li>Hard-coding CSI lengths (<code>3</code> for arrows): <code>ESC[1;5C</code> is 6 bytes, <code>ESC[15~</code> is 5. Length comes from the scan, never from a table of constants.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s keymap (13.6) needs exactly: <code>q</code> quit, <code>r</code> refresh, arrows to scroll the log viewport, PgUp/PgDn for page jumps, Ctrl-C/<code>0x03</code> as a second quit path. Every one is a token this decoder already produces. Production decoders also centralise the ESC-timeout decision in the event loop (Part 14’s reactor owns the poll), keeping <code>decode_key</code> pure and fuzzable — feed it random buffers; <code>K_UNKNOWN</code> with consumed≥1 on non-empty garbage is the correctness floor (<code>len==0</code> returns consumed=0 — the caller must special-case it, never loop on zero progress) that guarantees forward progress.</p>
+<p>TailForge’s keymap (13.6) needs exactly: <code>q</code> quit, <code>r</code> refresh, arrows to scroll the log viewport, PgUp/PgDn for page jumps, Ctrl-C/<code>0x03</code> as a second quit path. Every one is a token this decoder already produces.</p>
+<p>Production decoders also centralise the ESC-timeout decision in the event loop (Part 14’s reactor owns the poll), keeping <code>decode_key</code> pure and fuzzable — feed it random buffers; <code>K_UNKNOWN</code> with consumed≥1 on non-empty garbage is the correctness floor (<code>len==0</code> returns consumed=0 — the caller must special-case it, never loop on zero progress) that guarantees forward progress.</p>
 <h2 id="production-readiness-checklist--input-decoder-survives-hostile-split-and-garbage-bytes"><a class="header" href="#production-readiness-checklist--input-decoder-survives-hostile-split-and-garbage-bytes">Production readiness checklist — input decoder survives hostile, split and garbage bytes</a></h2>
 <p>This decoder is the part’s input-validation boundary: every byte from the terminal (or a pasted/network-fed stream) is untrusted until decoded. The Production notes’ “fuzzable” claim becomes a gate here.</p>
 <div class="table-wrapper">
@@ -575,14 +591,14 @@ part13.2 checks=20 failed=0
 <li>Random-bytes drill: feed 10^6 seeded random buffers to the pure decoder under ASan/UBSan. Expected signal: no crash, <code>consumed &gt;= 1</code> for every non-empty buffer (<code>len==0</code> excepted: consumed=0), <code>K_UNKNOWN</code> dominant, and no signed-overflow report on long digit runs. Pass = zero sanitizer findings; fail = any hang (consumed=0 loop on non-empty input) or overflow.</li>
 <li>Chunk-invariance drill: every split position of <code>ESC[1;5C</code> and a UTF-8 sequence, fed as two reads through an event loop that retains the whole incomplete prefix. Expected signal: identical token stream as the single-read baseline. Pass = all splits equal under whole-prefix retention; fail = split-dependent keys (retaining only the suffix after a consumed ESC is the known broken shape).</li>
 </ol>
-<p>Rollback / containment: the decoder is pure and stateless at this boundary, so rollback is a function swap behind the backend (13.5): the old decoder must keep the same <code>consumed &gt;= 1</code> floor for non-empty input during transition. Never half-apply: do not ship a decoder that commits a lone <code>ESC</code> instantly in the same release that adds paste handling. No persisted format changes; the only state is the carry buffer, which a restart simply discards (document the discard).</p>
+<p>Rollback / containment: the decoder is pure and stateless at this boundary, so rollback is a function swap behind the backend (13.5): the old decoder must keep the same <code>consumed &gt;= 1</code> floor for non-empty input during transition.</p>
+<p>Never half-apply: do not ship a decoder that commits a lone <code>ESC</code> instantly in the same release that adds paste handling. No persisted format changes; the only state is the carry buffer, which a restart simply discards (document the discard).</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
 <p>Before moving on, you should be able to: (1) write out the byte strings for Up, Delete, F5, and Ctrl+Right, and say which parser branch each takes; (2) explain why a bare ESC cannot be decided from one byte and how <code>VMIN=0/VTIME=1</code> resolves it; (3) state the decoder’s consumed-count contract and why “one read = one key” fails; (4) describe the Windows event model and the <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> byte-stream convergence; (5) trace UTF-8 validation for a 2-byte and a 3-byte character. If (2) is fuzzy, do lab 2 before 13.3.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 13.2: Input decoding from bytes to keys — CSI/SS3/Alt/UTF-8 tokens with consumed counts, on buffers and a real pty.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -635,6 +651,7 @@ part13.2 checks=20 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

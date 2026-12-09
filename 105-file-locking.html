@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 5.5 File Locking (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 5 · Lesson 5.5 · Stop 44 of 169 · <a href="104-posix-ipc.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="106-shared-memory.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:26%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A <strong>file lock</strong> is an advisory promise among cooperating processes: “while I hold this lock on this file (or this byte range), do not touch it” — enforced only against other processes that also take locks, never against a process that simply writes. POSIX gives you two locking personalities that share a header but almost no semantics: BSD-style <strong><code>flock</code></strong> locks a whole open file description (shared <code>LOCK_SH</code> or exclusive <code>LOCK_EX</code>, one per description, friendly to <code>dup</code>/<code>fork</code>), and <strong><code>fcntl</code> record locks</strong> lock byte ranges per <em>process</em> (<code>F_RDLCK</code>/<code>F_WRLCK</code> over <code>l_start</code>+<code>l_len</code>) with a notorious close-releases-everything quirk. Choosing between them — or mixing them, which on Linux buys you two independent lock universes over the same file — is an architectural decision, and this lesson proves each personality against a forked contender: exclusive <code>flock</code> denial, post-unlock success, <code>fcntl</code> write-lock denial with <code>F_UNLCK</code> cleanup, and the close-any-fd lock loss that has bitten every generation of Unix programmers.</p>
+<p>A <strong>file lock</strong> is an advisory promise among cooperating processes: “while I hold this lock on this file (or this byte range), do not touch it” — enforced only against other processes that also take locks, never against a process that simply writes.</p>
+<p>POSIX gives you two locking personalities that share a header but almost no semantics: BSD-style <strong><code>flock</code></strong> locks a whole open file description (shared <code>LOCK_SH</code> or exclusive <code>LOCK_EX</code>, one per description, friendly to <code>dup</code>/<code>fork</code>), and <strong><code>fcntl</code> record locks</strong> lock byte ranges per <em>process</em> (<code>F_RDLCK</code>/<code>F_WRLCK</code> over <code>l_start</code>+<code>l_len</code>) with a notorious close-releases-everything quirk.</p>
+<p>Choosing between them — or mixing them, which on Linux buys you two independent lock universes over the same file — is an architectural decision, and this lesson proves each personality against a forked contender: exclusive <code>flock</code> denial, post-unlock success, <code>fcntl</code> write-lock denial with <code>F_UNLCK</code> cleanup, and the close-any-fd lock loss that has bitten every generation of Unix programmers.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.2: file descriptors and opens — locks attach to opens in <code>flock</code>’s world and to processes in <code>fcntl</code>’s, a distinction the experiment makes tangible.</li>
@@ -195,7 +201,10 @@
 <li><strong>Lock file pattern</strong>: a dedicated file whose only contents are the lock itself; the data lives elsewhere, the lock file is pure rendezvous.</li>
 </ul>
 <h2 id="bridge-from-54"><a class="header" href="#bridge-from-54">Bridge from 5.4</a></h2>
-<p>5.4’s semaphores coordinated processes through kernel counters with a name lifecycle; file locks coordinate through the filesystem object everyone already opens. The bridge idea is “a lock is state the kernel holds about an open file, released automatically” — freeing you from <code>IPC_RMID</code>-style cleanup, but entangling the lock’s lifetime with fd bookkeeping in ways semaphores never do. And the family split — <code>flock</code> whole-file per-description versus <code>fcntl</code> byte-range per-process — will follow you into every port: Linux keeps them independent (two lock universes, one file), the BSDs merge them, and Windows’ <code>LockFileEx</code> byte ranges (§5) rhyme with <code>fcntl</code>, not with <code>flock</code>. This lesson locks down each personality’s rules with a live contender, because the rules are exactly the parts you cannot guess.</p>
+<p>5.4’s semaphores coordinated processes through kernel counters with a name lifecycle; file locks coordinate through the filesystem object everyone already opens.</p>
+<p>The bridge idea is “a lock is state the kernel holds about an open file, released automatically” — freeing you from <code>IPC_RMID</code>-style cleanup, but entangling the lock’s lifetime with fd bookkeeping in ways semaphores never do.</p>
+<p>And the family split — <code>flock</code> whole-file per-description versus <code>fcntl</code> byte-range per-process — will follow you into every port: Linux keeps them independent (two lock universes, one file), the BSDs merge them, and Windows’ <code>LockFileEx</code> byte ranges (§5) rhyme with <code>fcntl</code>, not with <code>flock</code>.</p>
+<p>This lesson locks down each personality’s rules with a live contender, because the rules are exactly the parts you cannot guess.</p>
 <h2 id="1-flock-whole-file-locks-on-the-open-description"><a class="header" href="#1-flock-whole-file-locks-on-the-open-description">1. <code>flock</code>: whole-file locks on the open description</a></h2>
 <p>Fact-checked against <code>flock(2)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;sys/file.h&gt;
@@ -257,7 +266,8 @@ fcntl(fd, F_GETLK, &amp;lk);    /* probe: fills l_type=F_UNLCK if free */
 </tbody>
 </table>
 </div>
-<p>Two porting rules follow. First, Windows locks are <code>fcntl</code>-shaped (byte ranges, per-locking-handle), so a backend must map <code>flock</code>-style whole-file intent onto a full-file byte range and accept the different self-conflict/close semantics in review, not discover them in production. Second, the mapped-view bypass means “locked” data must not be the data other processes mmap-write — lock the file, ignore the view, lose the race; the fix is protocol (views only where locks are not the guard) or mutexes from §5.4’s table for the mapped region itself.</p>
+<p>Two porting rules follow. First, Windows locks are <code>fcntl</code>-shaped (byte ranges, per-locking-handle), so a backend must map <code>flock</code>-style whole-file intent onto a full-file byte range and accept the different self-conflict/close semantics in review, not discover them in production.</p>
+<p>Second, the mapped-view bypass means “locked” data must not be the data other processes mmap-write — lock the file, ignore the view, lose the race; the fix is protocol (views only where locks are not the guard) or mutexes from §5.4’s table for the mapped region itself.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--flock-exclusive-section-with-a-contending-witness"><a class="header" href="#card-1--flock-exclusive-section-with-a-contending-witness">Card 1 — <code>flock</code> exclusive section with a contending witness</a></h3>
 <pre><code class="language-c">int fd = open(lockpath, O_RDWR | O_CREAT, 0600);
@@ -297,7 +307,8 @@ close(fd2);                         /* ...drops ALL fcntl locks on path */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four acts against one lock file, every contender a forked child reporting over a pipe so ordering is deterministic: parent’s <code>flock LOCK_EX</code> denies both exclusive and shared nonblocking attempts from a fresh-open child; after <code>LOCK_UN</code> a fresh child succeeds; an <code>fcntl</code> 8-byte write lock denies a child’s <code>F_SETLK</code>, then unlocks cleanly (<code>F_GETLK</code> reports <code>F_UNLCK</code>); and closing a second fd drops the parent’s <code>fcntl</code> lock so the child can now take it. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. The lock file is unlinked at the end.</p>
+<p>Four acts against one lock file, every contender a forked child reporting over a pipe so ordering is deterministic: parent’s <code>flock LOCK_EX</code> denies both exclusive and shared nonblocking attempts from a fresh-open child; after <code>LOCK_UN</code> a fresh child succeeds; an <code>fcntl</code> 8-byte write lock denies a child’s <code>F_SETLK</code>, then unlocks cleanly (<code>F_GETLK</code> reports <code>F_UNLCK</code>); and closing a second fd drops the parent’s <code>fcntl</code> lock so the child can now take it.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. The lock file is unlinked at the end.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _DEFAULT_SOURCE 1
 /* Lesson 5.5: file locking miniature.
@@ -584,7 +595,9 @@ part5.5 checks=5 failed=0
 <li><strong>Holding locks across blocking I/O you do not control:</strong> a lock held through a slow network read serialises everyone behind your latency. Keep sections (§3) short, local, and ordered.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>File locks are the workhorse single-writer guard for daemons, build tools, and package managers (flock(1) wrapping a command is the shell spelling). Production rules from this lesson: one lockfile per resource, <code>flock</code> unless byte ranges are provably needed, explicit unlock, global lock ordering, and a nonblocking probe with your own retry/logging so contention is observable rather than a silent hang. In Part 12’s crash-safe designs the lock pairs with atomic rename inside the section; in Part 6’s servers, locks guard startup/election, not per-request paths (that is what 5.4’s semaphores and queues are for). Test the lock contract on the deployment filesystem — lab 4 is not optional homework, it is the acceptance test.</p>
+<p>File locks are the workhorse single-writer guard for daemons, build tools, and package managers (flock(1) wrapping a command is the shell spelling).</p>
+<p>Production rules from this lesson: one lockfile per resource, <code>flock</code> unless byte ranges are provably needed, explicit unlock, global lock ordering, and a nonblocking probe with your own retry/logging so contention is observable rather than a silent hang.</p>
+<p>In Part 12’s crash-safe designs the lock pairs with atomic rename inside the section; in Part 6’s servers, locks guard startup/election, not per-request paths (that is what 5.4’s semaphores and queues are for). Test the lock contract on the deployment filesystem — lab 4 is not optional homework, it is the acceptance test.</p>
 <h2 id="production-readiness-checklist--file-locking-one-universe-per-resource-bounded-waits-deployment-filesystem-proof"><a class="header" href="#production-readiness-checklist--file-locking-one-universe-per-resource-bounded-waits-deployment-filesystem-proof">Production readiness checklist — file locking: one universe per resource, bounded waits, deployment-filesystem proof</a></h2>
 <p>The locking contract is only as good as its least-cooperating participant: mixed <code>flock</code>/<code>fcntl</code>
 universes, a renamed lockfile, or an untested NFS mount each silently void mutual exclusion. The
@@ -628,12 +641,12 @@ beside the resource; rollback restores the previous protocol only when the old p
 only ones live. OFD locks (Linux-specific, no kernel deadlock detection per <code>fcntl_locking(2)</code>) roll
 back to process-associated locks only with the Act D fd-hygiene audit re-run.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state <code>flock</code> vs <code>fcntl</code> scope, association, and error differences without notes; (2) explain act D’s quirk and design around it; (3) justify the dedicated-lock-file pattern; (4) predict self-conflict behaviour for a second open under each family; (5) map the rules onto <code>LockFileEx</code>, including the mapped-view bypass. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state <code>flock</code> vs <code>fcntl</code> scope, association, and error differences without notes; (2) explain act D’s quirk and design around it; (3) justify the dedicated-lock-file pattern; (4) predict self-conflict behaviour for a second open under each family; (5) map the rules onto <code>LockFileEx</code>, including the mapped-view bypass.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 5.5: File Locking — <code>flock</code> descriptions, <code>fcntl</code> ranges, and the close-releases quirk.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -686,6 +699,7 @@ back to process-associated locks only with the Act D fd-hygiene audit re-run.</p
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

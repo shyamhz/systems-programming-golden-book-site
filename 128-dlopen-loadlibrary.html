@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 8.3 dlopen &amp; LoadLibrary (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 8 · Lesson 8.3 · Stop 67 of 169 · <a href="127-shared-libs-dlls.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="129-feature-macros.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:40%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Static and regular shared linking both decide <em>at build time</em> what code a program needs. <code>dlopen</code> moves that decision to run time: the program names a shared object, the loader maps it in and runs its initialisers, then <code>dlsym</code> hands back the address of a named symbol — a function pointer the program calls through a typedef it already knows. That is the entire plug-in mechanism of Unix, and Windows’ <code>LoadLibrary</code>/<code>GetProcAddress</code> is the same mechanism with different spelling, stricter calling-convention rules on 32-bit, and a famous search-order security story. This lesson builds a plug-in (<code>libpf83.so</code> exporting <code>pf_add</code>/<code>pf_mul</code>), loads it with <code>RTLD_LAZY</code>, walks the <code>dlerror</code> clear-call-check protocol on both success and failure paths, and proves the loader’s reference counting (two <code>dlopen</code>s, one handle, two <code>dlclose</code>s).</p>
+<p>Static and regular shared linking both decide <em>at build time</em> what code a program needs. <code>dlopen</code> moves that decision to run time: the program names a shared object, the loader maps it in and runs its initialisers, then <code>dlsym</code> hands back the address of a named symbol — a function pointer the program calls through a typedef it already knows.</p>
+<p>That is the entire plug-in mechanism of Unix, and Windows’ <code>LoadLibrary</code>/<code>GetProcAddress</code> is the same mechanism with different spelling, stricter calling-convention rules on 32-bit, and a famous search-order security story.</p>
+<p>This lesson builds a plug-in (<code>libpf83.so</code> exporting <code>pf_add</code>/<code>pf_mul</code>), loads it with <code>RTLD_LAZY</code>, walks the <code>dlerror</code> clear-call-check protocol on both success and failure paths, and proves the loader’s reference counting (two <code>dlopen</code>s, one handle, two <code>dlclose</code>s).</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 8.2: shared objects, PIC, and the loader search — <code>dlopen</code> reuses all of it, with the path spelled by the program instead of recorded at link time.</li>
@@ -194,7 +200,8 @@
 <li><strong>Reference count</strong>: each successful <code>dlopen</code> of the same file returns the same handle and bumps a count; the object unloads only when <code>dlclose</code> brings it to zero.</li>
 </ul>
 <h2 id="bridge-from-82"><a class="header" href="#bridge-from-82">Bridge from 8.2</a></h2>
-<p>8.2’s executable carried <code>DT_NEEDED libpf82.so</code> in its bones: the loader fetched the library before <code>main</code> ran whether the program wanted it or not. <code>dlopen</code> hands that choice to the program — load late, load optionally, load several versions, load a plug-in whose name arrived in a config file. Everything the loader knows (PIC, relocations, constructors) is reused; everything recorded in the binary is gone.</p>
+<p>8.2’s executable carried <code>DT_NEEDED libpf82.so</code> in its bones: the loader fetched the library before <code>main</code> ran whether the program wanted it or not. <code>dlopen</code> hands that choice to the program — load late, load optionally, load several versions, load a plug-in whose name arrived in a config file.</p>
+<p>Everything the loader knows (PIC, relocations, constructors) is reused; everything recorded in the binary is gone.</p>
 <h2 id="1-dlopen-flags-paths-and-reference-counting"><a class="header" href="#1-dlopen-flags-paths-and-reference-counting">1. <code>dlopen</code>: flags, paths, and reference counting</a></h2>
 <p>Fact-checked against <code>dlopen(3)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;dlfcn.h&gt;
@@ -230,8 +237,10 @@ the case that returns <code>NULL</code> with no error. POSIX therefore mandates 
 p = dlsym(handle, "pf_add");            /* 2. look up             */
 err = dlerror();                        /* 3. NULL =&gt; no error    */
 </code></pre>
-<p>Skip step 1 and a failure from an earlier call haunts a later success; skip step 3 and a genuine <code>NULL</code>-valued symbol looks like a miss. Note also that <code>dlerror</code>’s failures are <em>not</em> <code>errno</code> failures: <code>dlopen</code> of a missing file returns <code>NULL</code> and sets the <code>dlerror</code> string (<code>cannot open shared object file</code>), which is why the experiment reads the error through <code>dlerror()</code> immediately after each failing call. <code>RTLD_DEFAULT</code> (search the global scope) and <code>RTLD_NEXT</code> (the <em>next</em> definition after the caller — the interposition primitive) and versioned <code>dlvsym</code> require <code>_GNU_SOURCE</code> on glibc; macOS offers <code>RTLD_DEFAULT</code> natively. BSDs implement the same core API.</p>
-<p>Converting <code>void *</code> to a function pointer: POSIX.1-2008 Technical Corrigendum 1 requires implementations to support it, and the <code>dlopen(3)</code> man page’s example casts directly. Strict <code>-std=c99 -Wall -Wextra -Wpedantic -Werror</code> builds, however, are happier with the bit-preserving route the experiment uses — <code>memcpy(&amp;fp, &amp;symbol, sizeof fp)</code> from a <code>void *</code> holding the symbol address into a function-pointer variable. Same machine code, no pedantic diagnostic, no reliance on a cast ISO C does not define.</p>
+<p>Skip step 1 and a failure from an earlier call haunts a later success; skip step 3 and a genuine <code>NULL</code>-valued symbol looks like a miss.</p>
+<p>Note also that <code>dlerror</code>’s failures are <em>not</em> <code>errno</code> failures: <code>dlopen</code> of a missing file returns <code>NULL</code> and sets the <code>dlerror</code> string (<code>cannot open shared object file</code>), which is why the experiment reads the error through <code>dlerror()</code> immediately after each failing call. <code>RTLD_DEFAULT</code> (search the global scope) and <code>RTLD_NEXT</code> (the <em>next</em> definition after the caller — the interposition primitive) and versioned <code>dlvsym</code> require <code>_GNU_SOURCE</code> on glibc; macOS offers <code>RTLD_DEFAULT</code> natively. BSDs implement the same core API.</p>
+<p>Converting <code>void *</code> to a function pointer: POSIX.1-2008 Technical Corrigendum 1 requires implementations to support it, and the <code>dlopen(3)</code> man page’s example casts directly.</p>
+<p>Strict <code>-std=c99 -Wall -Wextra -Wpedantic -Werror</code> builds, however, are happier with the bit-preserving route the experiment uses — <code>memcpy(&amp;fp, &amp;symbol, sizeof fp)</code> from a <code>void *</code> holding the symbol address into a function-pointer variable. Same machine code, no pedantic diagnostic, no reliance on a cast ISO C does not define.</p>
 <h2 id="3-calling-through-a-looked-up-pointer"><a class="header" href="#3-calling-through-a-looked-up-pointer">3. Calling through a looked-up pointer</a></h2>
 <p>The loader checks <em>names</em>, not signatures. <code>dlsym</code> returns an address; the typedef in the caller decides what calling it means:</p>
 <pre><code class="language-c">typedef int (*pf_binop)(int a, int b);
@@ -240,7 +249,9 @@ int s = add_fn(30, 12);          /* 42 — signature is caller's promise */
 </code></pre>
 <p>Three obligations follow. <strong>The typedef must match the callee exactly</strong> — argument types, return type, and (Windows 32-bit) calling convention; mismatch is undefined behaviour the linker cannot see (§5). <strong>Check before calling</strong>: both pointers non-<code>NULL</code>, <code>dlerror</code> clean after each lookup. <strong>Close in mirror order</strong>: a function pointer must never be called after the final <code>dlclose</code> that unloads its code — the classic plug-in use-after-unload crash (§Pitfalls). <code>RTLD_LAZY</code> adds a subtlety: an object with a missing <em>data</em> symbol fails at load, but a missing <em>function</em> symbol fails only when first called — which is why production loaders either use <code>RTLD_NOW</code> for plug-ins they cannot afford to have die mid-run, or accept lazy failure as a crash on first use. The experiment uses <code>RTLD_LAZY</code> per this book’s discipline and proves the eager-visible errors (missing file, missing symbol) through <code>dlerror</code>.</p>
 <h2 id="4-macos-specifics"><a class="header" href="#4-macos-specifics">4. macOS specifics</a></h2>
-<p>Mach-O <code>dlopen</code> accepts <code>.dylib</code> files, bundles, and image paths; flags include <code>RTLD_LAZY</code>/<code>RTLD_NOW</code>, <code>RTLD_LOCAL</code>/<code>RTLD_GLOBAL</code>, and Darwin-only <code>RTLD_FIRST</code> (bind the object’s own symbols before globals). Bare names resolve through the same install-name/<code>@rpath</code> machinery as link-time libraries, not <code>LD_LIBRARY_PATH</code> alone; <code>DYLD_LIBRARY_PATH</code> exists for debugging and is stripped for SIP-protected binaries. <code>dladdr</code> (both platforms) answers “which object contains this address?” — the plug-in equivalent of <code>ldd</code> for a handle you already hold. The API surface the experiment uses — <code>dlopen</code>/<code>dlsym</code>/<code>dlerror</code>/<code>dlclose</code> — is identical; only the file extension and search spelling differ.</p>
+<p>Mach-O <code>dlopen</code> accepts <code>.dylib</code> files, bundles, and image paths; flags include <code>RTLD_LAZY</code>/<code>RTLD_NOW</code>, <code>RTLD_LOCAL</code>/<code>RTLD_GLOBAL</code>, and Darwin-only <code>RTLD_FIRST</code> (bind the object’s own symbols before globals).</p>
+<p>Bare names resolve through the same install-name/<code>@rpath</code> machinery as link-time libraries, not <code>LD_LIBRARY_PATH</code> alone; <code>DYLD_LIBRARY_PATH</code> exists for debugging and is stripped for SIP-protected binaries. <code>dladdr</code> (both platforms) answers “which object contains this address?” — the plug-in equivalent of <code>ldd</code> for a handle you already hold.</p>
+<p>The API surface the experiment uses — <code>dlopen</code>/<code>dlsym</code>/<code>dlerror</code>/<code>dlclose</code> — is identical; only the file extension and search spelling differ.</p>
 <h2 id="5-the-windows-twin-loadlibrary--getprocaddress--freelibrary"><a class="header" href="#5-the-windows-twin-loadlibrary--getprocaddress--freelibrary">5. The Windows twin: <code>LoadLibrary</code> / <code>GetProcAddress</code> / <code>FreeLibrary</code></a></h2>
 <p>Fact-checked against Microsoft Learn (<code>LoadLibraryA</code>, <code>GetProcAddress</code>, updated 2025-07-01):</p>
 <pre><code class="language-c">HMODULE LoadLibraryA(LPCSTR lpLibFileName);            /* NULL on failure */
@@ -466,7 +477,8 @@ part8.3 checks=8 failed=0
 <li>On Windows: bare-name <code>LoadLibrary</code> from a writable current directory (search-order hijack, §5), and an x86 <code>__cdecl</code> typedef for a <code>__stdcall</code> export (stack corruption, §5).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p><code>dlopen</code> is how everything extensible in this book’s later parts is delivered: ForgeServe-style plug-ins, codec backends, authentication modules — each a shared object named in configuration, loaded with <code>RTLD_NOW</code> when the host cannot tolerate lazy death, <code>RTLD_LOCAL</code> unless the plug-in must resolve symbols in siblings, and always behind the clear-call-check protocol with the error string logged verbatim. Version the plug-in ABI in the filename or a <code>pf_abi_version()</code> symbol you <code>dlsym</code> first (§8.6): the loader verifies names, never layouts. <code>dlclose</code> discipline — unload only when no thread can still call through a resolved pointer — is the plug-in host’s sole hard rule.</p>
+<p><code>dlopen</code> is how everything extensible in this book’s later parts is delivered: ForgeServe-style plug-ins, codec backends, authentication modules — each a shared object named in configuration, loaded with <code>RTLD_NOW</code> when the host cannot tolerate lazy death, <code>RTLD_LOCAL</code> unless the plug-in must resolve symbols in siblings, and always behind the clear-call-check protocol with the error string logged verbatim.</p>
+<p>Version the plug-in ABI in the filename or a <code>pf_abi_version()</code> symbol you <code>dlsym</code> first (§8.6): the loader verifies names, never layouts. <code>dlclose</code> discipline — unload only when no thread can still call through a resolved pointer — is the plug-in host’s sole hard rule.</p>
 <h2 id="production-readiness-checklist--plug-ins-admitted-under-a-budget"><a class="header" href="#production-readiness-checklist--plug-ins-admitted-under-a-budget">Production readiness checklist — plug-ins admitted under a budget</a></h2>
 <p>Adds gates beyond <code>## Production notes</code> above: load-time and
 count budgets enforced at admission, so one bad plug-in cannot
@@ -513,12 +525,12 @@ canary. Never half-apply: a host must never resolve a new
 plug-in’s symbols through a half-unloaded old handle; unload,
 quiesce, then load is one sequence under one lock.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the <code>dlerror</code> protocol and why a bare <code>NULL</code> check is wrong; (2) explain <code>RTLD_LAZY</code> vs <code>RTLD_NOW</code> and <code>RTLD_LOCAL</code> vs <code>RTLD_GLOBAL</code> as independent choices; (3) predict what two <code>dlopen</code>/<code>dlclose</code> pairs do to constructors and mapping; (4) name the Windows trio and the <code>GetLastError</code> analogue of clear-call-check; (5) explain why the caller’s typedef is an unchecked promise. If (1) is fuzzy, Lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the <code>dlerror</code> protocol and why a bare <code>NULL</code> check is wrong; (2) explain <code>RTLD_LAZY</code> vs <code>RTLD_NOW</code> and <code>RTLD_LOCAL</code> vs <code>RTLD_GLOBAL</code> as independent choices; (3) predict what two <code>dlopen</code>/<code>dlclose</code> pairs do to constructors and mapping; (4) name the Windows trio and the <code>GetLastError</code> analogue of clear-call-check; (5) explain why the caller’s typedef is an unchecked promise.</p>
+<p>If (1) is fuzzy, Lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 8.3: dlopen &amp; LoadLibrary — run-time loading, the dlerror protocol, and reference counts.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -571,6 +583,7 @@ quiesce, then load is one sequence under one lock.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.2 Arena, Pool and Slab Allocators (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.2 · Stop 84 of 169 · <a href="144-allocator-contracts.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="146-memory-safety.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:50%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Three structures cover most of what hand-rolled memory management actually does. An <strong>arena</strong> (bump allocator) hands out memory in arrival order and frees it all at once — the right shape for a session, a request, a parse. A <strong>pool</strong> pre-carves fixed-size blocks behind a free list — the right shape for nodes of one size that churn forever. A <strong>slab</strong> system groups pools by size class inside a page-sized extent — jemalloc’s small-object design, and the shape every serious general allocator eventually grows. This lesson builds all three miniatures with exact offsets and counters (the slab miniature shares the arena’s backing store; the pool has its own), so you can feel their trade-offs numerically: arenas waste alignment padding but never leak a live block past reset; pools waste nothing inside a block but die at their size; slabs waste the class rounding (17 bytes into a 32-byte class) and buy O(1) everything.</p>
+<p>Three structures cover most of what hand-rolled memory management actually does. An <strong>arena</strong> (bump allocator) hands out memory in arrival order and frees it all at once — the right shape for a session, a request, a parse.</p>
+<p>A <strong>pool</strong> pre-carves fixed-size blocks behind a free list — the right shape for nodes of one size that churn forever. A <strong>slab</strong> system groups pools by size class inside a page-sized extent — jemalloc’s small-object design, and the shape every serious general allocator eventually grows.</p>
+<p>This lesson builds all three miniatures with exact offsets and counters (the slab miniature shares the arena’s backing store; the pool has its own), so you can feel their trade-offs numerically: arenas waste alignment padding but never leak a live block past reset; pools waste nothing inside a block but die at their size; slabs waste the class rounding (17 bytes into a 32-byte class) and buy O(1) everything.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.1: the contract these structures keep or trade — arenas deliberately drop per-object <code>free</code>, everything keeps alignment.</li>
@@ -193,7 +199,8 @@
 <li><strong>Lifetime shape</strong>: when a family of objects is born and dies together, the allocator should be shaped like the lifetime, not like individual <code>free</code> calls.</li>
 </ul>
 <h2 id="bridge-from-111"><a class="header" href="#bridge-from-111">Bridge from 11.1</a></h2>
-<p>§11.1’s contract is a menu: keep alignment (always), keep zeroing (where promised), and now decide per data structure which remaining clauses to keep. A log line, a parsed request, a tree node — each has a lifetime <em>shape</em>. Arenas, pools and slabs are the three shapes allocation engineering actually uses; the rest of Part 11 (TailForge §11.7, the <code>mmap</code> creator §11.8, the free-list §11.9) is these three shapes with production armour (canaries, headers, metrics) bolted on.</p>
+<p>§11.1’s contract is a menu: keep alignment (always), keep zeroing (where promised), and now decide per data structure which remaining clauses to keep. A log line, a parsed request, a tree node — each has a lifetime <em>shape</em>.</p>
+<p>Arenas, pools and slabs are the three shapes allocation engineering actually uses; the rest of Part 11 (TailForge §11.7, the <code>mmap</code> creator §11.8, the free-list §11.9) is these three shapes with production armour (canaries, headers, metrics) bolted on.</p>
 <h2 id="1-the-arena-a-cursor-a-reset-and-honesty-about-lifetimes"><a class="header" href="#1-the-arena-a-cursor-a-reset-and-honesty-about-lifetimes">1. The arena: a cursor, a reset, and honesty about lifetimes</a></h2>
 <p>The arena in the experiment is the whole idea, in a few lines:</p>
 <pre><code class="language-c">static void *arena_alloc(size_t n)
@@ -206,16 +213,25 @@
 }
 static void arena_reset(void) { used = 0; resets++; }
 </code></pre>
-<p>Three allocations of 24, 24 and 17 bytes land at offsets differing by exactly 24 and 24 (<code>arena-offsets-24-24=1</code>) because 17 aligns up to 24 — internal padding of 7 bytes, the arena’s only waste, and it is <em>visible</em> in the counters (<code>arena-used=72</code>). Exhaustion is a clean counted <code>NULL</code> (<code>arena-exhaust-null=1</code> for a 2000-byte request into 952 remaining bytes), never a silent overlap. Reset reuses the identical start address (<code>arena-reset-reuses-start=1</code>): the strongest reuse guarantee in this book, and the reason a stale pointer into a reset arena is the classic arena bug — after reset the same bytes are a <em>different</em> object’s home.</p>
+<p>Three allocations of 24, 24 and 17 bytes land at offsets differing by exactly 24 and 24 (<code>arena-offsets-24-24=1</code>) because 17 aligns up to 24 — internal padding of 7 bytes, the arena’s only waste, and it is <em>visible</em> in the counters (<code>arena-used=72</code>).</p>
+<p>Exhaustion is a clean counted <code>NULL</code> (<code>arena-exhaust-null=1</code> for a 2000-byte request into 952 remaining bytes), never a silent overlap.</p>
+<p>Reset reuses the identical start address (<code>arena-reset-reuses-start=1</code>): the strongest reuse guarantee in this book, and the reason a stale pointer into a reset arena is the classic arena bug — after reset the same bytes are a <em>different</em> object’s home.</p>
 <p>Arenas win when lifetimes are nested or simultaneous (parse trees, per-request buffers, §11.7’s sessions). They lose when one long-lived object pins a region full of dead short-lived ones — the cure is marks/nested arenas, or a different shape entirely.</p>
 <h2 id="2-the-pool-fixed-size-free-list-zero-search"><a class="header" href="#2-the-pool-fixed-size-free-list-zero-search">2. The pool: fixed size, free list, zero search</a></h2>
-<p>A pool inverts the arena: the size is fixed at creation, so allocation never searches. Eight blocks of 32 bytes are carved from one <code>malloc</code>, pushed onto a free-list stack in reverse so the first hand-outs are sequential. Allocating three blocks, freeing the middle one, and allocating again returns <em>exactly</em> that middle block (<code>pool-reuses-freed-middle=1</code>, LIFO order, <code>pool-live=3</code>).</p>
-<p>The pool’s contract additions are worth stating because §11.6 and §11.9 reuse them: a <code>pool_free</code> that validates range and block alignment rejects foreign and interior pointers (<code>pool-rejects-bad=11</code>) instead of corrupting the list — one comparison pair buys real robustness. The pool’s costs are equally crisp: a request of 33 bytes into a 32-byte pool is not “slightly too big”, it is unservable; and every block is 32 bytes whether the node needs 9 or 31 (internal waste up to 23 bytes, the slab problem in miniature). Pools are for nodes: list links, connection structs, fixed records.</p>
+<p>A pool inverts the arena: the size is fixed at creation, so allocation never searches. Eight blocks of 32 bytes are carved from one <code>malloc</code>, pushed onto a free-list stack in reverse so the first hand-outs are sequential.</p>
+<p>Allocating three blocks, freeing the middle one, and allocating again returns <em>exactly</em> that middle block (<code>pool-reuses-freed-middle=1</code>, LIFO order, <code>pool-live=3</code>).</p>
+<p>The pool’s contract additions are worth stating because §11.6 and §11.9 reuse them: a <code>pool_free</code> that validates range and block alignment rejects foreign and interior pointers (<code>pool-rejects-bad=11</code>) instead of corrupting the list — one comparison pair buys real robustness.</p>
+<p>The pool’s costs are equally crisp: a request of 33 bytes into a 32-byte pool is not “slightly too big”, it is unservable; and every block is 32 bytes whether the node needs 9 or 31 (internal waste up to 23 bytes, the slab problem in miniature). Pools are for nodes: list links, connection structs, fixed records.</p>
 <h2 id="3-slabs-pools-organised-by-size-class-inside-extents"><a class="header" href="#3-slabs-pools-organised-by-size-class-inside-extents">3. Slabs: pools organised by size class inside extents</a></h2>
-<p>A slab allocator is pools with a librarian. Requests are rounded to the next size class — here 32, 64, 128 — and served from that class’s slab supply (<code>slab_alloc</code>). The experiment’s three requests show the whole policy: 17 bytes served from the 32-class (<code>slab-class-counts=1,1,0</code>), 33 from the 64-class, and 200 refused as <code>large=1</code> because no class covers it (large requests go to a different mechanism in real systems: direct <code>mmap</code>/<code>VirtualAlloc</code>, §11.8/§11.10). Arena consumption is exactly 32 + 64 = 96 bytes — the class sizes, not the requests.</p>
-<p>Fact-checked against jemalloc’s published design: small objects live in slabs inside extents (page-multiples), tracked by bitmaps; size classes below half the quantum are powers of two, then four classes per doubling, bounding internal fragmentation to roughly 20% for all but the smallest classes. That table is the engineering answer to the pool’s dilemma — too many classes waste metadata, too few waste bytes, geometric spacing is the compromise both glibc’s bins and jemalloc’s bins independently converged on.</p>
+<p>A slab allocator is pools with a librarian. Requests are rounded to the next size class — here 32, 64, 128 — and served from that class’s slab supply (<code>slab_alloc</code>).</p>
+<p>The experiment’s three requests show the whole policy: 17 bytes served from the 32-class (<code>slab-class-counts=1,1,0</code>), 33 from the 64-class, and 200 refused as <code>large=1</code> because no class covers it (large requests go to a different mechanism in real systems: direct <code>mmap</code>/<code>VirtualAlloc</code>, §11.8/§11.10).</p>
+<p>Arena consumption is exactly 32 + 64 = 96 bytes — the class sizes, not the requests.</p>
+<p>Fact-checked against jemalloc’s published design: small objects live in slabs inside extents (page-multiples), tracked by bitmaps; size classes below half the quantum are powers of two, then four classes per doubling, bounding internal fragmentation to roughly 20% for all but the smallest classes.</p>
+<p>That table is the engineering answer to the pool’s dilemma — too many classes waste metadata, too few waste bytes, geometric spacing is the compromise both glibc’s bins and jemalloc’s bins independently converged on.</p>
 <h2 id="4-choosing-the-shape-lifetime-first-size-second-speed-third"><a class="header" href="#4-choosing-the-shape-lifetime-first-size-second-speed-third">4. Choosing the shape: lifetime first, size second, speed third</a></h2>
-<p>Ask two questions in order. <em>When does it die?</em> All-together → arena. Independently, forever → pool or general allocator. In nested phases → arena with marks (§11.7). <em>How big and how variable?</em> One size → pool. Few sizes → segregated pools/slabs. Arbitrary sizes → general allocator or §11.9’s free-list. Speed follows: arena <code>alloc</code> is one add and a bounds check; pool is one stack pop; slab is a class lookup plus a pop; general allocation is a search. The experiment’s counters make the choice auditable: report <code>used</code>, <code>allocs</code>, <code>fails</code>, <code>live</code> for every shape, and the waste is a number, not an opinion (§11.5 turns the numbers into fragmentation metrics).</p>
+<p>Ask two questions in order. <em>When does it die?</em> All-together → arena. Independently, forever → pool or general allocator. In nested phases → arena with marks (§11.7). <em>How big and how variable?</em> One size → pool. Few sizes → segregated pools/slabs. Arbitrary sizes → general allocator or §11.9’s free-list.</p>
+<p>Speed follows: arena <code>alloc</code> is one add and a bounds check; pool is one stack pop; slab is a class lookup plus a pop; general allocation is a search.</p>
+<p>The experiment’s counters make the choice auditable: report <code>used</code>, <code>allocs</code>, <code>fails</code>, <code>live</code> for every shape, and the waste is a number, not an opinion (§11.5 turns the numbers into fragmentation metrics).</p>
 <p>The failure mode to design for is the <em>mixed-lifetime arena</em>: a session arena where one file-global string must outlive the session. The fix is never <code>free</code> — there is none — it is a second arena with the longer lifetime, which is exactly TailForge’s two-arena split in §11.7.</p>
 <h2 id="5-the-windows-twin-heaps-are-arenas-with-handles"><a class="header" href="#5-the-windows-twin-heaps-are-arenas-with-handles">5. The Windows twin: heaps are arenas with handles</a></h2>
 <p>Windows spells these shapes with <code>HeapCreate</code> (an arena you own, with handles instead of a cursor), the process heap (<code>GetProcessHeap</code>, what <code>malloc</code> rides), and the Low-Fragmentation Heap (LFH) — Microsoft’s own segregated small-block machinery, recommended in the <code>HeapAlloc</code> docs for applications allocating many sizes. <code>HeapCreate</code>’s growable/reserve/commit parameters are the arena-sizing question of §1 wearing a Win32 suit: reserve address space, commit as the bump cursor needs it — the exact discipline §11.10 builds by hand with <code>VirtualAlloc</code>. A Windows “pool” per thread is traditionally a private heap with serialization off (<code>HEAP_NO_SERIALIZE</code>) when only its owner thread touches it.</p>
@@ -460,7 +476,8 @@ part11.2 checks=7 failed=0
 <li><code>slab-arena-used=96</code>: 32-class + 64-class consumed exactly; the 200-byte request consumed nothing.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Arena: <code>arena_alloc(24)</code> → offset 0, used 24. <code>arena_alloc(24)</code> → offset 24. <code>arena_alloc(17)</code> → align8 = 24, offset 48, used 72. <code>arena_alloc(2000)</code> fails (<code>fails=1</code>). Reset (used 0), <code>arena_alloc(24)</code> returns the original start. Reset again. Pool: slots pushed 7..0, pops give slot 0, 1, 2; freeing slot 1 pushes it on top; next pop is slot 1 — the middle block. Slab (arena reset): <code>slab_alloc(17)</code> takes 32; <code>slab_alloc(33)</code> takes 64; <code>slab_alloc(200)</code> → <code>large=1</code>, arena used stays 96. Checks=7.</p>
+<p>Arena: <code>arena_alloc(24)</code> → offset 0, used 24. <code>arena_alloc(24)</code> → offset 24. <code>arena_alloc(17)</code> → align8 = 24, offset 48, used 72. <code>arena_alloc(2000)</code> fails (<code>fails=1</code>). Reset (used 0), <code>arena_alloc(24)</code> returns the original start. Reset again.</p>
+<p>Pool: slots pushed 7..0, pops give slot 0, 1, 2; freeing slot 1 pushes it on top; next pop is slot 1 — the middle block. Slab (arena reset): <code>slab_alloc(17)</code> takes 32; <code>slab_alloc(33)</code> takes 64; <code>slab_alloc(200)</code> → <code>large=1</code>, arena used stays 96. Checks=7.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Size the arena at 100 bytes and replay the sequence: which allocation fails, and is <code>fails</code> exactly 1? Arenas must fail visibly at the allocation site, not at the use site.</li>
@@ -476,7 +493,8 @@ part11.2 checks=7 failed=0
 <li>Forgetting that slab <code>large</code> requests need a home: refusing them (as here) is a miniature’s honesty; production routes them to <code>mmap</code>/<code>VirtualAlloc</code>.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge (§11.7) is this lesson with a job: one arena per tailed file, a temp mark per line. ForgeServe’s connection pools and BuildForge’s node pools are §2 at scale. The rule to carry forward: pick the shape by lifetime in code review, and make the allocator’s counters (<code>used</code>/<code>live</code>/<code>fails</code>) part of the service’s health output — a pool silently at <code>live == capacity</code> is an outage forming.</p>
+<p>TailForge (§11.7) is this lesson with a job: one arena per tailed file, a temp mark per line. ForgeServe’s connection pools and BuildForge’s node pools are §2 at scale.</p>
+<p>The rule to carry forward: pick the shape by lifetime in code review, and make the allocator’s counters (<code>used</code>/<code>live</code>/<code>fails</code>) part of the service’s health output — a pool silently at <code>live == capacity</code> is an outage forming.</p>
 <h2 id="production-readiness-checklist--choosing-arena-pool-or-slab-by-lifetime"><a class="header" href="#production-readiness-checklist--choosing-arena-pool-or-slab-by-lifetime">Production readiness checklist — choosing arena, pool or slab by lifetime</a></h2>
 <p>The notes above give the selection rule (lifetime first, section 4). The
 gate here is per-shape evidence: exhaustion must fail visibly at the
@@ -509,12 +527,12 @@ allocation site, and the chosen shape must match the lifetime it serves.</p>
 </ol>
 <p>Rollback / containment: allocator shape sits behind the subsystem’s allocation interface. Falling back (arena → chained chunks, pool → system) is a config/versioned change; pointers already issued under one shape are never migrated — the boundary is a drain point where the old shape is emptied, then replaced.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state each shape’s free operation (reset, push, class-return) and its cost; (2) compute an arena’s used bytes including alignment padding; (3) explain why pools validate on free and what LIFO buys; (4) reproduce jemalloc’s size-class rationale (geometric spacing, ~20% bound); (5) route an oversize slab request to its correct mechanism. If (2) is fuzzy, redo the hand-trace with sizes 10, 10, 10.</p>
+<p>Before moving on, you should be able to: (1) state each shape’s free operation (reset, push, class-return) and its cost; (2) compute an arena’s used bytes including alignment padding; (3) explain why pools validate on free and what LIFO buys; (4) reproduce jemalloc’s size-class rationale (geometric spacing, ~20% bound); (5) route an oversize slab request to its correct mechanism.</p>
+<p>If (2) is fuzzy, redo the hand-trace with sizes 10, 10, 10.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.2: Arena, pool and slab — three lifetime shapes, built and counted.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -567,6 +585,7 @@ allocation site, and the chosen shape must match the lifetime it serves.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

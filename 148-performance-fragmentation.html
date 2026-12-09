@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.5 Performance and Fragmentation (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.5 · Stop 87 of 169 · <a href="147-zeroing-alignment.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="149-debug-allocators.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:51%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Performance engineering starts where correctness engineering stops being enough: an allocator can keep every contract clause and still waste a third of the heap or fail a 600-byte request against 768 free bytes. This lesson names the three wastes with metrics you can print deterministically — <strong>internal fragmentation</strong> (size-class rounding: 17 bytes served from 32), <strong>external fragmentation</strong> (free bytes stranded in holes too small to use: 334 permille of the free space unreachable here), and <strong>overhead</strong> (headers, alignment padding, retained quarantine) — then builds the measurement habits (op counters, peak live bytes, largest-hole accounting) that let 11.9’s allocator and 11.10’s benchmark harness argue from numbers instead of taste. No clocks appear in the verified experiment, deliberately: reruns must be byte-identical, so timing methodology is taught as harness design in 11.10 while this lesson’s workload is counted operations.</p>
+<p>Performance engineering starts where correctness engineering stops being enough: an allocator can keep every contract clause and still waste a third of the heap or fail a 600-byte request against 768 free bytes.</p>
+<p>This lesson names the three wastes with metrics you can print deterministically — <strong>internal fragmentation</strong> (size-class rounding: 17 bytes served from 32), <strong>external fragmentation</strong> (free bytes stranded in holes too small to use: 334 permille of the free space unreachable here), and <strong>overhead</strong> (headers, alignment padding, retained quarantine) — then builds the measurement habits (op counters, peak live bytes, largest-hole accounting) that let 11.9’s allocator and 11.10’s benchmark harness argue from numbers instead of taste. No clocks appear in the verified experiment, deliberately: reruns must be byte-identical, so timing methodology is taught as harness design in 11.10 while this lesson’s workload is counted operations.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.2: size classes and their rounding waste — now measured exactly.</li>
@@ -195,12 +200,15 @@
 <h2 id="bridge-from-114"><a class="header" href="#bridge-from-114">Bridge from 11.4</a></h2>
 <p>11.2 built the shapes; 11.4 priced alignment and zeroing; now the shapes get their report card. Internal waste was visible in slab counters (96 bytes for 50 requested) and external waste arrives the moment frees are non-adjacent — the experiment’s 600-byte failure against 768 free bytes is the moment every production allocator earns its coalescing machinery in 11.9.</p>
 <h2 id="1-internal-fragmentation-the-size-class-tax-itemised"><a class="header" href="#1-internal-fragmentation-the-size-class-tax-itemised">1. Internal fragmentation: the size-class tax, itemised</a></h2>
-<p>Serve requests 1, 17, 33, 65, 129 from classes 16/32/64/128/256 and the waste is 15+15+31+63+127 = <strong>251 bytes</strong> (<code>internal-waste-5req=251</code>). That is the slab tax of 11.2, now a sum with a formula: waste = class(n) - n, summed over the workload. jemalloc’s published table bounds it near 20% by spacing four classes per doubling; powers-of-two-only classes (16/32/64/128) bound it at 50% — the 129’s 127 wasted bytes are the worst case arriving on schedule. Choosing class spacing <em>is</em> choosing your internal-fragmentation budget; 11.9’s segregated engine makes the same trade with four classes and shows the refusal side (999 bytes: no class, counted <code>large</code>).</p>
+<p>Serve requests 1, 17, 33, 65, 129 from classes 16/32/64/128/256 and the waste is 15+15+31+63+127 = <strong>251 bytes</strong> (<code>internal-waste-5req=251</code>).</p>
+<p>That is the slab tax of 11.2, now a sum with a formula: waste = class(n) - n, summed over the workload. jemalloc’s published table bounds it near 20% by spacing four classes per doubling; powers-of-two-only classes (16/32/64/128) bound it at 50% — the 129’s 127 wasted bytes are the worst case arriving on schedule.</p>
+<p>Choosing class spacing <em>is</em> choosing your internal-fragmentation budget; 11.9’s segregated engine makes the same trade with four classes and shows the refusal side (999 bytes: no class, counted <code>large</code>).</p>
 <h2 id="2-external-fragmentation-holes-largest-hole-accounting-permille"><a class="header" href="#2-external-fragmentation-holes-largest-hole-accounting-permille">2. External fragmentation: holes, largest-hole accounting, permille</a></h2>
 <p>Four 112-byte payloads (128 bytes each with a 16-byte header) fill 512 of a 1024-byte heap, leaving one 512 hole. Free the second and fourth: without coalescing, the free space is three holes — 128, 128, and the 512 tail (<code>holes=3</code>) — totalling 768 with largest 512. The standard metric:</p>
 <pre><code>frag_permille = 1000 - (largest * 1000) / total_free   =  1000 - 512000/768  =  334
 </code></pre>
-<p>A third of the free heap is unreachable for one allocation, and the proof is operational: a 600-byte request <strong>fails</strong> (<code>alloc600-null=1</code>) against 768 free bytes. Note the deliberate design in the miniature: <em>no coalescing</em>, so the hole structure is the raw consequence of the free order. 11.9 adds coalescing and the same script’s numbers change (largest hole grows, permille falls) — fragmentation metrics are how you <em>see</em> coalescing work.</p>
+<p>A third of the free heap is unreachable for one allocation, and the proof is operational: a 600-byte request <strong>fails</strong> (<code>alloc600-null=1</code>) against 768 free bytes. Note the deliberate design in the miniature: <em>no coalescing</em>, so the hole structure is the raw consequence of the free order.</p>
+<p>11.9 adds coalescing and the same script’s numbers change (largest hole grows, permille falls) — fragmentation metrics are how you <em>see</em> coalescing work.</p>
 <h2 id="3-placement-policies-first-fit-best-fit-segregated-buddy"><a class="header" href="#3-placement-policies-first-fit-best-fit-segregated-buddy">3. Placement policies: first-fit, best-fit, segregated, buddy</a></h2>
 <p>Given holes, where does the next allocation go? <strong>First-fit</strong> (this lesson and 11.9’s engine A) takes the earliest sufficient hole — cheap, and leaves later (often larger) holes untouched for later requests. <strong>Best-fit</strong> takes the tightest sufficient hole, minimising splits but manufacturing splinters. <strong>Segregated fit</strong> (11.9 engine B) refuses the question per size class: each class has its own supply, so external fragmentation becomes per-class exhaustion with other classes idle — a different failure shape, sometimes preferable. <strong>Buddy allocation</strong> rounds to powers of two and coalesces only buddies: fragmentation is bounded and splitting is O(log n), at up to 50% internal waste. There is no universally best policy; there is the workload’s size/lifetime histogram, and the policy whose waste the counters prove smallest <em>for that histogram</em>.</p>
 <h2 id="4-measuring-performance-without-lying-to-yourself"><a class="header" href="#4-measuring-performance-without-lying-to-yourself">4. Measuring performance without lying to yourself</a></h2>
@@ -444,7 +452,9 @@ part11.5 checks=7 failed=0
 <li><code>alloc112-reuses-b=1</code>, <code>ops alloc=5 free=2 failed=1</code>: first-fit reuse and exact workload accounting.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Classes: round(1)=16 (waste15), 17-&gt;32 (15), 33-&gt;64 (31), 65-&gt;128 (63), 129-&gt;256 (127); sum 251. Heap: alloc112 x4 consumes 128 each = 512, one 512 hole. Free b (hole 128 at offset128), free d (hole 128 at offset384; the 512 tail at 512 is a separate block — no coalescing): free=768, largest=512, holes=3, permille=1000-666=334. alloc600 needs 608 total: no hole suffices, fails=1, free unchanged 768. alloc112: first-fit scans a(used), then b(128&gt;=128, exact, no split) -&gt; returns b, holes drop to 2 (d+tail), free=640. Ops: allocs a,b,c,d,e=5, frees=2, fails=1. Checks=7.</p>
+<p>Classes: round(1)=16 (waste15), 17-&gt;32 (15), 33-&gt;64 (31), 65-&gt;128 (63), 129-&gt;256 (127); sum 251. Heap: alloc112 x4 consumes 128 each = 512, one 512 hole.</p>
+<p>Free b (hole 128 at offset128), free d (hole 128 at offset384; the 512 tail at 512 is a separate block — no coalescing): free=768, largest=512, holes=3, permille=1000-666=334. alloc600 needs 608 total: no hole suffices, fails=1, free unchanged 768. alloc112: first-fit scans a(used), then b(128&gt;=128, exact, no split) -&gt; returns b, holes drop to 2 (d+tail), free=640.</p>
+<p>Ops: allocs a,b,c,d,e=5, frees=2, fails=1. Checks=7.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Enable naive coalescing (merge free neighbours on free) and replay: d merges with the tail (640 hole), then free a and watch a+b merge. Recompute permille after each step — coalescing is visible only in the metric.</li>
@@ -461,7 +471,8 @@ part11.5 checks=7 failed=0
 <li>Coalescing without a split threshold: splinter blocks (header-sized remainders) are fragmentation in miniature — 11.9’s AMIN_SPLIT rule exists for this.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Every allocator in this book ships with the three numbers this lesson defines — peak live bytes, largest-hole/free accounting where a heap exists, and op/fail counters — exported on the health endpoint. ForgeServe alerting watches fail counters (alloc600 events), not just RSS: RSS rises <em>after</em> fragmentation has already started refusing service. The permille metric is the SLO-shaped one: “largest hole &gt;= 2x our biggest request” is a guarantee you can alert on.</p>
+<p>Every allocator in this book ships with the three numbers this lesson defines — peak live bytes, largest-hole/free accounting where a heap exists, and op/fail counters — exported on the health endpoint.</p>
+<p>ForgeServe alerting watches fail counters (alloc600 events), not just RSS: RSS rises <em>after</em> fragmentation has already started refusing service. The permille metric is the SLO-shaped one: “largest hole &gt;= 2x our biggest request” is a guarantee you can alert on.</p>
 <h2 id="production-readiness-checklist--fragmentation-and-rss-budgets"><a class="header" href="#production-readiness-checklist--fragmentation-and-rss-budgets">Production readiness checklist — fragmentation and RSS budgets</a></h2>
 <p>The notes above export the three numbers and warn that RSS lags
 fragmentation. The gate here is budget evidence: largest-hole and waste
@@ -494,12 +505,12 @@ accounting per workload, with counters asserting and timings only informing.</p>
 </ol>
 <p>Rollback / containment: placement policy is versioned config, and changing it invalidates fragmentation baselines explicitly (new baseline id, old series kept). Never compare a permille across policies as if it were the same quantity.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) compute internal waste for a request list and a class table (251 in the experiment); (2) derive permille 334 from holes 128/128/512 and explain the alloc600 failure in one sentence; (3) contrast first-fit, best-fit, segregated and buddy on waste shape; (4) say why golden tests count ops instead of timing; (5) name the Windows witnesses (<code>HeapSize</code>, LFH, <code>HeapWalk</code>/<code>HeapValidate</code>). If (2) is fuzzy, redo the lab-1 coalescing replay by hand.</p>
+<p>Before moving on, you should be able to: (1) compute internal waste for a request list and a class table (251 in the experiment); (2) derive permille 334 from holes 128/128/512 and explain the alloc600 failure in one sentence; (3) contrast first-fit, best-fit, segregated and buddy on waste shape; (4) say why golden tests count ops instead of timing; (5) name the Windows witnesses (<code>HeapSize</code>, LFH, <code>HeapWalk</code>/<code>HeapValidate</code>).</p>
+<p>If (2) is fuzzy, redo the lab-1 coalescing replay by hand.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.5: Performance and fragmentation — internal waste, external holes, permille accounting.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -552,6 +563,7 @@ accounting per workload, with counters asserting and timings only informing.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

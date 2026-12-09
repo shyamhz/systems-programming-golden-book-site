@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.9 Lock-Free Concepts: Atomics Without Locks (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.9 · Stop 37 of 169 · <a href="97-producer-consumer.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="99-tls-cancellation.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:22%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Lock-free code replaces blocking locks with hardware atomic operations — above all compare-and-swap (CAS) — so that contending threads make progress by retrying instead of sleeping. This lesson teaches the concepts honestly: what “lock-free” and “wait-free” actually promise, the CAS retry loop, memory ordering as the price of admission, and the classic trapdoors (ABA, torn reads, false sharing). The experiment uses GCC’s <code>__atomic</code> builtins (the C99-portable-enough route this book takes before C11 <code>&lt;stdatomic.h&gt;</code> era code): an atomic-add counter, a hand-rolled CAS-loop counter, and a single-producer/single-consumer ring that passes 100 values with acquire/release handshakes and no lock anywhere.</p>
+<p>Lock-free code replaces blocking locks with hardware atomic operations — above all compare-and-swap (CAS) — so that contending threads make progress by retrying instead of sleeping.</p>
+<p>This lesson teaches the concepts honestly: what “lock-free” and “wait-free” actually promise, the CAS retry loop, memory ordering as the price of admission, and the classic trapdoors (ABA, torn reads, false sharing).</p>
+<p>The experiment uses GCC’s <code>__atomic</code> builtins (the C99-portable-enough route this book takes before C11 <code>&lt;stdatomic.h&gt;</code> era code): an atomic-add counter, a hand-rolled CAS-loop counter, and a single-producer/single-consumer ring that passes 100 values with acquire/release handshakes and no lock anywhere.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.6: races and lost updates — atomics are the surgical answer to exactly the read-modify-write race modelled there.</li>
@@ -194,11 +200,14 @@
 <li><strong>ABA problem</strong>: a value changes A→B→A between your load and CAS; your compare succeeds although the state churned — fatal for pointer structures without hazard techniques.</li>
 </ul>
 <h2 id="bridge-from-48"><a class="header" href="#bridge-from-48">Bridge from 4.8</a></h2>
-<p>The queue of 4.8 blocks producers on full and consumers on empty — correct, simple, and serialised through one mutex. Two questions motivate deleting the lock: can a producer handing to exactly one consumer avoid the mutex entirely? And can counters be incremented without a lock at all? (4.2’s mutex answers “yes, at contention cost”.) Lock-free techniques answer with hardware atomics — and with a new obligation: you now own the memory-ordering reasoning the mutex used to do for you.</p>
+<p>The queue of 4.8 blocks producers on full and consumers on empty — correct, simple, and serialised through one mutex. Two questions motivate deleting the lock: can a producer handing to exactly one consumer avoid the mutex entirely? And can counters be incremented without a lock at all?</p>
+<p>(4.2’s mutex answers “yes, at contention cost”.) Lock-free techniques answer with hardware atomics — and with a new obligation: you now own the memory-ordering reasoning the mutex used to do for you.</p>
 <h2 id="1-atomic-rmw-the-lost-update-cured-without-locks"><a class="header" href="#1-atomic-rmw-the-lost-update-cured-without-locks">1. Atomic RMW: the lost update, cured without locks</a></h2>
 <pre><code class="language-c">__atomic_add_fetch(&amp;counter, 1, __ATOMIC_SEQ_CST);   /* fetch-and-add */
 </code></pre>
-<p><code>__atomic_add_fetch</code> compiles to a single hardware RMW instruction: load, add, store as one indivisible step. Four threads × 20,000 such increments print exactly 80,000 — the same total as 4.2’s mutexed counter, with no lock taken and no thread ever asleep. The hardware guarantees atomicity; <code>__ATOMIC_SEQ_CST</code> additionally guarantees a single global order consistent with program order (the strongest ordering, negligible cost for a fetch-add on x86, more meaningful on ARM). Relaxed ordering would suffice for a pure counter — every increment still lands — which is itself the lesson: choose the weakest ordering that proves your invariant, and be able to say why.</p>
+<p><code>__atomic_add_fetch</code> compiles to a single hardware RMW instruction: load, add, store as one indivisible step. Four threads × 20,000 such increments print exactly 80,000 — the same total as 4.2’s mutexed counter, with no lock taken and no thread ever asleep.</p>
+<p>The hardware guarantees atomicity; <code>__ATOMIC_SEQ_CST</code> additionally guarantees a single global order consistent with program order (the strongest ordering, negligible cost for a fetch-add on x86, more meaningful on ARM).</p>
+<p>Relaxed ordering would suffice for a pure counter — every increment still lands — which is itself the lesson: choose the weakest ordering that proves your invariant, and be able to say why.</p>
 <h2 id="2-the-cas-loop-building-rmw-from-compare-and-swap"><a class="header" href="#2-the-cas-loop-building-rmw-from-compare-and-swap">2. The CAS loop: building RMW from compare-and-swap</a></h2>
 <pre><code class="language-c">long cur = __atomic_load_n(&amp;cas_counter, __ATOMIC_RELAXED);
 for (;;) {
@@ -207,7 +216,8 @@ for (;;) {
         break;          /* cur was refreshed by the failed call */
 }
 </code></pre>
-<p>CAS is the universal atom: fetch-add, stack push, flag-set — all reduce to “load, compute desired, try to install, retry on contention”. Each failed CAS means <em>someone else succeeded</em> (system-wide progress: the definition of lock-free), but an unlucky thread can starve through many retries — lock-free, not wait-free. Four threads run this loop 20,000 times each here: exactly 80,000, with contention visible only as retries. The <code>expected</code> argument’s update-on-failure is the loop’s contract: never reload manually, let the failed CAS hand you the winner’s value.</p>
+<p>CAS is the universal atom: fetch-add, stack push, flag-set — all reduce to “load, compute desired, try to install, retry on contention”. Each failed CAS means <em>someone else succeeded</em> (system-wide progress: the definition of lock-free), but an unlucky thread can starve through many retries — lock-free, not wait-free.</p>
+<p>Four threads run this loop 20,000 times each here: exactly 80,000, with contention visible only as retries. The <code>expected</code> argument’s update-on-failure is the loop’s contract: never reload manually, let the failed CAS hand you the winner’s value.</p>
 <h2 id="3-spsc-ring-happens-before-without-a-mutex"><a class="header" href="#3-spsc-ring-happens-before-without-a-mutex">3. SPSC ring: happens-before without a mutex</a></h2>
 <p>Single-producer/single-consumer changes everything: each index has exactly one writer, so no CAS is needed — only <em>publication discipline</em>:</p>
 <pre><code class="language-c">/* producer (main): slot write, then release-publish the new head */
@@ -253,7 +263,8 @@ LONG prev = _InterlockedExchange(&amp;flag, 1);                /* test-set  */
 </tbody>
 </table>
 </div>
-<p>And C11’s standard spelling — <code>atomic_fetch_add</code>, <code>atomic_compare_exchange_strong</code>, <code>memory_order_acquire/release</code> — is the same API with portable names: when a codebase moves its baseline to C11, the algorithms of §1–3 port unchanged, the builtins merely retire. Windows historically lacked C11 atomics in MSVC’s C mode, which is why <code>Interlocked*</code> remains the seam function; the <em>concepts</em> (CAS loop, acquire/release handoff) are identical on every platform this book targets — only the spelling changes.</p>
+<p>And C11’s standard spelling — <code>atomic_fetch_add</code>, <code>atomic_compare_exchange_strong</code>, <code>memory_order_acquire/release</code> — is the same API with portable names: when a codebase moves its baseline to C11, the algorithms of §1–3 port unchanged, the builtins merely retire.</p>
+<p>Windows historically lacked C11 atomics in MSVC’s C mode, which is why <code>Interlocked*</code> remains the seam function; the <em>concepts</em> (CAS loop, acquire/release handoff) are identical on every platform this book targets — only the spelling changes.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--fetch-add-counter"><a class="header" href="#card-1--fetch-add-counter">Card 1 — fetch-add counter</a></h3>
 <pre><code class="language-c">__atomic_add_fetch(&amp;g_atomic_counter, 1, __ATOMIC_SEQ_CST);
@@ -286,7 +297,9 @@ head = __atomic_load_n(&amp;g_head, __ATOMIC_ACQUIRE);       /* observe */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: four threads fetch-add one counter 20,000 times each — 80,000, no lock. Act B: the same via a hand-rolled CAS loop — 80,000, retries absorbed. Act C: <code>main</code> produces 0..99 through a 16-slot SPSC ring (release-published head, acquire-observed) while a consumer thread pops all 100, spinning with <code>sched_yield</code> between polls; the checksum 4950 is verified after the join. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act A: four threads fetch-add one counter 20,000 times each — 80,000, no lock. Act B: the same via a hand-rolled CAS loop — 80,000, retries absorbed.</p>
+<p>Act C: <code>main</code> produces 0..99 through a 16-slot SPSC ring (release-published head, acquire-observed) while a consumer thread pops all 100, spinning with <code>sched_yield</code> between polls; the checksum 4950 is verified after the join.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.9: lock-free concepts miniature (GCC __atomic builtins).
    A: four threads __atomic_add_fetch one counter: exact total, no lock.
@@ -453,7 +466,8 @@ part4.9 checks=4 failed=0
 <li>Assuming atomics fix <em>logic</em> races: atomic counters don’t make two-step invariants (“check A then set B”) atomic. Multi-word invariants still need a lock (4.2) or a redesigned single-word state.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s hot counters (bytes served, requests in flight) use §1’s fetch-add behind a replacement seam (Part 8 maps it to <code>InterlockedIncrement</code> on Windows); its accept-to-worker handoff is §3’s SPSC pattern generalised to MPSC with a CAS head. BuildForge’s progress counters (Part 18) are §2’s CAS loop. Every lock-free component in this book ships with the three §4 annotations in its header comment: progress class, ordering pairs, ABA answer (“none needed: monotonic counter”). If a component cannot fill those in, it does not ship lock-free — it ships with a mutex (4.2), which is not a defeat but a design.</p>
+<p>ForgeServe’s hot counters (bytes served, requests in flight) use §1’s fetch-add behind a replacement seam (Part 8 maps it to <code>InterlockedIncrement</code> on Windows); its accept-to-worker handoff is §3’s SPSC pattern generalised to MPSC with a CAS head. BuildForge’s progress counters (Part 18) are §2’s CAS loop.</p>
+<p>Every lock-free component in this book ships with the three §4 annotations in its header comment: progress class, ordering pairs, ABA answer (“none needed: monotonic counter”). If a component cannot fill those in, it does not ship lock-free — it ships with a mutex (4.2), which is not a defeat but a design.</p>
 <h2 id="production-readiness-checklist--lock-free-components-progress-ordering-and-aba-proofs"><a class="header" href="#production-readiness-checklist--lock-free-components-progress-ordering-and-aba-proofs">Production readiness checklist — lock-free components: progress, ordering, and ABA proofs</a></h2>
 <p>Lock-free is a claim about progress under contention, and this book’s rule (§Production notes) is
 blunt: a component that cannot fill in progress class, ordering pairs, and the ABA answer does not
@@ -496,12 +510,12 @@ choice without touching callers. Ordering changes are never a runtime toggle —
 acquire/release ↔ relaxed changes the proof, so it is a code change requiring the ARM evidence
 again. Never mix two ordering regimes for one publication path across a rollback boundary.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain fetch-add vs the CAS loop and which progress class each gives; (2) walk the SPSC publish/observe pair and name the ordering each side needs; (3) state why counters dodge ABA but pointer stacks do not; (4) say when spinning is legitimate and when it is livelock; (5) map the three experiment operations to <code>Interlocked*</code> calls. If (2) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) explain fetch-add vs the CAS loop and which progress class each gives; (2) walk the SPSC publish/observe pair and name the ordering each side needs; (3) state why counters dodge ABA but pointer stacks do not; (4) say when spinning is legitimate and when it is livelock; (5) map the three experiment operations to <code>Interlocked*</code> calls.</p>
+<p>If (2) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.9: Lock-Free Concepts: Atomics Without Locks — fetch-add, CAS loops, and acquire/release handoff.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -554,6 +568,7 @@ again. Never mix two ordering regimes for one publication path across a rollback
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

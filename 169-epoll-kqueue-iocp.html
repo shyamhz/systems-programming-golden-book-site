@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.3 epoll, kqueue, poll &amp; IOCP (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.3 · Stop 107 of 169 · <a href="168-loop-anatomy.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="170-timers.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:63%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Four demultiplexers, four philosophies. <code>poll</code> is the POSIX baseline: hand the kernel an array every time, get readiness back. <code>epoll</code> (Linux) keeps a persistent interest list in the kernel and returns only what is ready — and offers the sharpest tool in the box, edge-triggered notification. <code>kqueue</code> (BSD/macOS) generalises the idea into filters over almost anything a kernel can notice, with registration and waiting fused into one call. IOCP (Windows) changes the question entirely: it is not readiness at all, but completed work (§14.1’s proactor). This lesson fact-checks all four against their primary manuals, proves the two epoll behaviours that actually bite — level-triggered persistence after a partial read, edge-triggered silence until the next edge — and gives you the selection table Part 6’s server chapters assume.</p>
+<p>Four demultiplexers, four philosophies. <code>poll</code> is the POSIX baseline: hand the kernel an array every time, get readiness back. <code>epoll</code> (Linux) keeps a persistent interest list in the kernel and returns only what is ready — and offers the sharpest tool in the box, edge-triggered notification. <code>kqueue</code> (BSD/macOS) generalises the idea into filters over almost anything a kernel can notice, with registration and waiting fused into one call.</p>
+<p>IOCP (Windows) changes the question entirely: it is not readiness at all, but completed work (§14.1’s proactor). This lesson fact-checks all four against their primary manuals, proves the two epoll behaviours that actually bite — level-triggered persistence after a partial read, edge-triggered silence until the next edge — and gives you the selection table Part 6’s server chapters assume.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 14.1: reactor vs proactor framing; IOCP appears there as the proactor and here as an API.</li>
@@ -195,7 +200,8 @@
 <li><strong><code>WSAPoll</code></strong>: Winsock’s poll-shaped call — sockets only, no pipes/files, which is why it cannot host a general fd reactor on Windows.</li>
 </ul>
 <h2 id="bridge-from-142"><a class="header" href="#bridge-from-142">Bridge from 14.2</a></h2>
-<p>14.2’s loop called <code>poll(fds, …, timeout)</code> once per iteration and rebuilt the array by hand. That is exactly right at three sources and exactly wrong at thirty thousand: <code>poll</code> copies the whole array in and scans it out, every iteration, whether or not anything changed. <code>epoll</code> and <code>kqueue</code> exist to move the interest list into the kernel once. IOCP exists to answer a different bottleneck. This lesson is the demultiplexer catalogue the rest of Part 14 draws from.</p>
+<p>14.2’s loop called <code>poll(fds, …, timeout)</code> once per iteration and rebuilt the array by hand. That is exactly right at three sources and exactly wrong at thirty thousand: <code>poll</code> copies the whole array in and scans it out, every iteration, whether or not anything changed. <code>epoll</code> and <code>kqueue</code> exist to move the interest list into the kernel once.</p>
+<p>IOCP exists to answer a different bottleneck. This lesson is the demultiplexer catalogue the rest of Part 14 draws from.</p>
 <h2 id="1-poll-the-portable-baseline-honestly-costed"><a class="header" href="#1-poll-the-portable-baseline-honestly-costed">1. <code>poll</code>: the portable baseline, honestly costed</a></h2>
 <p>Fact-checked against <code>poll(2)</code> (man-pages 6.19; POSIX.1-2024). The call is <code>poll(struct pollfd *fds, nfds_t nfds, int timeout)</code>; each entry is <code>{int fd; short events; short revents;}</code>. Semantics worth encoding in muscle memory:</p>
 <ul>
@@ -216,11 +222,17 @@
 <li>Closing removes interest only when the <em>last</em> reference to the open file description closes (<code>epoll(7)</code> Q&amp;A): a dup’d or forked fd keeps events flowing to the instance. <code>EPOLL_CTL_DEL</code> before close/dup is the disciplined order. Registering the same (fd, description) twice yields <code>EEXIST</code>; two instances may watch one fd independently.</li>
 </ul>
 <h2 id="3-kqueue-filters-one-fused-call-bsds-generalisation"><a class="header" href="#3-kqueue-filters-one-fused-call-bsds-generalisation">3. <code>kqueue</code>: filters, one fused call, BSD’s generalisation</a></h2>
-<p>Fact-checked against <code>kqueue(2)</code> (FreeBSD 15.1, 24 January 2026; the same page serves the macOS lineage). <code>kevent(kq, changelist, nchanges, eventlist, nevents, timeout)</code> <em>registers and waits in one call</em>: changelist entries are applied before any pending events are read. A kevent is identified by the <em>(ident, filter)</em> pair — one unique entry per kqueue — and built with <code>EV_SET(kev, ident, filter, flags, fflags, data, udata)</code>.</p>
-<p>The filter catalogue is the lesson: <code>EVFILT_READ</code>/<code>EVFILT_WRITE</code> (data = bytes available / space available; <code>EV_EOF</code> on disconnect, possibly alongside pending data), <code>EVFILT_TIMER</code> (§14.4), <code>EVFILT_VNODE</code> (file events Part 7 leans on), <code>EVFILT_PROC</code>, <code>EVFILT_SIGNAL</code>, <code>EVFILT_USER</code> (a pure software trigger, <code>NOTE_TRIGGER</code>). Flags that map onto reactor duties: <code>EV_ADD</code> (add-or-modify, auto-enable), <code>EV_DELETE</code>, <code>EV_CLEAR</code> (edge-style reset after retrieval — several filters set it internally), <code>EV_ONESHOT</code> (deliver once, then delete), <code>EV_DISPATCH</code> (disable after delivery; re-enable with <code>EV_ENABLE</code>), <code>EV_RECEIPT</code> (force <code>EV_ERROR</code> reports for bulk registration). Timeout is a <code>timespec*</code>: NULL waits forever, a zero timespec is a poll, <code>nevents == 0</code> applies changes and returns immediately. Multiple triggers aggregate into one kevent; close(fd) deletes its kevents.</p>
+<p>Fact-checked against <code>kqueue(2)</code> (FreeBSD 15.1, 24 January 2026; the same page serves the macOS lineage). <code>kevent(kq, changelist, nchanges, eventlist, nevents, timeout)</code> <em>registers and waits in one call</em>: changelist entries are applied before any pending events are read.</p>
+<p>A kevent is identified by the <em>(ident, filter)</em> pair — one unique entry per kqueue — and built with <code>EV_SET(kev, ident, filter, flags, fflags, data, udata)</code>.</p>
+<p>The filter catalogue is the lesson: <code>EVFILT_READ</code>/<code>EVFILT_WRITE</code> (data = bytes available / space available; <code>EV_EOF</code> on disconnect, possibly alongside pending data), <code>EVFILT_TIMER</code> (§14.4), <code>EVFILT_VNODE</code> (file events Part 7 leans on), <code>EVFILT_PROC</code>, <code>EVFILT_SIGNAL</code>, <code>EVFILT_USER</code> (a pure software trigger, <code>NOTE_TRIGGER</code>).</p>
+<p>Flags that map onto reactor duties: <code>EV_ADD</code> (add-or-modify, auto-enable), <code>EV_DELETE</code>, <code>EV_CLEAR</code> (edge-style reset after retrieval — several filters set it internally), <code>EV_ONESHOT</code> (deliver once, then delete), <code>EV_DISPATCH</code> (disable after delivery; re-enable with <code>EV_ENABLE</code>), <code>EV_RECEIPT</code> (force <code>EV_ERROR</code> reports for bulk registration).</p>
+<p>Timeout is a <code>timespec*</code>: NULL waits forever, a zero timespec is a poll, <code>nevents == 0</code> applies changes and returns immediately. Multiple triggers aggregate into one kevent; close(fd) deletes its kevents.</p>
 <p>NetBSD-flavoured notes for portable code: <code>kqueue1</code> mirrors <code>kqueuex</code>’s <code>KQUEUE_CLOEXEC</code>; a kqueue is <em>not</em> inherited across ordinary <code>fork</code> (the fd index is dead in the child) unless created with <code>KQUEUE_CPONFORK</code> — the exact opposite trap from epoll’s dup semantics. BSD is reactor-shaped like Linux; the difference is expressiveness per call, not the pattern.</p>
 <h2 id="4-iocp-the-proactor-demultiplexer-recap-with-the-api-filled-in"><a class="header" href="#4-iocp-the-proactor-demultiplexer-recap-with-the-api-filled-in">4. IOCP: the proactor demultiplexer (recap with the API filled in)</a></h2>
-<p>Microsoft Learn’s “I/O Completion Ports” page is the primary source. <code>CreateIoCompletionPort</code> creates the port (with the concurrency value: max runnable handler threads) and associates handles. Overlapped operations — <code>ReadFile</code>, <code>WSARecv</code>, <code>AcceptEx</code>, <code>ConnectNamedPipe</code>, <code>ReadDirectoryChangesW</code>, and friends — are initiated per-operation with an <code>OVERLAPPED</code> block; on completion a packet queues FIFO. <code>GetQueuedCompletionStatus(port, &amp;bytes, &amp;key, &amp;overlapped, timeout)</code> dequeues: byte count, your completion key, your overlapped context, and the buffers already filled. Threads block in that call rather than on individual operations; wake order is LIFO among waiters; a thread first calling GQCS binds to that port until it exits or switches. <code>PostQueuedCompletionStatus</code> injects application packets through the same queue. Handles must support overlapped I/O; the port dies when every reference closes; modern moderate-concurrency code uses <code>CreateThreadpoolIo</code>, which is IOCP with managed threads.</p>
+<p>Microsoft Learn’s “I/O Completion Ports” page is the primary source. <code>CreateIoCompletionPort</code> creates the port (with the concurrency value: max runnable handler threads) and associates handles.</p>
+<p>Overlapped operations — <code>ReadFile</code>, <code>WSARecv</code>, <code>AcceptEx</code>, <code>ConnectNamedPipe</code>, <code>ReadDirectoryChangesW</code>, and friends — are initiated per-operation with an <code>OVERLAPPED</code> block; on completion a packet queues FIFO. <code>GetQueuedCompletionStatus(port, &amp;bytes, &amp;key, &amp;overlapped, timeout)</code> dequeues: byte count, your completion key, your overlapped context, and the buffers already filled.</p>
+<p>Threads block in that call rather than on individual operations; wake order is LIFO among waiters; a thread first calling GQCS binds to that port until it exits or switches. <code>PostQueuedCompletionStatus</code> injects application packets through the same queue.</p>
+<p>Handles must support overlapped I/O; the port dies when every reference closes; modern moderate-concurrency code uses <code>CreateThreadpoolIo</code>, which is IOCP with managed threads.</p>
 <p>Selection guidance, frozen from the table in §3/lessons 14.1–14.2:</p>
 <div class="table-wrapper">
 <table>
@@ -237,7 +249,9 @@
 </table>
 </div>
 <h2 id="5-the-windows-twin-wsapoll-is-not-poll"><a class="header" href="#5-the-windows-twin-wsapoll-is-not-poll">5. The Windows twin: <code>WSAPoll</code> is not <code>poll</code></a></h2>
-<p><code>WSAPoll</code> (Winsock) mirrors <code>poll</code>’s array shape for <em>socket</em> handles only: no pipes, files, consoles, or timerfds-equivalents ride in its array, and there is no cross-platform fd namespace to unify. A codebase that must run its reactor on Windows therefore either (a) restricts reactor sources to sockets and uses <code>WSAPoll</code>, with pipes/signals/timers entering via worker threads that post to a queue, or (b) implements the backend as IOCP and translates completions into reactor-shaped callbacks (§14.1, §14.7). Pretending <code>WSAPoll</code> is <code>poll</code> with a different name is the classic portability bug: it compiles, links, and then cannot express the program’s own control sources.</p>
+<p><code>WSAPoll</code> (Winsock) mirrors <code>poll</code>’s array shape for <em>socket</em> handles only: no pipes, files, consoles, or timerfds-equivalents ride in its array, and there is no cross-platform fd namespace to unify.</p>
+<p>A codebase that must run its reactor on Windows therefore either (a) restricts reactor sources to sockets and uses <code>WSAPoll</code>, with pipes/signals/timers entering via worker threads that post to a queue, or (b) implements the backend as IOCP and translates completions into reactor-shaped callbacks (§14.1, §14.7).</p>
+<p>Pretending <code>WSAPoll</code> is <code>poll</code> with a different name is the classic portability bug: it compiles, links, and then cannot express the program’s own control sources.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--register-once-wait-by-pointer-epoll-lt"><a class="header" href="#card-1--register-once-wait-by-pointer-epoll-lt">Card 1 — register once, wait by pointer (epoll LT)</a></h3>
 <pre><code class="language-c">ev.events = EPOLLIN; ev.data.ptr = &amp;slot[i];
@@ -280,7 +294,8 @@ n = kevent(kq, ch, 1, evl, 8, &amp;zero_ts);        /* zero_ts = poll */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>One <code>epoll</code> instance, two level-triggered sources (pipe + socketpair) whose <code>data.ptr</code> carries slot indices; then a level-triggered partial-read proof; then a fresh instance proving edge-triggered silence and re-arming on the next write. All waits use timeout 0; ET fds are nonblocking. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>One <code>epoll</code> instance, two level-triggered sources (pipe + socketpair) whose <code>data.ptr</code> carries slot indices; then a level-triggered partial-read proof; then a fresh instance proving edge-triggered silence and re-arming on the next write. All waits use timeout 0; ET fds are nonblocking.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 14.3: epoll miniature (the poll/kqueue/IOCP contrast is in
    the lesson text; this experiment proves the Linux facts).
@@ -475,7 +490,8 @@ part14.3 checks=6 failed=0
 <li>On Windows, feeding <code>WSAPoll</code> a pipe or file handle and debugging the error return for a week.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6 lineage) standardises on <code>epoll</code> LT in its Linux backend: the forgiving semantics, no drain-loop tax, and <code>data.ptr</code> contexts that survive reasoning about lifetimes. ET is reserved for measured hot paths behind §14.2 budgets. TailForge’s core (§14.7) uses <code>poll</code> because its source count is tiny and its targets include systems without <code>epoll</code> — the §1 cost model made concrete. <code>kqueue</code>’s vnode/user filters make it the BSD backend of choice wherever file-change and software-trigger sources must ride the same wait.</p>
+<p>ForgeServe (Part 6 lineage) standardises on <code>epoll</code> LT in its Linux backend: the forgiving semantics, no drain-loop tax, and <code>data.ptr</code> contexts that survive reasoning about lifetimes. ET is reserved for measured hot paths behind §14.2 budgets.</p>
+<p>TailForge’s core (§14.7) uses <code>poll</code> because its source count is tiny and its targets include systems without <code>epoll</code> — the §1 cost model made concrete. <code>kqueue</code>’s vnode/user filters make it the BSD backend of choice wherever file-change and software-trigger sources must ride the same wait.</p>
 <h2 id="production-readiness-checklist--demultiplexer-backend-costed-at-the-shipped-source-count"><a class="header" href="#production-readiness-checklist--demultiplexer-backend-costed-at-the-shipped-source-count">Production readiness checklist — demultiplexer backend costed at the shipped source count</a></h2>
 <p>Beyond the Production notes above, <code>poll</code> vs <code>epoll</code> (LT/ET) vs <code>kqueue</code> vs IOCP is a measured choice at a stated source count. “epoll is faster” without the count is not evidence.</p>
 <div class="table-wrapper">
@@ -506,12 +522,12 @@ part14.3 checks=6 failed=0
 </ol>
 <p>Rollback / containment: backend selection (poll/epoll/kqueue/ IOCP) sits behind the 14.7 core’s collect step, so rollback is a backend flag with no state migration — registrations are runtime-only. Never half-apply: switching LT→ET without the drain loop, or ET→LT while keeping drain budgets tuned for ET, each change both halves together and re-measure.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the LT and ET contracts and the drain rule; (2) explain <code>EPOLLONESHOT</code> re-arming and the <code>EEXIST</code> registration rule; (3) describe <code>kevent</code>’s fused changelist/eventlist call and name three non-socket filters; (4) state why <code>WSAPoll</code> cannot host a general reactor; (5) pick a demultiplexer for five given scenarios from the §4 table. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) recite the LT and ET contracts and the drain rule; (2) explain <code>EPOLLONESHOT</code> re-arming and the <code>EEXIST</code> registration rule; (3) describe <code>kevent</code>’s fused changelist/eventlist call and name three non-socket filters; (4) state why <code>WSAPoll</code> cannot host a general reactor; (5) pick a demultiplexer for five given scenarios from the §4 table.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.3: epoll, kqueue, poll &amp; IOCP — four demultiplexers, one collect phase.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -564,6 +580,7 @@ part14.3 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

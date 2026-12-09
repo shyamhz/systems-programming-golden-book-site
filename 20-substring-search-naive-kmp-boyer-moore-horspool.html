@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--174-substring-search-naive-kmp--boyer-moore-horspool-hand-traced-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--174-substring-search-naive-kmp--boyer-moore-horspool-hand-traced-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 17 · Lesson 17.4 · Stop 127 of 169 · <a href="19-essential-c-string-functions-and-danger-cards.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="21-rolling-hash-and-multi-pattern-matching.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:75%"></span></div>
+
 <p><strong>Prerequisites:</strong> 17.2 Slices &amp; cursors · 17.3 <code>strstr</code> danger card · 0.4 Arrays &amp; strings.</p>
 <p><strong>New words in this lesson</strong> — <em>haystack</em> (the long text being searched) · <em>needle</em> (the short pattern you are looking for) · <em>alignment / window</em> (one candidate position where the needle might start) · <em>mismatch</em> (first differing byte at an alignment) · <em>shift</em> (how far to slide the needle after a mismatch) · <em>prefix function</em> <code>pi</code> (for each position, the longest proper prefix of the needle that is also a suffix ending there) · <em>bad-character shift</em> (skip-table rule in Boyer-Moore-Horspool).</p>
 <p><strong>Bridge:</strong> in 17.3 you met <code>strstr</code> as a black box with a sharp contract. This lesson opens the box: you will hand-trace the three algorithms every serious <code>strstr</code> is built from, count their comparisons, and learn when each one wins. TailForge’s log scanner (Part 19) uses exactly this machinery to spot <code>ERROR</code> in a stream.</p>
@@ -192,7 +196,8 @@ alignment 2 (window abc vs hay[2..4]=abc): a=a, b=b, c=c all match (3 compares)
 </code></pre>
 <p>Two lessons hide in that tiny trace: (1) after a mismatch at alignment 0, the first two matched bytes (<code>ab</code>) are thrown away even though the haystack’s next alignment could have reused them — that waste is what KMP eliminates; (2) most alignments die on the first byte, which is why the naive search is often fast in practice despite its scary worst case.</p>
 <h2 id="2-the-worst-case-and-why-it-matters"><a class="header" href="#2-the-worst-case-and-why-it-matters">2. The worst case, and why it matters</a></h2>
-<p>Feed the naive search a haystack of a thousand <code>a</code>s ending in <code>b</code>, and a needle of a hundred <code>a</code>s ending in <code>b</code>. Every alignment matches ~100 bytes before failing on the last one: roughly 1000 × 100 = 100,000 compares to find (or miss) one spot. Grow both and the cost grows as the <em>product</em> — this is the <code>O(n × m)</code> worst case. <code>O(·)</code> simply means ‘how the work grows when the input grows’; you met the idea in Part 0’s performance notes and Part 9’s profiling.</p>
+<p>Feed the naive search a haystack of a thousand <code>a</code>s ending in <code>b</code>, and a needle of a hundred <code>a</code>s ending in <code>b</code>. Every alignment matches ~100 bytes before failing on the last one: roughly 1000 × 100 = 100,000 compares to find (or miss) one spot.</p>
+<p>Grow both and the cost grows as the <em>product</em> — this is the <code>O(n × m)</code> worst case. <code>O(·)</code> simply means ‘how the work grows when the input grows’; you met the idea in Part 0’s performance notes and Part 9’s profiling.</p>
 <p>Attackers know this: a crafted log file fed to a naive scanner is a denial-of-service (Part 10). Production scanners therefore pick an algorithm whose worst case they can state. The next two sections give you two different guarantees.</p>
 <h2 id="3-kmp-never-step-the-haystack-backwards"><a class="header" href="#3-kmp-never-step-the-haystack-backwards">3. KMP: never step the haystack backwards</a></h2>
 <p>KMP (Knuth–Morris–Pratt, 1977) precomputes, for the needle alone, a <strong>prefix function</strong> <code>pi</code>: for each needle position, the length of the longest <em>proper</em> prefix of the needle that is also a suffix ending at that position. ‘Proper’ means shorter than the whole prefix — you are looking for self-overlap inside the needle itself.</p>
@@ -205,9 +210,11 @@ why: pos2 'a' reuses prefix 'a' -&gt; 1; pos3 'b' extends 'ab' -&gt; 2;
      pos4 'a' extends 'aba' -&gt; 3; pos5 'c' breaks it, no prefix
      ends in 'c' -&gt; 0; pos6 'a' restarts -&gt; 1
 </code></pre>
-<p>The search rule: when a mismatch occurs after <code>k</code> matched bytes, fall back to <code>pi[k-1]</code> matched bytes instead of restarting at 0 — the haystack pointer <strong>never moves backwards</strong>: a mismatched byte may be re-compared against shorter prefixes after a fallback, so the literal compare count can exceed <code>n</code> (22 compares on the 13-byte §Verbatim killer), but the total is still <code>O(n + m)</code> guaranteed, even on the §2 killer input. The same table is your streaming superpower: between chunks (17.2) you only carry over <code>k</code>, the length of the partial match — no rescanning, no carry-over buffer of raw bytes for the pattern side.</p>
+<p>The search rule: when a mismatch occurs after <code>k</code> matched bytes, fall back to <code>pi[k-1]</code> matched bytes instead of restarting at 0 — the haystack pointer <strong>never moves backwards</strong>: a mismatched byte may be re-compared against shorter prefixes after a fallback, so the literal compare count can exceed <code>n</code> (22 compares on the 13-byte §Verbatim killer), but the total is still <code>O(n + m)</code> guaranteed, even on the §2 killer input.</p>
+<p>The same table is your streaming superpower: between chunks (17.2) you only carry over <code>k</code>, the length of the partial match — no rescanning, no carry-over buffer of raw bytes for the pattern side.</p>
 <h2 id="4-boyer-moore-horspool-dare-to-skip"><a class="header" href="#4-boyer-moore-horspool-dare-to-skip">4. Boyer-Moore-Horspool: dare to skip</a></h2>
-<p>BMH takes the opposite bet: compare the needle <strong>backwards</strong> (last byte first), and after a mismatch, shift by more than 1 using a <strong>bad-character skip table</strong> built from the needle. For each byte value, the table stores the distance from that byte’s <em>last occurrence in the needle (excluding the final byte)</em> to the needle’s end; bytes not in the needle skip the whole needle length.</p>
+<p>BMH takes the opposite bet: compare the needle <strong>backwards</strong> (last byte first), and after a mismatch, shift by more than 1 using a <strong>bad-character skip table</strong> built from the needle.</p>
+<p>For each byte value, the table stores the distance from that byte’s <em>last occurrence in the needle (excluding the final byte)</em> to the needle’s end; bytes not in the needle skip the whole needle length.</p>
 <p>Hand-trace — haystack <code>xxababacayy</code>, needle <code>ababaca</code> (<code>m = 7</code>):</p>
 <pre><code>skip table (last occurrence excluding final 'a'): a-&gt;2, b-&gt;3, c-&gt;1, others-&gt;7
   (a last at index 4 -&gt; 6-4=2; b at 3 -&gt; 3; c at 5 -&gt; 1)
@@ -543,7 +550,6 @@ part of the wrapper contract, versioned with it).</p>
 <li>Why can KMP cross a 17.2 chunk boundary carrying only one integer, while naive search cannot?</li>
 <li><em>Your turn:</em> modify the experiment to find the <em>second</em> occurrence of <code>the</code> in <code>the quick brown fox jumps over the lazy dog</code> by resuming after the first match. Verify it prints 31.</li>
 </ol>
-<p>|—|—|—|</p>
 <ul>
 <li><input disabled="" type="checkbox"> 17.4 done — I hand-traced naive, KMP pi, and a BMH shift, and can state each worst case</li>
 </ul>
@@ -599,6 +605,7 @@ part of the wrapper contract, versioned with it).</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

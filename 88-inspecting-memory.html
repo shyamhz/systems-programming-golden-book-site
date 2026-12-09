@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,10 +176,18 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 3.5 Inspecting Memory (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 3 · Lesson 3.5 · Stop 27 of 169 · <a href="87-mmap-mapviewoffile.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="89-debugging-memory.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:16%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>You cannot fix what you cannot see, and in C the memory is mostly invisible by design: no runtime tells you an object’s size, alignment, or which mapping owns a pointer. Inspection is therefore a <em>discipline</em> with three ladders. First, <strong>the object ladder</strong>: <code>sizeof</code>, <code>offsetof</code>, padding rules, and byte-level reads (through <code>unsigned char *</code> or <code>memcpy</code>) that let you look at your own data without aliasing lies — the experiment proves offset monotonicity, member coverage, and endianness classification from the bytes themselves. Second, <strong>the process ladder</strong>: your own address-space map (<code>/proc/self/maps</code>), resident-vs-virtual accounting (<code>VmSize</code>/<code>VmRSS</code>, <code>getrusage</code>), the program break, and even <code>/proc/self/mem</code> — reading your own bytes back through the kernel, heap and stack alike. Third, <strong>the system ladder</strong> (3.6’s debuggers, Part 9’s profilers): maps of <em>other</em> processes, <code>pmap</code>, <code>vmmap</code>, <code>VirtualQueryEx</code> walks, where privilege, raciness, and snapshot inconsistency become the lesson.</p>
-<p>Every act here is asserted as a relationship — present, positive, increasing, matching — never as a raw address or size, for the same reason 3.1–3.4 never printed one: addresses are ASLR-rolled dice. What <em>is</em> invariant, and what production diagnostics actually print, is shape: how many mappings exist, whether RSS moved after the touch, whether the bytes at a computed offset are the bytes you wrote. The heap label that vanishes under ASan (the experiment’s maps act counts lines and <code>rw</code> permissions, pointedly <em>not</em> the <code>[heap]</code> pathname) is the emblem: inspectors see what the allocator/kernel chose to show, and a good engineer reads the construction, not just the output.</p>
+<p>You cannot fix what you cannot see, and in C the memory is mostly invisible by design: no runtime tells you an object’s size, alignment, or which mapping owns a pointer. Inspection is therefore a <em>discipline</em> with three ladders.</p>
+<p>First, <strong>the object ladder</strong>: <code>sizeof</code>, <code>offsetof</code>, padding rules, and byte-level reads (through <code>unsigned char *</code> or <code>memcpy</code>) that let you look at your own data without aliasing lies — the experiment proves offset monotonicity, member coverage, and endianness classification from the bytes themselves.</p>
+<p>Second, <strong>the process ladder</strong>: your own address-space map (<code>/proc/self/maps</code>), resident-vs-virtual accounting (<code>VmSize</code>/<code>VmRSS</code>, <code>getrusage</code>), the program break, and even <code>/proc/self/mem</code> — reading your own bytes back through the kernel, heap and stack alike.</p>
+<p>Third, <strong>the system ladder</strong> (3.6’s debuggers, Part 9’s profilers): maps of <em>other</em> processes, <code>pmap</code>, <code>vmmap</code>, <code>VirtualQueryEx</code> walks, where privilege, raciness, and snapshot inconsistency become the lesson.</p>
+<p>Every act here is asserted as a relationship — present, positive, increasing, matching — never as a raw address or size, for the same reason 3.1–3.4 never printed one: addresses are ASLR-rolled dice.</p>
+<p>What <em>is</em> invariant, and what production diagnostics actually print, is shape: how many mappings exist, whether RSS moved after the touch, whether the bytes at a computed offset are the bytes you wrote.</p>
+<p>The heap label that vanishes under ASan (the experiment’s maps act counts lines and <code>rw</code> permissions, pointedly <em>not</em> the <code>[heap]</code> pathname) is the emblem: inspectors see what the allocator/kernel chose to show, and a good engineer reads the construction, not just the output.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 3.1–3.4: heap arenas vs mmap blocks, stack regions, demand paging — inspection names each of those regions in the map.</li>
@@ -197,7 +206,8 @@
 <li><strong>Pss</strong>: proportional set size (<code>smaps</code>): shared pages divided fairly among their mappers — the honest capacity number (§3.3 Pitfalls).</li>
 </ul>
 <h2 id="bridge-from-34"><a class="header" href="#bridge-from-34">Bridge from 3.4</a></h2>
-<p>3.4 ended with a file you could read through a pointer. This lesson asks the neighbouring questions: <em>where</em> does that pointer live in the map, what else shares the page, how much of the mapping is actually resident, and what do the bytes at an offset look like when you stop trusting the type system and just read them? The map you learned to create in 3.3–3.4 is the map you now learn to read.</p>
+<p>3.4 ended with a file you could read through a pointer. This lesson asks the neighbouring questions: <em>where</em> does that pointer live in the map, what else shares the page, how much of the mapping is actually resident, and what do the bytes at an offset look like when you stop trusting the type system and just read them?</p>
+<p>The map you learned to create in 3.3–3.4 is the map you now learn to read.</p>
 <h2 id="1-the-object-ladder-layout-padding-and-honest-byte-reads"><a class="header" href="#1-the-object-ladder-layout-padding-and-honest-byte-reads">1. The object ladder: layout, padding, and honest byte reads</a></h2>
 <p>Portable C99 inspection primitives (all <code>&lt;stddef.h&gt;</code>/<code>&lt;string.h&gt;</code>):</p>
 <pre><code class="language-c">offsetof(struct S, member)          /* byte offset of a member */
@@ -205,17 +215,24 @@ sizeof(type) / sizeof expr          /* object sizes */
 memcpy(bytes, &amp;value, sizeof value);/* alias-safe byte view */
 unsigned char *p = (unsigned char *)&amp;obj; /* char access is always legal */
 </code></pre>
-<p>The experiment’s <code>layout_probe { char c; double d; int i; char e; }</code> asserts the two shape laws that hold on every ABI this book targets: member offsets strictly increase with declaration, and <code>sizeof</code> covers the last member’s end — padding lives in the gaps (before <code>d</code> for its alignment, after <code>e</code> for the struct’s own). What the experiment deliberately does <em>not</em> print is the offsets themselves: <code>offsetof(d)</code> is 8 on x86-64 Linux, 4 on 32-bit x86, something else under <code>#pragma pack</code> — a relationship-grade fact (“padding exists here because alignment demands it”), not a constant to code against. (C99 has no <code>_Alignof</code>; that keyword is C11. The C99-era probe is the modulo test on a known-aligned member, or <code>sizeof</code> arithmetic on single-member probes.)</p>
-<p>Endianness is inspected the same honest way: copy <code>0x01020304u</code>’s bytes out with <code>memcpy</code> and classify — <code>endian-little=1</code> on this host, <code>endian-classified=1</code> as the portable assertion (little XOR big). A <code>union { uint32_t v; unsigned char b[4]; }</code> probe is the classic spelling; <code>memcpy</code> is the aliasing-proof one and the one sanitizers (UBSan’s object-size/alignment checks) never quarrel with. Direct <code>int*</code>→<code>char*</code> punning is legal (character types may alias anything), but <code>int*</code>→<code>double*</code> reinterpretation is not — 3.6 weaponises that distinction.</p>
+<p>The experiment’s <code>layout_probe { char c; double d; int i; char e; }</code> asserts the two shape laws that hold on every ABI this book targets: member offsets strictly increase with declaration, and <code>sizeof</code> covers the last member’s end — padding lives in the gaps (before <code>d</code> for its alignment, after <code>e</code> for the struct’s own).</p>
+<p>What the experiment deliberately does <em>not</em> print is the offsets themselves: <code>offsetof(d)</code> is 8 on x86-64 Linux, 4 on 32-bit x86, something else under <code>#pragma pack</code> — a relationship-grade fact (“padding exists here because alignment demands it”), not a constant to code against. (C99 has no <code>_Alignof</code>; that keyword is C11.</p>
+<p>The C99-era probe is the modulo test on a known-aligned member, or <code>sizeof</code> arithmetic on single-member probes.)</p>
+<p>Endianness is inspected the same honest way: copy <code>0x01020304u</code>’s bytes out with <code>memcpy</code> and classify — <code>endian-little=1</code> on this host, <code>endian-classified=1</code> as the portable assertion (little XOR big).</p>
+<p>A <code>union { uint32_t v; unsigned char b[4]; }</code> probe is the classic spelling; <code>memcpy</code> is the aliasing-proof one and the one sanitizers (UBSan’s object-size/alignment checks) never quarrel with.</p>
+<p>Direct <code>int*</code>→<code>char*</code> punning is legal (character types may alias anything), but <code>int*</code>→<code>double*</code> reinterpretation is not — 3.6 weaponises that distinction.</p>
 <h2 id="2-the-process-ladder-maps-status-usage-break"><a class="header" href="#2-the-process-ladder-maps-status-usage-break">2. The process ladder: maps, status, usage, break</a></h2>
 <p><strong><code>/proc/self/maps</code></strong> (Linux; the experiment’s Act A): one line per VMA — <code>address-range perms offset dev inode pathname</code>, perms like <code>rwxp</code> (read/write/execute/private; <code>s</code> = shared). Counting lines and <code>rw</code> lines is fully deterministic; the pathname column (<code>[heap]</code>, <code>[stack]</code>, <code>[vdso]</code>, library paths) is not — ASan’s allocator maps its heap without the <code>[heap]</code> label (see the prototype reality in §Pitfalls), so the experiment asserts presence and permissions, never labels. <code>/proc/self/smaps</code> enriches each VMA (<code>Size</code>, <code>Rss</code>, <code>Pss</code>, <code>Shared_*</code>, <code>Private_*</code>, <code>Dirty</code>, <code>Swap</code>) — read <code>Pss</code> for capacity, <code>Private_Dirty</code> for “pages only I dirtied”. macOS answers with <code>vmmap &lt;pid&gt;</code> and Mach VM region APIs; FreeBSD with <code>procstat -v</code> / <code>kinfo_vm</code> — same questions, different furniture (table in §5).</p>
 <p><strong><code>/proc/self/status</code></strong> (Act B): <code>VmSize</code> (virtual — includes untouched demand pages, §3.3) and <code>VmRSS</code> (resident — only touched frames). The experiment touches a 4 MiB block with <code>memset</code> <em>before</em> opening status, and both read positive — the touch is what converts virtual promise into resident fact. Order matters; an untouched allocation moves <code>VmSize</code> (if the arena grows) but not <code>VmRSS</code>. <code>getrusage(RUSAGE_SELF)</code> (Act B2) is the portable witness: <code>ru_maxrss</code> is a <em>peak</em> (monotone high-water mark, never shrinks), in KiB on Linux/BSD and <strong>bytes on macOS</strong> — normalise by platform or compare only <code>&gt; 0</code> / deltas within one host, as the experiment does.</p>
 <p><strong><code>sbrk(0)</code></strong> (Act E) returns the current break without moving it — on glibc the heap arena’s top. A 3.1 small <code>malloc</code> moves it; a large mmap-backed one does not (§3.1 §2) — the map, again, tells the truth better than the break does. (Declaration needs <code>_DEFAULT_SOURCE</code> on glibc under strict feature macros; the experiment defines it and says so in a comment.)</p>
 <h2 id="3-procselfmem-reading-yourself-through-the-kernel"><a class="header" href="#3-procselfmem-reading-yourself-through-the-kernel">3. <code>/proc/self/mem</code>: reading yourself through the kernel</a></h2>
-<p>The most disorienting inspector: <code>open("/proc/self/mem", O_RDONLY)</code> then <code>pread(fd, buf, n, (off_t)addr)</code> — the file offset <em>is</em> a virtual address, and the kernel copies from your own address space (same-process access bypasses the ptrace-attach dance that inspecting <em>other</em> processes requires; Yama <code>ptrace_scope</code> still governs other (target) processes — Part 9). Act C writes two distinct stamps — one into a heap buffer, one into a stack buffer — and reads both back through <code>/proc/self/mem</code>, matching byte-exact under plain and sanitised builds alike. Under ASan the stack stamp lives in ASan’s instrumented frame; the kernel-level read sees the real bytes the instrumentation wrote. That is the deep point: <code>/proc/self/mem</code> (and debuggers, next lesson) observe the <em>machine’s</em> memory, beneath every runtime’s bookkeeping.</p>
+<p>The most disorienting inspector: <code>open("/proc/self/mem", O_RDONLY)</code> then <code>pread(fd, buf, n, (off_t)addr)</code> — the file offset <em>is</em> a virtual address, and the kernel copies from your own address space (same-process access bypasses the ptrace-attach dance that inspecting <em>other</em> processes requires; Yama <code>ptrace_scope</code> still governs other (target) processes — Part 9).</p>
+<p>Act C writes two distinct stamps — one into a heap buffer, one into a stack buffer — and reads both back through <code>/proc/self/mem</code>, matching byte-exact under plain and sanitised builds alike. Under ASan the stack stamp lives in ASan’s instrumented frame; the kernel-level read sees the real bytes the instrumentation wrote.</p>
+<p>That is the deep point: <code>/proc/self/mem</code> (and debuggers, next lesson) observe the <em>machine’s</em> memory, beneath every runtime’s bookkeeping.</p>
 <p>Rules of engagement: read-only in production diagnostics; never write through it into a live process you care about (3.6’s debugger writes are deliberate, breakpoint-sized, and synchronised); expect <code>EIO</code> for unmapped or guard addresses; and remember the read is a snapshot — a racing writer makes it a smear, not a picture (§Pitfalls).</p>
 <h2 id="4-initial-stack-objects-argv-and-environ"><a class="header" href="#4-initial-stack-objects-argv-and-environ">4. Initial-stack objects: <code>argv</code> and <code>environ</code></a></h2>
-<p>Before <code>main</code>, the kernel/libc placed <code>argv</code> strings and the environment on the initial stack (3.2 §3) and pointed <code>envp</code>/<code>environ</code> at them. Act E verifies <code>argv[0]</code> is a readable non-empty string, that <code>envp</code> is present (possibly to zero entries under <code>env -i</code> — presence of the pointer is the claim, not its contents), and that <code>argv[0]</code>’s address is distinct from a live local — initial-stack strings live above the initial frames, a layout fact debuggers and <code>proc</code> maps both expose (the stack VMA’s top pages). <code>auxv</code> (<code>getauxval(AT_PAGESZ)</code>, glibc/BSD) is the same idea for machine facts like page size and hardware capabilities — query it instead of hard-coding, exactly like §3.3’s <code>sysconf</code>.</p>
+<p>Before <code>main</code>, the kernel/libc placed <code>argv</code> strings and the environment on the initial stack (3.2 §3) and pointed <code>envp</code>/<code>environ</code> at them.</p>
+<p>Act E verifies <code>argv[0]</code> is a readable non-empty string, that <code>envp</code> is present (possibly to zero entries under <code>env -i</code> — presence of the pointer is the claim, not its contents), and that <code>argv[0]</code>’s address is distinct from a live local — initial-stack strings live above the initial frames, a layout fact debuggers and <code>proc</code> maps both expose (the stack VMA’s top pages). <code>auxv</code> (<code>getauxval(AT_PAGESZ)</code>, glibc/BSD) is the same idea for machine facts like page size and hardware capabilities — query it instead of hard-coding, exactly like §3.3’s <code>sysconf</code>.</p>
 <h2 id="5-the-windows-twin-virtualqueryex-walks-and-counter-apis"><a class="header" href="#5-the-windows-twin-virtualqueryex-walks-and-counter-apis">5. The Windows twin: <code>VirtualQueryEx</code> walks and counter APIs</a></h2>
 <div class="table-wrapper">
 <table>
@@ -504,7 +521,8 @@ part3.5 checks=8 failed=0
 <li><strong>Hard-coded layout constants.</strong> Offsets and endianness are ABI facts to classify (Act D), not numbers to bake into formats — wire formats store bytes explicitly (Part 6) precisely because <code>sizeof(struct)</code> is not a protocol.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) ships a <code>/debug/memory</code> endpoint distilled from this lesson: own-map summary (VMA count, <code>rw</code> regions), <code>VmSize</code>/<code>VmRSS</code>/<code>Pss</code> rollup, <code>ru_maxrss</code> peak, per-arena sizes from Part 11’s bookkeeping where procfs is unavailable (containerised macOS/BSD, Windows <code>VirtualQueryEx</code> walk instead). TailForge’s crash handler (3.6) snapshots the same fields into the core-adjacent report. The standing rule for operators: a memory report without the touch-order caveat (§2) and the unit of every counter (§Pitfalls) is decoration, not diagnostics.</p>
+<p>ForgeServe (Part 6) ships a <code>/debug/memory</code> endpoint distilled from this lesson: own-map summary (VMA count, <code>rw</code> regions), <code>VmSize</code>/<code>VmRSS</code>/<code>Pss</code> rollup, <code>ru_maxrss</code> peak, per-arena sizes from Part 11’s bookkeeping where procfs is unavailable (containerised macOS/BSD, Windows <code>VirtualQueryEx</code> walk instead).</p>
+<p>TailForge’s crash handler (3.6) snapshots the same fields into the core-adjacent report. The standing rule for operators: a memory report without the touch-order caveat (§2) and the unit of every counter (§Pitfalls) is decoration, not diagnostics.</p>
 <h2 id="production-readiness-checklist--memory-evidence-units-touch-order-and-honest-counters"><a class="header" href="#production-readiness-checklist--memory-evidence-units-touch-order-and-honest-counters">Production readiness checklist — memory evidence: units, touch order, and honest counters</a></h2>
 <p>The lesson’s ladder is only production-useful if every number it emits carries its unit and its
 caveat. A dashboard built from unlabelled counters is decoration (§Production notes) and, worse, a
@@ -548,7 +566,6 @@ deprecate it in the schema — do not silently redefine it under the same name.<
 <ul>
 <li><input disabled="" type="checkbox"> 3.5: Inspecting memory — object layout, process maps and counters, self-memory reads, and the cross-platform walk.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -601,6 +618,7 @@ deprecate it in the schema — do not silently redefine it under the same name.<
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

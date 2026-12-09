@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,10 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 15.5 Toolchain Discipline in C (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 15 · Lesson 15.5 · Stop 116 of 169 · <a href="177-cli-daemon-hardening.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="179-portability-patterns.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:69%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A C program is not finished when it compiles on your machine; it is finished when the <em>toolchain contract</em> — language standard, warning policy, sanitizer policy, feature-test macros — is written down, enforced in the build, and visible from inside the running program. This lesson treats the toolchain as part of the API: the experiment prints the exact dialect it was built under (<code>__STDC_VERSION__</code> prints <code>199901</code> under the pinned <code>-std=c99</code> build), proves compile-time invariants with the C99 typedef-array assert idiom, replaces the classic double-evaluating <code>MAX</code> macro with type-visible functions, and uses three C99 features (<code>restrict</code>, compound literals, designated initializers) that strict <code>-std=c99 -Wpedantic</code> accepts precisely because they are standard, not extensions.
-Toolchain discipline has four gears. Pin the dialect (<code>-std=c99</code>, no silent drift to the compiler’s default dialect). Promote warnings to errors (<code>-Wall -Wextra -Wpedantic -Werror</code>) so the compiler’s review is never optional. Run sanitizers (ASan/UBSan) in test builds, not as a hope. And assert your platform assumptions at compile time, so a port to a target where <code>int</code> is 16 bits or <code>char</code> is not 8 bits fails loudly in the build log instead of quietly in the field.
+<p>A C program is not finished when it compiles on your machine; it is finished when the <em>toolchain contract</em> — language standard, warning policy, sanitizer policy, feature-test macros — is written down, enforced in the build, and visible from inside the running program.</p>
+<p>This lesson treats the toolchain as part of the API: the experiment prints the exact dialect it was built under (<code>__STDC_VERSION__</code> prints <code>199901</code> under the pinned <code>-std=c99</code> build), proves compile-time invariants with the C99 typedef-array assert idiom, replaces the classic double-evaluating <code>MAX</code> macro with type-visible functions, and uses three C99 features (<code>restrict</code>, compound literals, designated initializers) that strict <code>-std=c99 -Wpedantic</code> accepts precisely because they are standard, not extensions.
+Toolchain discipline has four gears. Pin the dialect (<code>-std=c99</code>, no silent drift to the compiler’s default dialect). Promote warnings to errors (<code>-Wall -Wextra -Wpedantic -Werror</code>) so the compiler’s review is never optional. Run sanitizers (ASan/UBSan) in test builds, not as a hope.</p>
+<p>And assert your platform assumptions at compile time, so a port to a target where <code>int</code> is 16 bits or <code>char</code> is not 8 bits fails loudly in the build log instead of quietly in the field.
 The miniature demonstrates the <em>observable</em> half of that contract from inside <code>main</code>: version macros, type sizes, endian detection, one-evaluation semantics you can count. The rest — the exact command lines — is spelled out below and in the verified-experiment header, because a discipline you cannot copy-paste is a discipline nobody keeps.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -197,7 +203,8 @@ The miniature demonstrates the <em>observable</em> half of that contract from in
 <li><strong>Single evaluation</strong>: a function’s arguments are evaluated exactly once at the call — the property macros cannot promise.</li>
 </ul>
 <h2 id="bridge-from-154"><a class="header" href="#bridge-from-154">Bridge from 15.4</a></h2>
-<p>15.4’s parser was written to strict C99 because the <em>next</em> platform (Windows, no <code>getopt_long</code>) was already in view. This lesson generalises that instinct: every line in Part 15 so far compiled clean under <code>-std=c99 -Wall -Wextra -Wpedantic -Werror</code> with ASan/UBSan, and reran byte-identically. That is not fastidiousness — it is how a codebase stays portable (15.6), reviewable (15.3), and honest about its assumptions. The experiment now turns the build flags themselves into printed, asserted facts.</p>
+<p>15.4’s parser was written to strict C99 because the <em>next</em> platform (Windows, no <code>getopt_long</code>) was already in view. This lesson generalises that instinct: every line in Part 15 so far compiled clean under <code>-std=c99 -Wall -Wextra -Wpedantic -Werror</code> with ASan/UBSan, and reran byte-identically.</p>
+<p>That is not fastidiousness — it is how a codebase stays portable (15.6), reviewable (15.3), and honest about its assumptions. The experiment now turns the build flags themselves into printed, asserted facts.</p>
 <h2 id="1-compile-time-asserts-in-c99-the-typedef-trick"><a class="header" href="#1-compile-time-asserts-in-c99-the-typedef-trick">1. Compile-time asserts in C99: the typedef trick</a></h2>
 <pre><code class="language-c">typedef char ct_char_is_8bits[(CHAR_BIT == 8) ? 1 : -1];
 typedef char ct_int_at_least_16bits[(sizeof(int) &gt;= 2) ? 1 : -1];
@@ -433,7 +440,8 @@ part15.5 checks=7 failed=0
 <li>Assuming <code>long</code> is 64-bit because this Linux box says so: LP64 vs LLP64 makes <code>sizeof(long)</code> the least portable number in the experiment’s printout (§2).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Pin it in the build system (Part 8.5), not in a README nobody’s CI reads: <code>CMAKE_C_STANDARD 99</code> with extensions off, <code>-Wall -Wextra -Wpedantic -Werror</code> (or <code>/W4 /WX</code>), a sanitizer configuration in CI, and a <code>--version</code>-style diagnostic (15.4’s parser gains a <code>--version</code> that prints the §2 evidence) for field reports. TailForge/ForgeServe/BuildForge all carry this contract from their first commit; Part 16’s test discipline assumes a build that has already said no to warnings, extensions, and unchecked memory.</p>
+<p>Pin it in the build system (Part 8.5), not in a README nobody’s CI reads: <code>CMAKE_C_STANDARD 99</code> with extensions off, <code>-Wall -Wextra -Wpedantic -Werror</code> (or <code>/W4 /WX</code>), a sanitizer configuration in CI, and a <code>--version</code>-style diagnostic (15.4’s parser gains a <code>--version</code> that prints the §2 evidence) for field reports.</p>
+<p>TailForge/ForgeServe/BuildForge all carry this contract from their first commit; Part 16’s test discipline assumes a build that has already said no to warnings, extensions, and unchecked memory.</p>
 <h2 id="production-readiness-checklist--pinned-toolchain-reproducible-evidence-and-the-signing-stage"><a class="header" href="#production-readiness-checklist--pinned-toolchain-reproducible-evidence-and-the-signing-stage">Production readiness checklist — pinned toolchain, reproducible evidence and the signing stage</a></h2>
 <p>This is the build/release gate for Part 15. A release is not the binary a developer happened to build; it is a pinned toolchain, a documented flag set, a reproducible or honestly-non-reproducible claim, an inventory of what went in, and a signature verified outside the machine that made it.</p>
 <div class="table-wrapper">
@@ -471,7 +479,6 @@ which log proves which claim without interviewing the author.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 15.5: Toolchain discipline — dialect pinned, warnings as errors, C99 asserts, sanitizers in policy.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -524,6 +531,7 @@ which log proves which claim without interviewing the author.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

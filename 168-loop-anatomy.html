@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.2 Loop Anatomy (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.2 · Stop 106 of 169 · <a href="167-reactor-proactor.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="169-epoll-kqueue-iocp.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:63%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>An event loop is not a <code>while</code> with a <code>poll</code> inside it; it is a small machine with named phases, and most production bugs are phase bugs — a timer checked before dispatch, a deferred job run recursively inside a callback, a ready list mutated while it is being walked. This lesson dissects the canonical iteration — <strong>collect, dispatch, timers, posted jobs</strong> — and proves the order with a log string instead of asserting it in prose. The experiment chains two pipes (source A’s callback wakes source B in the <em>next</em> iteration), fires a virtual timer on tick 2, and runs one deferred job after dispatch in the same iteration. The resulting log <code>C1TPC2TF</code> is the loop’s fingerprint: if your iteration cannot produce and explain such a string, you do not yet know what your loop does between polls.</p>
+<p>An event loop is not a <code>while</code> with a <code>poll</code> inside it; it is a small machine with named phases, and most production bugs are phase bugs — a timer checked before dispatch, a deferred job run recursively inside a callback, a ready list mutated while it is being walked.</p>
+<p>This lesson dissects the canonical iteration — <strong>collect, dispatch, timers, posted jobs</strong> — and proves the order with a log string instead of asserting it in prose.</p>
+<p>The experiment chains two pipes (source A’s callback wakes source B in the <em>next</em> iteration), fires a virtual timer on tick 2, and runs one deferred job after dispatch in the same iteration.</p>
+<p>The resulting log <code>C1TPC2TF</code> is the loop’s fingerprint: if your iteration cannot produce and explain such a string, you do not yet know what your loop does between polls.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 14.1: reactor vs proactor — this lesson dissects the reactor loop’s interior.</li>
@@ -194,19 +201,27 @@
 <li><strong>Snapshot rule</strong>: handlers may register/unregister sources during dispatch; the current snapshot is consulted, and stale entries are detected by a live flag (§14.3’s event-cache pitfall).</li>
 </ul>
 <h2 id="bridge-from-141"><a class="header" href="#bridge-from-141">Bridge from 14.1</a></h2>
-<p>14.1’s reactor loop was four lines long and already contained every phase in miniature: poll (collect), callbacks that read (dispatch), and an empty poll that ended it. Real loops add timers and deferred work, and the phases start to interact — a callback that writes to another source must not expect same-iteration delivery; a timer that posts a job must not run it before dispatch finishes. This lesson makes the phases explicit, ordered, and observable.</p>
+<p>14.1’s reactor loop was four lines long and already contained every phase in miniature: poll (collect), callbacks that read (dispatch), and an empty poll that ended it.</p>
+<p>Real loops add timers and deferred work, and the phases start to interact — a callback that writes to another source must not expect same-iteration delivery; a timer that posts a job must not run it before dispatch finishes. This lesson makes the phases explicit, ordered, and observable.</p>
 <h2 id="1-collect-wait-once-snapshot-everything"><a class="header" href="#1-collect-wait-once-snapshot-everything">1. Collect: wait once, snapshot everything</a></h2>
 <p>Fact-checked against <code>poll(2)</code> (man-pages 6.19): <code>poll</code> returns the count of <code>pollfd</code> entries whose <code>revents</code> is nonzero, or 0 on timeout expiry; <code>-1</code> means wait indefinitely, <code>0</code> means return immediately. The collect phase of a disciplined loop therefore looks like:</p>
 <pre><code class="language-c">n = poll(pf, nsrc, timeout_ms);     /* timeout from nearest deadline, §14.4 */
 if (n &lt; 0 &amp;&amp; errno == EINTR) continue;   /* signal: re-collect, not an event */
 </code></pre>
-<p>Two rules protect the snapshot. First, <strong>copy results before dispatch</strong>: <code>epoll_wait</code>’s manual page warns explicitly about event caches — if event #47’s handler closes the descriptor of event #13, the cached array still says “ready”; the handler must consult a removed/closed flag or a generation counter before touching entry #13. Second, <strong>registration changes apply next collect</strong>: a source added mid-dispatch joins the <em>next</em> snapshot; a source removed mid-dispatch is skipped via its live flag in the current one. The experiment’s chain (A’s callback writes to B) is the benign form of this rule: B was already registered, its byte simply arrives too late for this collect, so B fires in iteration 2. That is not a bug; it is the phase semantics working as designed.</p>
+<p>Two rules protect the snapshot. First, <strong>copy results before dispatch</strong>: <code>epoll_wait</code>’s manual page warns explicitly about event caches — if event #47’s handler closes the descriptor of event #13, the cached array still says “ready”; the handler must consult a removed/closed flag or a generation counter before touching entry #13.</p>
+<p>Second, <strong>registration changes apply next collect</strong>: a source added mid-dispatch joins the <em>next</em> snapshot; a source removed mid-dispatch is skipped via its live flag in the current one.</p>
+<p>The experiment’s chain (A’s callback writes to B) is the benign form of this rule: B was already registered, its byte simply arrives too late for this collect, so B fires in iteration 2. That is not a bug; it is the phase semantics working as designed.</p>
 <h2 id="2-dispatch-bounded-work-per-source-in-order"><a class="header" href="#2-dispatch-bounded-work-per-source-in-order">2. Dispatch: bounded work per source, in order</a></h2>
 <p>Dispatch order is a policy decision disguised as a loop. Registration order (the experiment’s choice) is predictable and testable; fd order is accidental; priority order (listeners before clients) is a latency feature. Whichever you choose, assert it — the experiment’s log digit sequence <code>1</code> then <code>2</code> across iterations encodes both the order and the next-iteration delivery.</p>
-<p>The second dispatch rule is the <strong>work budget</strong>: a handler must not drain a fast source forever while others starve. Level-triggered readiness makes this easy to get wrong in the safe direction (you will be re-notified next collect) and edge-triggered (§14.3) makes it dangerous in the other (you must drain to <code>EAGAIN</code> or stop forever). The production compromise (level-triggered/<code>poll</code> only): loop each handler until <code>EAGAIN</code>/EOF or a byte/item budget, whichever comes first, and let the next collect re-report leftovers — under edge triggering there is no re-report, so a budget stop before <code>EAGAIN</code> strands buffered data until new input arrives and the drain-to-<code>EAGAIN</code> rule above governs. EOF handling belongs here too: <code>POLLHUP</code> with buffered data means “read returns data, then 0” — dispatch drains first, <em>then</em> treats the zero read as close.</p>
+<p>The second dispatch rule is the <strong>work budget</strong>: a handler must not drain a fast source forever while others starve. Level-triggered readiness makes this easy to get wrong in the safe direction (you will be re-notified next collect) and edge-triggered (§14.3) makes it dangerous in the other (you must drain to <code>EAGAIN</code> or stop forever).</p>
+<p>The production compromise (level-triggered/<code>poll</code> only): loop each handler until <code>EAGAIN</code>/EOF or a byte/item budget, whichever comes first, and let the next collect re-report leftovers — under edge triggering there is no re-report, so a budget stop before <code>EAGAIN</code> strands buffered data until new input arrives and the drain-to-<code>EAGAIN</code> rule above governs.</p>
+<p>EOF handling belongs here too: <code>POLLHUP</code> with buffered data means “read returns data, then 0” — dispatch drains first, <em>then</em> treats the zero read as close.</p>
 <h2 id="3-timers-and-posted-jobs-the-two-phases-beginners-merge"><a class="header" href="#3-timers-and-posted-jobs-the-two-phases-beginners-merge">3. Timers and posted jobs: the two phases beginners merge</a></h2>
-<p>The timer phase runs <em>after</em> dispatch for a reason: a timer that fires into a half-dispatched snapshot can reorder observable effects nondeterministically. Its jobs are (a) fire due timers in deadline order, (b) recompute the next collect timeout from the nearest remaining deadline. §14.4 builds the timer list; here the virtual tick (iteration number) stands in for <code>clock_gettime(CLOCK_MONOTONIC)</code> so firing is exact.</p>
-<p>The posted-jobs phase exists to break recursion. Callbacks that need follow-up work — “after this read, re-post / reschedule / notify” — enqueue a job instead of running it inline. The phase drains the queue <em>in the same iteration, after timers</em>, with its own budget so a self-posting job cannot spin the loop (a job that re-posts itself goes to the next iteration’s queue: swap the lists at phase start). The experiment’s <code>P</code> sits after <code>T</code> for exactly this reason: dispatch produced the job, timers ran, then the job ran — all in iteration 1, none of it recursive.</p>
+<p>The timer phase runs <em>after</em> dispatch for a reason: a timer that fires into a half-dispatched snapshot can reorder observable effects nondeterministically.</p>
+<p>Its jobs are (a) fire due timers in deadline order, (b) recompute the next collect timeout from the nearest remaining deadline. §14.4 builds the timer list; here the virtual tick (iteration number) stands in for <code>clock_gettime(CLOCK_MONOTONIC)</code> so firing is exact.</p>
+<p>The posted-jobs phase exists to break recursion. Callbacks that need follow-up work — “after this read, re-post / reschedule / notify” — enqueue a job instead of running it inline.</p>
+<p>The phase drains the queue <em>in the same iteration, after timers</em>, with its own budget so a self-posting job cannot spin the loop (a job that re-posts itself goes to the next iteration’s queue: swap the lists at phase start).</p>
+<p>The experiment’s <code>P</code> sits after <code>T</code> for exactly this reason: dispatch produced the job, timers ran, then the job ran — all in iteration 1, none of it recursive.</p>
 <p>Also in this phase family: <strong>signal handling</strong>. The §2.5/§14.7 pattern turns signals into bytes on a self-pipe so they enter through the ordinary collect. A naked <code>EINTR</code> retry (above) is the minimal version; the self-pipe is the version that survives busy loops.</p>
 <h2 id="4-termination-and-idleness-ending-without-guessing"><a class="header" href="#4-termination-and-idleness-ending-without-guessing">4. Termination and idleness: ending without guessing</a></h2>
 <p>A loop needs three honest exits, none of them “run forever and hope”:</p>
@@ -217,7 +232,10 @@ if (n &lt; 0 &amp;&amp; errno == EINTR) continue;   /* signal: re-collect, not a
 </ul>
 <p>The idle corollary: when no deadline exists, collect blocks forever; when one exists, timeout is its distance; never poll-with-0 in a spin (§14.4 computes this exactly). Busy-waiting “just in case” burns a core and still misses the ordering guarantees above.</p>
 <h2 id="5-the-windows-twin-same-phases-packet-shaped-collect"><a class="header" href="#5-the-windows-twin-same-phases-packet-shaped-collect">5. The Windows twin: same phases, packet-shaped collect</a></h2>
-<p>In an IOCP loop the collect is <code>GetQueuedCompletionStatus</code> (blocking, or with the <code>dwMilliseconds</code> timeout parameter set from the nearest timer; a timer thread may also <code>PostQueuedCompletionStatus</code> to inject a wakeup). Dispatch is the completion handler running on a pool thread; the <strong>concurrency value</strong> set at <code>CreateIoCompletionPort</code> time is the kernel-enforced work budget made literal — at most that many workers run handlers concurrently, the rest wait. Posted jobs are simply more packets: <code>PostQueuedCompletionStatus</code> with a distinguished completion key is the idiom for “deferred work” and for shutdown. The phase <em>order</em> discipline (finish the current packet, then timers, then posted) survives intact; only the thread that performs each phase changes. POSIX reactor code and IOCP code that both respect collect→dispatch→timers→posted are translatable; code that merges phases is not.</p>
+<p>In an IOCP loop the collect is <code>GetQueuedCompletionStatus</code> (blocking, or with the <code>dwMilliseconds</code> timeout parameter set from the nearest timer; a timer thread may also <code>PostQueuedCompletionStatus</code> to inject a wakeup).</p>
+<p>Dispatch is the completion handler running on a pool thread; the <strong>concurrency value</strong> set at <code>CreateIoCompletionPort</code> time is the kernel-enforced work budget made literal — at most that many workers run handlers concurrently, the rest wait.</p>
+<p>Posted jobs are simply more packets: <code>PostQueuedCompletionStatus</code> with a distinguished completion key is the idiom for “deferred work” and for shutdown. The phase <em>order</em> discipline (finish the current packet, then timers, then posted) survives intact; only the thread that performs each phase changes.</p>
+<p>POSIX reactor code and IOCP code that both respect collect→dispatch→timers→posted are translatable; code that merges phases is not.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--one-canonical-iteration-posix-reactor"><a class="header" href="#card-1--one-canonical-iteration-posix-reactor">Card 1 — one canonical iteration (POSIX reactor)</a></h3>
 <pre><code class="language-c">for (;;) {
@@ -418,7 +436,8 @@ part14.2 checks=6 failed=0
 <li>Polling with timeout 0 in a <code>for(;;)</code> as an idle strategy: §4’s quiescence rules exist to replace exactly this.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Every server built in later parts (ForgeServe’s reactor in Part 6’s lineage, TailForge’s core in §14.7) is this iteration with different handlers. When a bug report says “sometimes the timer runs before the read it was supposed to follow,” the fix is never in the handler — it is a phase boundary that was merged. Instrument loops with a phase counter in debug builds; the <code>C1TPC2TF</code> trick costs one buffer and makes ordering regressions fail tests instead of flaking them.</p>
+<p>Every server built in later parts (ForgeServe’s reactor in Part 6’s lineage, TailForge’s core in §14.7) is this iteration with different handlers. When a bug report says “sometimes the timer runs before the read it was supposed to follow,” the fix is never in the handler — it is a phase boundary that was merged.</p>
+<p>Instrument loops with a phase counter in debug builds; the <code>C1TPC2TF</code> trick costs one buffer and makes ordering regressions fail tests instead of flaking them.</p>
 <h2 id="production-readiness-checklist--loop-phases-bounded-so-one-source-cannot-tax-the-rest"><a class="header" href="#production-readiness-checklist--loop-phases-bounded-so-one-source-cannot-tax-the-rest">Production readiness checklist — loop phases bounded so one source cannot tax the rest</a></h2>
 <p>Beyond the Production notes above, phase order is an observable contract (the <code>C1TPC2TF</code> log). Shipping means that log, its bounds, and its latency budget come from measurement.</p>
 <div class="table-wrapper">
@@ -447,14 +466,14 @@ part14.2 checks=6 failed=0
 <li>Inline-recursion drill: A’s callback dispatches B directly. Expected signal: log collapses to one iteration (<code>C12T…</code>). Pass = shipped loop defers B to the next collect; fail = any same-iteration handler-to-handler dispatch.</li>
 <li>Unbounded-repost drill: job re-posts itself without the swap rule. Expected signal: posted phase never ends. Pass = swap + budget in the shipped build, with the deferral counter incrementing in the drill.</li>
 </ol>
-<p>Rollback / containment: phase discipline is internal — no persisted state — so rollback is reverting the loop build; keep the phase log/counters in both versions so behaviour is comparable across the revert. Never half-apply: do not merge the timer and posted phases “temporarily”; that merge is the bug class, and a flag that enables it must default off and name its risk in the release notes.</p>
+<p>Rollback / containment: phase discipline is internal — no persisted state — so rollback is reverting the loop build; keep the phase log/counters in both versions so behaviour is comparable across the revert.</p>
+<p>Never half-apply: do not merge the timer and posted phases “temporarily”; that merge is the bug class, and a flag that enables it must default off and name its risk in the release notes.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
 <p>Before moving on, you should be able to: (1) recite the four phases and what each is forbidden to do; (2) explain why B fires in iteration 2, not iteration 1; (3) state the snapshot rule for handlers that register/unregister sources; (4) give the three honest loop exits; (5) map each phase onto its IOCP equivalent. If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.2: Loop Anatomy — collect, dispatch, timers, posted jobs, in that order.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -507,6 +526,7 @@ part14.2 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

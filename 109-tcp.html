@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.3 TCP (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.3 · Stop 48 of 169 · <a href="108-socket-lifecycle-winsock.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="110-udp.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:28%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>TCP gives you a <strong>byte stream</strong>: an ordered, reliable, two-way pipe between two endpoints, with <em>no</em> record boundaries. Bytes you <code>send</code> in two calls may arrive in one <code>recv</code>; bytes you <code>send</code> in one call may arrive in three. The order and the total content are guaranteed; the chunking is not — chunking belongs to the network, the kernel buffers, and the scheduler. Every correct TCP program therefore wraps the raw calls in two helpers, <code>send_all</code> (loop until every byte is out) and <code>read_exact</code> (loop until exactly <em>n</em> bytes are in), and frames its messages explicitly (lengths, delimiters) above the stream. <code>shutdown(SHUT_WR)</code> adds the stream’s one extra grace: a half-close that sends EOF while the other direction stays open.</p>
+<p>TCP gives you a <strong>byte stream</strong>: an ordered, reliable, two-way pipe between two endpoints, with <em>no</em> record boundaries. Bytes you <code>send</code> in two calls may arrive in one <code>recv</code>; bytes you <code>send</code> in one call may arrive in three.</p>
+<p>The order and the total content are guaranteed; the chunking is not — chunking belongs to the network, the kernel buffers, and the scheduler.</p>
+<p>Every correct TCP program therefore wraps the raw calls in two helpers, <code>send_all</code> (loop until every byte is out) and <code>read_exact</code> (loop until exactly <em>n</em> bytes are in), and frames its messages explicitly (lengths, delimiters) above the stream. <code>shutdown(SHUT_WR)</code> adds the stream’s one extra grace: a half-close that sends EOF while the other direction stays open.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.2: the listener recipe — this lesson’s server half is <code>socket</code>/<code>bind</code>/<code>listen</code> followed by <code>accept</code>, its client half <code>socket</code>/<code>connect</code>.</li>
@@ -196,7 +202,8 @@
 <li><strong>Segment</strong>: one TCP packet’s payload chunk as carried by IP; segmentation is the network’s business, invisible by design.</li>
 </ul>
 <h2 id="bridge-from-62"><a class="header" href="#bridge-from-62">Bridge from 6.2</a></h2>
-<p>6.2 ended with a passive socket and nothing flowing. <code>listen</code> only <em>queues</em> handshake completions; <code>accept</code> is where a connection becomes yours to read and write. This lesson puts data through that accepted socket: a forked server child reads exactly ten bytes however they arrive, answers in two sends, and observes the client’s half-close as a clean <code>recv == 0</code>. Everything HTTP needs (6.10) is a framing discipline built on exactly this exchange.</p>
+<p>6.2 ended with a passive socket and nothing flowing. <code>listen</code> only <em>queues</em> handshake completions; <code>accept</code> is where a connection becomes yours to read and write.</p>
+<p>This lesson puts data through that accepted socket: a forked server child reads exactly ten bytes however they arrive, answers in two sends, and observes the client’s half-close as a clean <code>recv == 0</code>. Everything HTTP needs (6.10) is a framing discipline built on exactly this exchange.</p>
 <h2 id="1-connection-establishment-connect-and-accept"><a class="header" href="#1-connection-establishment-connect-and-accept">1. Connection establishment: <code>connect</code> and <code>accept</code></a></h2>
 <p>Fact-checked against <code>accept(2)</code> (man-pages 6.19) and the <code>socket(2)</code> family:</p>
 <pre><code class="language-c">int connect(int sockfd, const struct sockaddr *addr, socklen_t addrlen);
@@ -310,7 +317,9 @@ close(conn);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A forked child is the server: <code>accept</code>, <code>read_exact</code> 10 bytes, reply <code>"echo:ping-"</code> + <code>"forge"</code> in two sends, then block in <code>recv</code> until the client’s half-close makes it return <code>0</code> (exit <code>73</code>). The parent connects to the ephemeral port, sends <code>"ping-"</code> and <code>"forge"</code> as two sends, <code>read_exact</code>s the 15-byte reply, then <code>shutdown(SHUT_WR)</code>. <code>SIGPIPE</code> is ignored process-wide. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun; the port is asserted nonzero, never printed as a value.</p>
+<p>A forked child is the server: <code>accept</code>, <code>read_exact</code> 10 bytes, reply <code>"echo:ping-"</code> + <code>"forge"</code> in two sends, then block in <code>recv</code> until the client’s half-close makes it return <code>0</code> (exit <code>73</code>).</p>
+<p>The parent connects to the ephemeral port, sends <code>"ping-"</code> and <code>"forge"</code> as two sends, <code>read_exact</code>s the 15-byte reply, then <code>shutdown(SHUT_WR)</code>. <code>SIGPIPE</code> is ignored process-wide.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun; the port is asserted nonzero, never printed as a value.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.3: TCP stream miniature on loopback.
    Child accepts, reads exactly 10 bytes (however TCP segments
@@ -501,7 +510,8 @@ part6.3 checks=4 failed=0
 <li>Assuming <code>accept</code>’d sockets inherit the listener’s flags: set <code>O_NONBLOCK</code>/cloexec explicitly on the accepted socket (6.7, 6.9).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s connection handler (6.12) is this lesson’s child, grown up: <code>read_exact</code>-style header loop to the blank line, <code>send_all</code> replies, <code>Connection: close</code> delimits the end. The <code>shutdown</code> discovery matters there too: a worker that half-closes its write side after responding can still drain a pipelined request — the courteous way to end a stream without a RST. And <code>SIGPIPE</code>, ignored once at process start, is the cheapest insurance a server can buy.</p>
+<p>ForgeServe’s connection handler (6.12) is this lesson’s child, grown up: <code>read_exact</code>-style header loop to the blank line, <code>send_all</code> replies, <code>Connection: close</code> delimits the end.</p>
+<p>The <code>shutdown</code> discovery matters there too: a worker that half-closes its write side after responding can still drain a pipelined request — the courteous way to end a stream without a RST. And <code>SIGPIPE</code>, ignored once at process start, is the cheapest insurance a server can buy.</p>
 <h2 id="production-readiness-checklist--tcp-stream-half-close-and-sigpipe"><a class="header" href="#production-readiness-checklist--tcp-stream-half-close-and-sigpipe">Production readiness checklist — TCP stream, half-close, and <code>SIGPIPE</code></a></h2>
 <p>The <code>## Production notes</code> above place this handler shape inside ForgeServe; this adds gates for the two silent corruptors: short I/O treated as complete, and close treated as half-close.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -533,12 +543,12 @@ part6.3 checks=4 failed=0
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
 <p>Ship stream-behaviour changes (<code>Connection: close</code>, half-close-then-drain) as a protocol-visible change with the client fixture suite (6.10) green on both sides. Rollback = previous binary behind the same listener handoff as 6.2; in-flight connections are drained or timed out, never force-reset by a half-applied close-path change.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state TCP’s three guarantees and the one non-guarantee (boundaries); (2) explain why <code>connect</code> can return before <code>accept</code> is called; (3) write <code>send_all</code>/<code>read_exact</code> from memory, including <code>EINTR</code>; (4) distinguish <code>shutdown(SHUT_WR)</code> from <code>close()</code> and predict the child’s <code>recv</code> result; (5) describe the <code>SIGPIPE</code> death and its two POSIX defences, plus why Windows needs neither. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state TCP’s three guarantees and the one non-guarantee (boundaries); (2) explain why <code>connect</code> can return before <code>accept</code> is called; (3) write <code>send_all</code>/<code>read_exact</code> from memory, including <code>EINTR</code>; (4) distinguish <code>shutdown(SHUT_WR)</code> from <code>close()</code> and predict the child’s <code>recv</code> result; (5) describe the <code>SIGPIPE</code> death and its two POSIX defences, plus why Windows needs neither.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.3: TCP — an ordered byte stream: loop past short I/O, frame above it.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -591,6 +601,7 @@ part6.3 checks=4 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 1.1 Open, Read &amp; Write (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 1 · Lesson 1.1 · Stop 9 of 169 · <a href="69-separate-compilation.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="71-partial-io.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:5%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A program never touches a file directly — it holds a <strong>file descriptor</strong> (POSIX) or a <strong>handle</strong> (Windows): a small kernel ticket that says “this byte stream, at this offset, in this access mode”. <code>open</code>/<code>CreateFileW</code> mint the ticket, <code>read</code>/<code>write</code> (or <code>ReadFile</code>/<code>WriteFile</code>) move bytes through it, and <code>close</code>/<code>CloseHandle</code> return it. Everything in Part 1 is variations on that one lifecycle; this lesson runs it end to end, twice — once per platform family, with the same semantics.</p>
+<p>A program never touches a file directly — it holds a <strong>file descriptor</strong> (POSIX) or a <strong>handle</strong> (Windows): a small kernel ticket that says “this byte stream, at this offset, in this access mode”. <code>open</code>/<code>CreateFileW</code> mint the ticket, <code>read</code>/<code>write</code> (or <code>ReadFile</code>/<code>WriteFile</code>) move bytes through it, and <code>close</code>/<code>CloseHandle</code> return it.</p>
+<p>Everything in Part 1 is variations on that one lifecycle; this lesson runs it end to end, twice — once per platform family, with the same semantics.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.7 (check the return, capture <code>errno</code> immediately) and Lesson 0.8 (headers are contracts — <code>&lt;fcntl.h&gt;</code> and <code>&lt;unistd.h&gt;</code> are exactly that).</li>
@@ -234,7 +239,8 @@
 <pre><code class="language-c">ssize_t n = write(fd, buf, len);   /* bytes written, or -1 + errno */
 n = read(fd, buf, sizeof buf);       /* bytes read; 0 = end of file; -1 + errno */
 </code></pre>
-<p>The contract that matters: <strong>the return value is a count, not a boolean</strong>. <code>read</code> returns <code>0</code> only at end of file (or when <code>len</code> is 0); a short count mid-file is legal (sockets and pipes in Part 5/6 make it routine, Lesson 1.2 builds the robust loops). <code>write</code> may likewise write fewer bytes than asked. Zero is a <em>data</em> answer (EOF), <code>−1</code> is the <em>failure</em> answer — this is the return-convention table from Lesson 0.7 §4 in the flesh.</p>
+<p>The contract that matters: <strong>the return value is a count, not a boolean</strong>. <code>read</code> returns <code>0</code> only at end of file (or when <code>len</code> is 0); a short count mid-file is legal (sockets and pipes in Part 5/6 make it routine, Lesson 1.2 builds the robust loops). <code>write</code> may likewise write fewer bytes than asked.</p>
+<p>Zero is a <em>data</em> answer (EOF), <code>−1</code> is the <em>failure</em> answer — this is the return-convention table from Lesson 0.7 §4 in the flesh.</p>
 <p>Windows mirrors it with output parameters instead of return counts:</p>
 <pre><code class="language-c">DWORD done = 0;
 BOOL ok = WriteFile(h, buf, len, &amp;done, NULL);   /* ok==FALSE -&gt; GetLastError() */
@@ -243,7 +249,9 @@ ok = ReadFile(h, buf, cap, &amp;done, NULL);          /* done==0 -&gt; end of fi
 <p>Same semantics, different spelling: count in <code>done</code>, failure in the <code>BOOL</code> plus a last-error code.</p>
 <h2 id="3-closing-offsets-and-dup"><a class="header" href="#3-closing-offsets-and-dup">3. Closing, offsets, and dup</a></h2>
 <p><code>close(fd)</code> / <code>CloseHandle(h)</code> return the ticket; using it afterwards is a bug, and <em>not</em> returning it is a leak (the per-process fd table is finite — <code>EMFILE</code> — and the system-wide one too, <code>ENFILE</code>).</p>
-<p>Each open file description carries an <strong>offset</strong>: <code>read</code>/<code>write</code> consume or produce bytes starting there and advance it. A fresh <code>open</code> starts at offset 0 — the experiment relies on this when it reopens the file and reads it back from the first byte. <code>dup(fd)</code> creates a second fd naming the <em>same</em> description, so both share the offset (a classic surprise when two handles append alternately). Moving the offset deliberately (<code>lseek</code>) is Lesson 1.3; appending atomically at the end regardless of offset is <code>O_APPEND</code> (Part 12).</p>
+<p>Each open file description carries an <strong>offset</strong>: <code>read</code>/<code>write</code> consume or produce bytes starting there and advance it.</p>
+<p>A fresh <code>open</code> starts at offset 0 — the experiment relies on this when it reopens the file and reads it back from the first byte. <code>dup(fd)</code> creates a second fd naming the <em>same</em> description, so both share the offset (a classic surprise when two handles append alternately).</p>
+<p>Moving the offset deliberately (<code>lseek</code>) is Lesson 1.3; appending atomically at the end regardless of offset is <code>O_APPEND</code> (Part 12).</p>
 <h2 id="4-the-windows-twin-in-full"><a class="header" href="#4-the-windows-twin-in-full">4. The Windows twin, in full</a></h2>
 <p>Not compiled on this host (no MSVC), but complete and checkable against Microsoft Learn:</p>
 <pre><code class="language-c">/* Lesson 1.1, Windows twin. Header: &lt;windows.h&gt; (fileapi.h). Link: kernel32.lib. */
@@ -290,7 +298,8 @@ CloseHandle(h);
 <li><strong>Error channels</strong>: <code>errno</code> (CRT) vs <code>GetLastError</code> (Win32) — Appendix C maps them; Part 7 builds the shim.</li>
 </ul>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The missing-file <code>ENOENT</code>, the create/write/close, and the reopen/read-back of a self-created file. Built with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (with <code>_POSIX_C_SOURCE 200809L</code> on line 1 — the feature-test line every POSIX lesson in this book starts with, so the strict C99 flags still expose the POSIX API); ASan/UBSan and rerun outputs are identical. The program deletes its data file before exiting, so reruns start clean.</p>
+<p>The missing-file <code>ENOENT</code>, the create/write/close, and the reopen/read-back of a self-created file. Built with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (with <code>_POSIX_C_SOURCE 200809L</code> on line 1 — the feature-test line every POSIX lesson in this book starts with, so the strict C99 flags still expose the POSIX API); ASan/UBSan and rerun outputs are identical.</p>
+<p>The program deletes its data file before exiting, so reruns start clean.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 1.1: Open, Read &amp; Write miniature.
    A file descriptor is the kernel ticket for a byte stream: open()
@@ -425,7 +434,8 @@ part1.1 checks=9 failed=0
 <li>On Windows: <code>CreateFileA</code> with non-ASCII names, or opening a file a second writer already holds and not expecting a sharing violation.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>House pattern from here on: whoever opens owns closing, exactly once, on every path (Part 15 makes this structural with cleanup discipline). Check counts, capture <code>errno</code>/<code>GetLastError</code> at the failure point, and treat <code>close</code> failures as real (Part 12: durability is decided at close/<code>fsync</code> time). Prefer the binary handle APIs for data files on Windows; reserve CRT stdio for text (Lesson 1.4 explains why the distinction exists).</p>
+<p>House pattern from here on: whoever opens owns closing, exactly once, on every path (Part 15 makes this structural with cleanup discipline). Check counts, capture <code>errno</code>/<code>GetLastError</code> at the failure point, and treat <code>close</code> failures as real (Part 12: durability is decided at close/<code>fsync</code> time).</p>
+<p>Prefer the binary handle APIs for data files on Windows; reserve CRT stdio for text (Lesson 1.4 explains why the distinction exists).</p>
 <h2 id="production-readiness-checklist--checked-opens-counted-writes-owned-descriptors"><a class="header" href="#production-readiness-checklist--checked-opens-counted-writes-owned-descriptors">Production readiness checklist — checked opens, counted writes, owned descriptors</a></h2>
 <p>The existing <code>## Production notes</code> above covers ownership and checking counts. This section adds the missing gates: descriptor accounting under exhaustion, durability decisions made explicitly at open/close time, and failure classification by symbolic errno.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -463,12 +473,12 @@ part1.1 checks=9 failed=0
 <li>Containment for a descriptor leak is a restart with the fd counter as evidence — but the gate failure is fixed by the accounting test above, not by raising limits as a substitute.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) name the three access modes and say why they are not OR-able bits; (2) translate <code>O_CREAT|O_TRUNC</code> into the Windows disposition and vice versa; (3) explain what <code>read</code> returning 0 vs <code>−1</code> each mean; (4) say where the file offset lives (description, not fd) and what <code>dup</code> sharing implies; (5) write the open/write/close sequence from memory on both platform families. If (3) is fuzzy, reread §2 — Lesson 1.2 is built entirely on it.</p>
+<p>Before moving on, you should be able to: (1) name the three access modes and say why they are not OR-able bits; (2) translate <code>O_CREAT|O_TRUNC</code> into the Windows disposition and vice versa; (3) explain what <code>read</code> returning 0 vs <code>−1</code> each mean; (4) say where the file offset lives (description, not fd) and what <code>dup</code> sharing implies; (5) write the open/write/close sequence from memory on both platform families.</p>
+<p>If (3) is fuzzy, reread §2 — Lesson 1.2 is built entirely on it.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 1.1: Open, Read &amp; Write — the fd/handle lifecycle on both platforms.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -521,6 +531,7 @@ part1.1 checks=9 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

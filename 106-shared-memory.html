@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 5.6 Shared Memory (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 5 · Lesson 5.6 · Stop 45 of 169 · <a href="105-file-locking.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="107-tcpip-byte-order.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:27%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p><strong>Shared memory</strong> trades copies for views: one kernel-owned region mapped into several address spaces, so a write by one process is a read by another — no <code>read</code>/<code>write</code> syscalls on the data path, no pipe buffer in between. Three ways to get such a region recur through this book: an anonymous <code>mmap(MAP_SHARED|MAP_ANONYMOUS)</code> shared only across <code>fork</code> (3.x), a file-backed <code>mmap(MAP_SHARED)</code> (3.4), and the named IPC objects — POSIX <code>shm_open</code>+<code>mmap</code> and System V <code>shmget</code>+<code>shmat</code> — that <em>unrelated</em> processes attach to by name or key. The performance is real; so are the rules: size the object before mapping it (an undersized shm object faults <code>SIGBUS</code>), store offsets never pointers (peers map at different addresses), synchronise every peek and poke (a shared <code>int</code> is a data race waiting for a schedule), and own the lifetime (unlink/<code>IPC_RMID</code> the name, reap at last detach). This lesson builds both named flavours side by side — POSIX first, SysV second — with a forked child incrementing a shared slot in each, and contrasts both against Windows <code>CreateFileMapping</code>/<code>MapViewOfFile</code>.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -195,7 +199,10 @@
 <li><strong>Offset, not pointer</strong>: a shared region’s peers map it at unrelated virtual addresses, so cross-process references must be byte offsets from the region base.</li>
 </ul>
 <h2 id="bridge-from-55"><a class="header" href="#bridge-from-55">Bridge from 5.5</a></h2>
-<p>File locks coordinated processes <em>around</em> a file in the filesystem; shared memory removes the file from the data path and keeps it only as the lock’s cousin — or removes names entirely. The bridge is lifetime: 5.5’s locks evaporated at close, 5.4’s names unlinked early and reaped at last close, and shared memory completes the pattern with reference-counted reaping (<code>munmap</code>/<code>shmdt</code> until the last detach). What changes utterly is bandwidth and hazard: pipes and queues copy through the kernel; a shared region is written directly, which is why every rule in §3–§4 (sizing, offsets, fences/flags, process-shared synchronisation objects from 5.4) exists. Two named dialects — SysV’s keyed segment and POSIX’s fd-backed object — are proved back to back so the choice between them is knowledge, not folklore.</p>
+<p>File locks coordinated processes <em>around</em> a file in the filesystem; shared memory removes the file from the data path and keeps it only as the lock’s cousin — or removes names entirely.</p>
+<p>The bridge is lifetime: 5.5’s locks evaporated at close, 5.4’s names unlinked early and reaped at last close, and shared memory completes the pattern with reference-counted reaping (<code>munmap</code>/<code>shmdt</code> until the last detach).</p>
+<p>What changes utterly is bandwidth and hazard: pipes and queues copy through the kernel; a shared region is written directly, which is why every rule in §3–§4 (sizing, offsets, fences/flags, process-shared synchronisation objects from 5.4) exists.</p>
+<p>Two named dialects — SysV’s keyed segment and POSIX’s fd-backed object — are proved back to back so the choice between them is knowledge, not folklore.</p>
 <h2 id="1-posix-shared-memory-shm_open--mmap"><a class="header" href="#1-posix-shared-memory-shm_open--mmap">1. POSIX shared memory: <code>shm_open</code> + <code>mmap</code></a></h2>
 <p>Fact-checked against <code>shm_open(3)</code> (man-pages 6.19), whose <code>pshm_ucase</code> example is the canonical shape:</p>
 <pre><code class="language-c">#include &lt;sys/mman.h&gt;
@@ -243,7 +250,9 @@ int shmctl(int id, int cmd, struct shmid_ds *buf);    /* IPC_RMID destroys */
 </tbody>
 </table>
 </div>
-<p>The fork row is the seductive trap: because parent and child share the <em>same virtual address</em> for an inherited mapping, raw pointers happen to work there — and explode the moment the same struct is mapped by an unrelated process (next §/pitfalls). Store offsets from the region base (<code>char *region + off</code>), or relative indices, everywhere; treat same-address sharing as a coincidence of <code>fork</code>, never a contract. A second trap is <code>MAP_PRIVATE</code> habit: accidentally mapping a shm fd private gives copy-on-write pages that look shared in casual tests (single writer, reader exits first…) and silently diverge under real cross-process load — the flag is one word, the bug is a week.</p>
+<p>The fork row is the seductive trap: because parent and child share the <em>same virtual address</em> for an inherited mapping, raw pointers happen to work there — and explode the moment the same struct is mapped by an unrelated process (next §/pitfalls).</p>
+<p>Store offsets from the region base (<code>char *region + off</code>), or relative indices, everywhere; treat same-address sharing as a coincidence of <code>fork</code>, never a contract.</p>
+<p>A second trap is <code>MAP_PRIVATE</code> habit: accidentally mapping a shm fd private gives copy-on-write pages that look shared in casual tests (single writer, reader exits first…) and silently diverge under real cross-process load — the flag is one word, the bug is a week.</p>
 <h2 id="4-synchronisation-shared-memory-is-not-shared-correctness"><a class="header" href="#4-synchronisation-shared-memory-is-not-shared-correctness">4. Synchronisation: shared memory is not shared correctness</a></h2>
 <p>A mapped struct is unprotected memory. Production shapes, all from Parts 4–5:</p>
 <ul>
@@ -270,7 +279,8 @@ int shmctl(int id, int cmd, struct shmid_ds *buf);    /* IPC_RMID destroys */
 </tbody>
 </table>
 </div>
-<p>The structural parallel to carry: creation fixes size and protection (<code>PAGE_READWRITE</code>), attachers choose view access (<code>FILE_MAP_READ</code>/<code>FILE_MAP_WRITE</code>; <code>FILE_MAP_COPY</code> is the private-COW trap of §3 in another spelling), and lifetime is handle-counted. A Windows backend of a shared-region abstraction is therefore <code>CreateFileMapping</code>/<code>OpenFileMapping</code> + <code>MapViewOfFile</code> + <code>UnmapViewOfFile</code>/<code>CloseHandle</code> in that order — with the already-exists race check on create, exactly where POSIX checks <code>O_EXCL</code>.</p>
+<p>The structural parallel to carry: creation fixes size and protection (<code>PAGE_READWRITE</code>), attachers choose view access (<code>FILE_MAP_READ</code>/<code>FILE_MAP_WRITE</code>; <code>FILE_MAP_COPY</code> is the private-COW trap of §3 in another spelling), and lifetime is handle-counted.</p>
+<p>A Windows backend of a shared-region abstraction is therefore <code>CreateFileMapping</code>/<code>OpenFileMapping</code> + <code>MapViewOfFile</code> + <code>UnmapViewOfFile</code>/<code>CloseHandle</code> in that order — with the already-exists race check on create, exactly where POSIX checks <code>O_EXCL</code>.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--posix-region-create-size-map-close-fd-unlink-early"><a class="header" href="#card-1--posix-region-create-size-map-close-fd-unlink-early">Card 1 — POSIX region: create, size, map, close-fd, unlink-early</a></h3>
 <pre><code class="language-c">int fd = shm_open("/app_slots", O_CREAT | O_EXCL | O_RDWR, 0600);
@@ -311,7 +321,9 @@ struct rec *r = (struct rec *)((char *)region + off);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: POSIX — create exclusive, <code>ftruncate</code>, <code>mmap(MAP_SHARED)</code>, seed value 41/marker 7; forked child (inheriting the mapping) increments to 42 and signals over a pipe; parent reads the shared slot. Act B: <code>shm_unlink</code>, then reopen-without-create fails <code>ENOENT</code>. Act C: SysV — private segment, seeds 100/9; child attaches with its own <code>shmat</code>, adds 5 (105), detaches; parent captures 105/9, detaches, <code>IPC_RMID</code>. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. No pointers, keys, or ids printed — values and flags only. Both objects are removed.</p>
+<p>Act A: POSIX — create exclusive, <code>ftruncate</code>, <code>mmap(MAP_SHARED)</code>, seed value 41/marker 7; forked child (inheriting the mapping) increments to 42 and signals over a pipe; parent reads the shared slot. Act B: <code>shm_unlink</code>, then reopen-without-create fails <code>ENOENT</code>.</p>
+<p>Act C: SysV — private segment, seeds 100/9; child attaches with its own <code>shmat</code>, adds 5 (105), detaches; parent captures 105/9, detaches, <code>IPC_RMID</code>. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. No pointers, keys, or ids printed — values and flags only.</p>
+<p>Both objects are removed.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 5.6: shared memory miniature.
@@ -533,7 +545,8 @@ part5.6 checks=4 failed=0
 <li><strong>Leaking names/segments</strong> on crash paths — unlink-early for POSIX, RMID-on-every-path for SysV, and lab 4’s scavenger hunt as the review smell-test.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Shared memory is the high-throughput tier of Part 5: metrics rings, frame buffers, and lock-free-ish queues between a supervisor and its workers live here. Production shape: one creator sizes before peers map, initialises (including its process-shared synchronisation, §4) and only then publishes readiness via a release-store or semaphore post — name/key creation itself publishes immediately, so peers must rendezvous on that ready signal, retrying size/header mismatches; peers attach read-only where possible (<code>PROT_READ</code> for POSIX, <code>shmat(..., SHM_RDONLY)</code> for SysV, <code>FILE_MAP_READ</code> for Windows shrinks the blast radius); publication is a release-store or semaphore post, never a bare flag; teardown is unlink/RMID by the creator and detach/<code>munmap</code> by everyone, counted like fds. Keep the region layout versioned and offset-based, cap <code>/dev/shm</code> consumption in capacity planning, and remember coherence ends at the mapping’s edge — <code>ReadFile</code>/<code>write</code> to a file-backed region from outside the mapping is a second, uncoordinated writer (Windows says so explicitly; POSIX is no kinder). When in doubt about a peer’s liveness, reach for the 5.5 lock file as the heartbeat and the region as the payload — durability of <em>presence</em> and speed of <em>data</em> are separate jobs.</p>
+<p>Shared memory is the high-throughput tier of Part 5: metrics rings, frame buffers, and lock-free-ish queues between a supervisor and its workers live here.</p>
+<p>Production shape: one creator sizes before peers map, initialises (including its process-shared synchronisation, §4) and only then publishes readiness via a release-store or semaphore post — name/key creation itself publishes immediately, so peers must rendezvous on that ready signal, retrying size/header mismatches; peers attach read-only where possible (<code>PROT_READ</code> for POSIX, <code>shmat(..., SHM_RDONLY)</code> for SysV, <code>FILE_MAP_READ</code> for Windows shrinks the blast radius); publication is a release-store or semaphore post, never a bare flag; teardown is unlink/RMID by the creator and detach/<code>munmap</code> by everyone, counted like fds. Keep the region layout versioned and offset-based, cap <code>/dev/shm</code> consumption in capacity planning, and remember coherence ends at the mapping’s edge — <code>ReadFile</code>/<code>write</code> to a file-backed region from outside the mapping is a second, uncoordinated writer (Windows says so explicitly; POSIX is no kinder). When in doubt about a peer’s liveness, reach for the 5.5 lock file as the heartbeat and the region as the payload — durability of <em>presence</em> and speed of <em>data</em> are separate jobs.</p>
 <h2 id="production-readiness-checklist--shared-memory-sizing-contracts-offset-layouts-and-published-snapshots"><a class="header" href="#production-readiness-checklist--shared-memory-sizing-contracts-offset-layouts-and-published-snapshots">Production readiness checklist — shared memory: sizing contracts, offset layouts, and published snapshots</a></h2>
 <p>Shared memory removes the kernel from the data path, so every correctness property the kernel used
 to give you — sizing, synchronisation, lifetime — becomes yours to evidence. The
@@ -658,12 +671,12 @@ pointer-in-region audit (garbage), publication ordering (torn); reproduce child-
 payload region, and re-check that both sides run the same protocol version.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) sequence create→size→map→close-fd→unlink-early for POSIX shm from memory; (2) state SysV’s attach/capture/detach/RMID order and why capture precedes detach; (3) explain offset-not-pointer and where same-VA <code>fork</code> sharing misleads; (4) name one correct synchronisation pattern for a shared slot and its platform caveat; (5) map the lifecycle onto <code>CreateFileMapping</code>/<code>MapViewOfFile</code>. If (3) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) sequence create→size→map→close-fd→unlink-early for POSIX shm from memory; (2) state SysV’s attach/capture/detach/RMID order and why capture precedes detach; (3) explain offset-not-pointer and where same-VA <code>fork</code> sharing misleads; (4) name one correct synchronisation pattern for a shared slot and its platform caveat; (5) map the lifecycle onto <code>CreateFileMapping</code>/<code>MapViewOfFile</code>.</p>
+<p>If (3) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 5.6: Shared Memory — POSIX and SysV regions, offset discipline, and synchronised sharing.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -716,6 +729,7 @@ payload region, and re-check that both sides run the same protocol version.</li>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 16.4 Fuzz-Lite and Golden Files (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 16 · Lesson 16.4 · Stop 121 of 169 · <a href="182-test-doubles.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="184-sanitizers-coverage-ci.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:72%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Two ways to ask “did it change, and can it crash?” <strong>Fuzzing</strong> feeds mutated inputs to a parser and asserts invariants — never crash, accept only what is well-formed. <strong>Golden files</strong> compare produced text byte-for-byte against a blessed expected text. This lesson’s experiment is <em>fuzz-lite</em>: a fixed-seed PRNG mutates a valid frame 200 times and every result is checked against the parser’s invariant (44 accepted, 156 rejected, zero crashes), plus an in-memory golden compare via <code>memcmp</code> that also proves a corrupted copy is <em>detected</em>. The real engine — libFuzzer — is mapped in §§1 and 4.</p>
+<p>Two ways to ask “did it change, and can it crash?” <strong>Fuzzing</strong> feeds mutated inputs to a parser and asserts invariants — never crash, accept only what is well-formed. <strong>Golden files</strong> compare produced text byte-for-byte against a blessed expected text.</p>
+<p>This lesson’s experiment is <em>fuzz-lite</em>: a fixed-seed PRNG mutates a valid frame 200 times and every result is checked against the parser’s invariant (44 accepted, 156 rejected, zero crashes), plus an in-memory golden compare via <code>memcmp</code> that also proves a corrupted copy is <em>detected</em>.</p>
+<p>The real engine — libFuzzer — is mapped in §§1 and 4.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 16.1: the harness — fuzz iterations are checks about invariants, not about individual outputs.</li>
@@ -238,7 +244,8 @@ report("golden-file-memcmp", same &amp;&amp; differs);   /* golden-match=1 golde
 <li><strong>Exclude nondeterminism from goldens:</strong> timestamps, pointers, hash-map iteration order, float last-digits, and absolute paths must be normalised or kept out, or the golden fails on every platform for reasons unrelated to behaviour (§5).</li>
 </ul>
 <h2 id="4-from-fuzz-lite-to-libfuzzer-to-ci-regression"><a class="header" href="#4-from-fuzz-lite-to-libfuzzer-to-ci-regression">4. From fuzz-lite to libFuzzer to CI regression</a></h2>
-<p>The escalation path, in order: (1) seeded fuzz-lite in the unit suite (this lesson, milliseconds); (2) a libFuzzer target per parser, run bounded (<code>-runs=N -seed=S</code>, verified above) in CI on a schedule, unbounded overnight, corpus persisted as an artifact; (3) corpus minimisation with <code>-merge=1</code> between corpus directories; (4) every crash reproducer committed as a seed file replays in (1)’s harness. OSS-Fuzz runs exactly this shape for the world’s parsers; a C99 shop runs it with one <code>LLVMFuzzerTestOneInput</code> per format and <code>FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION</code> to pin any internal PRNGs to a fixed seed during fuzz builds (libFuzzer docs) — the same determinism rule as §2.</p>
+<p>The escalation path, in order: (1) seeded fuzz-lite in the unit suite (this lesson, milliseconds); (2) a libFuzzer target per parser, run bounded (<code>-runs=N -seed=S</code>, verified above) in CI on a schedule, unbounded overnight, corpus persisted as an artifact; (3) corpus minimisation with <code>-merge=1</code> between corpus directories; (4) every crash reproducer committed as a seed file replays in (1)’s harness.</p>
+<p>OSS-Fuzz runs exactly this shape for the world’s parsers; a C99 shop runs it with one <code>LLVMFuzzerTestOneInput</code> per format and <code>FUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION</code> to pin any internal PRNGs to a fixed seed during fuzz builds (libFuzzer docs) — the same determinism rule as §2.</p>
 <h2 id="5-the-windows-twin-clang-cl-fuzzing-crlf-goldens-ctest-fuzz-runs"><a class="header" href="#5-the-windows-twin-clang-cl-fuzzing-crlf-goldens-ctest-fuzz-runs">5. The Windows twin: clang-cl fuzzing, CRLF goldens, CTest fuzz runs</a></h2>
 <div class="table-wrapper">
 <table>
@@ -477,12 +484,12 @@ Name the owner of each retained item in the release notes, so an incident respon
 which log proves which claim without interviewing the author.</p>
 <p><strong>Rollback / containment.</strong> A fuzz finding in shipped parsing code is contained by reverting the parser change (or disabling the new input path behind the 15.4 config gate), not by deleting the corpus case. Golden files are versioned with the format: if output must change, bump the format/version marker in the same change and keep the old goldens readable for rollback verification. Corpus and seed are release evidence — preserve them with the artifact bundle (15.5) so a field crash can be replayed exactly.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state libFuzzer’s target contract and build/run commands; (2) explain fuzz-lite’s invariant and why 44/156 matters more than either number alone; (3) describe a two-way golden compare and the bless-by-human rule; (4) name the Windows fuzz build and golden line-ending hazard; (5) sketch the fuzz-lite → libFuzzer → CI regression escalation. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state libFuzzer’s target contract and build/run commands; (2) explain fuzz-lite’s invariant and why 44/156 matters more than either number alone; (3) describe a two-way golden compare and the bless-by-human rule; (4) name the Windows fuzz build and golden line-ending hazard; (5) sketch the fuzz-lite → libFuzzer → CI regression escalation.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 16.4: Fuzz-lite and golden files — seeded mutations + invariants, memcmp goldens.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -535,6 +542,7 @@ which log proves which claim without interviewing the author.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

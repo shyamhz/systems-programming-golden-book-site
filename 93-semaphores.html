@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.4 Semaphores: Counting Tokens (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.4 · Stop 32 of 169 · <a href="92-condition-variables.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="94-rwlocks-once.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:19%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A semaphore is a counter with a door: <code>wait</code> takes a token (blocking while the count is zero), <code>post</code> adds one. Initialise it to <code>1</code> and it behaves like a mutex; initialise it to <code>N</code> and it admits <code>N</code> holders at once, which no mutex can say; initialise it to <code>0</code> and it becomes a pure rendezvous signal between threads. This lesson teaches the counting-token mental model, its two canonical uses (resource pool, producer–consumer signalling), and the sharpest API contrast in Part 4: <strong><code>sem_*</code> functions return <code>-1</code> and set <code>errno</code>, exactly like the syscall-style functions of Parts 1–3 — the opposite convention from <code>pthread_*</code>.</strong></p>
+<p>A semaphore is a counter with a door: <code>wait</code> takes a token (blocking while the count is zero), <code>post</code> adds one. Initialise it to <code>1</code> and it behaves like a mutex; initialise it to <code>N</code> and it admits <code>N</code> holders at once, which no mutex can say; initialise it to <code>0</code> and it becomes a pure rendezvous signal between threads.</p>
+<p>This lesson teaches the counting-token mental model, its two canonical uses (resource pool, producer–consumer signalling), and the sharpest API contrast in Part 4: <strong><code>sem_*</code> functions return <code>-1</code> and set <code>errno</code>, exactly like the syscall-style functions of Parts 1–3 — the opposite convention from <code>pthread_*</code>.</strong></p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.2: mutexes — act C deliberately re-implements the mutex pattern with a binary semaphore so the equivalence and the differences are both visible.</li>
@@ -193,7 +198,8 @@
 <li><strong><code>SEM_VALUE_MAX</code></strong>: the ceiling on the count; <code>sem_post</code> past it is an error (<code>EOVERFLOW</code>).</li>
 </ul>
 <h2 id="bridge-from-43"><a class="header" href="#bridge-from-43">Bridge from 4.3</a></h2>
-<p>A condition variable answers “has the predicate become true?” and forgets the answer the moment no one is listening. Half the synchronisation problems in practice ask a different question: “<em>how many</em> units of work or capacity are available right now, including ones that arrived before I looked?” That is counting, and counting is the semaphore’s whole design. The queue in 4.8 will use condition variables for granularity; its semaphore-shaped cousin is sketched in §2.</p>
+<p>A condition variable answers “has the predicate become true?” and forgets the answer the moment no one is listening. Half the synchronisation problems in practice ask a different question: “<em>how many</em> units of work or capacity are available right now, including ones that arrived before I looked?” That is counting, and counting is the semaphore’s whole design.</p>
+<p>The queue in 4.8 will use condition variables for granularity; its semaphore-shaped cousin is sketched in §2.</p>
 <h2 id="1-the-unnamed-semaphore-init-wait-post"><a class="header" href="#1-the-unnamed-semaphore-init-wait-post">1. The unnamed semaphore: init, wait, post</a></h2>
 <p>Fact-checked against <code>sem_init(3)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;semaphore.h&gt;
@@ -239,7 +245,8 @@ int sem_destroy(sem_t *sem);
 </tbody>
 </table>
 </div>
-<p>The queue of 4.8 chooses condition variables because consumers must handle <em>which</em> producers and a bounded buffer with two predicates (<code>not_empty</code>, <code>not_full</code>) under one mutex. The semaphore variant would need two semaphores plus a separate mutex for the buffer itself — more objects, same guarantees, less atomicity between “item exists” and “buffer changed”. Reach for the semaphore when the count <em>is</em> the state; reach for the CV when state and wakeup must move together.</p>
+<p>The queue of 4.8 chooses condition variables because consumers must handle <em>which</em> producers and a bounded buffer with two predicates (<code>not_empty</code>, <code>not_full</code>) under one mutex.</p>
+<p>The semaphore variant would need two semaphores plus a separate mutex for the buffer itself — more objects, same guarantees, less atomicity between “item exists” and “buffer changed”. Reach for the semaphore when the count <em>is</em> the state; reach for the CV when state and wakeup must move together.</p>
 <h2 id="5-the-windows-twin-semaphore-objects-and-events"><a class="header" href="#5-the-windows-twin-semaphore-objects-and-events">5. The Windows twin: semaphore objects and events</a></h2>
 <p>Fact-checked against Microsoft Learn’s semaphore documentation family:</p>
 <pre><code class="language-c">/* Windows: a counting semaphore is a kernel object with a maximum */
@@ -263,7 +270,9 @@ CloseHandle(h);
 </tbody>
 </table>
 </div>
-<p>Two differences deserve emphasis. First, Windows semaphore handles are kernel objects, so the “unnamed, process-local” POSIX form has no exact twin — every Windows semaphore lives in the object namespace whether you name it or not. Second, the waiter side is timeout-shaped (<code>WaitForSingleObject</code> takes milliseconds, <code>0</code> = try, <code>INFINITE</code> = wait), so <code>trywait</code>‘s <code>EAGAIN</code> becomes a <code>WAIT_TIMEOUT</code> return — same probe, different encoding. Events (<code>CreateEvent</code>, <code>SetEvent</code>/<code>ResetEvent</code>) are Windows’ other signalling answer and the usual pairing with condition-variable-shaped code in Win32.</p>
+<p>Two differences deserve emphasis. First, Windows semaphore handles are kernel objects, so the “unnamed, process-local” POSIX form has no exact twin — every Windows semaphore lives in the object namespace whether you name it or not.</p>
+<p>Second, the waiter side is timeout-shaped (<code>WaitForSingleObject</code> takes milliseconds, <code>0</code> = try, <code>INFINITE</code> = wait), so <code>trywait</code>’s <code>EAGAIN</code> becomes a <code>WAIT_TIMEOUT</code> return — same probe, different encoding.</p>
+<p>Events (<code>CreateEvent</code>, <code>SetEvent</code>/<code>ResetEvent</code>) are Windows’ other signalling answer and the usual pairing with condition-variable-shaped code in Win32.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--empty-probe-note-the-errno"><a class="header" href="#card-1--empty-probe-note-the-errno">Card 1 — empty probe (note the errno)</a></h3>
 <pre><code class="language-c">errno = 0;
@@ -294,7 +303,8 @@ terr = errno;                      /* sem_* DOES set errno (4.1 flip) */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: <code>sem_trywait</code> on a zero semaphore fails <code>-1</code> with <code>errno == EAGAIN</code> — checked <em>after</em> the call, because here <code>errno</code> is the channel. Act B: a producer thread posts five tokens carrying values 10–50; a consumer thread waits five times and sums 150. Act C: a binary semaphore guards a counter at 4 × 5,000 = 20,000, and <code>sem_getvalue</code> confirms the count returns to 1. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act A: <code>sem_trywait</code> on a zero semaphore fails <code>-1</code> with <code>errno == EAGAIN</code> — checked <em>after</em> the call, because here <code>errno</code> is the channel. Act B: a producer thread posts five tokens carrying values 10–50; a consumer thread waits five times and sums 150.</p>
+<p>Act C: a binary semaphore guards a counter at 4 × 5,000 = 20,000, and <code>sem_getvalue</code> confirms the count returns to 1. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.4: semaphores miniature.
    A: empty counting semaphore: sem_trywait fails -1 with errno EAGAIN.
@@ -448,7 +458,8 @@ part4.4 checks=5 failed=0
 <li>Forgetting that tokens are anonymous: a semaphore cannot tell you <em>which</em> producer posted, so payloads need their own guarded storage (act B’s array) whose synchronisation comes from the post/wait pairing.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s connection-admission control (Part 6) is a counting semaphore’s natural home: <code>max_connections</code> tokens, <code>trywait</code> at accept time to shed load instead of queueing — the failed probe becomes a 503-style rejection path. BuildForge’s job slots (Part 18) are the same shape. Where payloads and predicates entangle (queues with per-item state), this book standardises on condition variables (4.8) and keeps semaphores for pure admission counting. Both choices are deliberate; §4 is the deciding table.</p>
+<p>ForgeServe’s connection-admission control (Part 6) is a counting semaphore’s natural home: <code>max_connections</code> tokens, <code>trywait</code> at accept time to shed load instead of queueing — the failed probe becomes a 503-style rejection path. BuildForge’s job slots (Part 18) are the same shape.</p>
+<p>Where payloads and predicates entangle (queues with per-item state), this book standardises on condition variables (4.8) and keeps semaphores for pure admission counting. Both choices are deliberate; §4 is the deciding table.</p>
 <h2 id="production-readiness-checklist--semaphores-error-channels-ownership-and-admission-budgets"><a class="header" href="#production-readiness-checklist--semaphores-error-channels-ownership-and-admission-budgets">Production readiness checklist — semaphores: error channels, ownership, and admission budgets</a></h2>
 <p>A semaphore is two different tools in this book (admission counting vs binary signalling, §3–§4);
 the gate forces each use to declare which one it is, because the failure modes are opposite.</p>
@@ -492,12 +503,12 @@ the unmatched wait/post pairing first. Mixing shapes (adding payload predicates 
 semaphore) rolls back to the §4 line: payloads entangle ⇒ condition variables (4.8), tokens stay
 counting.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the <code>sem_*</code> error convention and contrast it with <code>pthread_*</code>; (2) give the two canonical shapes (pool, signalling) and their initial values; (3) explain why a binary semaphore is not a mutex — ownership, recursion, owner death; (4) answer “producer signals before any waiter arrives” for both semaphores and CVs; (5) name the Windows creation/wait/release calls and the timeout encoding of trywait. If (4) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the <code>sem_*</code> error convention and contrast it with <code>pthread_*</code>; (2) give the two canonical shapes (pool, signalling) and their initial values; (3) explain why a binary semaphore is not a mutex — ownership, recursion, owner death; (4) answer “producer signals before any waiter arrives” for both semaphores and CVs; (5) name the Windows creation/wait/release calls and the timeout encoding of trywait.</p>
+<p>If (4) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.4: Semaphores: Counting Tokens — wait/post counting, binary-vs-mutex, and the <code>-1</code>+<code>errno</code> flip.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -550,6 +561,7 @@ counting.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

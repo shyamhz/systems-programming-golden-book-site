@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 1.6 Permissions (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 1 · Lesson 1.6 · Stop 14 of 169 · <a href="74-directories-and-links.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="76-portable-cp.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:8%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every POSIX file carries twelve permission bits: read, write and execute for owner, group and others, plus three special bits. Creation applies the process <strong>umask</strong> as a subtraction, so the mode you <em>ask</em> for at <code>open</code> is rarely the mode you <em>get</em>. <code>chmod</code> sets exact bits with no umask involved — which is why this lesson asserts modes only after <code>chmod</code>, never after creation. Windows replaces the whole triplet system with one read-only bit plus ACL machinery (Part 7); the concepts map, the spelling does not.</p>
+<p>Every POSIX file carries twelve permission bits: read, write and execute for owner, group and others, plus three special bits.</p>
+<p>Creation applies the process <strong>umask</strong> as a subtraction, so the mode you <em>ask</em> for at <code>open</code> is rarely the mode you <em>get</em>. <code>chmod</code> sets exact bits with no umask involved — which is why this lesson asserts modes only after <code>chmod</code>, never after creation.</p>
+<p>Windows replaces the whole triplet system with one read-only bit plus ACL machinery (Part 7); the concepts map, the spelling does not.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.1 (the <code>mode</code> argument of <code>open</code> with <code>O_CREAT</code>) and Lesson 1.3 (<code>stat</code> holds <code>st_mode</code>).</li>
@@ -225,7 +231,8 @@
 mode_t mid    = umask(before); /* returns 0 (what we just set) */
 mode_t after  = umask(before); /* returns before again: mask restored... */
 </code></pre>
-<p>Careful: every <code>umask()</code> call returns the <em>previous</em> value. <code>umask(before)</code> after setting 0 returns 0, not <code>before</code>. One more call with the same argument installs <code>before</code> again and returns it, leaving the process exactly as found. The experiment checks <code>mid == 0 &amp;&amp; after == before</code> and prints <code>umask-roundtrip=1</code>. A bare “read the mask” without restore would corrupt every later creation in the process — never do that.</p>
+<p>Careful: every <code>umask()</code> call returns the <em>previous</em> value. <code>umask(before)</code> after setting 0 returns 0, not <code>before</code>. One more call with the same argument installs <code>before</code> again and returns it, leaving the process exactly as found. The experiment checks <code>mid == 0 &amp;&amp; after == before</code> and prints <code>umask-roundtrip=1</code>.</p>
+<p>A bare “read the mask” without restore would corrupt every later creation in the process — never do that.</p>
 <h2 id="3-three-ways-bits-get-set"><a class="header" href="#3-three-ways-bits-get-set">3. Three ways bits get set</a></h2>
 <div class="table-wrapper">
 <table>
@@ -241,7 +248,8 @@ mode_t after  = umask(before); /* returns before again: mask restored... */
 </div>
 <p>The experiment uses all three: creation (unasserted), <code>chmod</code> to <code>0600</code> and <code>0644</code> each verified by <code>stat</code>, and <code>fchmod</code> on an open read descriptor verified by <code>fstat</code> (<code>fmode=600</code>).</p>
 <h2 id="4-ownership-the-other-half-of-the-check"><a class="header" href="#4-ownership-the-other-half-of-the-check">4. Ownership: the other half of the check</a></h2>
-<p>Every <code>stat</code> also reports <code>st_uid</code> and <code>st_gid</code> — the owner and group the triplet audiences refer to. Changing ownership (<code>chown</code>) is privileged and deferred to Part 7; executing a setuid binary temporarily runs with the file owner’s effective uid (Part 10). For now: permission bits are meaningless without knowing <em>whose</em> bits they are, so production code prints uid/gid alongside modes when diagnosing “permission denied”.</p>
+<p>Every <code>stat</code> also reports <code>st_uid</code> and <code>st_gid</code> — the owner and group the triplet audiences refer to. Changing ownership (<code>chown</code>) is privileged and deferred to Part 7; executing a setuid binary temporarily runs with the file owner’s effective uid (Part 10).</p>
+<p>For now: permission bits are meaningless without knowing <em>whose</em> bits they are, so production code prints uid/gid alongside modes when diagnosing “permission denied”.</p>
 <h2 id="5-the-windows-twin"><a class="header" href="#5-the-windows-twin">5. The Windows twin</a></h2>
 <p>Windows has no rwx triplets and no umask. What exists:</p>
 <ul>
@@ -459,12 +467,12 @@ part1.6 checks=16 failed=0
 <h3 id="threading-note-on-umask"><a class="header" href="#threading-note-on-umask">Threading note on umask</a></h3>
 <p><code>umask</code> is process-wide and its read-modify-restore sequence is not atomic; in multithreaded programs the mask dance races with other threads’ file creation. Prefer explicit creation mode plus <code>fchmod</code> read-back (which needs no global mask change) in threaded code, and treat any remaining umask manipulation as a documented, single-threaded-region operation.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) decode <code>0644</code> and <code>0600</code> into audiences and rights unaided; (2) compute a creation mode from request and umask; (3) write the umask roundtrip and explain why <code>mid</code> is 0, not <code>before</code>; (4) argue <code>fchmod</code> over <code>chmod</code> for an owned descriptor; (5) state the Windows equivalent (readonly bit + ACLs) and why <code>0600</code> has no direct twin. If (3) is fuzzy, reread §2’s dance with the experiment’s variables in hand.</p>
+<p>Before moving on, you should be able to: (1) decode <code>0644</code> and <code>0600</code> into audiences and rights unaided; (2) compute a creation mode from request and umask; (3) write the umask roundtrip and explain why <code>mid</code> is 0, not <code>before</code>; (4) argue <code>fchmod</code> over <code>chmod</code> for an owned descriptor; (5) state the Windows equivalent (readonly bit + ACLs) and why <code>0600</code> has no direct twin.</p>
+<p>If (3) is fuzzy, reread §2’s dance with the experiment’s variables in hand.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 1.6 Permissions — triplets decoded, umask tamed, modes asserted after chmod only.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -517,6 +525,7 @@ part1.6 checks=16 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

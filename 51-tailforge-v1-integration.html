@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 19 · Lesson 19.9 · Stop 158 of 169 · <a href="50-robustness-debounce-rotation-backpressure.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="52-packaging-release-graduation.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:93%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>Versions are not born when new algorithms arrive; they are born when proven pieces compose behind one small, boring interface. TailForge 1.0 is a command dispatch table — an array of {name, function pointer} pairs — over the subsystems you already built and verified: the poll watcher (19.1), the LCS differ (19.3), the snapshot store (19.4), the TailScript rules (19.6), and the robustness counters (19.8). The integration lesson is composition, not invention: one shared counters struct becomes the contract every subsystem reports through, one deterministic fixture (a scripted “agent edit”) exercises the whole pipeline, and diffing the fixture run’s stdout against the Expected output block verifies the composed program on that fixture. (The in-program <code>release checks=</code> line is narrower than it looks — it only counts dispatch calls that returned 0, and every handler here returns 0 unconditionally, so by itself it proves routing did not fail, not that printed lines are correct; the external byte-diff is the correctness proof. Each composed part is also trimmed, as §§2–3 scope below.)</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -193,7 +197,9 @@
 <li><strong>Unhandled/unmatched</strong>: an event no rule claimed — counted, never silently swallowed.</li>
 </ul>
 <h2 id="bridge-from-198"><a class="header" href="#bridge-from-198">Bridge from 19.8</a></h2>
-<p>19.8 taught you to count drops and rotations instead of hiding them. A single-lesson program can print counters ad hoc; a versioned product needs them in one place. In 19.9 every subsystem here increments the same <code>counters_t {events, snaps, diffs, alerts, unmatched, dropped}</code> and <code>status</code> prints it — with one scoping exception: the 19.8 debounce/queue subsystem is not composed into this binary, so its <code>dropped</code> field is carried in the struct but never incremented here (it stays 0; alerting on it only becomes live once the 19.8 queue is wired in). That is the whole integration architecture: dispatch routes commands, subsystems stay independently testable, counters are the shared observable state.</p>
+<p>19.8 taught you to count drops and rotations instead of hiding them. A single-lesson program can print counters ad hoc; a versioned product needs them in one place.</p>
+<p>In 19.9 every subsystem here increments the same <code>counters_t {events, snaps, diffs, alerts, unmatched, dropped}</code> and <code>status</code> prints it — with one scoping exception: the 19.8 debounce/queue subsystem is not composed into this binary, so its <code>dropped</code> field is carried in the struct but never incremented here (it stays 0; alerting on it only becomes live once the 19.8 queue is wired in).</p>
+<p>That is the whole integration architecture: dispatch routes commands, subsystems stay independently testable, counters are the shared observable state.</p>
 <h2 id="1-dispatch-table-anatomy"><a class="header" href="#1-dispatch-table-anatomy">1. Dispatch table anatomy</a></h2>
 <pre><code class="language-c">typedef int (*cmd_fn)(const char *arg);
 typedef struct { const char *name; cmd_fn fn; } cmd_t;
@@ -203,13 +209,18 @@ static const cmd_t CMDS[] = {
     {"rules", cmd_rules},     {"status", cmd_status}
 };
 </code></pre>
-<p><code>main</code> routes <code>argv[1]</code> (and optional <code>argv[2]</code> as the argument) through <code>dispatch(name, arg)</code>, which scans the table, calls the handler, and returns its status. Unknown names print <code>unknown command &lt;name&gt;</code> and return failure. With no arguments the program runs the built-in self-test scenario instead — the same code path a user exercises by typing the commands. New commands are one row plus one function; nothing else changes.</p>
+<p><code>main</code> routes <code>argv[1]</code> (and optional <code>argv[2]</code> as the argument) through <code>dispatch(name, arg)</code>, which scans the table, calls the handler, and returns its status. Unknown names print <code>unknown command &lt;name&gt;</code> and return failure.</p>
+<p>With no arguments the program runs the built-in self-test scenario instead — the same code path a user exercises by typing the commands. New commands are one row plus one function; nothing else changes.</p>
 <h2 id="2-watcher--differ-composition"><a class="header" href="#2-watcher--differ-composition">2. Watcher + differ composition</a></h2>
-<p><code>cmd_watch</code> scans the watched directory into sorted entries {name, size, FNV-1a hash}, then merge-diffs against the stored baseline: <code>-</code> removed, <code>+</code> created, <code>~</code> size-or-hash changed. First call stores the baseline and reports <code>watch baseline files=2</code>; a no-change call reports <code>watch events=0</code>; after the scripted agent edit it reports exactly two sorted events, <code>~ a.txt</code> then <code>+ c.txt</code>. The differ is the 19.3 LCS core (DP table, backtrack, <code>+/ −/space</code> ops) <strong>trimmed for integration</strong> — the code heading says so: the algorithm and tie preference (delete on ties) are the 19.3 ones, but the rendering is trimmed (label-only <code>diff a.txt (v1-&gt;v2)</code> plus <code>%c%s</code> op lines; no <code>---</code>/<code>+++</code>/<code>@@</code> headers, no <code>identical=1</code> early-out, no no-newline markers as 19.3 prints). It prints <code>diff added=2 removed=1 kept=2</code> for v1→v2.</p>
+<p><code>cmd_watch</code> scans the watched directory into sorted entries {name, size, FNV-1a hash}, then merge-diffs against the stored baseline: <code>-</code> removed, <code>+</code> created, <code>~</code> size-or-hash changed.</p>
+<p>First call stores the baseline and reports <code>watch baseline files=2</code>; a no-change call reports <code>watch events=0</code>; after the scripted agent edit it reports exactly two sorted events, <code>~ a.txt</code> then <code>+ c.txt</code>.</p>
+<p>The differ is the 19.3 LCS core (DP table, backtrack, <code>+/ −/space</code> ops) <strong>trimmed for integration</strong> — the code heading says so: the algorithm and tie preference (delete on ties) are the 19.3 ones, but the rendering is trimmed (label-only <code>diff a.txt (v1-&gt;v2)</code> plus <code>%c%s</code> op lines; no <code>---</code>/<code>+++</code>/<code>@@</code> headers, no <code>identical=1</code> early-out, no no-newline markers as 19.3 prints).</p>
+<p>It prints <code>diff added=2 removed=1 kept=2</code> for v1→v2.</p>
 <h2 id="3-snapshots-rules-and-the-counters-contract"><a class="header" href="#3-snapshots-rules-and-the-counters-contract">3. Snapshots, rules, and the counters contract</a></h2>
 <p><code>snap_take</code> copies a file into <code>tf_int/snaps/</code> as <code>%04d-NAME</code> and dedups when the latest hash for that file is unchanged — the second snapshot of the same content prints <code>snap a.txt dedup (unchanged)</code>. <code>apply_rules</code> walks a compiled trigger/suffix/action table in the 19.6 concept — a static array here, not 19.6’s parsed <code>rules.ts</code>, with trimmed rendering (<code>action diff &lt;name&gt;</code> without 19.6’s added/removed counts, <code>alert changed &lt;name&gt;</code> without 19.6’s argument word): a modified <code>.txt</code> fires action 2 (<code>action diff a.txt</code>); a created <code>.txt</code> matches nothing (the created rule wants <code>.log</code>), so it prints <code>unmatched created c.txt</code> and increments the unmatched counter. <code>status</code> then prints the whole contract in one line — verification you can eyeball, diff, and script against.</p>
 <h3 id="teaching-beat--the-rerun-that-was-not-identical"><a class="header" href="#teaching-beat--the-rerun-that-was-not-identical">Teaching beat — the rerun that was not identical</a></h3>
-<p>The first ASan run produced a different baseline (<code>files=3</code>, <code>events=1</code>): the previous run’s <code>c.txt</code> was still on disk, so the “initial” fixture silently included it. The fix is one line in fixture setup — <code>remove(TF_DIR "/c.txt")</code> before writing files — with the comment <em>reset fixture: reruns must be byte-identical</em>. Integration bugs are very often fixture bugs: state leaking between runs, machines, or invocations. If a test passes once and fails on rerun, suspect leftover state before suspecting logic.</p>
+<p>The first ASan run produced a different baseline (<code>files=3</code>, <code>events=1</code>): the previous run’s <code>c.txt</code> was still on disk, so the “initial” fixture silently included it. The fix is one line in fixture setup — <code>remove(TF_DIR "/c.txt")</code> before writing files — with the comment <em>reset fixture: reruns must be byte-identical</em>.</p>
+<p>Integration bugs are very often fixture bugs: state leaking between runs, machines, or invocations. If a test passes once and fails on rerun, suspect leftover state before suspecting logic.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="dispatchname-arg"><a class="header" href="#dispatchname-arg">dispatch(name, arg)</a></h3>
 <ul>
@@ -766,7 +777,9 @@ release checks=6 failed=0
 <li>Forgetting fixture reset: green first runs, red reruns, and a team that stops trusting the test.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Keep every subsystem independently testable behind its dispatch row — that is what let 19.1–19.8 compose without rewrites. Treat the counters struct as your status API: print it in <code>status</code>, scrape it in monitoring, and alert on <code>unmatched</code> growth (<code>dropped</code> is carried in this struct but never incremented by this binary — no 19.8 queue is composed here — so a <code>dropped</code> alert only becomes live once that subsystem is wired in). Ship a <code>--self-test</code> (no-argument) mode in real tools too; it is the cheapest regression suite you will ever maintain. The version string (<code>TailForge 1.0.0</code>) belongs in <code>version</code> output and in every snapshot/log header your tool writes.</p>
+<p>Keep every subsystem independently testable behind its dispatch row — that is what let 19.1–19.8 compose without rewrites.</p>
+<p>Treat the counters struct as your status API: print it in <code>status</code>, scrape it in monitoring, and alert on <code>unmatched</code> growth (<code>dropped</code> is carried in this struct but never incremented by this binary — no 19.8 queue is composed here — so a <code>dropped</code> alert only becomes live once that subsystem is wired in).</p>
+<p>Ship a <code>--self-test</code> (no-argument) mode in real tools too; it is the cheapest regression suite you will ever maintain. The version string (<code>TailForge 1.0.0</code>) belongs in <code>version</code> output and in every snapshot/log header your tool writes.</p>
 <h2 id="production-readiness-checklist--integrated-tailforge-v10-composition"><a class="header" href="#production-readiness-checklist--integrated-tailforge-v10-composition">Production readiness checklist — integrated TailForge v1.0 composition</a></h2>
 <div class="table-wrapper">
 <table>
@@ -802,12 +815,12 @@ fixture/config expectations as a set. Counter and dispatch changes carry the ver
 an older binary refuses (loudly) a newer fixture layout instead of half-recognising it,
 and no subsystem is upgraded in place inside a shipped 1.0 without a new version.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) add a new command row and handler without touching dispatch; (2) explain why the second snapshot dedups and which counter does not move; (3) trace the rules outcome for both events by hand; (4) explain the rerun-fixture bug and its one-line fix; (5) read the <code>status</code> line and say what each counter proves. If any answer is fuzzy, re-run the experiment after Break-it lab 2 and predict the new <code>status</code> line first.</p>
+<p>Before moving on, you should be able to: (1) add a new command row and handler without touching dispatch; (2) explain why the second snapshot dedups and which counter does not move; (3) trace the rules outcome for both events by hand; (4) explain the rerun-fixture bug and its one-line fix; (5) read the <code>status</code> line and say what each counter proves.</p>
+<p>If any answer is fuzzy, re-run the experiment after Break-it lab 2 and predict the new <code>status</code> line first.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 19.9 TailForge v1.0: Integration — experiment understood and break-it labs run.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -860,6 +873,7 @@ and no subsystem is upgraded in place inside a shipped 1.0 without a new version
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

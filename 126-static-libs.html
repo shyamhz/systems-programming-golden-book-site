@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 8.1 Static Libraries (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 8 · Lesson 8.1 · Stop 65 of 169 · <a href="125-system-info-paths.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="127-shared-libs-dlls.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:38%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A static library is a filing cabinet of relocatable object files, plus an index that tells the linker which member defines which symbol. Nothing about it is magic: <code>gcc -c</code> compiles a translation unit to a <code>.o</code> full of <em>undefined references</em> (“I need <code>pf_add</code> from somebody”), and <code>ld</code> satisfies those references by pulling archive members into the executable — once, at the exact position the archive appears on the link line, and only if a member resolves a currently-undefined symbol. There is no runtime component at all: the code is copied into your binary at build time, which is why static libraries need no deployment story and why their mistakes (order, duplication, mismatched flags) are all build-time mistakes. This lesson archives two functions with <code>ar rcs</code>, links a program that contains neither definition, and then dissects the pull rule that decides what the linker copies and what it silently leaves behind.</p>
+<p>A static library is a filing cabinet of relocatable object files, plus an index that tells the linker which member defines which symbol.</p>
+<p>Nothing about it is magic: <code>gcc -c</code> compiles a translation unit to a <code>.o</code> full of <em>undefined references</em> (“I need <code>pf_add</code> from somebody”), and <code>ld</code> satisfies those references by pulling archive members into the executable — once, at the exact position the archive appears on the link line, and only if a member resolves a currently-undefined symbol.</p>
+<p>There is no runtime component at all: the code is copied into your binary at build time, which is why static libraries need no deployment story and why their mistakes (order, duplication, mismatched flags) are all build-time mistakes.</p>
+<p>This lesson archives two functions with <code>ar rcs</code>, links a program that contains neither definition, and then dissects the pull rule that decides what the linker copies and what it silently leaves behind.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.8: separate compilation — translation units, headers, and undefined references are the raw material of every archive in this lesson.</li>
@@ -194,7 +201,8 @@
 <li><strong>Static CRT (Windows)</strong>: <code>/MT</code> builds link the C runtime’s objects into every executable, the Windows analogue of a static <code>libc</code> — same idea, same mismatch hazards (§5).</li>
 </ul>
 <h2 id="bridge-from-part-7"><a class="header" href="#bridge-from-part-7">Bridge from Part 7</a></h2>
-<p>Part 7 ended with portable platform services behind clean interfaces. Every one of those services ships to its users in one of two packages: an archive of objects, or a shared object the loader maps in. This part opens the packaging layer itself. Static libraries come first because they are the simplest possible case — no loader, no relocation at run time, no versioning — and because every build failure the later lessons meet (order, visibility, ABI) is already visible here in embryo.</p>
+<p>Part 7 ended with portable platform services behind clean interfaces. Every one of those services ships to its users in one of two packages: an archive of objects, or a shared object the loader maps in. This part opens the packaging layer itself.</p>
+<p>Static libraries come first because they are the simplest possible case — no loader, no relocation at run time, no versioning — and because every build failure the later lessons meet (order, visibility, ABI) is already visible here in embryo.</p>
 <h2 id="1-making-objects-then-an-archive-ar-rcs"><a class="header" href="#1-making-objects-then-an-archive-ar-rcs">1. Making objects, then an archive: <code>ar rcs</code></a></h2>
 <p>Fact-checked against <code>ar(1)</code> (binutils 2.46.1, man-pages 6.19):</p>
 <pre><code class="language-sh">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -c pf81.c -o pf81.o
@@ -208,7 +216,8 @@ ar t libpf81.a          # list members: pf81.o
 <li><code>c</code> — <em>create</em> the archive if missing, without the usual warning.</li>
 <li><code>s</code> — <em>write/update the symbol index</em>. Running <code>ar s</code> alone is equivalent to <code>ranlib</code>: the index maps each defined symbol to its member, and it is what lets routines inside the library call each other “without regard to their placement in the archive” and speeds the linker’s search (<code>ar(1)</code>).</li>
 </ul>
-<p>Two further facts from the same manual matter in production. First, <strong>deterministic mode</strong> (<code>D</code> modifier, on by default in most modern binutils): zeroed UIDs/GIDs/timestamps and consistent modes, so identical inputs give byte-identical archives. That is the foundation of reproducible builds. Second, <code>ar t</code> lists members and <code>ar x</code> extracts them — an archive is a plain container, not an encrypted format; <code>nm libpf81.a</code> shows the same symbol table the index is built from.</p>
+<p>Two further facts from the same manual matter in production. First, <strong>deterministic mode</strong> (<code>D</code> modifier, on by default in most modern binutils): zeroed UIDs/GIDs/timestamps and consistent modes, so identical inputs give byte-identical archives. That is the foundation of reproducible builds.</p>
+<p>Second, <code>ar t</code> lists members and <code>ar x</code> extracts them — an archive is a plain container, not an encrypted format; <code>nm libpf81.a</code> shows the same symbol table the index is built from.</p>
 <p>The library source is deliberately tiny — the point is the packaging, not the arithmetic:</p>
 <pre><code class="language-c">/* pf81.c — archived into libpf81.a */
 int pf_add(int a, int b) { return a + b; }
@@ -228,8 +237,11 @@ int pf_mul(int a, int b) { return a * b; }
 </ol>
 <p>Note the asymmetry with plain object files: <code>main.o</code> on the link line is <em>always</em> included, archive members only <em>on demand</em>. That on-demand rule is also a feature — a fat static library costs your executable nothing for members you never reference, which is why <code>libc.a</code> can be enormous yet binaries stay small.</p>
 <h2 id="3-linking-the-miniature-what-the-experiment-proves"><a class="header" href="#3-linking-the-miniature-what-the-experiment-proves">3. Linking the miniature: what the experiment proves</a></h2>
-<p>The experiment’s translation unit defines no library code at all. It declares <code>pf_add</code>/<code>pf_mul</code> (in a real project, from the library’s installed header <code>pf81.h</code>) and calls them. The link succeeds for exactly one reason: the linker, scanning left to right, reaches <code>main.o</code>’s undefined references, then visits <code>libpf81.a</code>, consults the index built by <code>ar s</code>, and pulls <code>pf81.o</code> — the sole member — into the executable. <code>sum=23</code> and <code>product=42</code> in the output are therefore not “the functions work” (trivially true) but “the pull rule fired as documented”. Break the order and the same sources fail to link; Lab 1 makes you feel that.</p>
-<p>Because the copy-in is total at link time, a statically linked binary has <strong>no run-time library dependency for <code>libpf81</code></strong>: delete <code>libpf81.a</code> after the link and <code>exp81</code> still runs. <code>ldd exp81</code> lists only the C library (and loader) — the archive left no trace in the binary’s dynamic section. That independence is the static library’s one-sentence sales pitch, and its cost: every consumer binary carries its own copy of the code.</p>
+<p>The experiment’s translation unit defines no library code at all. It declares <code>pf_add</code>/<code>pf_mul</code> (in a real project, from the library’s installed header <code>pf81.h</code>) and calls them.</p>
+<p>The link succeeds for exactly one reason: the linker, scanning left to right, reaches <code>main.o</code>’s undefined references, then visits <code>libpf81.a</code>, consults the index built by <code>ar s</code>, and pulls <code>pf81.o</code> — the sole member — into the executable. <code>sum=23</code> and <code>product=42</code> in the output are therefore not “the functions work” (trivially true) but “the pull rule fired as documented”.</p>
+<p>Break the order and the same sources fail to link; Lab 1 makes you feel that.</p>
+<p>Because the copy-in is total at link time, a statically linked binary has <strong>no run-time library dependency for <code>libpf81</code></strong>: delete <code>libpf81.a</code> after the link and <code>exp81</code> still runs. <code>ldd exp81</code> lists only the C library (and loader) — the archive left no trace in the binary’s dynamic section.</p>
+<p>That independence is the static library’s one-sentence sales pitch, and its cost: every consumer binary carries its own copy of the code.</p>
 <h2 id="4-duplication-static-helpers-and-header-contracts"><a class="header" href="#4-duplication-static-helpers-and-header-contracts">4. Duplication, <code>static</code> helpers, and header contracts</a></h2>
 <p>Two classic static-link surprises live here:</p>
 <ul>
@@ -254,7 +266,10 @@ int pf_mul(int a, int b) { return a * b; }
 </tbody>
 </table>
 </div>
-<p>The trap is the <strong>CRT flavour</strong>. MSVC offers a static C runtime (<code>/MT</code>, objects linked into each executable — the static-library idea applied to <code>libc</code> itself) and a dynamic one (<code>/MD</code>, import library + <code>vcruntime140.dll</code> at run time). Code compiled <code>/MT</code> and code compiled <code>/MD</code> define <em>different copies of the CRT’s globals</em>; linking them together produces the famous <code>LNK4098: defaultlib 'MSVCRT' conflicts with use of other libs; use /NODEFAULTLIB:library</code> or a heap that frees memory allocated by the other runtime. The rule mirrors §4’s header contract: a static <code>.lib</code> is only link-compatible with objects built under the same CRT model, the same architecture (x86 vs x64 <code>.lib</code> files are not interchangeable), and the same struct packing. MinGW users meet the POSIX side of the same coin: <code>libws2_32.a</code> style import archives and <code>-static</code> / <code>-static-libgcc</code> flags.</p>
+<p>The trap is the <strong>CRT flavour</strong>. MSVC offers a static C runtime (<code>/MT</code>, objects linked into each executable — the static-library idea applied to <code>libc</code> itself) and a dynamic one (<code>/MD</code>, import library + <code>vcruntime140.dll</code> at run time).</p>
+<p>Code compiled <code>/MT</code> and code compiled <code>/MD</code> define <em>different copies of the CRT’s globals</em>; linking them together produces the famous <code>LNK4098: defaultlib 'MSVCRT' conflicts with use of other libs; use /NODEFAULTLIB:library</code> or a heap that frees memory allocated by the other runtime.</p>
+<p>The rule mirrors §4’s header contract: a static <code>.lib</code> is only link-compatible with objects built under the same CRT model, the same architecture (x86 vs x64 <code>.lib</code> files are not interchangeable), and the same struct packing.</p>
+<p>MinGW users meet the POSIX side of the same coin: <code>libws2_32.a</code> style import archives and <code>-static</code> / <code>-static-libgcc</code> flags.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--create-an-indexed-archive"><a class="header" href="#card-1--create-an-indexed-archive">Card 1 — create an indexed archive</a></h3>
 <pre><code class="language-sh">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -c pf81.c -o pf81.o
@@ -381,7 +396,9 @@ part8.1 checks=5 failed=0
 <li>Assuming unused members cost size: unpulled members cost nothing; bloat comes from pulled code and from <code>--whole-archive</code>.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Static archives remain the right package for build-time-only code: vendored dependencies with no stable ABI, embedded/firmware images, and anything you ship as source-adjacent binary blobs. Deterministic <code>ar</code> mode (default in modern binutils) plus <code>-Wdate-time</code> hygiene makes archives reproducible byte-for-byte, which Part 9’s benchmarking and Part 10’s supply-chain checks both quietly depend on. ForgeServe/TailForge-style projects in this book archive their core translation units and link the archive into every binary and test — one <code>ar</code> step, many consumers, zero loader surprises. When the consumer count grows past a handful, or independent updatability matters, Lesson 8.2’s shared library takes over.</p>
+<p>Static archives remain the right package for build-time-only code: vendored dependencies with no stable ABI, embedded/firmware images, and anything you ship as source-adjacent binary blobs.</p>
+<p>Deterministic <code>ar</code> mode (default in modern binutils) plus <code>-Wdate-time</code> hygiene makes archives reproducible byte-for-byte, which Part 9’s benchmarking and Part 10’s supply-chain checks both quietly depend on.</p>
+<p>ForgeServe/TailForge-style projects in this book archive their core translation units and link the archive into every binary and test — one <code>ar</code> step, many consumers, zero loader surprises. When the consumer count grows past a handful, or independent updatability matters, Lesson 8.2’s shared library takes over.</p>
 <h2 id="production-readiness-checklist--archives-with-size-order-and-reproducibility-budgets"><a class="header" href="#production-readiness-checklist--archives-with-size-order-and-reproducibility-budgets">Production readiness checklist — archives with size, order, and reproducibility budgets</a></h2>
 <p>Adds gates beyond <code>## Production notes</code> above: quantified link
 evidence, not just “it links”.</p>
@@ -430,12 +447,12 @@ Keep the previous archive+binaries until the new consumer set
 passes its run gate. Never half-apply: a fresh header over a
 stale archive is exactly the silent-wrong-link §4 warns about.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the pull rule and predict which link lines fail; (2) explain what <code>ar s</code> adds and what <code>ranlib</code> does alone; (3) state why <code>rm libpf81.a</code> cannot break a running static binary; (4) name the Windows <code>.lib</code>/<code>lib.exe</code> pair and the <code>/MT</code>–<code>/MD</code> trap; (5) explain why a mismatched header still links. If (1) is fuzzy, Lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) recite the pull rule and predict which link lines fail; (2) explain what <code>ar s</code> adds and what <code>ranlib</code> does alone; (3) state why <code>rm libpf81.a</code> cannot break a running static binary; (4) name the Windows <code>.lib</code>/<code>lib.exe</code> pair and the <code>/MT</code>–<code>/MD</code> trap; (5) explain why a mismatched header still links.</p>
+<p>If (1) is fuzzy, Lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 8.1: Static libraries — archives, the symbol index, and the one-pass pull rule.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -488,6 +505,7 @@ stale archive is exactly the silent-wrong-link §4 warns about.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

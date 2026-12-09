@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -174,24 +175,17 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <p>|—|—|—|</p>
-<h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--187-import-reading-cmake--makefile-subsets-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--187-import-reading-cmake--makefile-subsets-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets (C99 · Linux/macOS/BSD/Windows)</a></h1>
+                        <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--187-import-reading-cmake--makefile-subsets-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--187-import-reading-cmake--makefile-subsets-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets (C99 · Linux/macOS/BSD/Windows)</a></h1>
+<div class="journey-trail">🗺️ Part 18 · Lesson 18.7 · Stop 146 of 169 · <a href="38-export-cmake-makefile.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="40-hybrid-mode.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:86%"></span></div>
+
 <blockquote>
 <p><strong>Essence:</strong> Export (18.6) writes your model into other build languages. Import is the reverse door: read a CMakeLists.txt or a Makefile <em>subset</em> back into the same model. The golden rule is <strong>degrade loudly</strong>: anything outside the subset becomes a counted warning with the model still usable, and malformed input (an unterminated command) is an error — never a silently wrong model. Both sides end in one canonical dump, sorted by target name, so “do these two files describe the same project?” becomes a string compare.</p>
 </blockquote>
 <p><strong>Prerequisites:</strong> 18.1 (the manifest model this fills), 18.6 (the exact export formats we now read back), 17.15 (production text parsing habits), Part 2 string functions (strstr, strtok, atoi).</p>
 <p><strong>New words:</strong> <em>subset importer</em> — a parser that intentionally supports a named fraction of a language. <em>Lexer/token</em> — cutting text into atoms (here: words, quoted strings, parentheses). <em>Recipe classification</em> — guessing a Makefile rule’s job from keywords in its recipe. <em>Pattern rule</em> — <code>%.o: %.c</code>, one rule for every object derived from a source. <em>Inference</em> — recovering <code>core.c</code> from <code>core.o</code> when a pattern rule says that mapping is safe. <em>Canonical dump</em> — one sorted text form per model, used for equality.</p>
 <p><strong>Bridge from 18.6:</strong> Last lesson you <em>wrote</em> CMake and Makefile text from the model and proved both build systems accept it. Today you run the arrow backwards. If import of BuildForge’s own export does not reproduce the model byte-for-byte (modulo the project name, see section 6), the export/import pair is lying somewhere.</p>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Previous</th><th>Index</th><th>Next</th></tr>
-</thead>
-<tbody>
-<tr><td><a href="38-export-cmake-makefile.html">18.6 Export to CMake &amp; Makefile</a></td><td><a href="preface.html">Index - Systems Programming Golden Book</a></td><td><a href="40-hybrid-mode.html">18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></td></tr>
-</tbody>
-</table>
-</div>
 <hr>
 <h2 id="1--the-subset-contract-supported-warned-or-error"><a class="header" href="#1--the-subset-contract-supported-warned-or-error">1 · The subset contract: supported, warned, or error</a></h2>
 <p>Real CMake and real GNU Make are large languages. An importer that pretends to support all of them will eventually build the wrong thing quietly. Ours has three honest tiers:</p>
@@ -232,7 +226,8 @@
 <li>A quoted string is <strong>one token</strong>, spaces and all — this is what makes <code>set(CMAKE_C_FLAGS "-std=c99 -Wall -Wextra")</code> arrive as a single flags token instead of three fragments.</li>
 <li><code>(</code> and <code>)</code> are delimiters, never part of a token, so a command may span lines freely (<code>add_library(core</code> newline <code>core.c</code> … <code>)</code>).</li>
 </ol>
-<p>Command parsing is then a loop: read a name, expect <code>(</code>, collect tokens until <code>)</code>, dispatch on the name. Running out of text with the parenthesis still open — or inside a quoted string — is the one hard error in this subset: <code>parse_cmake_text</code> itself counts <code>errors++</code>, prints the diagnostic, and does <strong>not</strong> dispatch the half-read command. The experiment’s <code>parse_cmake_bad</code> remains as a standalone scanner demonstrating the same rule on the deliberately broken fixture.</p>
+<p>Command parsing is then a loop: read a name, expect <code>(</code>, collect tokens until <code>)</code>, dispatch on the name. Running out of text with the parenthesis still open — or inside a quoted string — is the one hard error in this subset: <code>parse_cmake_text</code> itself counts <code>errors++</code>, prints the diagnostic, and does <strong>not</strong> dispatch the half-read command.</p>
+<p>The experiment’s <code>parse_cmake_bad</code> remains as a standalone scanner demonstrating the same rule on the deliberately broken fixture.</p>
 <h2 id="4--cmake-command-mapping"><a class="header" href="#4--cmake-command-mapping">4 · CMake command mapping</a></h2>
 <div class="table-wrapper">
 <table>
@@ -265,8 +260,10 @@
 </ul>
 <p>Windows note already: nmake uses <code>$(CC)</code> too but different suffix rules and <code>del</code> — the subset contract says so plainly instead of half-supporting it.</p>
 <h2 id="6--canonical-dump-and-equality"><a class="header" href="#6--canonical-dump-and-equality">6 · Canonical dump and equality</a></h2>
-<p>Both parsers fill the same struct, possibly in different target order (CMake sees <code>core</code> first in our fixture; the Makefile archive rule likewise, but nothing guarantees that in general). So equality never compares structs field-by-field in program order. Each model is dumped canonically — project/settings line, then targets <strong>sorted by name</strong> — and the dumps are compared as text.</p>
-<p>One field honestly cannot match: the project name. CMake states it; a Makefile does not contain it anywhere. The experiment therefore checks equality over what both formats can express — canonical target dump suffix plus <code>cc</code>/<code>std</code>/<code>cflags</code> — and leaves <code>project</code> to be supplied by the workspace (the directory name), exactly as a real importer would. Watch the Makefile dump print <code>project=</code> with nothing after it: that empty field is the lesson, not a bug.</p>
+<p>Both parsers fill the same struct, possibly in different target order (CMake sees <code>core</code> first in our fixture; the Makefile archive rule likewise, but nothing guarantees that in general). So equality never compares structs field-by-field in program order.</p>
+<p>Each model is dumped canonically — project/settings line, then targets <strong>sorted by name</strong> — and the dumps are compared as text.</p>
+<p>One field honestly cannot match: the project name. CMake states it; a Makefile does not contain it anywhere. The experiment therefore checks equality over what both formats can express — canonical target dump suffix plus <code>cc</code>/<code>std</code>/<code>cflags</code> — and leaves <code>project</code> to be supplied by the workspace (the directory name), exactly as a real importer would.</p>
+<p>Watch the Makefile dump print <code>project=</code> with nothing after it: that empty field is the lesson, not a bug.</p>
 <h2 id="7--experiment"><a class="header" href="#7--experiment">7 · Experiment</a></h2>
 <pre><code class="language-c">/* 18.7 experiment: import CMake + Makefile subsets into the BuildForge model.
  * CMake: lexer over commands; quoted strings are single tokens; unknown
@@ -1124,7 +1121,8 @@ equal=1
 </tbody>
 </table>
 </div>
-<p>All parsers here are pure functions of their input buffer: no globals mutated, no hidden state — each call’s state lives in its own stack/heap frames (the input buffer must outlive the call). One exception to concurrency: <code>parse_makefile_text</code> uses <code>strtok</code>, whose cursor is global. Keep one clean <code>strtok(NULL, ...)</code> chain per parse (§12) and never call the Makefile parser concurrently or interleave two parses on the shared cursor.</p>
+<p>All parsers here are pure functions of their input buffer: no globals mutated, no hidden state — each call’s state lives in its own stack/heap frames (the input buffer must outlive the call). One exception to concurrency: <code>parse_makefile_text</code> uses <code>strtok</code>, whose cursor is global.</p>
+<p>Keep one clean <code>strtok(NULL, ...)</code> chain per parse (§12) and never call the Makefile parser concurrently or interleave two parses on the shared cursor.</p>
 <h2 id="10--platform-contrast"><a class="header" href="#10--platform-contrast">10 · Platform contrast</a></h2>
 <div class="table-wrapper">
 <table>
@@ -1242,7 +1240,6 @@ old dumps readable or fail with a version error.</p>
 <li><input disabled="" type="checkbox"> 18.9 Round-Trip Export/Import Golden Tests</li>
 <li><input disabled="" type="checkbox"> 18.10 BuildForge v1.0: Integration, Documentation &amp; Release</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -1295,6 +1292,7 @@ old dumps readable or fail with a version error.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

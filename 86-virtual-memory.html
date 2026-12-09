@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 3.3 Virtual Memory (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 3 · Lesson 3.3 · Stop 25 of 169 · <a href="85-stack-vs-heap.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="87-mmap-mapviewoffile.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:15%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>No program this book builds ever touches physical memory directly. Every pointer in 3.1 and 3.2 names a <strong>virtual address</strong>; hardware page tables translate it, page by page, to a physical frame — or discover on the spot that no frame exists yet and conjure one: a zero page for a fresh anonymous page, a copy-on-write clone for a forked private page, a disk read for a file page. That lazy translation is the single most consequential mechanism in systems programming. It is why <code>fork</code> of a 2 GiB process is cheap, why <code>malloc</code> can succeed and the process still die by OOM killer seconds later, why a stack “overflow” is a guard-page fault rather than a buffer that grows forever, and why a file can be read through a pointer (3.4) before a single byte has been copied anywhere.</p>
+<p>No program this book builds ever touches physical memory directly. Every pointer in 3.1 and 3.2 names a <strong>virtual address</strong>; hardware page tables translate it, page by page, to a physical frame — or discover on the spot that no frame exists yet and conjure one: a zero page for a fresh anonymous page, a copy-on-write clone for a forked private page, a disk read for a file page.</p>
+<p>That lazy translation is the single most consequential mechanism in systems programming. It is why <code>fork</code> of a 2 GiB process is cheap, why <code>malloc</code> can succeed and the process still die by OOM killer seconds later, why a stack “overflow” is a guard-page fault rather than a buffer that grows forever, and why a file can be read through a pointer (3.4) before a single byte has been copied anywhere.</p>
 <p>This lesson makes the mechanism observable with relationships only: the page size is a positive power of two (never assume 4096 — Apple Silicon wants 16384), page rounding is arithmetic you will write for the rest of your career, a fresh anonymous mapping is zero-filled and page-aligned, <code>mprotect</code> to read-only kills a writing child with <code>SIGSEGV</code> while the parent reads on, an unmapped access faults identically, and a private mapping under <code>fork</code> is copy-on-write — the child writes its own <code>Q</code>, the parent’s <code>X</code> never changes. Then it prices the systems consequences: overcommit policy, resident vs virtual size, huge pages, and Windows’ explicit reserve/commit split.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -197,25 +202,31 @@
 <li><strong>Overcommit</strong>: granting virtual mappings beyond RAM+swap, settled later — <code>/proc/sys/vm/overcommit_memory</code> 0=heuristic, 1=always overcommit (never check), 2=accounted (always check, never overcommit).</li>
 </ul>
 <h2 id="bridge-from-32"><a class="header" href="#bridge-from-32">Bridge from 3.2</a></h2>
-<p>3.2’s stacks grew “by fault” up to a limit, with a guard page at the edge. <em>Why</em> a stack can grow by fault, why the fault is survivable inside the limit and fatal beyond it, and why twelve recursive frames cost almost nothing until touched — all of that is this lesson. The heap in 3.1 was the same story (§2’s mmap threshold): below it, arena pages; above it, a virtual region settled page by page. One mechanism, three costumes.</p>
+<p>3.2’s stacks grew “by fault” up to a limit, with a guard page at the edge. <em>Why</em> a stack can grow by fault, why the fault is survivable inside the limit and fatal beyond it, and why twelve recursive frames cost almost nothing until touched — all of that is this lesson.</p>
+<p>The heap in 3.1 was the same story (§2’s mmap threshold): below it, arena pages; above it, a virtual region settled page by page. One mechanism, three costumes.</p>
 <h2 id="1-pages-translation-and-the-size-you-must-not-assume"><a class="header" href="#1-pages-translation-and-the-size-you-must-not-assume">1. Pages, translation, and the size you must not assume</a></h2>
-<p>Fact-checked against <code>sysconf(3)</code> / <code>mmap(2)</code> (man-pages 6.19): <code>mmap</code> offset “must be a multiple of the page size as returned by <code>sysconf(_SC_PAGE_SIZE)</code>”; the returned address is page-aligned; length “need not be” page-aligned — the kernel rounds the <em>mapping</em> up to whole pages internally. So the canonical rounding idiom, which the experiment proves against the host page size on synthetic values (0→0, 1→ps, ps→ps, ps+1→2ps, 3ps−1→3ps):</p>
+<p>Fact-checked against <code>sysconf(3)</code> / <code>mmap(2)</code> (man-pages 6.19): <code>mmap</code> offset “must be a multiple of the page size as returned by <code>sysconf(_SC_PAGE_SIZE)</code>”; the returned address is page-aligned; length “need not be” page-aligned — the kernel rounds the <em>mapping</em> up to whole pages internally.</p>
+<p>So the canonical rounding idiom, which the experiment proves against the host page size on synthetic values (0→0, 1→ps, ps→ps, ps+1→2ps, 3ps−1→3ps):</p>
 <pre><code class="language-c">size_t round_up(size_t n, size_t ps) {          /* ps: power of two */
     return n == 0 ? 0 : ((n - 1) / ps + 1) * ps; /* overflow: guard first (3.1) */
 }
 </code></pre>
-<p>Page sizes in the wild: 4096 (x86-64 Linux/macOS/Windows, ARM64 Linux default), 16384 (Apple Silicon macOS, ARM64 Linux 16K/64K kernels), 65536 (some ARM64 configurations), 2 MiB/1 GiB huge pages (opt-in, §4). Any code that hard-codes 4096 works until the day it is ported — which, for a book targeting Linux/macOS/BSD/Windows, is day one. Query: <code>sysconf(_SC_PAGE_SIZE)</code> (POSIX; <code>-1</code> on error), <code>getpagesize()</code> (BSD/glibc spelling), Windows <code>GetSystemInfo(...).dwPageSize</code> (§5).</p>
+<p>Page sizes in the wild: 4096 (x86-64 Linux/macOS/Windows, ARM64 Linux default), 16384 (Apple Silicon macOS, ARM64 Linux 16K/64K kernels), 65536 (some ARM64 configurations), 2 MiB/1 GiB huge pages (opt-in, §4). Any code that hard-codes 4096 works until the day it is ported — which, for a book targeting Linux/macOS/BSD/Windows, is day one.</p>
+<p>Query: <code>sysconf(_SC_PAGE_SIZE)</code> (POSIX; <code>-1</code> on error), <code>getpagesize()</code> (BSD/glibc spelling), Windows <code>GetSystemInfo(...).dwPageSize</code> (§5).</p>
 <p>Behind each virtual page sits a page-table entry: frame number, present bit, R/W/X bits, dirty/accessed bits. The CPU’s TLB caches recent translations; a TLB miss walks the tables in hardware. You never program any of this directly — you program its <em>consequences</em>: alignment, protection, fault behaviour. Those are §§2–3.</p>
 <h2 id="2-demand-paging-zero-fill-and-mprotect"><a class="header" href="#2-demand-paging-zero-fill-and-mprotect">2. Demand paging, zero-fill, and <code>mprotect</code></a></h2>
 <p>An anonymous private mapping (<code>MAP_PRIVATE|MAP_ANONYMOUS, PROT_READ|PROT_WRITE</code>) costs page-table entries, not frames. First touch faults: the kernel backs the page with the shared zero page (read) or a fresh zeroed frame (write) and retries the instruction — hence the experiment’s <code>anon-zero-filled=1</code> across all 2 pages and <code>anon-page-aligned=1</code>, with a write-readback at the very last byte proving the tail page is real, not a rounding fiction.</p>
 <p><strong><code>mprotect(2)</code> (man-pages 6.19)</strong> changes protection for whole pages containing any part of <code>[addr, addr+size)</code>; <code>addr</code> “must be aligned to a page boundary”; violations generate <code>SIGSEGV</code>. The experiment exercises the full cycle in a forked child (children restore <code>SIG_DFL</code> first, so the death is a genuine signal under every build): parent writes <code>A</code>, drops the page to <code>PROT_READ</code>; child writes → <code>SIGSEGV</code>, parent’s byte still <code>A</code>; parent restores <code>PROT_READ|PROT_WRITE</code>, writes <code>B</code>, reads <code>B</code>. Note the page granularity: <code>mprotect</code> on a byte range protects the pages it <em>touches</em> — restoring fine-grained byte permissions is impossible, a fact JIT engines (Part 13 territory) design around with page-sized code caches.</p>
-<p>Two corollaries worth memorising. (a) Splitting protections splits mappings: <code>mprotect</code>-ing the middle of a region creates three VMAs (virtual memory areas) where there was one, and <code>/proc/sys/vm/max_map_count</code> caps the total — protection-happy code can exhaust it (<code>ENOMEM</code>). (b) POSIX leaves <code>mprotect</code> undefined on non-<code>mmap</code> memory; Linux permissively allows it nearly everywhere (except the vsyscall area). Portable code <code>mprotect</code>s only regions it mapped.</p>
+<p>Two corollaries worth memorising. (a) Splitting protections splits mappings: <code>mprotect</code>-ing the middle of a region creates three VMAs (virtual memory areas) where there was one, and <code>/proc/sys/vm/max_map_count</code> caps the total — protection-happy code can exhaust it (<code>ENOMEM</code>).</p>
+<p>(b) POSIX leaves <code>mprotect</code> undefined on non-<code>mmap</code> memory; Linux permissively allows it nearly everywhere (except the vsyscall area). Portable code <code>mprotect</code>s only regions it mapped.</p>
 <h2 id="3-fork-cow-and-why-private-means-private"><a class="header" href="#3-fork-cow-and-why-private-means-private">3. <code>fork</code>, COW, and why private means private</a></h2>
-<p>After <code>fork</code> (2.2), parent and child share every private page read-only with a COW flag. A write faults; the kernel copies exactly that page, hands the writer a private frame, clears COW there — and only there. The experiment proves the isolation cleanly: the mapping holds <code>X</code> in the parent; the child writes <code>Q</code> into its copy, exits 43 witnessing its own byte; the parent re-reads <code>X</code>. <code>MAP_SHARED</code> mappings (§3.4) skip the copy entirely. <code>execve</code> then discards the duplicated space wholesale.</p>
+<p>After <code>fork</code> (2.2), parent and child share every private page read-only with a COW flag. A write faults; the kernel copies exactly that page, hands the writer a private frame, clears COW there — and only there.</p>
+<p>The experiment proves the isolation cleanly: the mapping holds <code>X</code> in the parent; the child writes <code>Q</code> into its copy, exits 43 witnessing its own byte; the parent re-reads <code>X</code>. <code>MAP_SHARED</code> mappings (§3.4) skip the copy entirely. <code>execve</code> then discards the duplicated space wholesale.</p>
 <p>Systems consequences: a forking server’s RSS double-counts shared frames (<code>smaps</code> “Pss” divides shared pages fairly — 3.5); COW is why Redis-style fork-based persistence is viable and why touching every page in a child before <code>exec</code> (the classic pre-fork scrub) defeats it; and on accounted (mode 2) overcommit systems the kernel must guarantee COW copies <em>can</em> be backed, which is one reason overcommit accounting (§4) counts potential copies, not current frames.</p>
 <h2 id="4-overcommit-oom-and-the-residentvirtual-gap"><a class="header" href="#4-overcommit-oom-and-the-residentvirtual-gap">4. Overcommit, OOM, and the resident/virtual gap</a></h2>
 <p><code>malloc(3)</code> NOTES (fact-checked in 3.1): “Linux follows an optimistic memory allocation strategy… when <code>malloc()</code> returns non-NULL there is no guarantee that the memory really is available… one or more processes will be killed by the OOM killer.” <code>/proc/sys/vm/overcommit_memory</code>: <strong>0</strong> = kernel heuristic (the usual desktop default; the experiment reads the file and reports only <em>readable</em> plus that its value was a legal 0/1/2, because the value is a host policy, never a program invariant), <strong>1</strong> = always overcommit, never check (the kernel pretends memory is always enough until it runs out — OOM-kill roulette), <strong>2</strong> = accounted / always check, never overcommit (refuse mappings beyond the swap + RAM×ratio budget — real <code>ENOMEM</code> at allocation time). <code>MAP_NORESERVE</code> opts a mapping out of swap reservation/accounting — unchecked indeed in mode 0, moot in mode 1 where nothing is checked, and the real opt-out from the mode-2 CommitLimit accounting — trading a later possible <code>SIGSEGV</code> on write for today’s admission.</p>
-<p>The gap that results — virtual size ≫ resident size — is read from <code>/proc/self/status</code> (<code>VmSize</code> vs <code>VmRSS</code>, 3.5) or Windows working-set counters, and it is <em>normal</em>: untouched demand-paged pages cost entries, not frames. <code>mincore(2)</code> asks which pages of a range are currently resident; <code>mlock(2)</code> pins pages resident (privilege- and limit-bound, <code>RLIMIT_MEMLOCK</code>); <code>madvise(2)</code> whispers hints (sequential, willneed, dontneed). Huge pages (2 MiB/1 GiB) cut TLB pressure and page-table overhead for large mappings at the price of alignment and allocation granularity — opt-in via <code>MAP_HUGETLB</code> on Linux, large-page privilege on Windows (§5), never a default.</p>
+<p>The gap that results — virtual size ≫ resident size — is read from <code>/proc/self/status</code> (<code>VmSize</code> vs <code>VmRSS</code>, 3.5) or Windows working-set counters, and it is <em>normal</em>: untouched demand-paged pages cost entries, not frames. <code>mincore(2)</code> asks which pages of a range are currently resident; <code>mlock(2)</code> pins pages resident (privilege- and limit-bound, <code>RLIMIT_MEMLOCK</code>); <code>madvise(2)</code> whispers hints (sequential, willneed, dontneed).</p>
+<p>Huge pages (2 MiB/1 GiB) cut TLB pressure and page-table overhead for large mappings at the price of alignment and allocation granularity — opt-in via <code>MAP_HUGETLB</code> on Linux, large-page privilege on Windows (§5), never a default.</p>
 <h2 id="5-the-windows-twin-reserve-commit-protect-query"><a class="header" href="#5-the-windows-twin-reserve-commit-protect-query">5. The Windows twin: reserve, commit, protect, query</a></h2>
 <p>Windows splits what POSIX fuses into one <code>mmap</code> call. Fact-checked against <code>VirtualAlloc</code> (Microsoft Learn, memoryapi.h):</p>
 <div class="table-wrapper">
@@ -517,7 +528,8 @@ part3.3 checks=8 failed=0
 <li><strong>Reading RSS as “memory used”.</strong> RSS counts shared frames fully in every process and excludes untouched demand pages; <code>Pss</code> (3.5) is the fair-share number for capacity work.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) inherits 3.3 three times over: thread stacks are demand-grown mappings (§3.2’s guard), its arena allocator (Part 11) <code>mmap</code>s arenas and pays frames only for touched pages (<code>madvise(MADV_DONTNEED)</code> returns untouched arena tails), and its capacity model must budget <em>commit</em> (virtual + COW potential), not RSS, or the OOM killer becomes its autoscaler. TailForge’s snapshot journal (Part 12) leans on <code>MAP_SHARED</code> file mappings (3.4) whose page-fault behaviour is this lesson, spoken by the filesystem. When a customer reports “uses 4 GiB but machine has 2 GiB”, the answer is never a bug in <code>malloc</code> — it is §4, and 3.5 is how you prove it.</p>
+<p>ForgeServe (Part 6) inherits 3.3 three times over: thread stacks are demand-grown mappings (§3.2’s guard), its arena allocator (Part 11) <code>mmap</code>s arenas and pays frames only for touched pages (<code>madvise(MADV_DONTNEED)</code> returns untouched arena tails), and its capacity model must budget <em>commit</em> (virtual + COW potential), not RSS, or the OOM killer becomes its autoscaler.</p>
+<p>TailForge’s snapshot journal (Part 12) leans on <code>MAP_SHARED</code> file mappings (3.4) whose page-fault behaviour is this lesson, spoken by the filesystem. When a customer reports “uses 4 GiB but machine has 2 GiB”, the answer is never a bug in <code>malloc</code> — it is §4, and 3.5 is how you prove it.</p>
 <h2 id="production-readiness-checklist--commit-budgets-page-discipline-and-fork-cost"><a class="header" href="#production-readiness-checklist--commit-budgets-page-discipline-and-fork-cost">Production readiness checklist — commit budgets, page discipline, and fork cost</a></h2>
 <p>§4’s lesson — budget commit, not RSS — becomes a release gate here: a process that cannot state its
 reserved, committed, and touched footprints cannot be capacity-planned, only OOM-killed.</p>
@@ -563,7 +575,6 @@ either fully reserved under the old policy or fully under the new one per proces
 <ul>
 <li><input disabled="" type="checkbox"> 3.3: Virtual memory — pages, faults, protection, COW, and overcommit: the mechanism under every earlier lifetime.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -616,6 +627,7 @@ either fully reserved under the old policy or fully under the new one per proces
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

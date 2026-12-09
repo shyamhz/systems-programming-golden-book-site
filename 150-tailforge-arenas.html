@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.7 TailForge Arenas (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.7 · Stop 89 of 169 · <a href="149-debug-allocators.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="151-mmap-allocator-creator.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:53%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>TailForge — this book’s log-tailing daemon — allocates exactly the way §11.2 arenas predict it should: one arena per tailed file for the session, one scratch lifetime per line, and a mark stack for nested phases. This lesson builds TailForge’s arena, with its defining twist made explicit and counted: marks form a LIFO stack, and rewinding a <em>buried</em> mark is a refused, counted violation — because in a tailing loop the classic corruption is rewinding past a frame that still holds live line pointers. Session arithmetic is exact throughout: a 48-byte peak, three identical line iterations reusing one scratch block, and a reset that ends a file’s lifetime in a single counter increment.</p>
+<p>TailForge — this book’s log-tailing daemon — allocates exactly the way §11.2 arenas predict it should: one arena per tailed file for the session, one scratch lifetime per line, and a mark stack for nested phases.</p>
+<p>This lesson builds TailForge’s arena, with its defining twist made explicit and counted: marks form a LIFO stack, and rewinding a <em>buried</em> mark is a refused, counted violation — because in a tailing loop the classic corruption is rewinding past a frame that still holds live line pointers.</p>
+<p>Session arithmetic is exact throughout: a 48-byte peak, three identical line iterations reusing one scratch block, and a reset that ends a file’s lifetime in a single counter increment.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.2: bump arena with reset — TailForge adds the mark stack and the session discipline.</li>
@@ -195,18 +201,26 @@
 <h2 id="bridge-from-116"><a class="header" href="#bridge-from-116">Bridge from 11.6</a></h2>
 <p>§11.2’s arena had one lifetime (reset-all). Real systems nest lifetimes: file &gt; session phase &gt; line scratch. Marks are the arena’s answer — checkpoint and restore the cursor — and TailForge is the worked example this book’s daemon is built on, introduced here so §11.8’s creator allocator and §11.10’s metrics have a named production-shaped client to be measured against.</p>
 <h2 id="1-the-tailforge-arena-api-six-functions-one-cursor"><a class="header" href="#1-the-tailforge-arena-api-six-functions-one-cursor">1. The TailForge arena API: six functions, one cursor</a></h2>
-<p>The experiment’s <code>TfArena</code> is the whole API surface: <code>tf_init(capacity)</code> mallocs one backing region; <code>tf_alloc(n)</code> bumps with align8 and counts exhaustion (<code>fails</code>); <code>tf_strdup</code> copies a string inside the arena (the parsed filename/pattern that must outlive a line); <code>tf_mark</code> pushes the cursor; <code>tf_rewind_top</code> pops and restores it; <code>tf_reset_all</code> ends the session. (<code>tf_rewind_to_depth</code> is an internal helper the experiment uses to prove the LIFO refusal; it is not part of the session API surface.) No per-object free exists anywhere — the API’s silence on the matter is the design. If a line’s buffers need individual death, TailForge has the wrong lifetime shape, and the fix is a mark, not a <code>free</code>.</p>
+<p>The experiment’s <code>TfArena</code> is the whole API surface: <code>tf_init(capacity)</code> mallocs one backing region; <code>tf_alloc(n)</code> bumps with align8 and counts exhaustion (<code>fails</code>); <code>tf_strdup</code> copies a string inside the arena (the parsed filename/pattern that must outlive a line); <code>tf_mark</code> pushes the cursor; <code>tf_rewind_top</code> pops and restores it; <code>tf_reset_all</code> ends the session.</p>
+<p>(<code>tf_rewind_to_depth</code> is an internal helper the experiment uses to prove the LIFO refusal; it is not part of the session API surface.) No per-object free exists anywhere — the API’s silence on the matter is the design. If a line’s buffers need individual death, TailForge has the wrong lifetime shape, and the fix is a mark, not a <code>free</code>.</p>
 <h2 id="2-marks-are-a-stack-the-lifo-rule-and-its-violation-counter"><a class="header" href="#2-marks-are-a-stack-the-lifo-rule-and-its-violation-counter">2. Marks are a stack: the LIFO rule and its violation counter</a></h2>
-<p>Nested phases — session mark A, then a per-burst mark B — push in order 0, 16, … and must pop in reverse. The experiment attempts the forbidden shape directly: with B on top (used=40: A held 16 bytes of state, B’s phase allocated 24), <code>tf_rewind_to_depth(A)</code> is refused, <code>used</code> is unchanged, and <code>violations=1</code> (<code>lifo-violation-rc=-1 used-still=40</code>). Only then does it unwind legally: rewind B, allocate 8 bytes <em>reusing B’s first bytes exactly</em> (<code>reuse-b-start=1</code>, used 24), rewind A to 0.</p>
-<p>Why refuse rather than “helpfully” unwind both? Because a buried rewind almost always means a frame still holds pointers into the region being restored — the rewind would silently reissue live bytes to a new allocation. Refusal converts that corruption into a counted, testable event. Production arenas either enforce LIFO (here) or document that out-of-order rewind is caller UB; TailForge enforces, because tail loops are long and staff rotate.</p>
+<p>Nested phases — session mark A, then a per-burst mark B — push in order 0, 16, … and must pop in reverse. The experiment attempts the forbidden shape directly: with B on top (used=40: A held 16 bytes of state, B’s phase allocated 24), <code>tf_rewind_to_depth(A)</code> is refused, <code>used</code> is unchanged, and <code>violations=1</code> (<code>lifo-violation-rc=-1 used-still=40</code>).</p>
+<p>Only then does it unwind legally: rewind B, allocate 8 bytes <em>reusing B’s first bytes exactly</em> (<code>reuse-b-start=1</code>, used 24), rewind A to 0.</p>
+<p>Why refuse rather than “helpfully” unwind both? Because a buried rewind almost always means a frame still holds pointers into the region being restored — the rewind would silently reissue live bytes to a new allocation. Refusal converts that corruption into a counted, testable event.</p>
+<p>Production arenas either enforce LIFO (here) or document that out-of-order rewind is caller UB; TailForge enforces, because tail loops are long and staff rotate.</p>
 <h2 id="3-session-arithmetic-peak-is-the-sizing-number"><a class="header" href="#3-session-arithmetic-peak-is-the-sizing-number">3. Session arithmetic: peak is the sizing number</a></h2>
-<p>After the mark dance, <code>tf_strdup("tailforge")</code> costs align8(10)=16 bytes and must survive every per-line rewind — it sits <em>below</em> the session’s temp marks. Three fake log lines then run the daemon’s heartbeat: mark (used 16), allocate 32 bytes of line scratch (used 48), process, rewind (used 16). Each iteration’s scratch pointer is identical (<code>lines reuse-first=1</code>) — the same 32 bytes serve every line for the file’s whole session, and the arena cursor never accumulates.</p>
-<p>The counters tell the sizing story: <strong>peak = 48</strong> (16 session + 32 scratch), while average use is 16. Arena capacity must be sized to peak <em>plus</em> growth across simultaneously live marks, never to the average — an arena sized at 40 would fail on line one of every burst. When a session outgrows one backing region, TailForge-style arenas chain: allocate a fresh chunk when the bump fails, link it, reset by freeing the chain (§11.8’s multi-mapping growth is the same move at page granularity). <code>tf_reset_all</code> then ends the file: cursor 0, marks cleared, <code>resets=1</code>, and an 8192-byte request into the 4096 arena fails cleanly (<code>fails=1</code>) before a normal 16-byte allocation reuses the region.</p>
+<p>After the mark dance, <code>tf_strdup("tailforge")</code> costs align8(10)=16 bytes and must survive every per-line rewind — it sits <em>below</em> the session’s temp marks. Three fake log lines then run the daemon’s heartbeat: mark (used 16), allocate 32 bytes of line scratch (used 48), process, rewind (used 16).</p>
+<p>Each iteration’s scratch pointer is identical (<code>lines reuse-first=1</code>) — the same 32 bytes serve every line for the file’s whole session, and the arena cursor never accumulates.</p>
+<p>The counters tell the sizing story: <strong>peak = 48</strong> (16 session + 32 scratch), while average use is 16. Arena capacity must be sized to peak <em>plus</em> growth across simultaneously live marks, never to the average — an arena sized at 40 would fail on line one of every burst.</p>
+<p>When a session outgrows one backing region, TailForge-style arenas chain: allocate a fresh chunk when the bump fails, link it, reset by freeing the chain (§11.8’s multi-mapping growth is the same move at page granularity). <code>tf_reset_all</code> then ends the file: cursor 0, marks cleared, <code>resets=1</code>, and an 8192-byte request into the 4096 arena fails cleanly (<code>fails=1</code>) before a normal 16-byte allocation reuses the region.</p>
 <h2 id="4-two-arenas-two-lifetimes-the-tailforge-split"><a class="header" href="#4-two-arenas-two-lifetimes-the-tailforge-split">4. Two arenas, two lifetimes: the TailForge split</a></h2>
-<p>The daemon’s rule, stated once and applied everywhere: <strong>never let a short-lived buffer and a long-lived string share an arena</strong>. TailForge keeps (a) a per-file session arena holding the filename, the path, the resume offset’s formatted state — everything that must survive until the file rotates; and (b) a per-line temp arena (or a temp mark inside the session arena, as here) holding the current line, its parsed fields, its scratch. Line two never overwrites line one’s <em>session</em> strings because they live below every temp mark; session teardown is one reset.</p>
+<p>The daemon’s rule, stated once and applied everywhere: <strong>never let a short-lived buffer and a long-lived string share an arena</strong>.</p>
+<p>TailForge keeps (a) a per-file session arena holding the filename, the path, the resume offset’s formatted state — everything that must survive until the file rotates; and (b) a per-line temp arena (or a temp mark inside the session arena, as here) holding the current line, its parsed fields, its scratch.</p>
+<p>Line two never overwrites line one’s <em>session</em> strings because they live below every temp mark; session teardown is one reset.</p>
 <p>Threading note, from Part 4’s taxonomy: an arena is single-owner by default. TailForge’s follow loop is one thread per file (or one thread total in the miniature), so no locks appear; a shared arena would need a mutex per bump or per-thread arenas — costed in 11.5’s metrics spirit, chosen in Part 14’s event loop.</p>
 <h2 id="5-the-windows-twin-heapcreate-arenas-and-virtualalloc-backing"><a class="header" href="#5-the-windows-twin-heapcreate-arenas-and-virtualalloc-backing">5. The Windows twin: HeapCreate arenas and VirtualAlloc backing</a></h2>
-<p>On Windows the TailForge arena has two natural backings. <code>HeapCreate</code> gives an arena handle (initial size, maximum size — growth beyond the initial commit only up to a nonzero maximum, so pass maximum size 0 for unbounded growth — <code>HEAP_NO_SERIALIZE</code> when the follow-loop thread is the sole owner — the docs bless exactly that pattern). For large sessions, <code>VirtualAlloc</code> reserve/commit (§11.10) backs the bump cursor directly: reserve the session’s address range once, commit pages as the cursor advances, <code>VirtualFree(..., MEM_RELEASE)</code> at rotation — one call ends a file’s lifetime, the arena reset in OS dress. <code>_aligned_malloc</code> covers the rare over-aligned session buffer; the cursor arithmetic is unchanged.</p>
+<p>On Windows the TailForge arena has two natural backings. <code>HeapCreate</code> gives an arena handle (initial size, maximum size — growth beyond the initial commit only up to a nonzero maximum, so pass maximum size 0 for unbounded growth — <code>HEAP_NO_SERIALIZE</code> when the follow-loop thread is the sole owner — the docs bless exactly that pattern).</p>
+<p>For large sessions, <code>VirtualAlloc</code> reserve/commit (§11.10) backs the bump cursor directly: reserve the session’s address range once, commit pages as the cursor advances, <code>VirtualFree(..., MEM_RELEASE)</code> at rotation — one call ends a file’s lifetime, the arena reset in OS dress. <code>_aligned_malloc</code> covers the rare over-aligned session buffer; the cursor arithmetic is unchanged.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--mark-stack-push-lifo"><a class="header" href="#card-1--mark-stack-push-lifo">Card 1 — mark stack push (LIFO)</a></h3>
 <pre><code class="language-c">static int tf_mark(void)
@@ -464,7 +478,8 @@ part11.7 checks=9 failed=0
 <li><code>lines reuse-first=1 session-intact=1</code>: three lines, one scratch block, session string intact at used=16.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Init used=0. Mark A (depth1@[0]); alloc16 → used16. Mark B (depth2@[0,16]); alloc24 → used40, peak40. Rewind-to-A: depth 2≠1 → rc −1, violations=1, used still 40. Rewind top → used=marks[B]=16, depth1. alloc8 → returns B’s old start, used24. Rewind top → used=0, depth0. <code>tf_strdup("tailforge")</code>: 10 bytes → align8 16, used16. Loop ×3: mark@16, alloc32 (first scratch saved; iterations 2–3 return same pointer), used48, process, rewind → used16. Reset-all: used0, depth0, resets=1. alloc8192 → NULL, fails=1. alloc16 → used16. Totals: allocs=8 (16,24,8,strdup,32×3,16), rewinds=5 (B,A,3 lines), peak=48, used=16. Checks=9.</p>
+<p>Init used=0. Mark A (depth1@[0]); alloc16 → used16. Mark B (depth2@[0,16]); alloc24 → used40, peak40. Rewind-to-A: depth 2≠1 → rc −1, violations=1, used still 40. Rewind top → used=marks[B]=16, depth1. alloc8 → returns B’s old start, used24. Rewind top → used=0, depth0. <code>tf_strdup("tailforge")</code>: 10 bytes → align8 16, used16.</p>
+<p>Loop ×3: mark@16, alloc32 (first scratch saved; iterations 2–3 return same pointer), used48, process, rewind → used16. Reset-all: used0, depth0, resets=1. alloc8192 → NULL, fails=1. alloc16 → used16. Totals: allocs=8 (16,24,8,strdup,32×3,16), rewinds=5 (B,A,3 lines), peak=48, used=16. Checks=9.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Push the mark stack to depth 8 and attempt a ninth mark: it must fail counted (<code>violations++</code>), not overwrite entry 7. Then unwind all eight and confirm used returns to the first mark exactly.</li>
@@ -481,7 +496,8 @@ part11.7 checks=9 failed=0
 <li>Sharing one arena across threads without ownership rules: bump allocation is a race on <code>used</code> (Part 4) — per-thread arenas or a lock, costed first.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s follow loop is this lesson running as a service: per-file arena created at open (sized to a measured peak, not a guess), temp mark per line, rotation = <code>tf_reset_all</code> + counter, and the arena’s <code>used/peak/fails/violations</code> exported as health metrics. The <code>violations</code> counter is the canary metric: any nonzero value in production means a lifetime bug is being papered over by refusal, and the runbook says page, don’t celebrate the refusal.</p>
+<p>TailForge’s follow loop is this lesson running as a service: per-file arena created at open (sized to a measured peak, not a guess), temp mark per line, rotation = <code>tf_reset_all</code> + counter, and the arena’s <code>used/peak/fails/violations</code> exported as health metrics.</p>
+<p>The <code>violations</code> counter is the canary metric: any nonzero value in production means a lifetime bug is being papered over by refusal, and the runbook says page, don’t celebrate the refusal.</p>
 <h2 id="production-readiness-checklist--tailforge-arena-lifetimes"><a class="header" href="#production-readiness-checklist--tailforge-arena-lifetimes">Production readiness checklist — TailForge arena lifetimes</a></h2>
 <p>The notes above run this lesson as a service (per-file arena, temp mark
 per line, health metrics). The gate here is lifetime evidence: marks are
@@ -515,12 +531,12 @@ measured peak — in that order, every rotation.</p>
 </ol>
 <p>Rollback / containment: arena backing changes (buffer → chained 11.8 mappings) sit behind the <code>tf_alloc</code> interface, but marks and pointers never survive a backing swap: swap at a rotation/drain boundary, bump the generation, and treat every pre-swap pointer as dead.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the six-function API (plus the internal <code>tf_rewind_to_depth</code> helper) and why there is no per-object free; (2) explain the LIFO refusal and reproduce its counter trace (used 40, viol 1); (3) derive peak=48 from the sequence and say why sizing uses it; (4) argue the two-arena split from a concrete aliasing bug; (5) name the Windows backings (<code>HeapCreate</code>, <code>VirtualAlloc</code>) and their session-end calls. If (3) is fuzzy, redo the hand-trace with line scratch of 48 bytes.</p>
+<p>Before moving on, you should be able to: (1) state the six-function API (plus the internal <code>tf_rewind_to_depth</code> helper) and why there is no per-object free; (2) explain the LIFO refusal and reproduce its counter trace (used 40, viol 1); (3) derive peak=48 from the sequence and say why sizing uses it; (4) argue the two-arena split from a concrete aliasing bug; (5) name the Windows backings (<code>HeapCreate</code>, <code>VirtualAlloc</code>) and their session-end calls.</p>
+<p>If (3) is fuzzy, redo the hand-trace with line scratch of 48 bytes.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.7: TailForge arenas — session marks, LIFO scratch, and peak-based sizing.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -573,6 +589,7 @@ measured peak — in that order, every rotation.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 16.5 Sanitizers, Coverage and CI (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 16 · Lesson 16.5 · Stop 122 of 169 · <a href="183-fuzz-golden.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="185-tailforge-tests.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:72%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A green harness says your checks passed; it does not say the run was <em>clean</em>. <strong>Sanitizers</strong> instrument the binary to catch memory errors, undefined behaviour, and leaks the checks never exercised. <strong>Coverage</strong> reports which lines and branches no check ever reached. <strong>CI</strong> runs all of it — same commands, every push, on Linux, macOS, BSD, and Windows. This lesson’s experiment is deliberately clean (every allocation freed, overflow checked before it can happen, copies bounded) so that the documented gcc/clang commands below, run verbatim, prove it: ASan/UBSan silent, leak check silent, coverage report printed.</p>
+<p>A green harness says your checks passed; it does not say the run was <em>clean</em>. <strong>Sanitizers</strong> instrument the binary to catch memory errors, undefined behaviour, and leaks the checks never exercised. <strong>Coverage</strong> reports which lines and branches no check ever reached. <strong>CI</strong> runs all of it — same commands, every push, on Linux, macOS, BSD, and Windows.</p>
+<p>This lesson’s experiment is deliberately clean (every allocation freed, overflow checked before it can happen, copies bounded) so that the documented gcc/clang commands below, run verbatim, prove it: ASan/UBSan silent, leak check silent, coverage report printed.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 16.1: the harness exit code — CI (§3) is that contract, automated.</li>
@@ -236,7 +241,8 @@ LLVM_PROFILE_FILE=exp.profraw ./exp16_5_cov
 llvm-profdata merge -sparse exp.profraw -o exp.profdata
 llvm-cov report ./exp16_5_cov -instr-profile=exp.profdata
 </code></pre>
-<p>Run verbatim here, the clang report for this experiment reads <code>Lines 98.21% (55/56), Functions 100%</code> — and, usefully, <code>Branches 53.57%</code>: the overflow guards’ untaken sides and <code>malloc</code>-failure arms are exactly the branches a green suite hides. <strong>Coverage is a flashlight, not a grade:</strong> chase the uncovered <em>behaviour</em> (the overflow-reject arm), not the percentage. 100% line coverage with wrong assertions is still a broken suite.</p>
+<p>Run verbatim here, the clang report for this experiment reads <code>Lines 98.21% (55/56), Functions 100%</code> — and, usefully, <code>Branches 53.57%</code>: the overflow guards’ untaken sides and <code>malloc</code>-failure arms are exactly the branches a green suite hides. <strong>Coverage is a flashlight, not a grade:</strong> chase the uncovered <em>behaviour</em> (the overflow-reject arm), not the percentage.</p>
+<p>100% line coverage with wrong assertions is still a broken suite.</p>
 <h2 id="3-ci-the-same-commands-on-runners-gated-by-exit-codes"><a class="header" href="#3-ci-the-same-commands-on-runners-gated-by-exit-codes">3. CI: the same commands, on runners, gated by exit codes</a></h2>
 <p>Fact-checked against GitHub Actions’ workflow syntax: workflows are YAML in <code>.github/workflows/</code>, triggered by <code>on:</code> (<code>push</code>, <code>pull_request</code>…), made of <code>jobs.&lt;id&gt;</code> each with <code>runs-on:</code> and <code>steps:</code> (<code>uses:</code> for actions, <code>run:</code> for shell):</p>
 <pre><code class="language-yaml">name: part16
@@ -262,7 +268,8 @@ jobs:
           cmake --build build
           ctest --test-dir build -C Debug --output-on-failure
 </code></pre>
-<p>Every gate is an exit code (16.1): the harness binary, the sanitizer run, <code>gcov</code>/<code>llvm-cov</code> (with <code>-fail-under-lines</code> style thresholds where supported), and CTest (<code>ctest(1)</code>: exit 0 only if all tests pass; <code>--output-on-failure</code> surfaces the <code>[ ]</code> lines). Upload <code>*.profraw</code>/<code>*.gcov</code> as artifacts on failure so the red run carries its own evidence. AppVeyor (<code>appveyor.yml</code>), Azure Pipelines, and self-hosted BSD runners are the same shape with different YAML keys — the commands inside <code>run:</code> do not change.</p>
+<p>Every gate is an exit code (16.1): the harness binary, the sanitizer run, <code>gcov</code>/<code>llvm-cov</code> (with <code>-fail-under-lines</code> style thresholds where supported), and CTest (<code>ctest(1)</code>: exit 0 only if all tests pass; <code>--output-on-failure</code> surfaces the <code>[ ]</code> lines).</p>
+<p>Upload <code>*.profraw</code>/<code>*.gcov</code> as artifacts on failure so the red run carries its own evidence. AppVeyor (<code>appveyor.yml</code>), Azure Pipelines, and self-hosted BSD runners are the same shape with different YAML keys — the commands inside <code>run:</code> do not change.</p>
 <h2 id="4-one-build-script-everywhere-local--ci"><a class="header" href="#4-one-build-script-everywhere-local--ci">4. One build script, everywhere: local = CI</a></h2>
 <p>The failure mode §3 exists to prevent is “green locally, red in CI” from divergent flags. Rules: the suite’s build/test steps live in one script (<code>tests/run.sh</code> POSIX, <code>tests/run.cmd</code>/<code>run.ps1</code> Windows) that <em>both</em> a developer and CI invoke; sanitizer and coverage builds are separate named configurations (<code>ctest -C Sanitizer</code>) so the plain build stays fast; seeds, corpus, and goldens (16.4) are committed, never generated in CI; and the summary/exit-code contract (16.1) is the only interface between script and runner. BSD coverage note: FreeBSD’s base clang supports the §2 clang flow; GCC-based gcov needs the <code>gcc</code> package — another reason the <em>script</em>, not the developer’s memory, owns these commands.</p>
 <h2 id="5-the-windows-twin-fsanitizeaddress-built-in-coverage-vstestctest"><a class="header" href="#5-the-windows-twin-fsanitizeaddress-built-in-coverage-vstestctest">5. The Windows twin: <code>/fsanitize=address</code>, built-in coverage, VSTest/CTest</a></h2>
@@ -437,7 +444,8 @@ part16.5 checks=5 failed=0
 <li><strong>Recoverable sanitizers in CI:</strong> without <code>-fno-sanitize-recover=all</code> a UB report can scroll past a <code>failed=0</code> summary line’s exit 0. Gate on the sanitizer, not the summary.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>16.6’s TailForge suite runs under exactly this regime: plain build for speed, sanitizer build per PR, coverage artifacts on failure, matrix across <code>ubuntu-latest</code>/<code>macos-latest</code>/<code>windows-latest</code> (+BSD where available). ForgeServe and BuildForge (Parts 6/18) inherit the same <code>run.sh</code> contract — a red sanitizer run blocks merge even when every harness check is green, because “passed” and “clean” are different claims.</p>
+<p>16.6’s TailForge suite runs under exactly this regime: plain build for speed, sanitizer build per PR, coverage artifacts on failure, matrix across <code>ubuntu-latest</code>/<code>macos-latest</code>/<code>windows-latest</code> (+BSD where available).</p>
+<p>ForgeServe and BuildForge (Parts 6/18) inherit the same <code>run.sh</code> contract — a red sanitizer run blocks merge even when every harness check is green, because “passed” and “clean” are different claims.</p>
 <h2 id="production-readiness-checklist--sanitizer-and-coverage-lanes-flake-triage"><a class="header" href="#production-readiness-checklist--sanitizer-and-coverage-lanes-flake-triage">Production readiness checklist — sanitizer and coverage lanes, flake triage</a></h2>
 <p>16.5’s commands become a gate only when thresholds, lanes and flake policy are written down before the first red run — otherwise every red run negotiates its own exemption.</p>
 <div class="table-wrapper">
@@ -468,12 +476,12 @@ Name the owner of each retained item in the release notes, so an incident respon
 which log proves which claim without interviewing the author.</p>
 <p><strong>Rollback / containment.</strong> Sanitizer builds are never shipped (2–20x slowdown, altered optimisation — 15.5 policy), so containment is always about the <em>finding</em>: block the candidate, bisect to the introducing change, revert or fix, rerun both lanes. A coverage drop is contained by adding the missing guard-arm test before release, not by lowering the threshold mid-release; threshold changes are themselves reviewed changes with a reason recorded.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) write the ASan/UBSan/LSan gate from memory and say what silence means; (2) explain gcov’s <code>.gcno</code>/<code>.gcda</code> split and clang’s three coverage steps; (3) sketch a GitHub Actions matrix job and name its exit-code gates; (4) state the local=CI single-script rule; (5) describe the Windows sanitizer/coverage equivalents honestly, including the gaps. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) write the ASan/UBSan/LSan gate from memory and say what silence means; (2) explain gcov’s <code>.gcno</code>/<code>.gcda</code> split and clang’s three coverage steps; (3) sketch a GitHub Actions matrix job and name its exit-code gates; (4) state the local=CI single-script rule; (5) describe the Windows sanitizer/coverage equivalents honestly, including the gaps.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 16.5: Sanitizers, coverage and CI — ASan/UBSan/LSan gates, gcov + llvm-cov, Actions matrix.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -526,6 +534,7 @@ which log proves which claim without interviewing the author.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

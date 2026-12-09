@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 5.1 Pipes (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 5 · Lesson 5.1 · Stop 40 of 169 · <a href="100-thread-pool.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="102-fifos-named-pipes.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:24%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A <strong>pipe</strong> is a one-way, kernel-buffered byte stream between processes that share file descriptors — usually created just before a <code>fork</code>, where each side keeps only the end it needs. The kernel owns the buffer: <code>write</code> copies bytes in, <code>read</code> copies bytes out, and the stream carries <em>no message boundaries</em> — three writes may arrive as one read, or one write may be split across reads. Two facts make pipes a complete signalling system on their own: a reader blocks while the pipe is empty but a writer exists, and sees end-of-file (<code>read</code> returns <code>0</code>) the moment <strong>every</strong> write end is closed. That EOF rule is why the discipline is always “close the end you do not use, in every process that inherited it” — one stray copy of the write end anywhere, and the reader sleeps forever. This lesson proves the stream, the EOF, and the third companion fact — a write with <strong>no reader at all</strong> raises <code>SIGPIPE</code> — with a forked child checksum, an empty-pipe EOF, and a writer killed by the signal.</p>
+<p>A <strong>pipe</strong> is a one-way, kernel-buffered byte stream between processes that share file descriptors — usually created just before a <code>fork</code>, where each side keeps only the end it needs.</p>
+<p>The kernel owns the buffer: <code>write</code> copies bytes in, <code>read</code> copies bytes out, and the stream carries <em>no message boundaries</em> — three writes may arrive as one read, or one write may be split across reads.</p>
+<p>Two facts make pipes a complete signalling system on their own: a reader blocks while the pipe is empty but a writer exists, and sees end-of-file (<code>read</code> returns <code>0</code>) the moment <strong>every</strong> write end is closed.</p>
+<p>That EOF rule is why the discipline is always “close the end you do not use, in every process that inherited it” — one stray copy of the write end anywhere, and the reader sleeps forever.</p>
+<p>This lesson proves the stream, the EOF, and the third companion fact — a write with <strong>no reader at all</strong> raises <code>SIGPIPE</code> — with a forked child checksum, an empty-pipe EOF, and a writer killed by the signal.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 2: <code>fork</code> — a pipe before <code>fork</code> gives parent and child two ends of one channel; after <code>fork</code> each closes the end it does not use.</li>
@@ -195,7 +203,8 @@
 <li><strong>Half-close discipline</strong>: closing your unused end, and the writer closing its end when done, so the peer sees a definite EOF instead of blocking.</li>
 </ul>
 <h2 id="bridge-from-part-4-see-index"><a class="header" href="#bridge-from-part-4-see-index">Bridge from Part 4 (see Index)</a></h2>
-<p>Part 4’s producer and consumer were threads inside one process: they shared memory directly and synchronised with mutexes, semaphores, and condition variables from the same address space. Part 5 changes the cast: separate processes, separate address spaces, nothing shared unless the kernel builds it. The pipe is the smallest such kernel object — no name, no key, no file — and it is also the one Part 2 already used informally to synchronise children. This lesson makes it exact: what the buffer guarantees, when readers block, when they see EOF, and what kills a writer whose reader has gone.</p>
+<p>Part 4’s producer and consumer were threads inside one process: they shared memory directly and synchronised with mutexes, semaphores, and condition variables from the same address space. Part 5 changes the cast: separate processes, separate address spaces, nothing shared unless the kernel builds it.</p>
+<p>The pipe is the smallest such kernel object — no name, no key, no file — and it is also the one Part 2 already used informally to synchronise children. This lesson makes it exact: what the buffer guarantees, when readers block, when they see EOF, and what kills a writer whose reader has gone.</p>
 <h2 id="1-creating-the-ends-pipe"><a class="header" href="#1-creating-the-ends-pipe">1. Creating the ends: <code>pipe</code></a></h2>
 <p>Fact-checked against <code>pipe(2)</code> (man-pages 6.19) and <code>pipe(7)</code>:</p>
 <pre><code class="language-c">#include &lt;unistd.h&gt;
@@ -247,7 +256,8 @@ int pipe(int pipefd[2]);   /* 0, or -1 with errno; pipefd[0]=read, pipefd[1]=wri
 </tbody>
 </table>
 </div>
-<p>The other differences are conceptual: a Windows anonymous pipe is, under the hood, a named pipe with a unique generated name, so handles to it can be passed to functions expecting named pipes. And because inheritance must be opted into, the classic Windows bug is the mirror of the Unix one: forgetting <code>bInheritHandle</code> (child gets nothing) or forgetting to close the parent’s copy of the child’s write end (reader never sees the last-write-handle close (<code>FALSE</code>/<code>ERROR_BROKEN_PIPE</code>) — same stray-end disease, opposite symptom order).</p>
+<p>The other differences are conceptual: a Windows anonymous pipe is, under the hood, a named pipe with a unique generated name, so handles to it can be passed to functions expecting named pipes.</p>
+<p>And because inheritance must be opted into, the classic Windows bug is the mirror of the Unix one: forgetting <code>bInheritHandle</code> (child gets nothing) or forgetting to close the parent’s copy of the child’s write end (reader never sees the last-write-handle close (<code>FALSE</code>/<code>ERROR_BROKEN_PIPE</code>) — same stray-end disease, opposite symptom order).</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-fork-and-close-idiom-parent-writes-child-reads"><a class="header" href="#card-1--the-fork-and-close-idiom-parent-writes-child-reads">Card 1 — the fork-and-close idiom (parent writes, child reads)</a></h3>
 <pre><code class="language-c">int pfd[2];
@@ -296,7 +306,8 @@ if (write(fd, buf, n) &lt; 0 &amp;&amp; errno == EPIPE) {
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Three acts, all synchronised by the pipes themselves (no sleeps): a forked child checksums 64 known bytes the parent writes and reports count+sum back over a second pipe; a reader sees EOF (<code>read == 0</code>) when the only writer closes without writing; a writer whose read end was closed before the fork dies of <code>SIGPIPE</code>. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. Only counts, checksums, and flags are printed — no pids.</p>
+<p>Three acts, all synchronised by the pipes themselves (no sleeps): a forked child checksums 64 known bytes the parent writes and reports count+sum back over a second pipe; a reader sees EOF (<code>read == 0</code>) when the only writer closes without writing; a writer whose read end was closed before the fork dies of <code>SIGPIPE</code>.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. Only counts, checksums, and flags are printed — no pids.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 5.1: anonymous pipes miniature.
    A: bytes written by parent are read by forked child (checksum/count).
@@ -482,7 +493,10 @@ part5.1 checks=4 failed=0
 <li><strong>Assuming <code>pipe2</code>/<code>O_CLOEXEC</code> portability</strong> in C99 code: the flags are Linux/BSD conveniences; portable code sets <code>FD_CLOEXEC</code> with <code>fcntl</code> after <code>pipe</code>.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Pipes remain the right tool for parent↔child plumbing: compiler driver ↔ cc1, shell pipelines, log shippers, <code>popen</code> workers. They are not a broker: no naming (5.2), no persistence, no third-party readers, and a hard capacity. When unrelated processes must rendezvous, Part 6’s Unix-domain sockets or 5.2’s FIFOs take over; when data must outlive the writer, files or queues (5.3–5.4) do. In event-driven servers (Part 14), pipes double as the classic wakeup channel — <code>self-pipe trick</code>: a signal handler or another thread writes one byte to a nonblocking pipe, and the <code>poll</code>/<code>epoll</code> loop wakes on a readable fd. Everywhere, the production rules are the lesson’s rules: close what you do not use, frame your messages, handle <code>EPIPE</code>.</p>
+<p>Pipes remain the right tool for parent↔child plumbing: compiler driver ↔ cc1, shell pipelines, log shippers, <code>popen</code> workers. They are not a broker: no naming (5.2), no persistence, no third-party readers, and a hard capacity.</p>
+<p>When unrelated processes must rendezvous, Part 6’s Unix-domain sockets or 5.2’s FIFOs take over; when data must outlive the writer, files or queues (5.3–5.4) do.</p>
+<p>In event-driven servers (Part 14), pipes double as the classic wakeup channel — <code>self-pipe trick</code>: a signal handler or another thread writes one byte to a nonblocking pipe, and the <code>poll</code>/<code>epoll</code> loop wakes on a readable fd.</p>
+<p>Everywhere, the production rules are the lesson’s rules: close what you do not use, frame your messages, handle <code>EPIPE</code>.</p>
 <h2 id="production-readiness-checklist--anonymous-pipes-fd-discipline-sigpipe-and-interruption-proof-io"><a class="header" href="#production-readiness-checklist--anonymous-pipes-fd-discipline-sigpipe-and-interruption-proof-io">Production readiness checklist — anonymous pipes: fd discipline, <code>SIGPIPE</code>, and interruption-proof I/O</a></h2>
 <p>A pipe’s whole contract is ends and EOF: every production pipe bug in §Pitfalls is a stray end, an
 unframed stream, a full buffer with no reader, or a writer killed by a signal it never chose to
@@ -525,12 +539,12 @@ change rolls forward by version negotiation, never by reinterpretation of a live
 discipline is not flag-toggleable: a “keep the end open just in case” configuration is a leak and is
 refused in review.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) write the create–fork–close idiom from memory, in both directions; (2) explain why a reader blocks, why it sees EOF, and whose close causes each; (3) state the <code>PIPE_BUF</code> atomicity line and why two writers need it; (4) predict what a write with no reader does with <code>SIGPIPE</code> default vs ignored; (5) name the Windows <code>CreatePipe</code> equivalents and the missing-signal difference. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) write the create–fork–close idiom from memory, in both directions; (2) explain why a reader blocks, why it sees EOF, and whose close causes each; (3) state the <code>PIPE_BUF</code> atomicity line and why two writers need it; (4) predict what a write with no reader does with <code>SIGPIPE</code> default vs ignored; (5) name the Windows <code>CreatePipe</code> equivalents and the missing-signal difference.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 5.1: Pipes — stream semantics, EOF discipline, and the SIGPIPE death.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -583,6 +597,7 @@ refused in review.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

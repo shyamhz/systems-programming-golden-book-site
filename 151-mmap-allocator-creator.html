@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.8 Build a Custom mmap Allocator (Creator) (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.8 · Stop 90 of 169 · <a href="150-tailforge-arenas.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="152-freelist-segregated-allocator.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:53%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>This is the creator lesson the whole part points at: build a production-shaped allocator from raw <code>mmap</code>, end to end, with page rounding you can compute by hand, a header-plus-canary block layout whose offsets are exact, alignment guaranteed per block, fragmentation metrics as counters, and teardown as a single <code>munmap</code> of the whole mapping. The design — one anonymous mapping, bump allocation inside it, blocks chained by their headers — is deliberately the simplest allocator that is still honest, because every production allocator (jemalloc extents, glibc’s mmap threshold path, Windows page heaps) is this skeleton with search, splitting and retention added. When you finish, you can derive every number in the experiment from <code>_SC_PAGESIZE</code> and the layout constants, on any page size, without running it.</p>
+<p>This is the creator lesson the whole part points at: build a production-shaped allocator from raw <code>mmap</code>, end to end, with page rounding you can compute by hand, a header-plus-canary block layout whose offsets are exact, alignment guaranteed per block, fragmentation metrics as counters, and teardown as a single <code>munmap</code> of the whole mapping.</p>
+<p>The design — one anonymous mapping, bump allocation inside it, blocks chained by their headers — is deliberately the simplest allocator that is still honest, because every production allocator (jemalloc extents, glibc’s mmap threshold path, Windows page heaps) is this skeleton with search, splitting and retention added.</p>
+<p>When you finish, you can derive every number in the experiment from <code>_SC_PAGESIZE</code> and the layout constants, on any page size, without running it.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.1–11.2: contract clauses and the bump arena this allocator industrialises.</li>
@@ -200,7 +206,8 @@
 <p><strong>Step 3 — round up to pages, overflow first.</strong> The kernel maps whole pages, so:</p>
 <pre><code>mapping = ceil(need / ps) * ps        = ceil(5032 / 4096) * 4096 = 2 * 4096 = 8192
 </code></pre>
-<p>Check overflow <em>before</em> adding (<code>capacity &gt; SIZE_MAX - sizeof(BlkHdr)</code> → fail, and <code>bytes &gt; SIZE_MAX - (ps-1)</code> → fail when rounding): an unchecked <code>align_up</code> on a near-<code>SIZE_MAX</code> capacity wraps to a small mapping and the first allocation walks off the end — the §11.1 checked-multiplication lesson wearing a different hat. A capacity of zero is likewise refused cleanly. The experiment asserts the general relationships — <code>mapping % ps == 0</code>, <code>need &lt;= mapping &lt; need + ps</code> (<code>mapping-page-rounded-exactly=1</code>, <code>mapping capacity=5000 need=5032 mapping=8192 pages=2</code>) — so the same code is correct at any page size; those relationships, not the literal 8192, are the portable guarantee.</p>
+<p>Check overflow <em>before</em> adding (<code>capacity &gt; SIZE_MAX - sizeof(BlkHdr)</code> → fail, and <code>bytes &gt; SIZE_MAX - (ps-1)</code> → fail when rounding): an unchecked <code>align_up</code> on a near-<code>SIZE_MAX</code> capacity wraps to a small mapping and the first allocation walks off the end — the §11.1 checked-multiplication lesson wearing a different hat.</p>
+<p>A capacity of zero is likewise refused cleanly. The experiment asserts the general relationships — <code>mapping % ps == 0</code>, <code>need &lt;= mapping &lt; need + ps</code> (<code>mapping-page-rounded-exactly=1</code>, <code>mapping capacity=5000 need=5032 mapping=8192 pages=2</code>) — so the same code is correct at any page size; those relationships, not the literal 8192, are the portable guarantee.</p>
 <h2 id="2-creator-steps-45-the-mmap-call-token-by-token"><a class="header" href="#2-creator-steps-45-the-mmap-call-token-by-token">2. Creator steps 4–5: the mmap call, token by token</a></h2>
 <p><strong>Step 4 — map anonymously, privately, read/write.</strong></p>
 <pre><code class="language-c">base = mmap(NULL, maplen, PROT_READ | PROT_WRITE,
@@ -228,13 +235,17 @@ if (base == MAP_FAILED) { /* counted failure, no state */ }
 </tbody>
 </table>
 </div>
-<p><code>used</code> after three blocks: 32 + 160 + 80 + 1056 = <strong>1328</strong> (<code>used=1328 blocks=3</code>), payload differences exactly 160 and 80 (<code>offsets-160-80=1</code>), every payload 16-aligned (<code>align16-all=1</code>). The canary slot is at <code>payload + align16(user_size)</code> — the first 8 bytes after the aligned payload region — and stores a value derived from <code>(user_size, total)</code>, §11.3 style. Writing the canary <em>inside</em> <code>total</code> (not after it) is what makes the chain walk exact: the next header begins precisely at <code>header + total</code>, and validation (§4) can prove it. Exhaustion and zero-size requests are counted <code>NULL</code>s (<code>fails=2</code>): the creator refuses both without touching the mapping.</p>
+<p><code>used</code> after three blocks: 32 + 160 + 80 + 1056 = <strong>1328</strong> (<code>used=1328 blocks=3</code>), payload differences exactly 160 and 80 (<code>offsets-160-80=1</code>), every payload 16-aligned (<code>align16-all=1</code>).</p>
+<p>The canary slot is at <code>payload + align16(user_size)</code> — the first 8 bytes after the aligned payload region — and stores a value derived from <code>(user_size, total)</code>, §11.3 style.</p>
+<p>Writing the canary <em>inside</em> <code>total</code> (not after it) is what makes the chain walk exact: the next header begins precisely at <code>header + total</code>, and validation (§4) can prove it. Exhaustion and zero-size requests are counted <code>NULL</code>s (<code>fails=2</code>): the creator refuses both without touching the mapping.</p>
 <h2 id="4-creator-steps-89-validate-the-chain-account-the-waste-unmap-once"><a class="header" href="#4-creator-steps-89-validate-the-chain-account-the-waste-unmap-once">4. Creator steps 8–9: validate the chain, account the waste, unmap once</a></h2>
 <p><strong>Step 8 — validate by walking.</strong> Start at offset 32, check each header’s magic, check its tail canary against the derived value, advance by <code>total</code>, and require landing <em>exactly</em> on <code>used</code>. Corrupting block 2’s canary makes the walk name it (<code>corrupt-block=1</code>, index 1) and stop there — block 3 is not reached on that call, though it is intact and verifies once the byte is restored — localisation, not a global alarm. Restoring the byte restores a clean walk (<code>restored-validate=-1</code>): the experiment proves detection <em>and</em> the exact-offset claim in one motion, because a wrong <code>total</code> anywhere shifts every later header and the walk would fail at the wrong index.</p>
 <p><strong>Waste accounting (the fragmentation metrics of §11.5, creator edition):</strong> tail waste = <code>mapping_bytes - used</code> = 8192 − 1328 = <strong>6864 bytes</strong> (838 permille of the mapping unallocated at this instant); a tiny 10-byte capacity still costs one full page (4096) — page granularity is the creator’s minimum waste, stated, not hidden.</p>
 <p><strong>Step 9 — destroy once, wholly.</strong> <code>munmap(base, mapping_bytes)</code> — the <em>whole original mapping</em>, base and page-rounded length recorded at create — and only that. Per-block <code>munmap</code> is nonsensical (blocks are interior offsets of one mapping), and unmapping a wrong length/base leaks address space or faults. The experiment asserts <code>munmap-rc=0 munmaps=1</code> and the control struct nulled. Growth beyond one mapping is the creator’s documented extension point: chain a <em>second</em> mapping (new control node) when the bump fails — never <code>mremap</code>-extend in portable code, never assume adjacent mappings.</p>
 <h2 id="5-the-windows-twin-same-creator-reservecommit-spelling"><a class="header" href="#5-the-windows-twin-same-creator-reservecommit-spelling">5. The Windows twin: same creator, reserve/commit spelling</a></h2>
-<p>Every step translates. Page size: <code>GetSystemInfo</code> reports <code>dwPageSize</code> (commit granularity) and <code>dwAllocationGranularity</code> (64 KiB on current Windows — reserve addresses align to this, sizes round to pages; fact-checked against Microsoft’s <code>VirtualAlloc</code> documentation). Step 4 becomes <code>VirtualAlloc(NULL, reserved, MEM_RESERVE, PAGE_NOACCESS)</code>; the zero-fill guarantee arrives with <code>MEM_COMMIT</code> (pages zero on first access). Step 9 becomes <code>VirtualFree(base, 0, MEM_RELEASE)</code> — whole reservation, once, base and size exactly as recorded. §11.10 builds this twin in full; the creator recipe above is written OS-neutrally on purpose.</p>
+<p>Every step translates. Page size: <code>GetSystemInfo</code> reports <code>dwPageSize</code> (commit granularity) and <code>dwAllocationGranularity</code> (64 KiB on current Windows — reserve addresses align to this, sizes round to pages; fact-checked against Microsoft’s <code>VirtualAlloc</code> documentation).</p>
+<p>Step 4 becomes <code>VirtualAlloc(NULL, reserved, MEM_RESERVE, PAGE_NOACCESS)</code>; the zero-fill guarantee arrives with <code>MEM_COMMIT</code> (pages zero on first access).</p>
+<p>Step 9 becomes <code>VirtualFree(base, 0, MEM_RELEASE)</code> — whole reservation, once, base and size exactly as recorded. §11.10 builds this twin in full; the creator recipe above is written OS-neutrally on purpose.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--page-rounding-with-overflow-guard-steps-13"><a class="header" href="#card-1--page-rounding-with-overflow-guard-steps-13">Card 1 — page rounding with overflow guard (steps 1–3)</a></h3>
 <pre><code class="language-c">static size_t page_round_up(size_t bytes, size_t ps)
@@ -575,7 +586,8 @@ part11.8 checks=10 failed=0
 <li><code>munmap-rc=0 munmaps=1</code>: the whole mapping, once.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Create: ps=4096, need=32+5000=5032, maplen=8192, used=32. alloc100: payload align16=112, total align16(32+112+8)=160, block@32, used192, canary at payload+112. alloc24: payload32, total80, block@192, used272. alloc1000: payload1008, total1056, block@272, used1328. Validate walk: 32→magic ok→canary ok→192→272→1328==used, clean. Corrupt block2 (offset192) canary byte: walk fails at index1. Restore: clean. alloc8000: total8032 &gt; 8192-1328 → NULL, fails=1; alloc0 → NULL, fails=2. Tail=8192-1328=6864; permille=1000-(1328*1000/8192)=1000-162=838. munmap(base,8192)=0, munmaps=1. Tiny create(10): need=42→4096, one page, alloc16 ok, destroy. Checks=10.</p>
+<p>Create: ps=4096, need=32+5000=5032, maplen=8192, used=32. alloc100: payload align16=112, total align16(32+112+8)=160, block@32, used192, canary at payload+112. alloc24: payload32, total80, block@192, used272. alloc1000: payload1008, total1056, block@272, used1328. Validate walk: 32→magic ok→canary ok→192→272→1328==used, clean.</p>
+<p>Corrupt block2 (offset192) canary byte: walk fails at index1. Restore: clean. alloc8000: total8032 &gt; 8192-1328 → NULL, fails=1; alloc0 → NULL, fails=2. Tail=8192-1328=6864; permille=1000-(1328*1000/8192)=1000-162=838. munmap(base,8192)=0, munmaps=1. Tiny create(10): need=42→4096, one page, alloc16 ok, destroy. Checks=10.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Re-run with capacity 4096-k for small k (k = 32, 33, 100): predict <code>mapping_bytes</code> for each from the formula <em>before</em> running, then compare. The step boundary at need crossing a page multiple is the creator’s whole point — find it empirically.</li>
@@ -593,7 +605,8 @@ part11.8 checks=10 failed=0
 <li>Forgetting <code>fd=-1, offset=0</code> for anonymous mappings: some implementations require exactly that spelling.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This creator is the backing store pattern under ForgeServe’s long-lived buffers and TailForge’s large sessions (§11.7 lab 4 chains it): reserve big, bump cheap, <code>munmap</code> once per session, metrics (<code>mapping_bytes</code>, <code>used</code>, tail waste permille, <code>fails</code>, <code>munmaps</code>) on the health endpoint. Its honest limits are the lesson’s: no per-object free (bump only), no shrinking, one mapping = one lifetime. When lifetimes churn per-object, build §11.9 on top of this mapping instead of replacing it.</p>
+<p>This creator is the backing store pattern under ForgeServe’s long-lived buffers and TailForge’s large sessions (§11.7 lab 4 chains it): reserve big, bump cheap, <code>munmap</code> once per session, metrics (<code>mapping_bytes</code>, <code>used</code>, tail waste permille, <code>fails</code>, <code>munmaps</code>) on the health endpoint.</p>
+<p>Its honest limits are the lesson’s: no per-object free (bump only), no shrinking, one mapping = one lifetime. When lifetimes churn per-object, build §11.9 on top of this mapping instead of replacing it.</p>
 <h2 id="production-readiness-checklist--custom-mmap-allocator-exhaustion-and-teardown"><a class="header" href="#production-readiness-checklist--custom-mmap-allocator-exhaustion-and-teardown">Production readiness checklist — custom mmap allocator exhaustion and teardown</a></h2>
 <p>This creator’s production gates are tailored to its mapping discipline:
 page-rounded sizes with an overflow guard, <code>MAP_FAILED</code> checked (never
@@ -627,12 +640,12 @@ fallback — chain a new mapping or fail counted, never wrap the bump cursor.</p
 </ol>
 <p>Rollback / containment: one mapping is one lifetime (the notes’ honest limit). Reverting capacity is a session-boundary operation — <code>munmap</code> everything, bump the generation counter so stale pointers fail their canary checks in debug, recreate at the old config. Bump-only means no per-object free exists to half-apply: teardown is all-or-nothing by design.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) derive mapping size for any (capacity, page size) pair by hand, overflow check included (5032→8192 at 4096); (2) recite each <code>mmap</code> argument’s role and the <code>MAP_FAILED</code> check; (3) compute block totals and offsets (160/80/1056, used 1328) from the layout equation; (4) explain how the validation walk localises corruption to block index; (5) state the single-<code>munmap</code> teardown rule and the chaining growth path. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) derive mapping size for any (capacity, page size) pair by hand, overflow check included (5032→8192 at 4096); (2) recite each <code>mmap</code> argument’s role and the <code>MAP_FAILED</code> check; (3) compute block totals and offsets (160/80/1056, used 1328) from the layout equation; (4) explain how the validation walk localises corruption to block index; (5) state the single-<code>munmap</code> teardown rule and the chaining growth path.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.8: Build a custom mmap allocator — page rounding, header+canary blocks, one unmap.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -685,6 +698,7 @@ fallback — chain a new mapping or fail counted, never wrap the bump cursor.</p
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

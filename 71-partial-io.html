@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 1.2 Partial I/O (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 1 · Lesson 1.2 · Stop 10 of 169 · <a href="70-open-read-write.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="72-lseek-and-stat.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:6%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>Every <code>read</code> and <code>write</code> call is allowed to move fewer bytes than you asked for — and on pipes, sockets, terminals and interruptible devices it routinely does. A correct program therefore loops: keep transferring until the quota is met, EOF is reached, or a real error occurs. This lesson turns that reflex into two small helpers you will reuse in every later part of the book.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -230,7 +234,8 @@
     return 0;
 }
 </code></pre>
-<p>Four details carry the whole lesson: advance by the <em>returned</em> count, never by the requested count; retry transparently on <code>EINTR</code>; fail on zero progress; and let the caller own error reporting (capture <code>errno</code> immediately, per 0.7). The <code>cap</code> parameter is a teaching device — it simulates a transport that accepts at most <code>cap</code> bytes per call, forcing the loop to iterate a deterministic number of times. Real transports impose their own caps; the loop shape is identical.</p>
+<p>Four details carry the whole lesson: advance by the <em>returned</em> count, never by the requested count; retry transparently on <code>EINTR</code>; fail on zero progress; and let the caller own error reporting (capture <code>errno</code> immediately, per 0.7).</p>
+<p>The <code>cap</code> parameter is a teaching device — it simulates a transport that accepts at most <code>cap</code> bytes per call, forcing the loop to iterate a deterministic number of times. Real transports impose their own caps; the loop shape is identical.</p>
 <h2 id="3-the-read-loop-quota-vs-eof"><a class="header" href="#3-the-read-loop-quota-vs-eof">3. The read loop: quota vs EOF</a></h2>
 <pre><code class="language-c">static ssize_t read_chunked(int fd, char *buf, size_t len, size_t cap,
                             long *calls_out)
@@ -256,7 +261,8 @@
 </code></pre>
 <p>“Read exactly N bytes or fail/EOF” (protocols, Part 6) and “read until EOF” (file copy, Part 1.7) are the two standard wrappers around this core. The experiment reads a 29-byte quota with a 6-byte cap: five calls (6+6+6+6+5), exiting at the quota — no EOF read is needed, and no short read is mistaken for EOF.</p>
 <h2 id="4-the-windows-twin"><a class="header" href="#4-the-windows-twin">4. The Windows twin</a></h2>
-<p><code>WriteFile</code> and <code>ReadFile</code> report a <code>DWORD</code> bytes-done count — the exact analogue of the POSIX return value — and the loops above translate word for word (<code>ERROR_IO_PENDING</code> is the extra case: it appears only on handles opened with <code>FILE_FLAG_OVERLAPPED</code>, the asynchronous mode of Part 14; synchronous handles never produce it). A broken pipe surfaces as <code>ERROR_BROKEN_PIPE</code> from the failed call. The transport rules — partial counts are legal, keep looping, distinguish EOF from error — are identical on both platforms; only the capture differs (<code>GetLastError</code> vs <code>errno</code>, Lesson 0.7 / Appendix C).</p>
+<p><code>WriteFile</code> and <code>ReadFile</code> report a <code>DWORD</code> bytes-done count — the exact analogue of the POSIX return value — and the loops above translate word for word (<code>ERROR_IO_PENDING</code> is the extra case: it appears only on handles opened with <code>FILE_FLAG_OVERLAPPED</code>, the asynchronous mode of Part 14; synchronous handles never produce it).</p>
+<p>A broken pipe surfaces as <code>ERROR_BROKEN_PIPE</code> from the failed call. The transport rules — partial counts are legal, keep looping, distinguish EOF from error — are identical on both platforms; only the capture differs (<code>GetLastError</code> vs <code>errno</code>, Lesson 0.7 / Appendix C).</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="write_chunkedfd-buf-len-cap-calls_out"><a class="header" href="#write_chunkedfd-buf-len-cap-calls_out">write_chunked(fd, buf, len, cap, calls_out)</a></h3>
 <ul>
@@ -280,7 +286,8 @@
 <li><strong>Regular files</strong> are the transport <em>least</em> likely to short-count — which is precisely why single-call code passes tests for months and then truncates a pipe write in production.</li>
 </ul>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The experiment writes and reads back a 29-byte message through the capped helpers above, so the iteration counts are exact and reproducible: <code>wrote-total=29 write-calls=8</code> (cap 4: 4×7+1) and <code>read-total=29 read-calls=5</code> (cap 6: 6×4+5, exiting at quota). Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (with <code>_POSIX_C_SOURCE 200809L</code>); ASan/UBSan and rerun outputs are identical.</p>
+<p>The experiment writes and reads back a 29-byte message through the capped helpers above, so the iteration counts are exact and reproducible: <code>wrote-total=29 write-calls=8</code> (cap 4: 4×7+1) and <code>read-total=29 read-calls=5</code> (cap 6: 6×4+5, exiting at quota).</p>
+<p>Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (with <code>_POSIX_C_SOURCE 200809L</code>); ASan/UBSan and rerun outputs are identical.</p>
 <pre><code class="language-c">/* Lesson 1.2: Partial I/O miniature.
    read() and write() are allowed - expected - to move fewer bytes
    than requested. On a regular file one call usually takes it all;
@@ -476,12 +483,12 @@ part1.2 checks=7 failed=0
 <li>Containment lever: because the helper reports totals-so-far on failure, a bad deployment can be stopped at a boundary with the partial state named in the log, not guessed.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the four transfer rules; (2) write the write-all loop from memory, including the zero-progress guard; (3) explain why a short read is not EOF and what ends a read loop; (4) say where <code>EINTR</code> retry belongs and why; (5) name the Windows analogue of the short count and the one overlapped-only exception. If (3) is fuzzy, rerun the experiment with a larger read cap and recount the calls.</p>
+<p>Before moving on, you should be able to: (1) recite the four transfer rules; (2) write the write-all loop from memory, including the zero-progress guard; (3) explain why a short read is not EOF and what ends a read loop; (4) say where <code>EINTR</code> retry belongs and why; (5) name the Windows analogue of the short count and the one overlapped-only exception.</p>
+<p>If (3) is fuzzy, rerun the experiment with a larger read cap and recount the calls.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 1.2: Partial I/O — loop until done, EOF, or error; never assume one call.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -534,6 +541,7 @@ part1.2 checks=7 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

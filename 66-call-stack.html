@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 0.5 The Call Stack (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 0 · Lesson 0.5 · Stop 5 of 169 · <a href="65-arrays-and-strings.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="67-structs-and-alignment.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:3%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A function call pushes a <em>frame</em>; returning pops it. That single LIFO rule explains three production facts: recursion unwinds in exact reverse order, a function must never return a pointer to its own locals, and unbounded recursion is a crash, not a slowdown. The verified experiment makes the invisible visible: it prints every enter and exit so you can watch the stack itself work, then proves the same numbers with a loop and stops a runaway with a depth guard.</p>
+<p>A function call pushes a <em>frame</em>; returning pops it. That single LIFO rule explains three production facts: recursion unwinds in exact reverse order, a function must never return a pointer to its own locals, and unbounded recursion is a crash, not a slowdown.</p>
+<p>The verified experiment makes the invisible visible: it prints every enter and exit so you can watch the stack itself work, then proves the same numbers with a loop and stops a runaway with a depth guard.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 0.3 (pointers; returning <code>&amp;local</code> was listed there) and 0.4.</li>
@@ -221,10 +226,12 @@ exit depth=3 rc=0
 </code></pre>
 <p>Entries nest like parentheses; exits unwind in exact reverse. A call stack is a bracket structure: every enter must have its exit, innermost first. Core dumps and debuggers (Part 9) present exactly this list, newest frame on top.</p>
 <h2 id="3-recursion--base-case--progress"><a class="header" href="#3-recursion--base-case--progress">3. Recursion = base case + progress</a></h2>
-<p>A correct recursive function makes two promises: depth 0 stops (<code>return 0</code> at the base, no further call), and every other call moves toward the base (here <code>depth - 1</code>). Factorial shows the arithmetic version: <code>fact(5) = 5 * fact(4) = ... = 120</code>, cross-checked against an iterative loop — same answer, different memory behaviour. Recursion buys clarity for tree-shaped problems (parsers, Part 17; walkers, Part 1); iteration buys bounded memory. Choose deliberately, and when the same computation is a loop in disguise, write the loop.</p>
+<p>A correct recursive function makes two promises: depth 0 stops (<code>return 0</code> at the base, no further call), and every other call moves toward the base (here <code>depth - 1</code>). Factorial shows the arithmetic version: <code>fact(5) = 5 * fact(4) = ... = 120</code>, cross-checked against an iterative loop — same answer, different memory behaviour.</p>
+<p>Recursion buys clarity for tree-shaped problems (parsers, Part 17; walkers, Part 1); iteration buys bounded memory. Choose deliberately, and when the same computation is a loop in disguise, write the loop.</p>
 <p><strong>Tail calls:</strong> C99 does <em>not</em> guarantee tail-call optimisation. GCC/Clang at <code>-O2</code> often optimise a tail call into a jump, but a conforming program must not rely on it — <code>-Wpedantic</code> builds in this book treat “the recursion is a tail call so depth is fine” as a bug.</p>
 <h2 id="4-guarding-depth"><a class="header" href="#4-guarding-depth">4. Guarding depth</a></h2>
-<p>Production recursion (directory walks, parsers, JSON) takes untrusted input, so it takes a budget. The experiment’s guard is the pattern: a <code>limit</code> parameter, <code>-1</code> returned when exceeded, checked on the way <em>down</em> before recursing. The same idea reappears as TailScript’s step budget (17.13/Appendix I) and as Part 16’s fuzz-depth limits. A guard you can test (<code>countdown(99, 8, ...)</code> returns -1 in the experiment) beats a stack size you hope is enough.</p>
+<p>Production recursion (directory walks, parsers, JSON) takes untrusted input, so it takes a budget. The experiment’s guard is the pattern: a <code>limit</code> parameter, <code>-1</code> returned when exceeded, checked on the way <em>down</em> before recursing. The same idea reappears as TailScript’s step budget (17.13/Appendix I) and as Part 16’s fuzz-depth limits.</p>
+<p>A guard you can test (<code>countdown(99, 8, ...)</code> returns -1 in the experiment) beats a stack size you hope is enough.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="countdowndepth-limit-verbose"><a class="header" href="#countdowndepth-limit-verbose">countdown(depth, limit, verbose)</a></h3>
 <ul>
@@ -363,7 +370,9 @@ part05 checks=4 failed=0
 <p>Rules for the rest of the book: recursion needs a written base case, a progress argument you can state in one sentence, and an explicit depth/step budget when input is untrusted. Prefer iteration when the shape is a plain countdown. When a crash dump reaches you (Part 9), read the frame list top-down: the top frame is where it died, the frames below are how it got there.</p>
 <h2 id="5-the-windows-twin-in-depth"><a class="header" href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a></h2>
 <p>Frame layout is an ABI contract, and Windows x64 signs a different one from System V (Linux/macOS/BSD). Under the Microsoft x64 calling convention the first four integer/pointer arguments travel in <code>RCX</code>, <code>RDX</code>, <code>R8</code>, <code>R9</code> (floating point in <code>XMM0–XMM3</code>), and the caller reserves a <strong>32-byte shadow space</strong> on the stack even for leaf calls — so a Windows x64 frame is: locals and spills, saved registers, the shadow space, the return address pushed by the <code>call</code>, with the stack pointer 16-byte aligned at the call boundary. If you read a Windows crash stack you are reading this layout plus the <code>.pdata</code>/<code>.xdata</code> unwind tables the linker emitted, which is what <code>RtlVirtualUnwind</code> walks; there is no frame-pointer chain to rely on, with or without optimisation. The big frames a Windows compiler creates are followed by the stack-probe helper (<code>__chkstk</code> on x64): allocating a large local probes each page so the guard page is touched in order rather than jumped over — overflow therefore surfaces as a <code>STATUS_STACK_OVERFLOW</code> exception (0xC00000FD), caught first-chance by the debugger, not as a recoverable <code>-1</code> return and not as a POSIX signal your handler can unwind from.</p>
-<p>Capacity is the practical trap this lesson’s guard exists for. The existing Platform-nuances note states the default: Windows <strong>reserves 1 MiB for the main thread’s stack</strong> (linker <code>/STACK</code> sets reserve/commit; <code>CreateThread</code>’s <code>dwStackSize</code> sets a thread’s, with 0 meaning the default) against Linux’s commonly 8 MiB main-thread default. Recursion depth, a large stack array, or a thread created with a small stack that “worked on Linux” can therefore overflow on Windows at a quarter of the depth — the guard (§4) is portable, the hope is not. Two lifetime rules transfer verbatim: a <code>static</code> local outlives every frame (its storage is not on the stack at all), and returning the address of a frame local hands back a dangling pointer on Windows exactly as on POSIX — the bytes may even <em>look</em> alive longer, which makes the bug quieter, not absent.</p>
+<p>Capacity is the practical trap this lesson’s guard exists for. The existing Platform-nuances note states the default: Windows <strong>reserves 1 MiB for the main thread’s stack</strong> (linker <code>/STACK</code> sets reserve/commit; <code>CreateThread</code>’s <code>dwStackSize</code> sets a thread’s, with 0 meaning the default) against Linux’s commonly 8 MiB main-thread default.</p>
+<p>Recursion depth, a large stack array, or a thread created with a small stack that “worked on Linux” can therefore overflow on Windows at a quarter of the depth — the guard (§4) is portable, the hope is not.</p>
+<p>Two lifetime rules transfer verbatim: a <code>static</code> local outlives every frame (its storage is not on the stack at all), and returning the address of a frame local hands back a dangling pointer on Windows exactly as on POSIX — the bytes may even <em>look</em> alive longer, which makes the bug quieter, not absent.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -442,14 +451,14 @@ part05 checks=4 failed=0
 <li>Never deploy a half-converted call graph where some paths still recurse unbounded; the unbounded path is the vulnerability, regardless of the converted ones.</li>
 </ul>
 <h3 id="toolchain-note-on-sanitizer-flags"><a class="header" href="#toolchain-note-on-sanitizer-flags">Toolchain note on sanitizer flags</a></h3>
-<p>ASan use-after-return/use-after-scope detection exists, but the exact flag spelling is compiler- and version-specific (this host’s GCC rejects spellings other compilers accept). The gate is therefore: confirm the spelling against the pinned compiler’s own <code>--help</code>/documentation for the exact production toolchain, record it in the build config, and treat an unrecognised-flag error as a gate failure — never silently drop the check.</p>
+<p>ASan use-after-return/use-after-scope detection exists, but the exact flag spelling is compiler- and version-specific (this host’s GCC rejects spellings other compilers accept).</p>
+<p>The gate is therefore: confirm the spelling against the pinned compiler’s own <code>--help</code>/documentation for the exact production toolchain, record it in the build config, and treat an unrecognised-flag error as a gate failure — never silently drop the check.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
 <p>Before moving on, you should be able to: (1) list a frame’s contents and lifetimes, including why <code>static</code> differs; (2) predict the enter/exit trace for depth 2 without running it; (3) state the base-case and progress obligations of any recursive function; (4) explain why C99 does not promise tail-call optimisation; (5) say why a depth guard must be reachable before the real stack ends, on both Linux (8 MiB typical) and Windows (1 MiB typical).</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 0.5: The Call Stack — trace read, guard written.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -502,6 +511,7 @@ part05 checks=4 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

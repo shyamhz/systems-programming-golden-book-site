@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,11 +176,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 15.2 Error Handling and Logging Discipline in C (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 15 · Lesson 15.2 · Stop 113 of 169 · <a href="174-api-design.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="176-cert-c.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:67%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Two failures travel through every C program: the failure itself, and the story of the failure. This lesson disciplines both. Errors are values — small named codes returned unchanged through every layer of the call stack — and logs are structured sentences, written at the moment of failure, with a timestamp the test suite can reproduce exactly because the clock is injected rather than read.
+<p>Two failures travel through every C program: the failure itself, and the story of the failure. This lesson disciplines both.</p>
+<p>Errors are values — small named codes returned unchanged through every layer of the call stack — and logs are structured sentences, written at the moment of failure, with a timestamp the test suite can reproduce exactly because the clock is injected rather than read.
 The miniature logs through a fake clock that ticks <code>1000, 1001, 1002, …</code>, so its log lines are byte-for-byte deterministic: <code>[1001] ERROR lookup key=ghost failed rc=-2 (not found)</code>. A logging layer you cannot test deterministically is a logging layer you will not test at all, and untested logging is where production incidents go to become mysteries.
-Three rules carry the whole lesson. First, a code is never rewritten in transit: the layer that detects <code>APP_ENOTFOUND</code> and the layer that reports it to the user agree on the number. Second, logging happens at the failure site or the recovery site, with context — never a bare <code>perror</code> sprinkled at every return. Third, level filtering and truncation are part of the design, not afterthoughts: a <code>DEBUG</code> line must cost nothing when filtered, and a line that does not fit must be reported, not silently clipped or, worse, smeared across the buffer.
+Three rules carry the whole lesson. First, a code is never rewritten in transit: the layer that detects <code>APP_ENOTFOUND</code> and the layer that reports it to the user agree on the number. Second, logging happens at the failure site or the recovery site, with context — never a bare <code>perror</code> sprinkled at every return.</p>
+<p>Third, level filtering and truncation are part of the design, not afterthoughts: a <code>DEBUG</code> line must cost nothing when filtered, and a line that does not fit must be reported, not silently clipped or, worse, smeared across the buffer.
 Part 15.1 designed the status codes; this lesson is what the code <em>does</em> with them on its way up and out.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -297,7 +303,8 @@ if (lg-&gt;len + strlen(line) + 2 &gt; lg-&gt;cap) { lg-&gt;truncated = 1; retur
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A two-layer lookup over a one-key table, logged through a fake clock (1000, 1001, …) into a memory sink: a filtered <code>DEBUG</code> line, an <code>INFO</code> success, two <code>ERROR</code> failures with three distinct codes preserved, a string-table check including its <code>default:</code> arm, and a truncation probe against an 8-byte sink. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>A two-layer lookup over a one-key table, logged through a fake clock (1000, 1001, …) into a memory sink: a filtered <code>DEBUG</code> line, an <code>INFO</code> success, two <code>ERROR</code> failures with three distinct codes preserved, a string-table check including its <code>default:</code> arm, and a truncation probe against an 8-byte sink.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 15.2: error codes preserved + logging with an injected clock.
    The clock is a fake counter, so every log line is deterministic. */
@@ -497,7 +504,8 @@ part15.2 checks=4 failed=0
 <li>Printing with <code>%s</code> an argument that may be <code>NULL</code> (the experiment’s explicit <code>(null)</code> guard exists because <code>%s</code> with <code>NULL</code> is undefined behaviour in C99, however forgiving glibc usually is).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) will lean on exactly this shape: per-connection handlers return codes to the reactor, the reactor logs once with connection context, and the injected sink/clock seam is what makes the server’s log output golden-testable in Part 16. BuildForge’s diagnostics (Part 18) are the same pattern at compiler scale — codes preserved from lexer to driver, one human sentence at the boundary. Choose your levels and your single logging site per failure <em>when you write the return</em>, not afterwards.</p>
+<p>ForgeServe (Part 6) will lean on exactly this shape: per-connection handlers return codes to the reactor, the reactor logs once with connection context, and the injected sink/clock seam is what makes the server’s log output golden-testable in Part 16.</p>
+<p>BuildForge’s diagnostics (Part 18) are the same pattern at compiler scale — codes preserved from lexer to driver, one human sentence at the boundary. Choose your levels and your single logging site per failure <em>when you write the return</em>, not afterwards.</p>
 <h2 id="production-readiness-checklist--coded-errors-bounded-logs-and-log-volume"><a class="header" href="#production-readiness-checklist--coded-errors-bounded-logs-and-log-volume">Production readiness checklist — coded errors, bounded logs and log volume</a></h2>
 <p>Codes that survive layers are only production-grade when the log they produce is bounded, counted and reviewable. This gate turns 15.2’s discipline into release evidence.</p>
 <div class="table-wrapper">
@@ -533,7 +541,6 @@ which log proves which claim without interviewing the author.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 15.2: Error handling and logging discipline — codes preserved, lines with context, clocks injected.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -586,6 +593,7 @@ which log proves which claim without interviewing the author.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

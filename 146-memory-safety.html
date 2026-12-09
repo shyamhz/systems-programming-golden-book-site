@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.3 Memory Safety: Canaries and Poison (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.3 · Stop 85 of 169 · <a href="145-arena-pool-slab.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="147-zeroing-alignment.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:50%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Production allocators fail quietly: a one-byte overflow overwrites the next block’s header, a use-after-free reads plausible bytes, a double-free corrupts a free list that explodes three allocations later. This lesson builds the two classic tripwires that make such bugs loud <em>at the scene</em>: <strong>canaries</strong> (magic values placed before and after each payload, checked on free) and <strong>poison</strong> (recognisable byte patterns filling memory before allocation and after free, so uninitialised and stale reads announce themselves). The miniature debug wrapper detects all three canonical sins — overflow by one byte, double-free, and foreign-header free — with exact counters, and keeps poisoned blocks in quarantine so the evidence survives until inspection. Canaries are a debugging and integrity tool, not a security boundary; §4 is honest about that line.</p>
+<p>Production allocators fail quietly: a one-byte overflow overwrites the next block’s header, a use-after-free reads plausible bytes, a double-free corrupts a free list that explodes three allocations later.</p>
+<p>This lesson builds the two classic tripwires that make such bugs loud <em>at the scene</em>: <strong>canaries</strong> (magic values placed before and after each payload, checked on free) and <strong>poison</strong> (recognisable byte patterns filling memory before allocation and after free, so uninitialised and stale reads announce themselves).</p>
+<p>The miniature debug wrapper detects all three canonical sins — overflow by one byte, double-free, and foreign-header free — with exact counters, and keeps poisoned blocks in quarantine so the evidence survives until inspection. Canaries are a debugging and integrity tool, not a security boundary; §4 is honest about that line.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.1: the contract’s undefined-behaviour clauses (invalid <code>free</code>, overflow) that this lesson makes detectable.</li>
@@ -203,10 +209,14 @@
     uint64_t canary;      /* mirrored after payload */
 } Hdr;
 </code></pre>
-<p>The canary is <em>derived</em>, not constant: <code>0xCA11AB1E5EED1234 ^ (size * golden) ^ magic</code>. A constant canary is guessable by the very overflow that is supposed to trip it (an attacker — or a buggy <code>memset</code> — who writes a recognisable pattern overwrites canary and evidence together); a size-and-magic-mixed value at least makes accidental forgery improbable. The tail slot sits at <code>payload + align16(size)</code>: note the alignment padding between the user’s last byte and the canary belongs to nobody, and an overflow of the <em>unpadded</em> size writes into padding first — which is why this design aligns the payload region and canaries the aligned end. Padding honesty matters: document where your canary actually stands relative to the user’s last byte, or off-by-a-few overflows slip past.</p>
+<p>The canary is <em>derived</em>, not constant: <code>0xCA11AB1E5EED1234 ^ (size * golden) ^ magic</code>. A constant canary is guessable by the very overflow that is supposed to trip it (an attacker — or a buggy <code>memset</code> — who writes a recognisable pattern overwrites canary and evidence together); a size-and-magic-mixed value at least makes accidental forgery improbable.</p>
+<p>The tail slot sits at <code>payload + align16(size)</code>: note the alignment padding between the user’s last byte and the canary belongs to nobody, and an overflow of the <em>unpadded</em> size writes into padding first — which is why this design aligns the payload region and canaries the aligned end.</p>
+<p>Padding honesty matters: document where your canary actually stands relative to the user’s last byte, or off-by-a-few overflows slip past.</p>
 <h2 id="2-poison-making-uninitialised-and-stale-bytes-confess"><a class="header" href="#2-poison-making-uninitialised-and-stale-bytes-confess">2. Poison: making uninitialised and stale bytes confess</a></h2>
-<p>Poisoning is the cheapest bug-class detector ever invented. This wrapper fills a fresh payload with <code>0xCD</code> before handing it out (<code>alloc-poison-cd=1</code>): any read of a byte the program forgot to write shows <code>0xCD</code> in a debugger instead of plausible leftovers. On free it fills with <code>0xDD</code> (<code>freed-poison-dd=1</code>): a use-after-free read shows scrubbed memory, not the ghost of the old object.</p>
-<p>Fact-checked against jemalloc’s fill options: <code>opt.junk=alloc</code> fills new allocations with <code>0xa5</code>, <code>free</code> fills freed blocks with <code>0x5a</code>, and <code>opt.zero</code> zeroes instead — the same two-pattern idea, <code>0xa5</code>/<code>0x5a</code> where this lesson uses <code>0xCD</code>/<code>0xDD</code>. The patterns differ; the discipline does not: <em>different</em> bytes for alloc vs free, because a single pattern cannot distinguish “never written” from “written then freed”. Poison is also a security control with a limit (§4): it scrubs secrets from freed payload <em>in this allocator’s blocks</em>, which is exactly where sensitive strings die.</p>
+<p>Poisoning is the cheapest bug-class detector ever invented. This wrapper fills a fresh payload with <code>0xCD</code> before handing it out (<code>alloc-poison-cd=1</code>): any read of a byte the program forgot to write shows <code>0xCD</code> in a debugger instead of plausible leftovers.</p>
+<p>On free it fills with <code>0xDD</code> (<code>freed-poison-dd=1</code>): a use-after-free read shows scrubbed memory, not the ghost of the old object.</p>
+<p>Fact-checked against jemalloc’s fill options: <code>opt.junk=alloc</code> fills new allocations with <code>0xa5</code>, <code>free</code> fills freed blocks with <code>0x5a</code>, and <code>opt.zero</code> zeroes instead — the same two-pattern idea, <code>0xa5</code>/<code>0x5a</code> where this lesson uses <code>0xCD</code>/<code>0xDD</code>.</p>
+<p>The patterns differ; the discipline does not: <em>different</em> bytes for alloc vs free, because a single pattern cannot distinguish “never written” from “written then freed”. Poison is also a security control with a limit (§4): it scrubs secrets from freed payload <em>in this allocator’s blocks</em>, which is exactly where sensitive strings die.</p>
 <h2 id="3-the-three-detections-exactly-as-counted"><a class="header" href="#3-the-three-detections-exactly-as-counted">3. The three detections, exactly as counted</a></h2>
 <p>Each sin has a signature return code and a counter, so tests assert events, not vibes:</p>
 <ul>
@@ -216,10 +226,16 @@
 </ul>
 <p>Totals close exactly: <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code> after two allocations, one clean free, one double-free attempt, one corrupt free, one foreign free.</p>
 <h2 id="4-quarantine-attacker-reality-and-honest-limits"><a class="header" href="#4-quarantine-attacker-reality-and-honest-limits">4. Quarantine, attacker reality, and honest limits</a></h2>
-<p>The wrapper never returns a freed block to <code>malloc</code> until <code>dbg_destroy</code>: freed blocks sit in a quarantine list, poisoned and inspectable. That retention is what makes “read the poison after free” <em>defined</em> inside this miniature — the same read on a production allocator is a use-after-free the moment the block is recycled. §11.6 builds quarantine properly (ring, eviction, reuse-after-eviction).</p>
-<p>Honest limits, stated plainly: a determined attacker who knows the layout can forge canaries; an overflow that jumps the canary (writing at <code>payload + size + 32</code>) corrupts the <em>next</em> header and is caught only when that block is validated. Canaries catch accidents and constrain exploits; they are not a sandbox. That is why stack canaries, ASan redzones, and hardware guard pages (Windows Page Heap, §5) exist at other layers — defence in depth, each layer honest about its own coverage. In production the safe posture is: debug allocator in CI and canary builds, poison where cheap, and never let a canary failure be a recoverable “warning” in a release you care about.</p>
+<p>The wrapper never returns a freed block to <code>malloc</code> until <code>dbg_destroy</code>: freed blocks sit in a quarantine list, poisoned and inspectable.</p>
+<p>That retention is what makes “read the poison after free” <em>defined</em> inside this miniature — the same read on a production allocator is a use-after-free the moment the block is recycled. §11.6 builds quarantine properly (ring, eviction, reuse-after-eviction).</p>
+<p>Honest limits, stated plainly: a determined attacker who knows the layout can forge canaries; an overflow that jumps the canary (writing at <code>payload + size + 32</code>) corrupts the <em>next</em> header and is caught only when that block is validated. Canaries catch accidents and constrain exploits; they are not a sandbox.</p>
+<p>That is why stack canaries, ASan redzones, and hardware guard pages (Windows Page Heap, §5) exist at other layers — defence in depth, each layer honest about its own coverage.</p>
+<p>In production the safe posture is: debug allocator in CI and canary builds, poison where cheap, and never let a canary failure be a recoverable “warning” in a release you care about.</p>
 <h2 id="5-the-windows-twin-heap-verification-and-guard-pages"><a class="header" href="#5-the-windows-twin-heap-verification-and-guard-pages">5. The Windows twin: heap verification and guard pages</a></h2>
-<p>Windows offers the same tripwires at different depths. <code>HeapValidate</code> walks a heap checking block metadata — the validate-on-demand of §3 as an OS call. The CRT debug heap (in debug builds) fills freed blocks and keeps guard bytes around allocations, with <code>_CrtSetDbgFlag</code> controlling <code>CRTDBG_DELAY_FREE_MEM_DF</code> (a quarantine by another name) and leak dumping on exit. Application Verifier’s Page Heap takes the industrial route: one allocation per page with a guard page, so a first touch of the guard page faults <em>immediately</em> rather than at free time (the guard is one-shot: the system clears <code>PAGE_GUARD</code> after the access, and only an access that actually reaches the guard page faults there) — maximum detection, maximum overhead, chosen per-process for hunting, never shipped as default. The pattern across platforms is identical: metadata you check, patterns you fill, retention you budget for.</p>
+<p>Windows offers the same tripwires at different depths. <code>HeapValidate</code> walks a heap checking block metadata — the validate-on-demand of §3 as an OS call.</p>
+<p>The CRT debug heap (in debug builds) fills freed blocks and keeps guard bytes around allocations, with <code>_CrtSetDbgFlag</code> controlling <code>CRTDBG_DELAY_FREE_MEM_DF</code> (a quarantine by another name) and leak dumping on exit.</p>
+<p>Application Verifier’s Page Heap takes the industrial route: one allocation per page with a guard page, so a first touch of the guard page faults <em>immediately</em> rather than at free time (the guard is one-shot: the system clears <code>PAGE_GUARD</code> after the access, and only an access that actually reaches the guard page faults there) — maximum detection, maximum overhead, chosen per-process for hunting, never shipped as default.</p>
+<p>The pattern across platforms is identical: metadata you check, patterns you fill, retention you budget for.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--canary-placement-after-aligned-payload"><a class="header" href="#card-1--canary-placement-after-aligned-payload">Card 1 — canary placement after aligned payload</a></h3>
 <pre><code class="language-c">pay = base + sizeof(Hdr);
@@ -446,7 +462,9 @@ part11.3 checks=7 failed=0
 <li><code>badmagic-rc=3 bad=1</code>: unknown headers are refused before any payload touch.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p><code>dbg_alloc(16)</code>: header magic LIVE, canary derived, payload <code>0xCD</code>×16, tail canary written past the aligned payload. Caller overwrites with <code>0123456789ABCDEF</code>; free checks magic (LIVE) and canary (match), poisons <code>0xDD</code>×16, flips magic to FREED (<code>frees=1</code>). Immediate second free: magic FREED → <code>double=1</code>, return 2, nothing touched. <code>dbg_alloc(16)</code> again; <code>q[16]=0xFF</code> corrupts canary byte 0; validate → 1; free → <code>corrupt=1</code>, still poisoned and flipped (<code>frees=2</code>). Stack fake header: magic 0 → <code>bad=1</code>, return 3. <code>dbg_destroy</code> returns both malloc blocks. Checks=7; totals <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code>.</p>
+<p><code>dbg_alloc(16)</code>: header magic LIVE, canary derived, payload <code>0xCD</code>×16, tail canary written past the aligned payload. Caller overwrites with <code>0123456789ABCDEF</code>; free checks magic (LIVE) and canary (match), poisons <code>0xDD</code>×16, flips magic to FREED (<code>frees=1</code>).</p>
+<p>Immediate second free: magic FREED → <code>double=1</code>, return 2, nothing touched. <code>dbg_alloc(16)</code> again; <code>q[16]=0xFF</code> corrupts canary byte 0; validate → 1; free → <code>corrupt=1</code>, still poisoned and flipped (<code>frees=2</code>). Stack fake header: magic 0 → <code>bad=1</code>, return 3. <code>dbg_destroy</code> returns both malloc blocks.</p>
+<p>Checks=7; totals <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code>.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Move the overflow two bytes further (<code>q[18]</code>) and then 32 bytes further: which offsets does the tail canary still catch, and which corrupt the <em>next</em> block’s header instead? That crossover is the canary’s coverage boundary — chart it.</li>
@@ -463,7 +481,8 @@ part11.3 checks=7 failed=0
 <li>Treating a canary mismatch as recoverable in production: corruption is already done; fail loudly or not at all.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Ship the mindset, not necessarily the overhead: every production allocator in Part 11 keeps a header magic and a state flip (cheap, always on), while full poison/quarantine stays in debug and CI builds (§11.6). ForgeServe’s release builds keep magic+canary checks at free; its test builds run the full registry. The counters (<code>corrupt</code>, <code>double</code>, <code>bad</code>) are loggable health signals — a production process that ever increments <code>double</code> has a bug worth a page, not a log line.</p>
+<p>Ship the mindset, not necessarily the overhead: every production allocator in Part 11 keeps a header magic and a state flip (cheap, always on), while full poison/quarantine stays in debug and CI builds (§11.6). ForgeServe’s release builds keep magic+canary checks at free; its test builds run the full registry.</p>
+<p>The counters (<code>corrupt</code>, <code>double</code>, <code>bad</code>) are loggable health signals — a production process that ever increments <code>double</code> has a bug worth a page, not a log line.</p>
 <h2 id="production-readiness-checklist--canary-and-poison-coverage"><a class="header" href="#production-readiness-checklist--canary-and-poison-coverage">Production readiness checklist — canary and poison coverage</a></h2>
 <p>The notes above layer the checks (magic always, full poison in debug/CI).
 The gate here is measured coverage: which corruptions each layer catches,
@@ -496,12 +515,12 @@ and proof the cheap layer really is always on in release.</p>
 </ol>
 <p>Rollback / containment: block layout (header, payload, tail slot) is versioned. Blocks from different layout versions are never freed through the wrong build — the allocator id/magic mismatch must fail counted, never be reinterpreted. Turning layers off in release is a flavour decision recorded per artefact (11.6), not a runtime toggle.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) draw the block layout and point at both canary-sensitive offsets; (2) explain why alloc and free poison use <em>different</em> patterns; (3) give the return-code/counter signature for overflow, double-free, and foreign free; (4) state why quarantine retention makes poison inspection legitimate; (5) name the Windows counterparts (<code>HeapValidate</code>, Page Heap) and their detection points. If (3) is fuzzy, re-run lab 1’s offset chart.</p>
+<p>Before moving on, you should be able to: (1) draw the block layout and point at both canary-sensitive offsets; (2) explain why alloc and free poison use <em>different</em> patterns; (3) give the return-code/counter signature for overflow, double-free, and foreign free; (4) state why quarantine retention makes poison inspection legitimate; (5) name the Windows counterparts (<code>HeapValidate</code>, Page Heap) and their detection points.</p>
+<p>If (3) is fuzzy, re-run lab 1’s offset chart.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.3: Memory safety — canaries, poison, quarantine, and honest limits.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -554,6 +573,7 @@ and proof the cheap layer really is always on in release.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Appendix I · TailScript Cheatsheet (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Appendices · Appendix I · Stop 168 of 169 · <a href="60-buildforge-api-manual.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="62-grammar-template.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:99%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>TailScript is the tiny language TailForge scripts are written in (Part 17 builds the real interpreter). This page is the whole language on one page: <strong>tokenise → parse by precedence levels → evaluate under a step budget</strong>. The budget is not a nicety — a script running inside a file watcher must never be able to hang the watcher, so in the miniature every binary operation and assignment is charged, and in the full 17.16 interpreter every statement entry and every <code>while</code>-condition test spends a tick (binary operations themselves are not separately charged there — see §4); exceeding the budget is an error, not a freeze. The verified miniature implements exactly that pipeline over one program and proves the token counts, the values, and the step total.</p>
+<p>TailScript is the tiny language TailForge scripts are written in (Part 17 builds the real interpreter). This page is the whole language on one page: <strong>tokenise → parse by precedence levels → evaluate under a step budget</strong>.</p>
+<p>The budget is not a nicety — a script running inside a file watcher must never be able to hang the watcher, so in the miniature every binary operation and assignment is charged, and in the full 17.16 interpreter every statement entry and every <code>while</code>-condition test spends a tick (binary operations themselves are not separately charged there — see §4); exceeding the budget is an error, not a freeze.</p>
+<p>The verified miniature implements exactly that pipeline over one program and proves the token counts, the values, and the step total.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 17 (17.13 arena-allocated AST, 17.16 the full interpreter) for the complete implementation this cheatsheet summarises; Parts 0–2 are enough for the miniature.</li>
@@ -225,7 +231,8 @@
 </table>
 </div>
 <p>The longest-match rule is the lexer’s one real subtlety: at <code>=</code>, <code>!</code>, <code>&lt;</code> or <code>&gt;</code>, peek the next byte; if it is <code>=</code>, emit the single two-character operator (<code>==</code>, <code>!=</code>, <code>&lt;=</code>, <code>&gt;=</code>). Getting this wrong turns <code>x == 3</code> into two assignments and a nonsense parse.</p>
-<p>Lexer/parser mismatches to know before copying either lexer: in 17.16, <code>%</code> lexes as <code>TK_OP</code> but the grammar has no <code>%</code> production and no modulo evaluator node, so <code>x = 10 % 3;</code> is a parse failure there (modulo is an exercise to add), while this miniature’s lexer sends <code>%</code> to <code>TK_ERROR</code>; and a bare <code>!</code> is <code>TK_OP</code> in the miniature lexer (then an evaluator error) but is <code>TK_ERROR</code> in 17.16, where only <code>!=</code> is an operator. Neither <code>%</code> nor bare <code>!</code> is a usable TailScript operator in either implementation.</p>
+<p>Lexer/parser mismatches to know before copying either lexer: in 17.16, <code>%</code> lexes as <code>TK_OP</code> but the grammar has no <code>%</code> production and no modulo evaluator node, so <code>x = 10 % 3;</code> is a parse failure there (modulo is an exercise to add), while this miniature’s lexer sends <code>%</code> to <code>TK_ERROR</code>; and a bare <code>!</code> is <code>TK_OP</code> in the miniature lexer (then an evaluator error) but is <code>TK_ERROR</code> in 17.16, where only <code>!=</code> is an operator.</p>
+<p>Neither <code>%</code> nor bare <code>!</code> is a usable TailScript operator in either implementation.</p>
 <h2 id="3-statement-forms"><a class="header" href="#3-statement-forms">3. Statement forms</a></h2>
 <p>The miniature grammar is one statement form — assignment only. It is <strong>not</strong> the whole TailScript grammar: the miniature’s expression ladder has three productions (<code>expr</code>/<code>term</code>/<code>factor</code>, code implements <code>+ - * /</code> and parentheses, no comparison level and no unary minus), while full 17.16 has four expression levels (<code>comparison</code>/<code>additive</code>/<code>term</code>/<code>factor</code>, with unary <code>-</code> in <code>factor</code>):</p>
 <pre><code>stmt := IDENT '=' expr ';'
@@ -234,11 +241,15 @@ term := factor { ('*'|'/') factor }
 factor := INT | IDENT | '(' expr ')'
 </code></pre>
 <p>So <code>x = 2 + 3 * 4;</code> and <code>y = x - 1;</code> are complete miniature programs. The full interpreter (17.16) adds, over the same assignment form: <code>print expr ;</code>, <code>if expr stmt [else stmt]</code> (a single statement as body; braces make a block <code>{ stmt* }</code>), and <code>while expr stmt</code> — these four keywords (<code>print</code>, <code>if</code>, <code>else</code>, <code>while</code>) lex as ordinary <code>TK_IDENT</code> tokens and are recognised by the parser by name (so they cannot be used as variable names), conditions test nonzero, an <code>else</code> binds to the nearest enclosing <code>if</code>, and assignment is a statement, not an expression (<code>if x = 1 …</code> is a parse error). There are no function calls and no built-ins in 17.16: no call production, no call node — <code>print(1);</code> is the <code>print</code> statement applied to a parenthesised <code>(1)</code>, not a call.</p>
-<p>The <code>;</code> rule is therefore scoped, not universal: assignment and <code>print</code> statements end with <code>;</code>, but <code>if</code>, <code>while</code> and block statements do <strong>not</strong> end with <code>;</code> (they end with their body or their <code>}</code>) — <code>while x &lt; 3 x = x + 1; if x == 3 print x;</code> parses with no <code>;</code> after the <code>while</code>- or <code>if</code>-statement. What does survive unchanged: <strong>every name is declared by assignment, unknown names are errors</strong> (the miniature initialises its two variables to 0 and rejects any other name; 17.16 keeps a symbol table and rejects undefined names).</p>
+<p>The <code>;</code> rule is therefore scoped, not universal: assignment and <code>print</code> statements end with <code>;</code>, but <code>if</code>, <code>while</code> and block statements do <strong>not</strong> end with <code>;</code> (they end with their body or their <code>}</code>) — <code>while x &lt; 3 x = x + 1; if x == 3 print x;</code> parses with no <code>;</code> after the <code>while</code>- or <code>if</code>-statement.</p>
+<p>What does survive unchanged: <strong>every name is declared by assignment, unknown names are errors</strong> (the miniature initialises its two variables to 0 and rejects any other name; 17.16 keeps a symbol table and rejects undefined names).</p>
 <h2 id="4-the-step-budget-rule"><a class="header" href="#4-the-step-budget-rule">4. The step-budget rule</a></h2>
-<p>In the miniature, every binary operation and every assignment costs 1 step, incremented inline in <code>ev_term</code>/<code>ev_expr</code> (per binary op) and in <code>main</code> (per assignment) — there is no <code>charge()</code> helper. The miniature’s budget is 100. Exceeding the budget, or any division-by-zero / unknown-name error, sets the error flag and the assignment stores nothing (see the <code>e.err</code> guards in the code below): evaluation never silently writes a variable on an error path.</p>
-<p>The full 17.16 interpreter charges differently — do not apply the miniature’s counting there: <code>eval_stmt</code> spends 1 tick on entry to <em>every</em> statement (assignment, <code>print</code>, <code>if</code>, <code>while</code>, block) and <code>while</code> spends 1 extra tick per condition test, via <code>step_tick</code>; binary operations (<code>+ - * /</code>, comparisons) cost nothing separately, and an assignment’s single charge is its statement-entry tick. 17.16’s own runs use budgets of 10000 (and 50 for the exhaustion demo), not the miniature’s 100.</p>
-<p>Why steps and not seconds: a step count is <em>deterministic</em> (same program, same count, every machine — Appendix B’s reproducibility discipline applied to execution). A wall-clock budget would make the same script pass on a fast machine and fail on a slow one. In the full interpreter, statement entries and each <code>while</code>-condition test are charged (there are no calls to charge), which is what stops a runaway <code>while</code> loop inside TailForge’s watcher; a single huge expression is bounded by its statement tick plus finite evaluation, not by a per-operator charge there.</p>
+<p>In the miniature, every binary operation and every assignment costs 1 step, incremented inline in <code>ev_term</code>/<code>ev_expr</code> (per binary op) and in <code>main</code> (per assignment) — there is no <code>charge()</code> helper. The miniature’s budget is 100.</p>
+<p>Exceeding the budget, or any division-by-zero / unknown-name error, sets the error flag and the assignment stores nothing (see the <code>e.err</code> guards in the code below): evaluation never silently writes a variable on an error path.</p>
+<p>The full 17.16 interpreter charges differently — do not apply the miniature’s counting there: <code>eval_stmt</code> spends 1 tick on entry to <em>every</em> statement (assignment, <code>print</code>, <code>if</code>, <code>while</code>, block) and <code>while</code> spends 1 extra tick per condition test, via <code>step_tick</code>; binary operations (<code>+ - * /</code>, comparisons) cost nothing separately, and an assignment’s single charge is its statement-entry tick.</p>
+<p>17.16’s own runs use budgets of 10000 (and 50 for the exhaustion demo), not the miniature’s 100.</p>
+<p>Why steps and not seconds: a step count is <em>deterministic</em> (same program, same count, every machine — Appendix B’s reproducibility discipline applied to execution). A wall-clock budget would make the same script pass on a fast machine and fail on a slow one.</p>
+<p>In the full interpreter, statement entries and each <code>while</code>-condition test are charged (there are no calls to charge), which is what stops a runaway <code>while</code> loop inside TailForge’s watcher; a single huge expression is bounded by its statement tick plus finite evaluation, not by a per-operator charge there.</p>
 <h2 id="5-precedence-walkthrough-the-verified-program"><a class="header" href="#5-precedence-walkthrough-the-verified-program">5. Precedence walkthrough (the verified program)</a></h2>
 <p>Program: <code>x = 2 + 3 * 4; y = x - 1;</code> — 15 tokens: ident 3, int 4, op 5, semi 2, eof 1.</p>
 <div class="table-wrapper">
@@ -274,7 +285,9 @@ factor := INT | IDENT | '(' expr ')'
 <li><code>step_tick(e)</code>: the full interpreter’s only charge point — called at every statement entry and at every <code>while</code>-condition test; returns false (and the run stops with a step-limit error) past budget. Binary operations are not charged there.</li>
 </ul>
 <h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<p>A language is portable by design: the lexer is byte-based, identifiers are ASCII letters/digits/underscore, and whitespace classification casts to <code>unsigned char</code> before <code>isspace</code>/<code>isalpha</code> (the Part 15 discipline — passing a negative <code>char</code> to a <code>ctype.h</code> function is undefined behaviour). Nothing in TailScript depends on OS or endianness. The locale claim needs scoping: the miniature calls <code>isspace</code>/<code>isalpha</code>/<code>isalnum</code>/<code>isdigit</code> (with the <code>unsigned char</code> cast) without any <code>setlocale</code> call, so its classification is the default “C” locale’s — a host that called <code>setlocale</code> with a locale classifying extra bytes would change it, and bytes ≥ 128 are outside the miniature’s ASCII identifier/intent in any case. With that scope, the same source runs inside TailForge unchanged on Linux, macOS, BSD and Windows.</p>
+<p>A language is portable by design: the lexer is byte-based, identifiers are ASCII letters/digits/underscore, and whitespace classification casts to <code>unsigned char</code> before <code>isspace</code>/<code>isalpha</code> (the Part 15 discipline — passing a negative <code>char</code> to a <code>ctype.h</code> function is undefined behaviour).</p>
+<p>Nothing in TailScript depends on OS or endianness. The locale claim needs scoping: the miniature calls <code>isspace</code>/<code>isalpha</code>/<code>isalnum</code>/<code>isdigit</code> (with the <code>unsigned char</code> cast) without any <code>setlocale</code> call, so its classification is the default “C” locale’s — a host that called <code>setlocale</code> with a locale classifying extra bytes would change it, and bytes ≥ 128 are outside the miniature’s ASCII identifier/intent in any case.</p>
+<p>With that scope, the same source runs inside TailForge unchanged on Linux, macOS, BSD and Windows.</p>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
 <p>A lexer (all ten kinds, longest-match operators) plus a precedence-ladder evaluator with step charging, over <code>x = 2 + 3 * 4; y = x - 1;</code>, plus a rejection check for the bad byte <code>@</code>. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
 <pre><code class="language-c">/* Appendix I: TailScript Cheatsheet experiment.
@@ -566,7 +579,6 @@ Thresholds and drills above are the local expression of those part gates.</p>
 <ul>
 <li><input disabled="" type="checkbox"> Appendix I: TailScript Cheatsheet — kinds recited, steps reproduced.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -619,6 +631,7 @@ Thresholds and drills above are the local expression of those part gates.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

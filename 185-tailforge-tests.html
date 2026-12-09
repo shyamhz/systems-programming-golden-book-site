@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 16.6 The TailForge Test Suite (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 16 · Lesson 16.6 · Stop 123 of 169 · <a href="184-sanitizers-coverage-ci.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="17-text-bytes-encodings-newlines.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:73%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Parts 14–15 built TailForge’s watcher core; Part 16 built the tools to trust it. This lesson assembles the miniature suite: four pure units a file-tail watcher cannot live without — <strong>snapshot hashing</strong>, <strong>line diffing</strong>, <strong>debounce burst counting</strong>, and a <strong>ring buffer</strong> keeping the last lines — tested with the 16.1 harness, fed by 16.3’s fake-clock style scripted timestamps, isolated per 16.2, hardened per 16.4–16.5. No real filesystem watching, no sleeps, no platform syscalls: every unit is C99 logic, so the suite is byte-identical on Linux, macOS, BSD, and Windows.</p>
+<p>Parts 14–15 built TailForge’s watcher core; Part 16 built the tools to trust it. This lesson assembles the miniature suite: four pure units a file-tail watcher cannot live without — <strong>snapshot hashing</strong>, <strong>line diffing</strong>, <strong>debounce burst counting</strong>, and a <strong>ring buffer</strong> keeping the last lines — tested with the 16.1 harness, fed by 16.3’s fake-clock style scripted timestamps, isolated per 16.2, hardened per 16.4–16.5.</p>
+<p>No real filesystem watching, no sleeps, no platform syscalls: every unit is C99 logic, so the suite is byte-identical on Linux, macOS, BSD, and Windows.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 16.1–16.3: harness, fixtures, doubles — the suite is those three composed.</li>
@@ -202,7 +207,8 @@
     return h;
 }
 </code></pre>
-<p>The suite asserts <code>hash("alpha") == hash("alpha")</code> and <code>hash("alpha") != hash("beta")</code> — <strong>never a literal hash value</strong>. <code>unsigned long</code> width varies (32-bit on Windows LLP64, 64-bit on Linux/macOS/BSD LP64), so a golden hash constant would be a platform test disguised as a logic test. Assert the <em>relation</em> (stable, distinguishing), print both booleans (<code>hash-stable=1 hash-distinguishes=1</code>), and let 16.4’s golden files — not hash constants — pin exact text. Hash collisions are a watcher-accuracy topic (Part 14), not this suite’s claim; the diff in §2 is the correctness backstop.</p>
+<p>The suite asserts <code>hash("alpha") == hash("alpha")</code> and <code>hash("alpha") != hash("beta")</code> — <strong>never a literal hash value</strong>. <code>unsigned long</code> width varies (32-bit on Windows LLP64, 64-bit on Linux/macOS/BSD LP64), so a golden hash constant would be a platform test disguised as a logic test.</p>
+<p>Assert the <em>relation</em> (stable, distinguishing), print both booleans (<code>hash-stable=1 hash-distinguishes=1</code>), and let 16.4’s golden files — not hash constants — pin exact text. Hash collisions are a watcher-accuracy topic (Part 14), not this suite’s claim; the diff in §2 is the correctness backstop.</p>
 <h2 id="2-line-diffing-where-the-change-is-counted-honestly"><a class="header" href="#2-line-diffing-where-the-change-is-counted-honestly">2. Line diffing: where the change is, counted honestly</a></h2>
 <pre><code class="language-c">static int count_diff_lines(const char *a, const char *b)
 {
@@ -210,7 +216,8 @@
        either side ended, lengths differ, or bytes differ */
 }
 </code></pre>
-<p>Three claims: one changed line among three (<code>"a\nb\nc\n"</code> vs <code>"a\nx\nc\n"</code> → 1), identical snapshots (→ 0), and a trailing extra line (→ 1). The third matters: a watcher that only compares <em>common</em> lines misses appends — TailForge’s whole purpose. <code>next_line</code> splits on <code>'\n'</code> without copying, so diffing allocates nothing and the sanitizer gate (16.5) has nothing to find. Edge discipline: the final line without <code>'\n'</code> is still a line; empty string is zero lines.</p>
+<p>Three claims: one changed line among three (<code>"a\nb\nc\n"</code> vs <code>"a\nx\nc\n"</code> → 1), identical snapshots (→ 0), and a trailing extra line (→ 1).</p>
+<p>The third matters: a watcher that only compares <em>common</em> lines misses appends — TailForge’s whole purpose. <code>next_line</code> splits on <code>'\n'</code> without copying, so diffing allocates nothing and the sanitizer gate (16.5) has nothing to find. Edge discipline: the final line without <code>'\n'</code> is still a line; empty string is zero lines.</p>
 <h2 id="3-debounce-counting-scripted-time-no-sleeps"><a class="header" href="#3-debounce-counting-scripted-time-no-sleeps">3. Debounce counting: scripted time, no sleeps</a></h2>
 <pre><code class="language-c">static int count_bursts(const long *ts, size_t n, long gap_ms)
 {
@@ -218,13 +225,18 @@
         if (i == 0 || ts[i] - ts[i - 1] &gt;= gap_ms) bursts++;
 }
 </code></pre>
-<p>Timestamps <code>{0, 50, 120, 900, 950, 3000}</code> with a 200 ms gap make <strong>3 bursts</strong> (the first three events coalesce; 900/950 coalesce; 3000 stands alone); a 10 000 ms gap makes <strong>1</strong>. This is 16.3’s fake clock applied to a whole event <em>script</em>: the watcher integration test (Part 14’s reactor, fed by inotify/kqueue/<code>ReadDirectoryChangesW</code>) cannot script time this cheaply, so the <em>decision logic</em> is unit-tested pure, and the integration tier only proves events arrive. Boundary: gap comparison is <code>&gt;=</code> — by the stated spec an event exactly <code>gap_ms</code> after its predecessor starts a new burst. The script here (gaps 70/780/50/2050 at <code>gap_ms=200</code>, plus 10000) never places an event exactly at the boundary, so this experiment does <strong>not</strong> demonstrate the <code>==</code> case — add one in lab 2 (insert a timestamp exactly one gap after its predecessor) before claiming boundary behaviour.</p>
+<p>Timestamps <code>{0, 50, 120, 900, 950, 3000}</code> with a 200 ms gap make <strong>3 bursts</strong> (the first three events coalesce; 900/950 coalesce; 3000 stands alone); a 10 000 ms gap makes <strong>1</strong>.</p>
+<p>This is 16.3’s fake clock applied to a whole event <em>script</em>: the watcher integration test (Part 14’s reactor, fed by inotify/kqueue/<code>ReadDirectoryChangesW</code>) cannot script time this cheaply, so the <em>decision logic</em> is unit-tested pure, and the integration tier only proves events arrive.</p>
+<p>Boundary: gap comparison is <code>&gt;=</code> — by the stated spec an event exactly <code>gap_ms</code> after its predecessor starts a new burst.</p>
+<p>The script here (gaps 70/780/50/2050 at <code>gap_ms=200</code>, plus 10000) never places an event exactly at the boundary, so this experiment does <strong>not</strong> demonstrate the <code>==</code> case — add one in lab 2 (insert a timestamp exactly one gap after its predecessor) before claiming boundary behaviour.</p>
 <h2 id="4-ring-buffer-bounded-memory-for-the-tail"><a class="header" href="#4-ring-buffer-bounded-memory-for-the-tail">4. Ring buffer: bounded memory for the tail</a></h2>
 <pre><code class="language-c">#define RING_CAP 3
 struct ring { char lines[RING_CAP][32]; int head, count; long pushed; };
 </code></pre>
-<p>Pushing <code>one, two, three, four</code> yields <code>count==3</code>, <code>pushed==4</code>, <code>ring_last()=="four"</code> (<code>ring-last=four ring-kept=3 pushed=4</code>). Two counters, two claims: capacity is a hard bound (memory safety, 16.5’s gate would catch an overwrite bug), and <code>pushed</code> keeps the true total for rate/lag reporting. This is the unit that makes TailForge’s <code>--tail N</code> promise testable in microseconds on any platform.</p>
-<p>Composed suite shape (the production version of this miniature): one harness binary per unit registered with CTest (<code>add_test(tailforge_hash …)</code> etc., labels for <code>-L tailforge</code>), a fuzz-lite parser pass over snapshot text (16.4), and the sanitizer/coverage CI matrix (16.5). Unit tests prove logic; only integration tests (separate tier, real watcher backends) prove syscalls — never let the second tier’s flake budget eat the first tier’s determinism.</p>
+<p>Pushing <code>one, two, three, four</code> yields <code>count==3</code>, <code>pushed==4</code>, <code>ring_last()=="four"</code> (<code>ring-last=four ring-kept=3 pushed=4</code>). Two counters, two claims: capacity is a hard bound (memory safety, 16.5’s gate would catch an overwrite bug), and <code>pushed</code> keeps the true total for rate/lag reporting.</p>
+<p>This is the unit that makes TailForge’s <code>--tail N</code> promise testable in microseconds on any platform.</p>
+<p>Composed suite shape (the production version of this miniature): one harness binary per unit registered with CTest (<code>add_test(tailforge_hash …)</code> etc., labels for <code>-L tailforge</code>), a fuzz-lite parser pass over snapshot text (16.4), and the sanitizer/coverage CI matrix (16.5).</p>
+<p>Unit tests prove logic; only integration tests (separate tier, real watcher backends) prove syscalls — never let the second tier’s flake budget eat the first tier’s determinism.</p>
 <h2 id="5-the-windows-twin-pure-units-identical-backends-differ-behind-the-suite"><a class="header" href="#5-the-windows-twin-pure-units-identical-backends-differ-behind-the-suite">5. The Windows twin: pure units identical, backends differ behind the suite</a></h2>
 <div class="table-wrapper">
 <table>
@@ -497,7 +509,8 @@ which log proves which claim without interviewing the author.</p>
 <li>Release candidate’s evidence bundle (all tier exit codes, seeds, corpus state, SBOM/signature from 15.5) retained with the artifact.</li>
 </ol>
 <h3 id="rollback-plan"><a class="header" href="#rollback-plan">Rollback plan</a></h3>
-<p>A red composed gate rolls back the <em>change</em>, not the evidence: bisect to the introducing commit, revert subject or test as appropriate, and rerun the whole gate. Never weaken a check, re-bless a golden, or extend a quarantine to make a candidate shippable in the same change. If a defect escaped, rollback is the previous signed bundle (Part 15 dossier), and the fix ships only with a regression case that fails on the escaped build and passes on the fixed one. Test-only infrastructure (harness, fixtures) rolls back by reverting the test commit and re-gating any release that depended on the bad version.</p>
+<p>A red composed gate rolls back the <em>change</em>, not the evidence: bisect to the introducing commit, revert subject or test as appropriate, and rerun the whole gate. Never weaken a check, re-bless a golden, or extend a quarantine to make a candidate shippable in the same change.</p>
+<p>If a defect escaped, rollback is the previous signed bundle (Part 15 dossier), and the fix ships only with a regression case that fails on the escaped build and passes on the fixed one. Test-only infrastructure (harness, fixtures) rolls back by reverting the test commit and re-gating any release that depended on the bad version.</p>
 <h3 id="on-call-runbook-outline"><a class="header" href="#on-call-runbook-outline">On-call runbook outline</a></h3>
 <div class="table-wrapper">
 <table>
@@ -515,7 +528,8 @@ which log proves which claim without interviewing the author.</p>
 </table>
 </div>
 <h3 id="postmortem-prompts-blameless"><a class="header" href="#postmortem-prompts-blameless">Postmortem prompts (blameless)</a></h3>
-<p>Timeline from first red signal (or first field report) to containment; which check, lane or corpus case was missing; whether the budget policy fired as written; what the evidence bundle preserved (seeds, logs, artifacts) and what it did not. Close with named action items — a regression case, a fixture fix, a lane addition — each with an owner and a date, verified by the case failing on the old build.</p>
+<p>Timeline from first red signal (or first field report) to containment; which check, lane or corpus case was missing; whether the budget policy fired as written; what the evidence bundle preserved (seeds, logs, artifacts) and what it did not.</p>
+<p>Close with named action items — a regression case, a fixture fix, a lane addition — each with an owner and a date, verified by the case failing on the old build.</p>
 <h3 id="decision-log-template"><a class="header" href="#decision-log-template">Decision-log template</a></h3>
 <ul>
 <li>Date and release candidate (hash/signature fingerprint):</li>
@@ -529,12 +543,12 @@ which log proves which claim without interviewing the author.</p>
 do not survive the next incident review. Fill the log during the incident, not from
 memory afterwards; timestamps come from the pipeline and counters, not recollection.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain why hash assertions are relational, not literal; (2) state the three diff claims including the append case; (3) compute bursts for a given script/gap and name the <code>&gt;=</code> boundary decision; (4) describe ring <code>count</code> vs <code>pushed</code>; (5) draw the unit/integration layering and the Windows backend split. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) explain why hash assertions are relational, not literal; (2) state the three diff claims including the append case; (3) compute bursts for a given script/gap and name the <code>&gt;=</code> boundary decision; (4) describe ring <code>count</code> vs <code>pushed</code>; (5) draw the unit/integration layering and the Windows backend split.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 16.6: The TailForge test suite — hash, diff, debounce, ring; unit tier composed.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -587,6 +601,7 @@ memory afterwards; timestamps come from the pipeline and counters, not recollect
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

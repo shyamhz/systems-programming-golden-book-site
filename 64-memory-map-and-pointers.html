@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 0.3 Memory Map &amp; Pointers (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 0 · Lesson 0.3 · Stop 3 of 169 · <a href="63-bits-types-endianness.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="65-arrays-and-strings.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:2%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Addresses are runtime facts; differences are arithmetic. A modern OS deliberately randomises where your process lands in memory (ASLR), so a raw address is neither reproducible nor meaningful outside the run that produced it — every professional habit in this lesson follows from that: programs compute with <em>offsets between pointers into the same object</em>, never with addresses themselves. The verified experiment therefore prints only differences, strides and sizes, and its output is identical on every rerun.</p>
+<p>Addresses are runtime facts; differences are arithmetic. A modern OS deliberately randomises where your process lands in memory (ASLR), so a raw address is neither reproducible nor meaningful outside the run that produced it — every professional habit in this lesson follows from that: programs compute with <em>offsets between pointers into the same object</em>, never with addresses themselves.</p>
+<p>The verified experiment therefore prints only differences, strides and sizes, and its output is identical on every rerun.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.2 (<code>sizeof</code>, element sizes) and Lesson 0.1 (compile-and-run loop).</li>
@@ -208,7 +213,8 @@
 | text             |  your code, read-only
 low addresses
 </code></pre>
-<p>Two facts matter now. First, <strong>stack-down versus heap-up</strong> is a practical convention on x86/ARM — the C standard does not promise any direction, so never write code that depends on it. Second, <strong>ASLR</strong> (address space layout randomisation, on by default on Linux, macOS, BSD and modern Windows) shuffles these regions per run. That is why the experiment prints <code>&amp;arr[4] - &amp;arr[0]</code>, never <code>%p</code> of either.</p>
+<p>Two facts matter now. First, <strong>stack-down versus heap-up</strong> is a practical convention on x86/ARM — the C standard does not promise any direction, so never write code that depends on it. Second, <strong>ASLR</strong> (address space layout randomisation, on by default on Linux, macOS, BSD and modern Windows) shuffles these regions per run.</p>
+<p>That is why the experiment prints <code>&amp;arr[4] - &amp;arr[0]</code>, never <code>%p</code> of either.</p>
 <h2 id="2-pointer-arithmetic-rules"><a class="header" href="#2-pointer-arithmetic-rules">2. Pointer arithmetic rules</a></h2>
 <p>C99 (6.5.6) permits pointer arithmetic only inside <strong>one array object</strong>, plus its one-past-the-end pointer:</p>
 <div class="table-wrapper">
@@ -377,10 +383,13 @@ part03 checks=6 failed=0
 <li>Logging raw pointers in production logs: nondeterministic, useless for correlation, and an information leak about your address layout.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Adopt base+length pairs as your default pointer-carrying API shape from here on (<code>const char *p, size_t n</code>), use <code>ptrdiff_t</code> for subtractions between pointers into the same object and <code>size_t</code> for counts, and keep <code>%p</code> out of logs and test goldens. Part 11’s allocators internalise exactly this discipline: bump pointers and free lists are pointer-difference machines over one mapped region at a time.</p>
+<p>Adopt base+length pairs as your default pointer-carrying API shape from here on (<code>const char *p, size_t n</code>), use <code>ptrdiff_t</code> for subtractions between pointers into the same object and <code>size_t</code> for counts, and keep <code>%p</code> out of logs and test goldens.</p>
+<p>Part 11’s allocators internalise exactly this discipline: bump pointers and free lists are pointer-difference machines over one mapped region at a time.</p>
 <h2 id="5-the-windows-twin-in-depth"><a class="header" href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a></h2>
-<p>Pointer arithmetic, decay, and the one-past-the-end rule are pure ISO C, so §2–§4 of this lesson transfer to Windows unchanged — MSVC enforces the same abstract machine. The <em>process map</em> those pointers point into is Windows-specific, and it differs in exactly the places a debugger will show you. A Windows process reserves a large virtual address space, maps the executable image (preferred base <code>0x140000000</code> for a typical x64 image, relocated by ASLR/relocation when <code>/DYNAMICBASE</code> is on), reserves the main-thread stack and commits it page by page as it grows, and carves the remaining space into heaps: the process heap (<code>GetProcessHeap</code>, <code>HeapAlloc</code>) used by the CRT’s <code>malloc</code> among others. <code>VirtualAlloc</code> separates <em>reserve</em> from <em>commit</em> exactly as <code>mmap</code> separates reservation from mapping (Lesson 3.3/3.4 builds the full Windows twin); pages outside committed regions are not touchable, and touching one raises an <strong>access-violation exception</strong> (<code>STATUS_ACCESS_VIOLATION</code>, code <code>0xC0000005</code>) rather than delivering a POSIX <code>SIGSEGV</code> — the same wild-pointer bug, reported through structured exception handling (SEH) and your debugger’s first-chance breakpoint instead of a signal handler.</p>
-<p>Sizes are again LLP64 facts: a pointer is 8 bytes in a Windows x64 process and 4 in a WOW64 x86 process, while <code>DWORD</code> (an <code>unsigned long</code>) stays 4 bytes in both. Code that stores a pointer in a <code>long</code> or a <code>DWORD</code> is correct on 32-bit Windows and truncates on 64-bit Windows. <code>NULL</code> is still <code>0</code> (or <code>(void*)0</code>), one-past-the-end of an array is still valid to <em>form and compare</em> but not to dereference, arithmetic on <code>void *</code> is still not ISO C99 (cast through <code>unsigned char *</code> or <code>uintptr_t</code> so the same source compiles clean under <code>-Wpedantic</code> and MSVC <code>/W4</code>), and a freed pointer is just as dangling — the Windows CRT heap may even poison or split freed blocks differently, which changes the <em>symptom</em>, never the rule. Query the machine instead of hardcoding it: page size and allocation granularity come from <code>GetSystemInfo</code>, and region state from <code>VirtualQueryEx</code>, the same “probe, don’t assume” discipline as <code>sizeof</code>. Transparent protections — ASLR (<code>/DYNAMICBASE</code>), DEP/NX (<code>/NXCOMPAT</code>), control-flow guard (<code>/guard:cf</code>) — randomise or fence the map, so printed addresses differ run to run on Windows exactly as under Linux ASLR.</p>
+<p>Pointer arithmetic, decay, and the one-past-the-end rule are pure ISO C, so §2–§4 of this lesson transfer to Windows unchanged — MSVC enforces the same abstract machine. The <em>process map</em> those pointers point into is Windows-specific, and it differs in exactly the places a debugger will show you.</p>
+<p>A Windows process reserves a large virtual address space, maps the executable image (preferred base <code>0x140000000</code> for a typical x64 image, relocated by ASLR/relocation when <code>/DYNAMICBASE</code> is on), reserves the main-thread stack and commits it page by page as it grows, and carves the remaining space into heaps: the process heap (<code>GetProcessHeap</code>, <code>HeapAlloc</code>) used by the CRT’s <code>malloc</code> among others. <code>VirtualAlloc</code> separates <em>reserve</em> from <em>commit</em> exactly as <code>mmap</code> separates reservation from mapping (Lesson 3.3/3.4 builds the full Windows twin); pages outside committed regions are not touchable, and touching one raises an <strong>access-violation exception</strong> (<code>STATUS_ACCESS_VIOLATION</code>, code <code>0xC0000005</code>) rather than delivering a POSIX <code>SIGSEGV</code> — the same wild-pointer bug, reported through structured exception handling (SEH) and your debugger’s first-chance breakpoint instead of a signal handler.</p>
+<p>Sizes are again LLP64 facts: a pointer is 8 bytes in a Windows x64 process and 4 in a WOW64 x86 process, while <code>DWORD</code> (an <code>unsigned long</code>) stays 4 bytes in both.</p>
+<p>Code that stores a pointer in a <code>long</code> or a <code>DWORD</code> is correct on 32-bit Windows and truncates on 64-bit Windows. <code>NULL</code> is still <code>0</code> (or <code>(void*)0</code>), one-past-the-end of an array is still valid to <em>form and compare</em> but not to dereference, arithmetic on <code>void *</code> is still not ISO C99 (cast through <code>unsigned char *</code> or <code>uintptr_t</code> so the same source compiles clean under <code>-Wpedantic</code> and MSVC <code>/W4</code>), and a freed pointer is just as dangling — the Windows CRT heap may even poison or split freed blocks differently, which changes the <em>symptom</em>, never the rule. Query the machine instead of hardcoding it: page size and allocation granularity come from <code>GetSystemInfo</code>, and region state from <code>VirtualQueryEx</code>, the same “probe, don’t assume” discipline as <code>sizeof</code>. Transparent protections — ASLR (<code>/DYNAMICBASE</code>), DEP/NX (<code>/NXCOMPAT</code>), control-flow guard (<code>/guard:cf</code>) — randomise or fence the map, so printed addresses differ run to run on Windows exactly as under Linux ASLR.</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -460,12 +469,12 @@ part03 checks=6 failed=0
 <li>Rollback rebuilds every dependent unit from the previous header; a rollback that keeps some objects built against the new signature is a half-applied state and is banned.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) sketch the process map and say which way stack and heap grow (and why the standard does not promise it); (2) state the one-object rule for pointer arithmetic and the one-past-the-end exception; (3) explain decay and recover the lost length; (4) say why <code>void *</code> arithmetic needs a cast to <code>char *</code> in ISO C99; (5) compute <code>&amp;m[2][3] - &amp;m[0][0]</code> for <code>int m[3][4]</code> from first principles. If (5) is fuzzy, rerun the experiment with different dimensions and re-derive the stride.</p>
+<p>Before moving on, you should be able to: (1) sketch the process map and say which way stack and heap grow (and why the standard does not promise it); (2) state the one-object rule for pointer arithmetic and the one-past-the-end exception; (3) explain decay and recover the lost length; (4) say why <code>void *</code> arithmetic needs a cast to <code>char *</code> in ISO C99; (5) compute <code>&amp;m[2][3] - &amp;m[0][0]</code> for <code>int m[3][4]</code> from first principles.</p>
+<p>If (5) is fuzzy, rerun the experiment with different dimensions and re-derive the stride.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 0.3: Memory Map &amp; Pointers — map sketched, diffs reproduced.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -518,6 +527,7 @@ part03 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

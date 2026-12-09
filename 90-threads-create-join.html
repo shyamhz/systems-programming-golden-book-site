@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.1 Threads: Create &amp; Join (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.1 · Stop 29 of 169 · <a href="89-debugging-memory.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="91-mutexes.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:17%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A thread is a second instruction stream inside the <em>same</em> process: same memory, same file descriptors, same signal mask inherited at birth, but its own stack and its own program counter. That sharing is the whole point — workers can hand results through ordinary memory with no pipes, no serialisation, no kernel copy — and it is also the whole danger, because every shared byte is now a place two streams can collide. This lesson creates threads with <code>pthread_create</code>, collects their answers with <code>pthread_join</code>, and detaches one thread whose completion is observed through a mutex/condition pair. One rule governs every call in Part 4 and is taught here first: <strong><code>pthread_*</code> functions return an error number directly; they do not return <code>-1</code> and they do not set <code>errno</code>.</strong> Check the return value, or check nothing.</p>
+<p>A thread is a second instruction stream inside the <em>same</em> process: same memory, same file descriptors, same signal mask inherited at birth, but its own stack and its own program counter.</p>
+<p>That sharing is the whole point — workers can hand results through ordinary memory with no pipes, no serialisation, no kernel copy — and it is also the whole danger, because every shared byte is now a place two streams can collide.</p>
+<p>This lesson creates threads with <code>pthread_create</code>, collects their answers with <code>pthread_join</code>, and detaches one thread whose completion is observed through a mutex/condition pair.</p>
+<p>One rule governs every call in Part 4 and is taught here first: <strong><code>pthread_*</code> functions return an error number directly; they do not return <code>-1</code> and they do not set <code>errno</code>.</strong> Check the return value, or check nothing.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 2: <code>fork</code>/<code>waitpid</code> — threads replace the process pair with a cheaper in-process pair; <code>pthread_join</code> is the <code>waitpid</code> analogue.</li>
@@ -194,7 +201,8 @@
 <li><strong>Error number return</strong>: a <code>pthread_*</code> call returns <code>0</code> on success or a positive error code (<code>EAGAIN</code>, <code>EINVAL</code>, …) on failure. <code>errno</code> is not the channel.</li>
 </ul>
 <h2 id="bridge-from-part-3"><a class="header" href="#bridge-from-part-3">Bridge from Part 3</a></h2>
-<p>Part 3 taught you to allocate memory and Part 2 taught you to fork a second process to run code in parallel. Threads keep the parallelism and drop the second address space: the new stream sees your heap, your globals, and your <code>FILE*</code> tables instantly. Everything Part 4 builds — mutexes, queues, pools — exists because that instant sharing invites races that separate processes, with their copy-on-write walls, mostly prevented by accident.</p>
+<p>Part 3 taught you to allocate memory and Part 2 taught you to fork a second process to run code in parallel. Threads keep the parallelism and drop the second address space: the new stream sees your heap, your globals, and your <code>FILE*</code> tables instantly.</p>
+<p>Everything Part 4 builds — mutexes, queues, pools — exists because that instant sharing invites races that separate processes, with their copy-on-write walls, mostly prevented by accident.</p>
 <h2 id="1-creating-a-thread-pthread_create"><a class="header" href="#1-creating-a-thread-pthread_create">1. Creating a thread: <code>pthread_create</code></a></h2>
 <p>Fact-checked against <code>pthread_create(3)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;pthread.h&gt;
@@ -222,7 +230,10 @@ int pthread_create(pthread_t *restrict thread,
 <h2 id="3-detaching-fire-and-forget-with-a-side-channel"><a class="header" href="#3-detaching-fire-and-forget-with-a-side-channel">3. Detaching: fire-and-forget with a side channel</a></h2>
 <pre><code class="language-c">int pthread_detach(pthread_t thread);
 </code></pre>
-<p>A detached thread’s stack and control structures are reclaimed by the runtime when it exits; nobody may join it afterwards. Detaching is right for workers whose result travels by another route — here, a <code>g_detached_done</code> flag under a mutex, announced on a condition variable (4.3 teaches the full pattern; the experiment uses the classic lock–set–signal–unlock shape). If you detach and then try to join the still-existing thread, <code>pthread_join</code> returns the specified <code>EINVAL</code> (not joinable; <code>ESRCH</code> if the ID is gone); detach-after-join and double-join are undefined behaviour. If you drop a joinable thread without joining, its resources leak until process exit. Choose deliberately per thread: joinable-with-join, or detached-with-side-channel. The experiment shows both in one program.</p>
+<p>A detached thread’s stack and control structures are reclaimed by the runtime when it exits; nobody may join it afterwards.</p>
+<p>Detaching is right for workers whose result travels by another route — here, a <code>g_detached_done</code> flag under a mutex, announced on a condition variable (4.3 teaches the full pattern; the experiment uses the classic lock–set–signal–unlock shape).</p>
+<p>If you detach and then try to join the still-existing thread, <code>pthread_join</code> returns the specified <code>EINVAL</code> (not joinable; <code>ESRCH</code> if the ID is gone); detach-after-join and double-join are undefined behaviour. If you drop a joinable thread without joining, its resources leak until process exit.</p>
+<p>Choose deliberately per thread: joinable-with-join, or detached-with-side-channel. The experiment shows both in one program.</p>
 <p>Also shown: <code>pthread_self()</code> returns the caller’s own ID, and <code>pthread_equal(a, b)</code> is the only correct comparison. The experiment checks <code>pthread_equal(pthread_self(), pthread_self())</code> inside each worker as a smoke test of the API pair; real code compares a stored ID against <code>pthread_self()</code> to recognise “am I the worker?” without globals.</p>
 <h2 id="4-termination-paths-and-lifetime-rules"><a class="header" href="#4-termination-paths-and-lifetime-rules">4. Termination paths and lifetime rules</a></h2>
 <p>Fact-checked against the same <code>pthread_create(3)</code> manual family:</p>
@@ -296,7 +307,8 @@ pthread_detach(dth);                   /* nobody may join dth now */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four joinable workers run over per-thread argument slots, each recording its own arrival under a mutex and returning <code>idx * 10</code> to its joiner. A fifth, detached worker sets a flag under the same mutex and signals a condition variable, which <code>main</code> waits on — no sleeps, no timing assumptions, no printed thread IDs. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Four joinable workers run over per-thread argument slots, each recording its own arrival under a mutex and returning <code>idx * 10</code> to its joiner. A fifth, detached worker sets a flag under the same mutex and signals a condition variable, which <code>main</code> waits on — no sleeps, no timing assumptions, no printed thread IDs.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.1: threads create &amp; join miniature.
    A: four joinable workers return distinct values via pthread_join.
@@ -436,7 +448,8 @@ part4.1 checks=5 failed=0
 <li>Assuming the child runs before the parent’s next statement: §1’s indeterminacy. Synchronise with joins, mutexes, or condition variables — never with hope.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) will spawn accept-loop and worker threads; the create/join discipline here, with per-thread argument structs allocated before spawn and freed after join, becomes its instantiation-life-cycle rule. BuildForge (Part 18) will want detached workers for log tailing with completion signalled through queues (4.8/4.11) rather than joins. When a server creates threads per connection, this lesson’s <code>EAGAIN</code> path is the backpressure signal: log the error number with <code>strerror(rc)</code> — note the <em>argument</em>, since <code>errno</code> was never set.</p>
+<p>ForgeServe (Part 6) will spawn accept-loop and worker threads; the create/join discipline here, with per-thread argument structs allocated before spawn and freed after join, becomes its instantiation-life-cycle rule.</p>
+<p>BuildForge (Part 18) will want detached workers for log tailing with completion signalled through queues (4.8/4.11) rather than joins. When a server creates threads per connection, this lesson’s <code>EAGAIN</code> path is the backpressure signal: log the error number with <code>strerror(rc)</code> — note the <em>argument</em>, since <code>errno</code> was never set.</p>
 <h2 id="production-readiness-checklist--thread-lifecycle-budgets-joins-and-deliberate-detachment"><a class="header" href="#production-readiness-checklist--thread-lifecycle-budgets-joins-and-deliberate-detachment">Production readiness checklist — thread lifecycle: budgets, joins, and deliberate detachment</a></h2>
 <p>§4’s lifetime rules and the notes’ <code>EAGAIN</code>-as-backpressure all become shipping requirements here: a
 thread you cannot account for (created, joined or detached-by-design, stack-sized) is a resource
@@ -480,12 +493,12 @@ Windows twin: the creation call’s returned handle is checked and a failure pat
 not let a handle-<code>NULL</code> fall through to a join. No persisted state; thread <em>counts</em> in capacity docs
 must be updated with any budget change.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the <code>pthread_*</code> error convention and contrast it with <code>sem_*</code> (4.4) and Win32; (2) explain what a join buys you in values, synchronisation, and resource reclamation; (3) say when detach is correct and what replaces the return value; (4) predict what happens when <code>main</code> returns with joinable threads outstanding; (5) name the Windows create/join/close sequence. If (2) is fuzzy, lab 3 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the <code>pthread_*</code> error convention and contrast it with <code>sem_*</code> (4.4) and Win32; (2) explain what a join buys you in values, synchronisation, and resource reclamation; (3) say when detach is correct and what replaces the return value; (4) predict what happens when <code>main</code> returns with joinable threads outstanding; (5) name the Windows create/join/close sequence.</p>
+<p>If (2) is fuzzy, lab 3 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.1: Threads: Create &amp; Join — error-number returns, joinable vs detached, and argument lifetimes.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -538,6 +551,7 @@ must be updated with any budget change.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

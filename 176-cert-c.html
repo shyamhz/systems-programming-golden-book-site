@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,11 +176,16 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 15.3 CERT C Coding in C (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 15 · Lesson 15.3 · Stop 114 of 169 · <a href="175-error-logging.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="177-cli-daemon-hardening.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:67%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>CERT C is a coding standard with a security spine: each rule exists because a real class of exploitable bugs — buffer overflows, integer wraparound into tiny allocations, unterminated strings, lost pointers on failed reallocation — kept recurring in production C. This lesson does not recite rule numbers for their own sake; it builds the four defensive patterns those rules demand, proves each one with the experiment, and shows the failure each pattern prevents.
-The patterns are: copies that always terminate and report truncation; arithmetic that checks range <em>before</em> it overflows; byte-count multiplication checked before allocation; and reallocation through a temporary pointer so a failure cannot orphan the original block. Together they convert the classic CERT catastrophes from “memory corruption, exploitable” into “return code, handled.”
-MISRA C, fact-checked at misra.org.uk, is the sibling standard from the safety-critical world: MISRA C:2023 (and the C:2025 update) consolidates guidelines for C11/C18 and earlier, supported by checking tools, organised so every guideline has a rationale and a decidability note. Where CERT asks “can this be exploited?”, MISRA asks “can this be reasoned about?” — the patterns here satisfy both questions at once.
+The patterns are: copies that always terminate and report truncation; arithmetic that checks range <em>before</em> it overflows; byte-count multiplication checked before allocation; and reallocation through a temporary pointer so a failure cannot orphan the original block.</p>
+<p>Together they convert the classic CERT catastrophes from “memory corruption, exploitable” into “return code, handled.”
+MISRA C, fact-checked at misra.org.uk, is the sibling standard from the safety-critical world: MISRA C:2023 (and the C:2025 update) consolidates guidelines for C11/C18 and earlier, supported by checking tools, organised so every guideline has a rationale and a decidability note.</p>
+<p>Where CERT asks “can this be exploited?”, MISRA asks “can this be reasoned about?” — the patterns here satisfy both questions at once.
 Read this lesson as a checklist you apply at boundaries: strings in, integers in, sizes in, pointers out. The interior of a program that has passed its boundaries can afford ordinary C; the boundary itself cannot.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -198,7 +204,8 @@ Read this lesson as a checklist you apply at boundaries: strings in, integers in
 <li><strong>Byte-count overflow</strong>: <code>n * elem</code> wrapping <code>size_t</code> so a huge request becomes a tiny allocation followed by a huge write.</li>
 </ul>
 <h2 id="bridge-from-152"><a class="header" href="#bridge-from-152">Bridge from 15.2</a></h2>
-<p>15.2 taught the logger to bound its lines and report truncation. This lesson asks the harder question: what happens when the untrusted string, length, or count arrives from a file, a socket, or a command line — that is, from <em>outside</em> the well-behaved interior your logging assumes? CERT C is the answer the industry converged on: check at the boundary, with the same status-code discipline, before the value can do damage.
+<p>15.2 taught the logger to bound its lines and report truncation. This lesson asks the harder question: what happens when the untrusted string, length, or count arrives from a file, a socket, or a command line — that is, from <em>outside</em> the well-behaved interior your logging assumes?</p>
+<p>CERT C is the answer the industry converged on: check at the boundary, with the same status-code discipline, before the value can do damage.
 The experiment is therefore a boundary kit: <code>safe_copy</code>, <code>bounded_len</code>, <code>add_checked</code>, <code>mul_checked_int</code>, <code>byte_count</code>, <code>grow_to</code>. Each is small enough to audit in one reading, and each maps to a named CERT rule family in §1–§4.</p>
 <h2 id="1-strings-always-terminate-always-report-the-str-family"><a class="header" href="#1-strings-always-terminate-always-report-the-str-family">1. Strings: always terminate, always report (the STR family)</a></h2>
 <p>Fact-checked essence of the CERT C standard (SEI, cert.org/securecoding): rule <strong>STR31-C</strong> — <em>guarantee that storage for strings has sufficient space for character data and the null terminator</em> — and the family rule that string copies must not exceed the destination. The experiment’s <code>safe_copy</code> is that rule made into a function:</p>
@@ -312,7 +319,8 @@ if (tmp != NULL) p = tmp;              /* adopt only on success */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four boundary patterns, each driven past its breaking point: an 11-char source into an 8-byte destination (truncation reported, terminator present), an exact-fit copy, bounded length over an unterminated claim, <code>INT_MAX + 1</code> rejected with the sentinel intact, a wrapping multiplication rejected, a wrapping byte-count rejected before allocation, and the temp-pointer grow preserving <code>"abc"</code> across a real <code>realloc</code>. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Four boundary patterns, each driven past its breaking point: an 11-char source into an 8-byte destination (truncation reported, terminator present), an exact-fit copy, bounded length over an unterminated claim, <code>INT_MAX + 1</code> rejected with the sentinel intact, a wrapping multiplication rejected, a wrapping byte-count rejected before allocation, and the temp-pointer grow preserving <code>"abc"</code> across a real <code>realloc</code>.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 15.3: CERT-C-style defensive patterns.
    Bounded copy that always terminates, checked arithmetic, byte-count
@@ -524,7 +532,8 @@ part15.3 checks=7 failed=0
 <li>Mixing <code>StringCch</code> (character counts) and <code>StringCb</code> (byte counts) on Windows, or <code>char</code> counting a <code>wchar_t</code> buffer anywhere: terminated by accident is not terminated.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Adopt the kit, not the superstition: <code>safe_copy</code>-style bounded copies, checked arithmetic at input boundaries, byte-count gates before every size multiplication, temp-pointer realloc — these four belong in your project’s utility layer (they will reappear as TailForge/ForgeServe internals in Parts 6, 11, and 14), wired to the 15.2 logger so a rejected overflow leaves exactly one informative line. CERT C and MISRA C then become <em>review checklists over code that already behaves</em>, enforced in CI by the toolchain discipline of 15.5 rather than by heroics during incidents.</p>
+<p>Adopt the kit, not the superstition: <code>safe_copy</code>-style bounded copies, checked arithmetic at input boundaries, byte-count gates before every size multiplication, temp-pointer realloc — these four belong in your project’s utility layer (they will reappear as TailForge/ForgeServe internals in Parts 6, 11, and 14), wired to the 15.2 logger so a rejected overflow leaves exactly one informative line.</p>
+<p>CERT C and MISRA C then become <em>review checklists over code that already behaves</em>, enforced in CI by the toolchain discipline of 15.5 rather than by heroics during incidents.</p>
 <h2 id="production-readiness-checklist--cert-c-boundaries-for-strings-integers-and-sizes"><a class="header" href="#production-readiness-checklist--cert-c-boundaries-for-strings-integers-and-sizes">Production readiness checklist — CERT C boundaries for strings, integers and sizes</a></h2>
 <p>Adopting the helpers (the note above) is not a gate. This checklist requires boundary evidence at every place untrusted or merely large input crosses into a copy, an addition, a multiplication or a realloc.</p>
 <div class="table-wrapper">
@@ -560,7 +569,6 @@ which log proves which claim without interviewing the author.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 15.3: CERT C coding — bounded copies, checked arithmetic, byte-count gates, temp-pointer realloc.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -613,6 +621,7 @@ which log proves which claim without interviewing the author.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

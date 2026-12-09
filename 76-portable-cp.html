@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 1.7 Portable cp (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 1 · Lesson 1.7 · Stop 15 of 169 · <a href="75-permissions.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="77-process-identity.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:9%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Part 1 ends by assembling its lessons into one real tool: <code>cp</code>. The copy loop is Lesson 1.2’s partial-I/O discipline, the writes are Lesson 1.1’s write-all, the bytes are Lesson 1.4’s binary verbatim, failures speak Lesson 0.7’s captured-<code>errno</code> language, and an FNV-1a checksum proves the destination holds exactly what the source held. Everything else about production copying — permissions, timestamps, atomicity, same-file guards — is deliberately deferred to Part 12 and named as such.</p>
+<p>Part 1 ends by assembling its lessons into one real tool: <code>cp</code>. The copy loop is Lesson 1.2’s partial-I/O discipline, the writes are Lesson 1.1’s write-all, the bytes are Lesson 1.4’s binary verbatim, failures speak Lesson 0.7’s captured-<code>errno</code> language, and an FNV-1a checksum proves the destination holds exactly what the source held.</p>
+<p>Everything else about production copying — permissions, timestamps, atomicity, same-file guards — is deliberately deferred to Part 12 and named as such.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 1.1 to 1.6 complete: <code>open</code>/<code>read</code>/<code>write</code>/<code>close</code>, short counts, <code>lseek</code>, binary mode, names, permissions.</li>
@@ -248,7 +253,8 @@ out:
 CloseHandle(hd);                           /* BOTH handles closed... */
 CloseHandle(hs);                           /* ...with CloseHandle, never CloseFile */
 </code></pre>
-<p>Decode the twin decisions: <code>OPEN_EXISTING</code> (3) for the source — a missing source fails immediately instead of creating an empty one; <code>CREATE_ALWAYS</code> (2) for the destination — create-or-truncate in one disposition, exactly the POSIX <code>O_CREAT|O_TRUNC</code> pair; <code>FILE_SHARE_READ</code> on the source lets other readers in while we copy (POSIX opens are permissive by default — sharing modes are a Windows-only spelling of policy, Part 7). The <code>done</code> counters are Lesson 1.2 wearing DWORDs: <code>ReadFile</code> reporting 0 bytes is EOF, a short <code>WriteFile</code> must loop.</p>
+<p>Decode the twin decisions: <code>OPEN_EXISTING</code> (3) for the source — a missing source fails immediately instead of creating an empty one; <code>CREATE_ALWAYS</code> (2) for the destination — create-or-truncate in one disposition, exactly the POSIX <code>O_CREAT|O_TRUNC</code> pair; <code>FILE_SHARE_READ</code> on the source lets other readers in while we copy (POSIX opens are permissive by default — sharing modes are a Windows-only spelling of policy, Part 7).</p>
+<p>The <code>done</code> counters are Lesson 1.2 wearing DWORDs: <code>ReadFile</code> reporting 0 bytes is EOF, a short <code>WriteFile</code> must loop.</p>
 <p><strong>Honesty note:</strong> this Windows listing is written from Microsoft’s <code>CreateFileW</code>/<code>ReadFile</code>/<code>WriteFile</code> documentation and follows the same patterns Lesson 1.1 fact-checked there; it was not compiled on this POSIX host. Treat it as the faithful twin, verified the same way 1.1’s was — by the docs, not by a local compiler.</p>
 <h2 id="4-one-cpc-two-backends-the-shim-pattern"><a class="header" href="#4-one-cpc-two-backends-the-shim-pattern">4. One <code>cp.c</code>, two backends (the shim pattern)</a></h2>
 <p>Professional portable code does not interleave platforms line by line. It picks verbs behind a seam (Part 7 generalizes this into the core library; Part 15 polices it):</p>
@@ -507,7 +513,8 @@ part1.7 checks=9 failed=0
 <li>Closing only one handle on a Windows failure path.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Part 1’s tool is complete <em>as a teaching artifact</em> and honest about its limits. The contract to carry forward: chunk loops that honour short counts, checksummed or compared verification where fidelity matters, destination close treated as part of the copy, <code>errno</code>/<code>GetLastError</code> captured same-instant, and design deferrals written down before code. Part 2 now leaves files entirely — processes are next.</p>
+<p>Part 1’s tool is complete <em>as a teaching artifact</em> and honest about its limits. The contract to carry forward: chunk loops that honour short counts, checksummed or compared verification where fidelity matters, destination close treated as part of the copy, <code>errno</code>/<code>GetLastError</code> captured same-instant, and design deferrals written down before code.</p>
+<p>Part 2 now leaves files entirely — processes are next.</p>
 <h2 id="production-readiness-checklist--a-copy-is-finished-only-when-close-and-sync-say-so"><a class="header" href="#production-readiness-checklist--a-copy-is-finished-only-when-close-and-sync-say-so">Production readiness checklist — a copy is finished only when close (and sync) say so</a></h2>
 <p>The existing <code>## Production notes</code> above carries forward the loop/close/checksum contract. This section adds the missing release gates for using the lesson’s <code>cp</code> shape in anger: same-file rejection before truncation, durability before success, and verification by reread.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -545,7 +552,8 @@ part1.7 checks=9 failed=0
 <li>Sparse-file handling and permission copying remain Part 12 territory (named in §1 of this lesson); a release note must state which deferrals still apply rather than implying completeness.</li>
 </ul>
 <h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
-<p>Part 1 composes into one claim: bytes move only under contract — checked opens (1.1), total transfers (1.2), metadata from the owned descriptor (1.3), binary-exact stdio (1.4), interrogated directory entries (1.5), modes proved at birth (1.6), assembled in <code>cp</code> (1.7). The production question is whether an acknowledged copy is retrievable after a crash, a full disk, and a hostile umask.</p>
+<p>Part 1 composes into one claim: bytes move only under contract — checked opens (1.1), total transfers (1.2), metadata from the owned descriptor (1.3), binary-exact stdio (1.4), interrogated directory entries (1.5), modes proved at birth (1.6), assembled in <code>cp</code> (1.7).</p>
+<p>The production question is whether an acknowledged copy is retrievable after a crash, a full disk, and a hostile umask.</p>
 <h3 id="architecture-in-production-recap"><a class="header" href="#architecture-in-production-recap">Architecture in production (recap)</a></h3>
 <ul>
 <li><strong>Descriptor layer (1.1, 1.3):</strong> whoever opens owns closing, exactly once; identity and metadata come from <code>fstat</code> on the owned fd (<code>st_dev</code>+<code>st_ino</code> for same-object tests). All durability decisions are knows here: sync flags, <code>fsync</code>, directory <code>fsync</code>.</li>
@@ -625,12 +633,12 @@ part1.7 checks=9 failed=0
 <li>Deferrals carried forward (sparse files, permission copying) are re-listed at every review until they are shipped or explicitly retired.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) write the copy loop with both inner short-count handling and the EOF rule; (2) explain why destination <code>close</code> is checked; (3) fold FNV-1a byte by byte and say what the constant fingerprint proves; (4) map <code>O_CREAT|O_TRUNC</code> to <code>CREATE_ALWAYS</code> and <code>OPEN_EXISTING</code>; (5) describe the <code>#ifdef _WIN32</code> seam and what stays shared. If (3) is fuzzy, rerun the experiment and change one pattern byte — watch the checksum move.</p>
+<p>Before moving on, you should be able to: (1) write the copy loop with both inner short-count handling and the EOF rule; (2) explain why destination <code>close</code> is checked; (3) fold FNV-1a byte by byte and say what the constant fingerprint proves; (4) map <code>O_CREAT|O_TRUNC</code> to <code>CREATE_ALWAYS</code> and <code>OPEN_EXISTING</code>; (5) describe the <code>#ifdef _WIN32</code> seam and what stays shared.</p>
+<p>If (3) is fuzzy, rerun the experiment and change one pattern byte — watch the checksum move.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 1.7: Portable cp — Part 1 assembled into a tool, Windows twin written, fidelity proven.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -683,6 +691,7 @@ part1.7 checks=9 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

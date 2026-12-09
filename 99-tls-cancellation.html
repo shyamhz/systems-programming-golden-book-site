@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.10 · Stop 38 of 169 · <a href="98-lockfree.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="100-thread-pool.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:22%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Two per-thread facilities complete the POSIX thread toolkit. <strong>Thread-specific data (TLS/TSD)</strong> gives each thread a private slot under a shared key — the mechanism under <code>errno</code> (4.7), and the storage for per-thread buffers, contexts, and error state without globals or locks. <strong>Cancellation</strong> lets one thread request another’s orderly termination at defined points, with cleanup handlers and TSD destructors running first. This lesson proves both: three threads each stash a private allocation, read their own back, and exit into their destructor; then a waiter parked in <code>pthread_cond_wait</code> is cancelled, its cleanup handler runs with the mutex provably held, and the join reports <code>PTHREAD_CANCELED</code>. No sleeps anywhere — readiness is synchronised, and cancellation at a CV wait is a defined point.</p>
+<p>Two per-thread facilities complete the POSIX thread toolkit. <strong>Thread-specific data (TLS/TSD)</strong> gives each thread a private slot under a shared key — the mechanism under <code>errno</code> (4.7), and the storage for per-thread buffers, contexts, and error state without globals or locks. <strong>Cancellation</strong> lets one thread request another’s orderly termination at defined points, with cleanup handlers and TSD destructors running first.</p>
+<p>This lesson proves both: three threads each stash a private allocation, read their own back, and exit into their destructor; then a waiter parked in <code>pthread_cond_wait</code> is cancelled, its cleanup handler runs with the mutex provably held, and the join reports <code>PTHREAD_CANCELED</code>.</p>
+<p>No sleeps anywhere — readiness is synchronised, and cancellation at a CV wait is a defined point.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.3: condition variables — the cancellation act parks in <code>pthread_cond_wait</code>, a cancellation point with a relock guarantee.</li>
@@ -194,7 +200,8 @@
 <li><strong><code>PTHREAD_CANCELED</code></strong>: the join status of a cancelled thread — the only reliable proof cancellation completed.</li>
 </ul>
 <h2 id="bridge-from-49"><a class="header" href="#bridge-from-49">Bridge from 4.9</a></h2>
-<p>Lock-free code (4.9) removed locks from <em>shared</em> state. TLS removes the sharing instead: state that never leaves its thread needs no lock, no atomic, no ordering argument. Cancellation then answers the remaining lifecycle question — how does a thread that is <em>waiting</em> (4.3) ever agree to stop? Threads cannot be safely killed at arbitrary instructions; they can be asked, at defined points, with their cleanup stacked and ready.</p>
+<p>Lock-free code (4.9) removed locks from <em>shared</em> state. TLS removes the sharing instead: state that never leaves its thread needs no lock, no atomic, no ordering argument. Cancellation then answers the remaining lifecycle question — how does a thread that is <em>waiting</em> (4.3) ever agree to stop?</p>
+<p>Threads cannot be safely killed at arbitrary instructions; they can be asked, at defined points, with their cleanup stacked and ready.</p>
 <h2 id="1-thread-specific-data-keys-slots-destructors"><a class="header" href="#1-thread-specific-data-keys-slots-destructors">1. Thread-specific data: keys, slots, destructors</a></h2>
 <p>Fact-checked against <code>pthread_key_create(3)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;pthread.h&gt;
@@ -262,7 +269,8 @@ __declspec(thread) static int per_thread;   /* static TLS, zero calls      */
 </tbody>
 </table>
 </div>
-<p>Fiber-local storage (<code>FlsAlloc</code> with a destructor callback, <code>FlsGetValue</code>) is Windows’ closest functional twin of TSD-with-destructor, fibers being cooperative threads on one OS thread. The portable rule written into Part 8’s layer: per-thread state travels through an internal <code>x_tls</code> interface (POSIX keys / <code>FlsAlloc</code>), and <em>stopping</em> travels through predicates on both platforms — cancellation is a POSIX-only convenience used solely where the stop target is a library call this codebase does not own.</p>
+<p>Fiber-local storage (<code>FlsAlloc</code> with a destructor callback, <code>FlsGetValue</code>) is Windows’ closest functional twin of TSD-with-destructor, fibers being cooperative threads on one OS thread.</p>
+<p>The portable rule written into Part 8’s layer: per-thread state travels through an internal <code>x_tls</code> interface (POSIX keys / <code>FlsAlloc</code>), and <em>stopping</em> travels through predicates on both platforms — cancellation is a POSIX-only convenience used solely where the stop target is a library call this codebase does not own.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--create-the-key-once-store-privately"><a class="header" href="#card-1--create-the-key-once-store-privately">Card 1 — create the key once, store privately</a></h3>
 <pre><code class="language-c">pthread_key_create(&amp;g_key, tls_destructor);       /* once, in main */
@@ -296,7 +304,8 @@ pthread_cleanup_pop(0);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: the TSD key is created (return checked); three workers each store a private <code>malloc</code>’d <code>100+idx</code>, verify they read back their <em>own</em> pointer and value, and exit — the key destructor frees each allocation and counts, reaching 3 after the joins. Act B: a waiter announces readiness under the mutex, pushes a cleanup handler, and parks in <code>pthread_cond_wait</code>; <code>main</code> cancels it and joins: status <code>PTHREAD_CANCELED</code>, handler ran. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act A: the TSD key is created (return checked); three workers each store a private <code>malloc</code>’d <code>100+idx</code>, verify they read back their <em>own</em> pointer and value, and exit — the key destructor frees each allocation and counts, reaching 3 after the joins.</p>
+<p>Act B: a waiter announces readiness under the mutex, pushes a cleanup handler, and parks in <code>pthread_cond_wait</code>; <code>main</code> cancels it and joins: status <code>PTHREAD_CANCELED</code>, handler ran. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.10: TLS and cancellation miniature.
    A: each thread stores a private malloc'd value under a TSD key;
@@ -457,7 +466,8 @@ part4.10 checks=5 failed=0
 <li>On Windows, reaching for <code>TerminateThread</code>: §5’s ban. Cooperative flags only.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TLS in this book’s systems: <code>errno</code> (4.7, implicit), per-connection scratch buffers in ForgeServe (Part 6, keys created under <code>pthread_once</code> at startup, destructors freeing at worker exit — the experiment’s shape verbatim), and BuildForge’s per-job diagnostic contexts (Part 18). Cancellation appears in exactly one production role: stopping a worker blocked in a library call during <em>forced</em> shutdown, deferred mode, handlers audited per §4 — with the predicate path handling every orderly case first. The pool of 4.11 deliberately uses predicates, so its shutdown needs no handlers at all.</p>
+<p>TLS in this book’s systems: <code>errno</code> (4.7, implicit), per-connection scratch buffers in ForgeServe (Part 6, keys created under <code>pthread_once</code> at startup, destructors freeing at worker exit — the experiment’s shape verbatim), and BuildForge’s per-job diagnostic contexts (Part 18).</p>
+<p>Cancellation appears in exactly one production role: stopping a worker blocked in a library call during <em>forced</em> shutdown, deferred mode, handlers audited per §4 — with the predicate path handling every orderly case first. The pool of 4.11 deliberately uses predicates, so its shutdown needs no handlers at all.</p>
 <h2 id="production-readiness-checklist--tls-ownership-and-cancellation-discipline"><a class="header" href="#production-readiness-checklist--tls-ownership-and-cancellation-discipline">Production readiness checklist — TLS ownership and cancellation discipline</a></h2>
 <p>TLS failures are ownership failures wearing thread-local clothes (double-free of a shared pointee,
 leak on the <code>NULL</code>-slot path), and cancellation failures are lifetime failures: both gates below are
@@ -502,12 +512,12 @@ old-format pointees, so the key/destructor pair changes atomically at startup, n
 live threads. Windows: no <code>TerminateThread</code> (§5) — cooperative flags only, and the rollback story is
 identical.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain key-vs-slot and when the destructor does and does not run; (2) state the deferred-cancel sequence (points → handlers → destructors → join status); (3) recite the cond-wait relock guarantee and what a handler may assume because of it; (4) give two situations where cancellation is the wrong tool; (5) name the Windows equivalents and the banned <code>TerminateThread</code>. If (3) is fuzzy, lab 4 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) explain key-vs-slot and when the destructor does and does not run; (2) state the deferred-cancel sequence (points → handlers → destructors → join status); (3) recite the cond-wait relock guarantee and what a handler may assume because of it; (4) give two situations where cancellation is the wrong tool; (5) name the Windows equivalents and the banned <code>TerminateThread</code>.</p>
+<p>If (3) is fuzzy, lab 4 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.10: TLS &amp; Cancellation: Per-Thread State and Stopping Threads — private slots with destructors, deferred cancel with ordered cleanup.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -560,6 +570,7 @@ identical.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

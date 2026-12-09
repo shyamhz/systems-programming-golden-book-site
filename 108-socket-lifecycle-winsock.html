@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.2 Socket Lifecycle &amp; Winsock (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.2 · Stop 47 of 169 · <a href="107-tcpip-byte-order.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="109-tcp.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:28%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>A socket is born unbound and anonymous: <code>socket()</code> creates an endpoint in a namespace (an address family) with no address at all. <code>bind()</code> gives it a local name — for TCP/IP an address plus a port, where port <code>0</code> means “kernel, pick an ephemeral one and tell me via <code>getsockname</code>”. <code>listen()</code> flips a stream socket into passive mode with a pending-connection queue. <code>accept()</code> (6.3) mints a <em>new</em> connected socket per client while the listening socket itself stays untouched. <code>close()</code> destroys the descriptor. That five-call lifecycle is the skeleton under every server in Part 6 — and on Windows it is wrapped in one extra duty, <code>WSAStartup</code>/<code>WSACleanup</code>, without which every socket call fails before it starts.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -195,7 +199,8 @@
 <li><strong><code>WSAStartup</code> / <code>WSACleanup</code></strong>: Winsock’s mandatory start/stop calls, reference-counted per successful <code>WSAStartup</code> (Windows only, §5).</li>
 </ul>
 <h2 id="bridge-from-61"><a class="header" href="#bridge-from-61">Bridge from 6.1</a></h2>
-<p>6.1 built addresses on paper: converted ports, network-order bytes, parsed dotted quads. Nothing consumed them. <code>bind()</code> is the consumer — it is where a <code>sockaddr_in</code> stops being a local variable and becomes the kernel’s name for your socket. This lesson walks the full server-side lifecycle once, slowly, with the observable state checks (<code>getsockname</code>, <code>SO_TYPE</code>, <code>SO_ACCEPTCONN</code>, <code>EBADF</code> after close) that prove each transition really happened.</p>
+<p>6.1 built addresses on paper: converted ports, network-order bytes, parsed dotted quads. Nothing consumed them. <code>bind()</code> is the consumer — it is where a <code>sockaddr_in</code> stops being a local variable and becomes the kernel’s name for your socket.</p>
+<p>This lesson walks the full server-side lifecycle once, slowly, with the observable state checks (<code>getsockname</code>, <code>SO_TYPE</code>, <code>SO_ACCEPTCONN</code>, <code>EBADF</code> after close) that prove each transition really happened.</p>
 <h2 id="1-creation-socket"><a class="header" href="#1-creation-socket">1. Creation: <code>socket()</code></a></h2>
 <p>Fact-checked against <code>socket(2)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;sys/socket.h&gt;
@@ -459,7 +464,9 @@ part6.2 checks=6 failed=0
 <li>Mixing error channels: testing <code>errno</code> after a Winsock call (or <code>WSAGetLastError</code> after a POSIX call) reads stale garbage and lies to you.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s startup (6.12) is this recipe plus <code>getaddrinfo</code> (6.5) for dual-stack names, but the <em>shape</em> never changes: create → set reuse → bind → listen → learn the port → accept loop (6.6). Startup failures should be fatal and loud at this stage — a half-bound server that shrugs and continues is worse than a fast exit a supervisor can restart. And the graceful-shutdown story in 6.13 sequences this lesson’s lifecycle on schedule, from a signal flag instead of <code>main</code>’s end: <code>shutdown</code> for an orderly half-close where queued data must drain (6.3), then <code>close()</code> to release the descriptor.</p>
+<p>ForgeServe’s startup (6.12) is this recipe plus <code>getaddrinfo</code> (6.5) for dual-stack names, but the <em>shape</em> never changes: create → set reuse → bind → listen → learn the port → accept loop (6.6).</p>
+<p>Startup failures should be fatal and loud at this stage — a half-bound server that shrugs and continues is worse than a fast exit a supervisor can restart.</p>
+<p>And the graceful-shutdown story in 6.13 sequences this lesson’s lifecycle on schedule, from a signal flag instead of <code>main</code>’s end: <code>shutdown</code> for an orderly half-close where queued data must drain (6.3), then <code>close()</code> to release the descriptor.</p>
 <h2 id="production-readiness-checklist--socket-lifecycle-backlog-and-so_reuseaddr-caveats"><a class="header" href="#production-readiness-checklist--socket-lifecycle-backlog-and-so_reuseaddr-caveats">Production readiness checklist — socket lifecycle, backlog, and <code>SO_REUSEADDR</code> caveats</a></h2>
 <p>The <code>## Production notes</code> above state the startup shape; this adds the gates that prove startup fails loudly, rebinds honestly, and never half-binds.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -491,14 +498,15 @@ part6.2 checks=6 failed=0
 <li><strong>Winsock drill</strong> (Windows CI): remove <code>WSAStartup</code> in a variant. Expected <code>WSANOTINITIALISED</code> (10093) on first socket call; pass = the twin path surfaces it as a startup failure, never a silent <code>INVALID_SOCKET</code> check missed.</li>
 </ol>
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
-<p>Roll back as a process: stop the new listener (listener close is the 6.13 graceful path), let the supervisor start the previous binary on the same port under the same reuse rule. Never run two releases on one port expecting reuse to arbitrate — it cannot; a versioned port or a supervisor handoff is the containment, and the fd/backlog config is versioned with the binary, never half-applied.</p>
+<p>Roll back as a process: stop the new listener (listener close is the 6.13 graceful path), let the supervisor start the previous binary on the same port under the same reuse rule.</p>
+<p>Never run two releases on one port expecting reuse to arbitrate — it cannot; a versioned port or a supervisor handoff is the containment, and the fd/backlog config is versioned with the binary, never half-applied.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the five-call listener lifecycle and what each call changes; (2) explain why binding port <code>0</code> plus <code>getsockname</code> makes tests deterministic without fixed ports; (3) say how <code>SO_ACCEPTCONN</code> proves passivity; (4) predict the error after <code>close()</code>; (5) name the three Winsock differences (init, handle/close, error channel) and the wrapper seam that hides them. If (5) is fuzzy, lab 4 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) recite the five-call listener lifecycle and what each call changes; (2) explain why binding port <code>0</code> plus <code>getsockname</code> makes tests deterministic without fixed ports; (3) say how <code>SO_ACCEPTCONN</code> proves passivity; (4) predict the error after <code>close()</code>; (5) name the three Winsock differences (init, handle/close, error channel) and the wrapper seam that hides them.</p>
+<p>If (5) is fuzzy, lab 4 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.2: Socket lifecycle &amp; Winsock — create, bind ephemeral, listen, prove it, close it.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -551,6 +559,7 @@ part6.2 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

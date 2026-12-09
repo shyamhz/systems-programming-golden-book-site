@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Appendix G · TailForge API Manual (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Appendices · Appendix G · Stop 166 of 169 · <a href="58-production-checklists.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="60-buildforge-api-manual.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:98%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>An API manual is a <em>contract surface</em>: the small set of jobs a program promises, named once, so every caller — and every test — speaks the same language. TailForge’s public surface (Part 19) is one pipeline: <strong>snapshot → diff → events</strong>, driven by a watcher that polls or is notified. The verified miniature below implements that exact pipeline over a fixture directory (snapshot, mutate, re-snapshot, diff), so the manual’s claims are executable, not aspirational. The full application — live following, event rules, snapshot store, robustness, release manifest — is built lesson by lesson in Part 19; this appendix is its map.</p>
+<p>An API manual is a <em>contract surface</em>: the small set of jobs a program promises, named once, so every caller — and every test — speaks the same language. TailForge’s public surface (Part 19) is one pipeline: <strong>snapshot → diff → events</strong>, driven by a watcher that polls or is notified.</p>
+<p>The verified miniature below implements that exact pipeline over a fixture directory (snapshot, mutate, re-snapshot, diff), so the manual’s claims are executable, not aspirational.</p>
+<p>The full application — live following, event rules, snapshot store, robustness, release manifest — is built lesson by lesson in Part 19; this appendix is its map.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 19 (TailForge) for the full application; this manual collects its surface in one place.</li>
@@ -230,7 +236,10 @@
 </tbody>
 </table>
 </div>
-<p>Output order in the miniature is <strong>not</strong> grouped by kind: one after-scan loop emits MODIFIED and ADDED interleaved in after-name order (an added <code>a.txt</code> prints ADDED before a modified <code>z.txt</code> prints MODIFIED), and a separate second loop then emits REMOVED last, in before-name order — deterministic and testable, but only Removed is always last. (The fixture cannot show the interleave by itself, because <code>b.txt</code> MODIFIED sorts before <code>c.txt</code> ADDED.) Part 19 differs: both shipped loops (19.1 <code>watch_step</code>, 19.9 <code>diff_entries</code>) emit all three kinds interleaved in name order in a single merge walk. Event words also differ: the miniature prints <code>ADDED</code>/<code>MODIFIED</code>/<code>REMOVED</code>, shipped Part 19 uses symbols — <code>+</code> created (≈ ADDED), <code>~</code> size-or-hash changed (≈ MODIFIED), <code>-</code> removed (≈ REMOVED) — so a Part 19 consumer must parse the symbol set, not the miniature’s words. Note what the contract does <em>not</em> use: timestamps. An editor rewriting a file with same-size content and a preserved mtime must still produce MODIFIED — only the hash sees it.</p>
+<p>Output order in the miniature is <strong>not</strong> grouped by kind: one after-scan loop emits MODIFIED and ADDED interleaved in after-name order (an added <code>a.txt</code> prints ADDED before a modified <code>z.txt</code> prints MODIFIED), and a separate second loop then emits REMOVED last, in before-name order — deterministic and testable, but only Removed is always last.</p>
+<p>(The fixture cannot show the interleave by itself, because <code>b.txt</code> MODIFIED sorts before <code>c.txt</code> ADDED.) Part 19 differs: both shipped loops (19.1 <code>watch_step</code>, 19.9 <code>diff_entries</code>) emit all three kinds interleaved in name order in a single merge walk.</p>
+<p>Event words also differ: the miniature prints <code>ADDED</code>/<code>MODIFIED</code>/<code>REMOVED</code>, shipped Part 19 uses symbols — <code>+</code> created (≈ ADDED), <code>~</code> size-or-hash changed (≈ MODIFIED), <code>-</code> removed (≈ REMOVED) — so a Part 19 consumer must parse the symbol set, not the miniature’s words. Note what the contract does <em>not</em> use: timestamps.</p>
+<p>An editor rewriting a file with same-size content and a preserved mtime must still produce MODIFIED — only the hash sees it.</p>
 <h2 id="4-platform-edges"><a class="header" href="#4-platform-edges">4. Platform edges</a></h2>
 <ul>
 <li>Directory enumeration: <code>opendir</code>/<code>readdir</code> on POSIX. On Windows, shipped 19.1 uses the CRT narrow API <code>_findfirst</code>/<code>_findnext</code>/<code>_findclose</code> (<code>&lt;io.h&gt;</code>), not <code>FindFirstFileW</code>/<code>FindNextFileW</code> (real Win32 APIs, but not what 19.1 ships; shipped 19.9’s Windows scan is a stub returning an empty scan). The miniature printed below is POSIX-only — its algorithm is portable, its <code>snapshot()</code> code path is not “one path on both platforms”.</li>
@@ -439,9 +448,11 @@ tailforge api checks=5 failed=0
 <li>Reporting a vanished-mid-scan file as a fatal error: the editor TailForge watches <em>will</em> do this; tolerate and re-snapshot.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Pin the event order and print format as a <em>testable contract</em> (golden files, Part 16): downstream consumers parse these events — the miniature’s <code>ADDED</code>/<code>MODIFIED</code>/<code>REMOVED</code> words here, shipped Part 19’s <code>+</code>/<code>~</code>/<code>-</code> symbols there (see §3) — so a silent format change, or silently swapping one token set for the other, is a breaking API change. Version the surface (the <code>v1</code> in the miniature’s banner) the day a second consumer exists.</p>
+<p>Pin the event order and print format as a <em>testable contract</em> (golden files, Part 16): downstream consumers parse these events — the miniature’s <code>ADDED</code>/<code>MODIFIED</code>/<code>REMOVED</code> words here, shipped Part 19’s <code>+</code>/<code>~</code>/<code>-</code> symbols there (see §3) — so a silent format change, or silently swapping one token set for the other, is a breaking API change.</p>
+<p>Version the surface (the <code>v1</code> in the miniature’s banner) the day a second consumer exists.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the snapshot→diff→events pipeline and where polling vs native watchers plug in; (2) explain why identity is <code>(size, hash)</code> and not mtime; (3) reproduce the three events by hand from the two snapshots; (4) name the caps and skips in the snapshot contract; (5) say which Part 19 lessons build each row of §1. If the diff rules feel fuzzy, re-run break-it lab 1.</p>
+<p>Before moving on, you should be able to: (1) state the snapshot→diff→events pipeline and where polling vs native watchers plug in; (2) explain why identity is <code>(size, hash)</code> and not mtime; (3) reproduce the three events by hand from the two snapshots; (4) name the caps and skips in the snapshot contract; (5) say which Part 19 lessons build each row of §1.</p>
+<p>If the diff rules feel fuzzy, re-run break-it lab 1.</p>
 <h2 id="production-readiness-checklist--appendix-g-tailforge-api-manual-as-a-versioned-consumer-contract"><a class="header" href="#production-readiness-checklist--appendix-g-tailforge-api-manual-as-a-versioned-consumer-contract">Production readiness checklist — Appendix G: TailForge API manual as a versioned consumer contract</a></h2>
 <div class="table-wrapper">
 <table>
@@ -465,7 +476,6 @@ Thresholds and drills above are the local expression of those part gates.</p>
 <ul>
 <li><input disabled="" type="checkbox"> Appendix G: TailForge API Manual — pipeline contracted, events reproduced.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -518,6 +528,7 @@ Thresholds and drills above are the local expression of those part gates.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

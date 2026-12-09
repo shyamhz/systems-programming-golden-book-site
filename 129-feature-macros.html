@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 8.4 Feature-Test Macros (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 8 · Lesson 8.4 · Stop 68 of 169 · <a href="128-dlopen-loadlibrary.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="130-make-cmake.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:40%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every system header is a menu, and feature-test macros are how you order from it: define <code>_POSIX_C_SOURCE</code> (or <code>_XOPEN_SOURCE</code>, <code>_GNU_SOURCE</code>, <code>_DEFAULT_SOURCE</code>, …) <em>before the first <code>#include</code></em>, and headers expose exactly the declarations of the standard you asked for — including, under strict <code>-std=c99</code>, <em>only</em> those. Define nothing and most libcs hand you everything by default, which feels convenient until the same source fails to compile on a stricter system, or an implicit declaration slips through a lenient one. This lesson defines <code>_POSIX_C_SOURCE 200809L</code> and <code>_XOPEN_SOURCE 700</code>, probes the resulting macro landscape as plain integers, and calls <code>strdup</code> — a declaration that exists only because those two defines came first. The experiment is small; the discipline it demonstrates is the difference between portable C and C that merely compiles today, here.</p>
+<p>Every system header is a menu, and feature-test macros are how you order from it: define <code>_POSIX_C_SOURCE</code> (or <code>_XOPEN_SOURCE</code>, <code>_GNU_SOURCE</code>, <code>_DEFAULT_SOURCE</code>, …) <em>before the first <code>#include</code></em>, and headers expose exactly the declarations of the standard you asked for — including, under strict <code>-std=c99</code>, <em>only</em> those.</p>
+<p>Define nothing and most libcs hand you everything by default, which feels convenient until the same source fails to compile on a stricter system, or an implicit declaration slips through a lenient one.</p>
+<p>This lesson defines <code>_POSIX_C_SOURCE 200809L</code> and <code>_XOPEN_SOURCE 700</code>, probes the resulting macro landscape as plain integers, and calls <code>strdup</code> — a declaration that exists only because those two defines came first.</p>
+<p>The experiment is small; the discipline it demonstrates is the difference between portable C and C that merely compiles today, here.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 0.7: errors and headers — this lesson is about <em>which declarations exist</em> before error handling even begins.</li>
@@ -194,13 +201,15 @@
 <li><strong><code>__STRICT_ANSI__</code></strong>: defined by the compiler under <code>-std=c99</code> (not <code>-std=gnu99</code>); its presence disables glibc defaults unless rescued by an explicit feature macro.</li>
 </ul>
 <h2 id="bridge-from-part-7"><a class="header" href="#bridge-from-part-7">Bridge from Part 7</a></h2>
-<p>Part 7’s platform services quietly assumed declarations (<code>gethostname</code>, <code>realpath</code>, <code>strdup</code>…) that on a strict build exist only when requested. Throughout this book every experiment begins with <code>#define _POSIX_C_SOURCE 200809L</code> on line 1 — that line was never decoration. This lesson unpacks it: what each value means, what glibc/macOS/BSD do with it, what Windows does instead, and how to probe the result portably.</p>
+<p>Part 7’s platform services quietly assumed declarations (<code>gethostname</code>, <code>realpath</code>, <code>strdup</code>…) that on a strict build exist only when requested. Throughout this book every experiment begins with <code>#define _POSIX_C_SOURCE 200809L</code> on line 1 — that line was never decoration.</p>
+<p>This lesson unpacks it: what each value means, what glibc/macOS/BSD do with it, what Windows does instead, and how to probe the result portably.</p>
 <h2 id="1-the-rule-before-the-first-include"><a class="header" href="#1-the-rule-before-the-first-include">1. The rule: before the first include</a></h2>
 <p>Fact-checked against <code>feature_test_macros(7)</code> (man-pages 6.19):</p>
 <blockquote>
 <p>In order to be effective, a feature test macro must be defined before including any header files… because header files may freely include one another.</p>
 </blockquote>
-<p>glibc’s <code>&lt;features.h&gt;</code> (which headers include internally; you never include it directly) reads the macros <em>once</em>, during the first header’s processing, and folds them into internal <code>__USE_*</code> switches that gate individual declarations. Defining <code>_GNU_SOURCE</code> after <code>#include &lt;stdio.h&gt;</code> is therefore silently useless — the declarations were already decided. The portable spelling is line 1 of the file, or the compiler command line (<code>cc -D_POSIX_C_SOURCE=200809L</code>), which is equivalent and sometimes preferable for build-wide consistency (8.5).</p>
+<p>glibc’s <code>&lt;features.h&gt;</code> (which headers include internally; you never include it directly) reads the macros <em>once</em>, during the first header’s processing, and folds them into internal <code>__USE_*</code> switches that gate individual declarations.</p>
+<p>Defining <code>_GNU_SOURCE</code> after <code>#include &lt;stdio.h&gt;</code> is therefore silently useless — the declarations were already decided. The portable spelling is line 1 of the file, or the compiler command line (<code>cc -D_POSIX_C_SOURCE=200809L</code>), which is equivalent and sometimes preferable for build-wide consistency (8.5).</p>
 <h2 id="2-the-macro-families-and-their-values"><a class="header" href="#2-the-macro-families-and-their-values">2. The macro families and their values</a></h2>
 <p>From the same manual page (glibc):</p>
 <div class="table-wrapper">
@@ -218,7 +227,8 @@
 </tbody>
 </table>
 </div>
-<p>Definitions interact: <code>_POSIX_C_SOURCE &gt;= 200809L</code> implicitly defines <code>_ATFILE_SOURCE</code> (the <code>*at</code> family) on glibc, and an explicitly defined feature macro from the usual switch-off list (<code>__STRICT_ANSI__</code> from <code>-std=c99</code>, <code>_POSIX_C_SOURCE</code>, <code>_XOPEN_SOURCE</code>, …) switches <strong>off</strong> the BSD/SVID/default exposure that an unspecified build would get — except <code>_DEFAULT_SOURCE</code> and <code>_GNU_SOURCE</code>, which explicitly restore/imply those defaults. That switch-off is intentional — it is what makes <code>-std=c99</code> builds a portability <em>test</em>: code that still compiles is using only what it asked for.</p>
+<p>Definitions interact: <code>_POSIX_C_SOURCE &gt;= 200809L</code> implicitly defines <code>_ATFILE_SOURCE</code> (the <code>*at</code> family) on glibc, and an explicitly defined feature macro from the usual switch-off list (<code>__STRICT_ANSI__</code> from <code>-std=c99</code>, <code>_POSIX_C_SOURCE</code>, <code>_XOPEN_SOURCE</code>, …) switches <strong>off</strong> the BSD/SVID/default exposure that an unspecified build would get — except <code>_DEFAULT_SOURCE</code> and <code>_GNU_SOURCE</code>, which explicitly restore/imply those defaults.</p>
+<p>That switch-off is intentional — it is what makes <code>-std=c99</code> builds a portability <em>test</em>: code that still compiles is using only what it asked for.</p>
 <h2 id="3-what-the-experiment-proves"><a class="header" href="#3-what-the-experiment-proves">3. What the experiment proves</a></h2>
 <p>The miniature defines exactly the two macros this book uses everywhere:</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
@@ -226,7 +236,9 @@
 /* ... then headers ... */
 char *copy = strdup("pf84");   /* declared ONLY because of the defines */
 </code></pre>
-<p>Under <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, <code>strdup</code> has no ISO C99 declaration; without the feature macros (and without <code>_DEFAULT_SOURCE</code> rescuing it) the call is an implicit declaration — a hard error with <code>-Werror</code>. The probe derives plain narrowing checks from the macros after inclusion — <code>posix-defined=1 posix-200809=1</code>, <code>xopen-defined=1 xopen-700=1</code> — so the identical expectations hold on any libc that honours the two defines. It deliberately asserts <em>relations and our own requested values</em>, never a platform’s incidental extra macros (<code>_BSD_SOURCE</code>, <code>__USE_MISC</code>…), which differ exactly where portability is at stake.</p>
+<p>Under <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, <code>strdup</code> has no ISO C99 declaration; without the feature macros (and without <code>_DEFAULT_SOURCE</code> rescuing it) the call is an implicit declaration — a hard error with <code>-Werror</code>.</p>
+<p>The probe derives plain narrowing checks from the macros after inclusion — <code>posix-defined=1 posix-200809=1</code>, <code>xopen-defined=1 xopen-700=1</code> — so the identical expectations hold on any libc that honours the two defines.</p>
+<p>It deliberately asserts <em>relations and our own requested values</em>, never a platform’s incidental extra macros (<code>_BSD_SOURCE</code>, <code>__USE_MISC</code>…), which differ exactly where portability is at stake.</p>
 <h2 id="4-consistency-across-translation-units"><a class="header" href="#4-consistency-across-translation-units">4. Consistency across translation units</a></h2>
 <p>Feature macros are per-translation-unit source text (or per-command-line <code>-D</code>). Two files of one library defining different levels — one <code>_POSIX_C_SOURCE 200112L</code>, another <code>200809L</code> — can disagree on a declaration’s <em>presence</em>, and worse, on types that change meaning with level (the <code>_FILE_OFFSET_BITS=64</code> class: <code>off_t</code> width is an ABI choice, §8.6). Production discipline:</p>
 <ol>
@@ -259,7 +271,9 @@ char *copy = strdup("pf84");   /* declared ONLY because of the defines */
 </tbody>
 </table>
 </div>
-<p>MinGW-w64 straddles both worlds: it honours glibc-style headers for its POSIX layer (<code>uname.h</code>, <code>strdup</code> via its own rules) while <code>windows.h</code> obeys the <code>_WIN32_WINNT</code> family. BSDs: FreeBSD uses <code>__BSD_VISIBLE</code>/<code>__POSIX_VISIBLE</code> internally with <code>_POSIX_C_SOURCE</code> honoured at the edges; macOS honours <code>_POSIX_C_SOURCE</code>/<code>_XOPEN_SOURCE</code> but <em>defaults</em> are historically permissive and <code>_DARWIN_C_SOURCE</code> widens exposure — the same macro spellings, different default politics. The portable core this book relies on — define the level before any header, on every file — works unchanged on all of them; only the extras differ.</p>
+<p>MinGW-w64 straddles both worlds: it honours glibc-style headers for its POSIX layer (<code>uname.h</code>, <code>strdup</code> via its own rules) while <code>windows.h</code> obeys the <code>_WIN32_WINNT</code> family.</p>
+<p>BSDs: FreeBSD uses <code>__BSD_VISIBLE</code>/<code>__POSIX_VISIBLE</code> internally with <code>_POSIX_C_SOURCE</code> honoured at the edges; macOS honours <code>_POSIX_C_SOURCE</code>/<code>_XOPEN_SOURCE</code> but <em>defaults</em> are historically permissive and <code>_DARWIN_C_SOURCE</code> widens exposure — the same macro spellings, different default politics.</p>
+<p>The portable core this book relies on — define the level before any header, on every file — works unchanged on all of them; only the extras differ.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-two-line-request-every-experiment-in-this-book"><a class="header" href="#card-1--the-two-line-request-every-experiment-in-this-book">Card 1 — the two-line request (every experiment in this book)</a></h3>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
@@ -411,7 +425,9 @@ part8.4 checks=5 failed=0
 <li>Treating <code>-std=gnu99</code> success as portability evidence: <code>gnu99</code> re-enables defaults and hides exactly what strict <code>-std=c99</code> exists to catch.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>The line-1 pair (<code>_POSIX_C_SOURCE 200809L</code>, <code>_XOPEN_SOURCE 700</code> when XSI is needed) is this book’s house rule for every POSIX target, and the <code>#error</code> guard in §4 is worth copying into real projects: it converts a silent portability accident into a loud build failure at the exact file at fault. Build systems should pass the request once (<code>target_compile_definitions</code> / <code>CFLAGS</code>) so no translation unit can drift (§4, Lesson 8.5). When a genuinely platform-specific API is needed, prefer a <em>targeted</em> extra macro for that file over a global <code>_GNU_SOURCE</code>, and document why in a comment next to the define — future readers (and auditors) will thank you.</p>
+<p>The line-1 pair (<code>_POSIX_C_SOURCE 200809L</code>, <code>_XOPEN_SOURCE 700</code> when XSI is needed) is this book’s house rule for every POSIX target, and the <code>#error</code> guard in §4 is worth copying into real projects: it converts a silent portability accident into a loud build failure at the exact file at fault.</p>
+<p>Build systems should pass the request once (<code>target_compile_definitions</code> / <code>CFLAGS</code>) so no translation unit can drift (§4, Lesson 8.5).</p>
+<p>When a genuinely platform-specific API is needed, prefer a <em>targeted</em> extra macro for that file over a global <code>_GNU_SOURCE</code>, and document why in a comment next to the define — future readers (and auditors) will thank you.</p>
 <h2 id="production-readiness-checklist--feature-requests-centralised-and-audited"><a class="header" href="#production-readiness-checklist--feature-requests-centralised-and-audited">Production readiness checklist — feature requests centralised and audited</a></h2>
 <p>Adds gates beyond <code>## Production notes</code> above: consistency proof
 across translation units, measured rather than remembered.</p>
@@ -460,12 +476,12 @@ the probe gate above plus the 8.5 stamp: a binary whose stamped
 levels differ from the manifest is refused at release. Never
 roll a macro change per-file; it lands fleet-wide or not at all.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the before-first-include rule and why late defines are void; (2) decode <code>200809L</code> and <code>700</code> and name what each exposes; (3) explain what <code>-std=c99</code> (<code>__STRICT_ANSI__</code>) switches off on glibc and what restores it; (4) explain the per-translation-unit consistency problem; (5) name the Windows substitutes (<code>_WIN32_WINNT</code>, <code>UNICODE</code>, <code>WIN32_LEAN_AND_MEAN</code>). If (1) is fuzzy, Lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the before-first-include rule and why late defines are void; (2) decode <code>200809L</code> and <code>700</code> and name what each exposes; (3) explain what <code>-std=c99</code> (<code>__STRICT_ANSI__</code>) switches off on glibc and what restores it; (4) explain the per-translation-unit consistency problem; (5) name the Windows substitutes (<code>_WIN32_WINNT</code>, <code>UNICODE</code>, <code>WIN32_LEAN_AND_MEAN</code>).</p>
+<p>If (1) is fuzzy, Lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 8.4: Feature-test macros — ordering declarations before the first header.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -518,6 +534,7 @@ roll a macro change per-file; it lands fleet-wide or not at all.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

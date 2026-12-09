@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 10.5 Durability (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 10 · Lesson 10.5 · Stop 81 of 169 · <a href="141-scheduling.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="143-kernels-distributed.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:48%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p><code>write()</code> returning success means the bytes entered the kernel’s page cache — it does <strong>not</strong> mean they reached stable storage. Power loss, a kernel panic, or a pulled plug can discard everything the cache still held, and only an explicit synchronization contract decides what survives: <strong><code>fsync(fd)</code></strong> flushes one file’s data <em>and</em> metadata, <strong><code>fdatasync(fd)</code></strong> flushes data plus only the metadata needed to read it back, and <strong>neither touches the directory entry</strong> — a newly created or renamed file needs an <code>fsync</code> on its <em>parent directory</em> fd as well, or the name itself may vanish after the crash. This lesson performs the full durable-replacement protocol — write temp, sync file, rename over the target, sync directory — and reads the result back with a checksum. It does not simulate a crash (a unit test cannot honestly do that); it proves the <em>ordering and calls</em> that make a crash survivable, which is the part your code actually controls.</p>
+<p><code>write()</code> returning success means the bytes entered the kernel’s page cache — it does <strong>not</strong> mean they reached stable storage.</p>
+<p>Power loss, a kernel panic, or a pulled plug can discard everything the cache still held, and only an explicit synchronization contract decides what survives: <strong><code>fsync(fd)</code></strong> flushes one file’s data <em>and</em> metadata, <strong><code>fdatasync(fd)</code></strong> flushes data plus only the metadata needed to read it back, and <strong>neither touches the directory entry</strong> — a newly created or renamed file needs an <code>fsync</code> on its <em>parent directory</em> fd as well, or the name itself may vanish after the crash. This lesson performs the full durable-replacement protocol — write temp, sync file, rename over the target, sync directory — and reads the result back with a checksum. It does not simulate a crash (a unit test cannot honestly do that); it proves the <em>ordering and calls</em> that make a crash survivable, which is the part your code actually controls.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.1: <code>open</code>/<code>write</code>/<code>close</code> and partial-write handling (the experiment’s <code>write_all</code>).</li>
@@ -196,7 +201,8 @@
 <li><strong><code>O_SYNC</code> / <code>O_DSYNC</code></strong>: open-time alternatives making every <code>write</code> synchronous — simpler, much slower per call.</li>
 </ul>
 <h2 id="bridge-from-104"><a class="header" href="#bridge-from-104">Bridge from 10.4</a></h2>
-<p>Scheduling decided <em>when your code runs</em>; durability decides <em>whether its effects outlive the machine</em>. Both are kernel contracts you invoke by name and verify by readback, not by optimism. There is also a shared honesty theme: 10.4’s experiment never claimed a FIFO priority it couldn’t hold unprivileged, and this one never claims “survived a crash” — it claims the four calls in the right order returned success and the bytes read back identical. The crash itself is outside any userspace test’s reach; the protocol is not.</p>
+<p>Scheduling decided <em>when your code runs</em>; durability decides <em>whether its effects outlive the machine</em>. Both are kernel contracts you invoke by name and verify by readback, not by optimism.</p>
+<p>There is also a shared honesty theme: 10.4’s experiment never claimed a FIFO priority it couldn’t hold unprivileged, and this one never claims “survived a crash” — it claims the four calls in the right order returned success and the bytes read back identical. The crash itself is outside any userspace test’s reach; the protocol is not.</p>
 <h2 id="1-what-write-promises-almost-nothing"><a class="header" href="#1-what-write-promises-almost-nothing">1. What <code>write</code> promises (almost nothing)</a></h2>
 <p>Fact-checked against <code>fsync(2)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;unistd.h&gt;
@@ -265,7 +271,8 @@ sum_bytes(got, len) == sum_bytes(expect, len)
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Three acts in a pid-named private directory (removed afterwards): create temp with <code>O_EXCL</code>, write the payload, <code>fsync</code> the file, <code>fsync</code> the directory; <code>fdatasync</code> the temp, <code>rename</code> over the final name, <code>fsync</code> the directory again; read the final name back and require identical length, bytes, and byte-sum. Honest scope: this proves the protocol’s calls and ordering succeed and the data reads back — it does <em>not</em> pull the plug. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Three acts in a pid-named private directory (removed afterwards): create temp with <code>O_EXCL</code>, write the payload, <code>fsync</code> the file, <code>fsync</code> the directory; <code>fdatasync</code> the temp, <code>rename</code> over the final name, <code>fsync</code> the directory again; read the final name back and require identical length, bytes, and byte-sum.</p>
+<p>Honest scope: this proves the protocol’s calls and ordering succeed and the data reads back — it does <em>not</em> pull the plug. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 10.5: durability miniature.
@@ -436,7 +443,9 @@ part10.5 checks=4 failed=0
 <li><strong>Assuming macOS <code>fsync</code> = drive flush</strong> — use <code>F_FULLFSYNC</code> where the guarantee matters (§3).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This protocol — temp beside final, sync, rename, sync directory — is the spine of Part 12’s crash-safe snapshot journal and of every serious log-structured store in the TailForge/ForgeServe lineage. Throughput design: <code>fdatasync</code> per record for journals (append-only, sync the tail), batched group-commit where the protocol allows, <code>O_DSYNC</code> only for tiny critical headers. And log every sync failure as a <em>durability incident</em>, not a warning: silent data-loss bugs are the ones that page you at 3 a.m. with perfect logs of everything except the bytes.</p>
+<p>This protocol — temp beside final, sync, rename, sync directory — is the spine of Part 12’s crash-safe snapshot journal and of every serious log-structured store in the TailForge/ForgeServe lineage.</p>
+<p>Throughput design: <code>fdatasync</code> per record for journals (append-only, sync the tail), batched group-commit where the protocol allows, <code>O_DSYNC</code> only for tiny critical headers.</p>
+<p>And log every sync failure as a <em>durability incident</em>, not a warning: silent data-loss bugs are the ones that page you at 3 a.m. with perfect logs of everything except the bytes.</p>
 <h2 id="production-readiness-checklist--durability-you-verified-not-assumed"><a class="header" href="#production-readiness-checklist--durability-you-verified-not-assumed">Production readiness checklist — durability you verified, not assumed</a></h2>
 <p>The notes above state the protocol (temp beside final, sync, rename, sync
 directory) and its throughput variants. The gate here is evidence that
@@ -469,12 +478,12 @@ every sync is checked, counted, and blamed correctly when it fails.</p>
 </ol>
 <p>Rollback / containment: the on-disk format carries a version written before the rename. Rollback readers must read both the old and new versions during the migration window, and a half-applied replacement (temp renamed, directory unsynced) is defined as not-applied — recovery replays from the last fully synced generation.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state exactly what <code>write</code> does not promise and what each of <code>fsync</code>/<code>fdatasync</code> adds; (2) write the four-step durable-replacement protocol and justify each step’s crash window; (3) explain why the directory needs its own sync; (4) name the Windows twin (<code>FlushFileBuffers</code>, write-through) and the macOS <code>F_FULLFSYNC</code> caveat; (5) state what this experiment does <em>not</em> prove (an actual power cut). If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state exactly what <code>write</code> does not promise and what each of <code>fsync</code>/<code>fdatasync</code> adds; (2) write the four-step durable-replacement protocol and justify each step’s crash window; (3) explain why the directory needs its own sync; (4) name the Windows twin (<code>FlushFileBuffers</code>, write-through) and the macOS <code>F_FULLFSYNC</code> caveat; (5) state what this experiment does <em>not</em> prove (an actual power cut).</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 10.5: Durability — fsync the file, fsync the directory, and mean it.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -527,6 +536,7 @@ every sync is checked, counted, and blamed correctly when it fails.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

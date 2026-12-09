@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--172-slices-cursors--streaming-buffers-reading-text-without-copying-it-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--172-slices-cursors--streaming-buffers-reading-text-without-copying-it-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 17 · Lesson 17.2 · Stop 125 of 169 · <a href="17-text-bytes-encodings-newlines.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="19-essential-c-string-functions-and-danger-cards.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:74%"></span></div>
+
 <p><strong>Prerequisites:</strong> 17.1 Text, bytes, encodings &amp; newlines · 0.4 Arrays &amp; Strings · Part 1 <code>fread</code>.</p>
 <p><strong>New words in this lesson</strong> — <em>slice</em> (a view of a span of bytes: a pointer plus a length; it owns nothing) · <em>cursor</em> (a bookmark that walks through a slice one byte at a time) · <em>zero-copy</em> (working with the original bytes instead of duplicating them) · <em>chunk</em> (one block of bytes as delivered by a single read) · <em>carry-over</em> (leftover bytes kept because the next chunk has not arrived yet).</p>
 <p><strong>Bridge:</strong> 17.1 taught you that text is bytes plus a length — and that hunting for a terminating NUL with <code>strlen</code> is slow and can be fooled. This lesson builds the two tools professionals reach for instead: the <strong>slice</strong> (look at any span of bytes, no copying) and the <strong>cursor</strong> (walk a span byte by byte). Together they are how TailForge reads journal lines and diffs without wasting a single <code>malloc</code>.</p>
@@ -242,14 +246,16 @@ slice_t cursor_rest(const cursor_t *c) /* the unread tail as a slice */
 <p><strong>Why <code>int</code> and -1?</strong> Bytes are 0–255, so -1 can never be a real byte: end-of-input is unambiguous. No <code>errno</code>, no globals, no hidden state — the cursor is a value you pass around (the Part 15 API contract, applied to text). Thread-safe: yes, provided each thread has its own cursor. Reentrant: yes.</p>
 <p><strong>Hand-trace</strong> on the 5 bytes <code>a 5 0 \n b</code> (positions 0–4): <code>peek</code> → <code>'a'</code>, pos stays 0. <code>next</code> → <code>'a'</code>, pos 1. <code>next</code> → <code>'5'</code>, pos 2. <code>rest</code> → a slice of length 3 reading <code>0\nb</code>, starting at <code>data + 2</code>. Three more <code>next</code> calls return <code>'0'</code>, <code>'\n'</code>, <code>'b'</code>; the fourth returns <strong>-1</strong> and <code>at_end</code> is 1. Trace it on paper before you compile anything — in Part 17 you will hand-trace every algorithm this way.</p>
 <h2 id="3-streaming-when-the-text-is-bigger-than-memory"><a class="header" href="#3-streaming-when-the-text-is-bigger-than-memory">3. Streaming: when the text is bigger than memory</a></h2>
-<p>Real files do not arrive whole. A stream of reads hands you <strong>chunks</strong>, and a chunk boundary can fall anywhere — even in the middle of a line. (Which API delivers short chunks matters: POSIX <code>read</code> and Windows <code>ReadFile</code> on pipes/sockets/consoles genuinely return short counts with more data coming, so the carry-over loop below is built for them. <code>fread</code> is different — a short <code>fread</code> count is terminal, EOF or error; see Platform nuances.)</p>
+<p>Real files do not arrive whole. A stream of reads hands you <strong>chunks</strong>, and a chunk boundary can fall anywhere — even in the middle of a line.</p>
+<p>(Which API delivers short chunks matters: POSIX <code>read</code> and Windows <code>ReadFile</code> on pipes/sockets/consoles genuinely return short counts with more data coming, so the carry-over loop below is built for them. <code>fread</code> is different — a short <code>fread</code> count is terminal, EOF or error; see Platform nuances.)</p>
 <pre><code>read 1:  k e y = v a            -&gt; no newline found: carry all 6 bytes, read more
 read 2:  l u e \n x = 1 \n      -&gt; buffer now: key=value\nx=1\n
                                                ^^^^^^^^^^        emit line "key=value" (strip the \n, and a \r before it)
 buffer after read 2:  x = 1 \n  -&gt; carry-over tail for the next round
 </code></pre>
 <p>The standard fix is a <strong>carry-over tail</strong>: keep the unconsumed bytes, top the buffer up with the next read, and only emit complete units. The tail moves with one <code>memmove</code> per emitted line that leaves a tail (a buffer holding several lines needs a move after each) — cheap, and each move is bounded by your longest line.</p>
-<p>Three boundaries deserve respect: a line can split across chunks (carry the bytes); a CRLF pair can split between <code>\r</code> and <code>\n</code> (do not decide yet — wait for the next byte); a UTF-8 character can split across chunks (carry the bytes whole, decode only complete characters — 17.1’s rule). Byte-based slicing handles all three the same way, on every platform. On Windows, open the file <code>"rb"</code> so no byte is translated under you (17.1 §3).</p>
+<p>Three boundaries deserve respect: a line can split across chunks (carry the bytes); a CRLF pair can split between <code>\r</code> and <code>\n</code> (do not decide yet — wait for the next byte); a UTF-8 character can split across chunks (carry the bytes whole, decode only complete characters — 17.1’s rule).</p>
+<p>Byte-based slicing handles all three the same way, on every platform. On Windows, open the file <code>"rb"</code> so no byte is translated under you (17.1 §3).</p>
 <h2 id="function-cards-the-two-length-aware-workhorses"><a class="header" href="#function-cards-the-two-length-aware-workhorses">Function cards (the two length-aware workhorses)</a></h2>
 <p><strong><code>void *memchr(const void *s, int c, size_t n)</code></strong> (<code>&lt;string.h&gt;</code>, standard C99, every platform incl. Windows UCRT) — Finds the first byte equal to <code>c</code> (converted to <code>unsigned char</code>) among the first <code>n</code> bytes at <code>s</code>. Returns a pointer to that byte, or <code>NULL</code> when absent. Sets no <code>errno</code>. Cost: one pass over the searched bytes. Thread-safe: yes. Reentrant: yes. Async-signal-safe: yes. <em>This is the slice search:</em> <code>memchr(slice.data, '=', slice.len)</code>.</p>
 <p><strong><code>int memcmp(const void *a, const void *b, size_t n)</code></strong> (<code>&lt;string.h&gt;</code>) — Compares <code>n</code> bytes as <code>unsigned char</code> values. Returns &lt;0, 0, or &gt;0 (only the sign is promised). Sets no <code>errno</code>. Thread-safe: yes. Reentrant: yes. Async-signal-safe: yes. <em>Slice equality:</em> lengths equal AND <code>memcmp(a.data, b.data, a.len) == 0</code>.</p>
@@ -524,7 +530,6 @@ copied at retain time under a size cap; never roll back by extending a buffer’
 <li>A chunk ends with <code>\r</code>. Why must the streamer wait for the next byte before deciding the line ending?</li>
 <li><em>Your turn:</em> extend the experiment to print the second line (<code>host</code> / <code>localhost</code>) using only <code>memchr</code> and lengths — no copies, no <code>strcpy</code>.</li>
 </ol>
-<p>|—|—|—|</p>
 <ul>
 <li><input disabled="" type="checkbox"> 17.2 done — I can define a slice, walk it with a cursor, and explain chunk carry-over</li>
 </ul>
@@ -580,6 +585,7 @@ copied at retain time under a size cap; never roll back by extending a buffer’
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

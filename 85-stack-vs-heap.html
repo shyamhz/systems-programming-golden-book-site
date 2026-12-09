@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 3.2 Stack vs Heap (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 3 · Lesson 3.2 · Stop 24 of 169 · <a href="84-memory-malloc-family.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="86-virtual-memory.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:14%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>3.1 gave you a lifetime you manage by hand: <code>malloc</code> until <code>free</code>. The stack is the opposite bargain — storage tied to <em>execution</em>, not to your discipline. Every function’s automatic locals, parameters, and return bookkeeping live in a <strong>stack frame</strong> carved from a per-thread stack region; when the function returns, the whole frame evaporates at once, no questions asked. That bargain buys speed (a pointer bump, no allocator lock, no free list) and buys correctness for the common case — temporaries used and finished inside a call — at three prices: the storage is bounded (a limit, felt as <code>SIGSEGV</code> past a guard page), it dies on return (using a pointer to a local after its lifetime ends is undefined behaviour whether or not it “still works”), and its size is chosen by the <em>caller chain’s depth</em>, an input an attacker or a deep recursion can turn into a denial of service.</p>
+<p>3.1 gave you a lifetime you manage by hand: <code>malloc</code> until <code>free</code>. The stack is the opposite bargain — storage tied to <em>execution</em>, not to your discipline.</p>
+<p>Every function’s automatic locals, parameters, and return bookkeeping live in a <strong>stack frame</strong> carved from a per-thread stack region; when the function returns, the whole frame evaporates at once, no questions asked.</p>
+<p>That bargain buys speed (a pointer bump, no allocator lock, no free list) and buys correctness for the common case — temporaries used and finished inside a call — at three prices: the storage is bounded (a limit, felt as <code>SIGSEGV</code> past a guard page), it dies on return (using a pointer to a local after its lifetime ends is undefined behaviour whether or not it “still works”), and its size is chosen by the <em>caller chain’s depth</em>, an input an attacker or a deep recursion can turn into a denial of service.</p>
 <p>This lesson separates the four C storage durations cleanly — automatic (stack), static (process), heap (explicit), and thread-local (deferred to Part 4) — proves each with a relationship experiment (a heap block surviving its allocating frame, a static counter retaining 1→2→3, recursive frames proven distinct, <code>alloca</code> addresses proven monotonic, a VLA proven in-scope, an 8 KiB local proven usable across its span), and then prices the professional knobs: <code>RLIMIT_STACK</code>, thread-stack sizing, guard pages, stack probing, and Windows’ reserve/commit stack with <code>_chkstk</code> overflow handling. Heap questions first; stack questions are what “heap” still means afterwards.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -196,7 +202,8 @@
 <li><strong>Stack clash</strong>: an attacker-controlled allocation size that jumps <em>past</em> the guard page into another mapping.</li>
 </ul>
 <h2 id="bridge-from-31"><a class="header" href="#bridge-from-31">Bridge from 3.1</a></h2>
-<p>3.1’s blocks lived exactly from <code>malloc</code> to <code>free</code>, across any number of returns — Act A’s experiment block is allocated in a helper and verified in its caller, and the helper’s frame is long gone. Everything this lesson allocates dies at the next <code>return</code>. Hold both pictures at once and most C lifetime bugs — returning <code>&amp;local</code>, storing a <code>char *</code> to a dying buffer, <code>alloca</code> in a loop — classify themselves instantly.</p>
+<p>3.1’s blocks lived exactly from <code>malloc</code> to <code>free</code>, across any number of returns — Act A’s experiment block is allocated in a helper and verified in its caller, and the helper’s frame is long gone. Everything this lesson allocates dies at the next <code>return</code>.</p>
+<p>Hold both pictures at once and most C lifetime bugs — returning <code>&amp;local</code>, storing a <code>char *</code> to a dying buffer, <code>alloca</code> in a loop — classify themselves instantly.</p>
 <h2 id="1-four-lifetimes-one-table"><a class="header" href="#1-four-lifetimes-one-table">1. Four lifetimes, one table</a></h2>
 <div class="table-wrapper">
 <table>
@@ -211,14 +218,21 @@
 </tbody>
 </table>
 </div>
-<p>The experiment acts map one-to-one: <code>heap_survivor()</code> proves the heap row (stamp written inside the helper, verified in <code>main</code> after the helper returned); <code>static_counter()</code> proves the static row (<code>++n</code> returns 1, then 2, then 3 — a local automatic would return 1 forever); the recursion probes prove the automatic row (frames distinct, addresses monotonic). Nothing here is exotic — it is the C standard’s storage-duration table, made observable without printing a single address.</p>
+<p>The experiment acts map one-to-one: <code>heap_survivor()</code> proves the heap row (stamp written inside the helper, verified in <code>main</code> after the helper returned); <code>static_counter()</code> proves the static row (<code>++n</code> returns 1, then 2, then 3 — a local automatic would return 1 forever); the recursion probes prove the automatic row (frames distinct, addresses monotonic).</p>
+<p>Nothing here is exotic — it is the C standard’s storage-duration table, made observable without printing a single address.</p>
 <h2 id="2-anatomy-of-a-frame-and-why-recursion-is-a-resource"><a class="header" href="#2-anatomy-of-a-frame-and-why-recursion-is-a-resource">2. Anatomy of a frame, and why recursion is a resource</a></h2>
 <p>A frame holds, in compile-time layout order: saved frame pointer / registers, spill slots, locals (including arrays and <code>alloca</code>/<code>VLA</code> space), outgoing argument area, and the return address. Its size is fixed at compile time <em>except</em> for variable-length storage — which is why <code>alloca</code>/VLA frames adjust the stack pointer at run time and why §4 treats them with suspicion.</p>
 <p><strong>Fact-checked against <code>alloca(3)</code> (man-pages 6.19):</strong> <code>alloca</code> space “is automatically freed when the function that called alloca returns”; it is <strong>not</strong> freed by leaving the inner block, but <strong>is</strong> freed early if a <code>longjmp</code> jumps over the return — that freeing is precisely the simplification <code>alloca(3)</code> notes for applications that use <code>longjmp</code>, and “does not query the system for available stack memory” — overflow is a <code>SIGSEGV</code>, not a <code>NULL</code>.</p>
-<p>Recursion multiplies frames: depth × frame size must fit the stack limit. The experiment recurses only 10–12 deep (plenty to prove distinctness and monotonicity) — production code must <em>budget</em>: compiler line info gives frame sizes (<code>-fstack-usage</code> emits <code>.su</code> files per function), and the safe depth is <code>stack_limit / worst_frame</code>, a division Part 11’s hardened parsers perform before trusting wire-driven recursion. Tail calls, correctly recognised, reuse the frame and break the multiplication — but only if the call is genuinely last, the callee’s arguments don’t reference the dying frame, and the compiler cooperates (<code>-foptimize-sibling-calls</code>); never design <em>relying</em> on it across compilers.</p>
+<p>Recursion multiplies frames: depth × frame size must fit the stack limit. The experiment recurses only 10–12 deep (plenty to prove distinctness and monotonicity) — production code must <em>budget</em>: compiler line info gives frame sizes (<code>-fstack-usage</code> emits <code>.su</code> files per function), and the safe depth is <code>stack_limit / worst_frame</code>, a division Part 11’s hardened parsers perform before trusting wire-driven recursion.</p>
+<p>Tail calls, correctly recognised, reuse the frame and break the multiplication — but only if the call is genuinely last, the callee’s arguments don’t reference the dying frame, and the compiler cooperates (<code>-foptimize-sibling-calls</code>); never design <em>relying</em> on it across compilers.</p>
 <h2 id="3-the-stack-region-limits-guards-and-thread-stacks"><a class="header" href="#3-the-stack-region-limits-guards-and-thread-stacks">3. The stack region: limits, guards, and thread stacks</a></h2>
-<p>The main thread’s stack is a kernel-grown mapping: Linux starts it at a few pages and grows it on fault (downward, on x86/ARM) up to <code>RLIMIT_STACK</code> — typically 8 MiB soft limit, shown positive by the experiment’s <code>getrlimit</code> check — with <strong>argv and environment strings placed at the top</strong> of the initial stack (3.5). Each thread (Part 4) gets its own mapping, typically created with <code>mmap(MAP_STACK …)</code> plus a <code>PROT_NONE</code> guard page below it; glibc’s default thread stack size follows <code>RLIMIT_STACK</code> on Linux (8 MiB), while macOS defaults secondary threads to a much smaller 512 KiB. The professional rule that falls out: <strong>never accept a default thread stack size in portable code</strong> — set it explicitly (<code>pthread_attr_setstacksize</code>) from a budget computed as in §2, because the same binary has sixteen times the recursion headroom on Linux as on macOS (8 MiB / 512 KiB).</p>
-<p>Overflow mechanics differ subtly by platform and matter for diagnosis (3.6): Linux delivers <code>SIGSEGV</code> via the guard page. Modern gcc/clang emit <strong>stack-clash probing</strong> when asked (<code>-fstack-clash-protection</code>): a frame larger than a page touches each page it spans, so the fault lands on the guard instead of silently corrupting whatever mapping lies beyond. Without probing, a single <code>alloca</code>-sized leap can jump the guard entirely — the classic “stack clash” CVE pattern behind several parser hardening efforts. Windows takes the exception route (§5): overflow raises <code>STATUS_STACK_OVERFLOW</code> as a structured exception, which <code>_resetstkoflw</code> can partially recover from — treacherous and almost never the right design.</p>
+<p>The main thread’s stack is a kernel-grown mapping: Linux starts it at a few pages and grows it on fault (downward, on x86/ARM) up to <code>RLIMIT_STACK</code> — typically 8 MiB soft limit, shown positive by the experiment’s <code>getrlimit</code> check — with <strong>argv and environment strings placed at the top</strong> of the initial stack (3.5).</p>
+<p>Each thread (Part 4) gets its own mapping, typically created with <code>mmap(MAP_STACK …)</code> plus a <code>PROT_NONE</code> guard page below it; glibc’s default thread stack size follows <code>RLIMIT_STACK</code> on Linux (8 MiB), while macOS defaults secondary threads to a much smaller 512 KiB.</p>
+<p>The professional rule that falls out: <strong>never accept a default thread stack size in portable code</strong> — set it explicitly (<code>pthread_attr_setstacksize</code>) from a budget computed as in §2, because the same binary has sixteen times the recursion headroom on Linux as on macOS (8 MiB / 512 KiB).</p>
+<p>Overflow mechanics differ subtly by platform and matter for diagnosis (3.6): Linux delivers <code>SIGSEGV</code> via the guard page.</p>
+<p>Modern gcc/clang emit <strong>stack-clash probing</strong> when asked (<code>-fstack-clash-protection</code>): a frame larger than a page touches each page it spans, so the fault lands on the guard instead of silently corrupting whatever mapping lies beyond.</p>
+<p>Without probing, a single <code>alloca</code>-sized leap can jump the guard entirely — the classic “stack clash” CVE pattern behind several parser hardening efforts.</p>
+<p>Windows takes the exception route (§5): overflow raises <code>STATUS_STACK_OVERFLOW</code> as a structured exception, which <code>_resetstkoflw</code> can partially recover from — treacherous and almost never the right design.</p>
 <p><code>setrlimit(RLIMIT_STACK, …)</code> from inside a program only affects the main stack on Linux (and only upward without privilege; the soft limit is the value the kernel enforces for further main-stack growth). Raising it is a diagnostic, not a fix; the fix is sizing frames or moving the buffer to the heap/3.1 family, in that order of preference for large or attacker-sized objects.</p>
 <h2 id="4-alloca-and-vlas-fast-scoped-unforgiving"><a class="header" href="#4-alloca-and-vlas-fast-scoped-unforgiving">4. <code>alloca</code> and VLAs: fast, scoped, unforgiving</a></h2>
 <p>Both allocate automatic storage of run-time size. The experiment proves the shared contract for each: <code>alloca_sum</code> stamps 128 bytes and sums them to the exact expected total <em>inside</em> the allocating frame, and proves the resulting address distinct from any heap block; <code>vla_sum(300)</code> does the same for a C99 variable-length array. Around that contract, the differences kill:</p>
@@ -539,7 +553,9 @@ part3.2 checks=10 failed=0
 <li><strong>Raising <code>RLIMIT_STACK</code> as a “fix”</strong> — it postpones the guard-page fault; frames still multiply. Diagnose with <code>-fstack-usage</code>, then shrink or relocate storage.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) parses untrusted input in a thread pool: every parser there gets a frame budget (worst-case frame from <code>-fstack-usage</code>, depth cap from the wire format), a clamped automatic scratch size with heap fallback, and a thread stack sized from that budget — never the OS default. TailForge’s arena allocator (Part 11) is, at heart, the manual simulation of this lesson’s stack bargain on heap storage: bump allocation, wholesale unwind, no per-object free — which is why understanding <em>when</em> stack storage dies is prerequisite to building its replacement. When a crash report shows a guard-page <code>SIGSEGV</code>, 3.6 turns §2’s arithmetic into a post-mortem.</p>
+<p>ForgeServe (Part 6) parses untrusted input in a thread pool: every parser there gets a frame budget (worst-case frame from <code>-fstack-usage</code>, depth cap from the wire format), a clamped automatic scratch size with heap fallback, and a thread stack sized from that budget — never the OS default.</p>
+<p>TailForge’s arena allocator (Part 11) is, at heart, the manual simulation of this lesson’s stack bargain on heap storage: bump allocation, wholesale unwind, no per-object free — which is why understanding <em>when</em> stack storage dies is prerequisite to building its replacement.</p>
+<p>When a crash report shows a guard-page <code>SIGSEGV</code>, 3.6 turns §2’s arithmetic into a post-mortem.</p>
 <h2 id="production-readiness-checklist--frame-budgets-depth-caps-and-stack-sizing"><a class="header" href="#production-readiness-checklist--frame-budgets-depth-caps-and-stack-sizing">Production readiness checklist — frame budgets, depth caps, and stack sizing</a></h2>
 <p>The notes above set the ForgeServe parser policy; this is the gate that proves a new parser or
 thread actually obeys it, instead of inheriting whatever stack the OS defaults to.</p>
@@ -585,7 +601,6 @@ role’s budget each size came from.</p>
 <ul>
 <li><input disabled="" type="checkbox"> 3.2: Stack vs heap — four lifetimes, frame budgets, guard pages, and when automatic storage must give way to the heap.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -638,6 +653,7 @@ role’s budget each size came from.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

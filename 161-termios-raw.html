@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 13.1 Raw Mode with termios (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 13 · Lesson 13.1 · Stop 99 of 169 · <a href="160-snapshot-journal.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="162-input-decoding.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:59%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A terminal is not a pipe that happens to have a keyboard. Between your <code>read()</code> and the keys sits the kernel <strong>line discipline</strong>, which by default edits a line before you see it, echoes every character back, translates carriage returns, swallows Ctrl-C into a signal, and only releases input on Enter. <strong>Raw mode</strong> switches that discipline off: bytes arrive one at a time, exactly as typed, with no echo and no signal generation. This lesson saves a pseudo-terminal’s original <code>termios</code>, applies <code>cfmakeraw</code>, proves the flag bits really cleared, feeds <code>x</code> and a Ctrl-C byte through the master side with no newline anywhere, and restores the original settings bit-for-bit. Everything is done headless on a <code>posix_openpt</code> pty — no real terminal is touched, and none is needed.</p>
+<p>A terminal is not a pipe that happens to have a keyboard. Between your <code>read()</code> and the keys sits the kernel <strong>line discipline</strong>, which by default edits a line before you see it, echoes every character back, translates carriage returns, swallows Ctrl-C into a signal, and only releases input on Enter. <strong>Raw mode</strong> switches that discipline off: bytes arrive one at a time, exactly as typed, with no echo and no signal generation.</p>
+<p>This lesson saves a pseudo-terminal’s original <code>termios</code>, applies <code>cfmakeraw</code>, proves the flag bits really cleared, feeds <code>x</code> and a Ctrl-C byte through the master side with no newline anywhere, and restores the original settings bit-for-bit.</p>
+<p>Everything is done headless on a <code>posix_openpt</code> pty — no real terminal is touched, and none is needed.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.1/1.2: <code>open</code>/<code>read</code>/<code>write</code> and partial reads — raw mode is about <em>when</em> <code>read</code> returns and what it contains.</li>
@@ -194,7 +200,8 @@
 <li><strong><code>TCSANOW</code> / <code>TCSADRAIN</code> / <code>TCSAFLUSH</code></strong>: when a <code>tcsetattr</code> change takes effect — now, after output drains, or after flushing queued input.</li>
 </ul>
 <h2 id="bridge-from-part-12"><a class="header" href="#bridge-from-part-12">Bridge from Part 12</a></h2>
-<p>Part 12 treated files as byte stores: what you <code>write</code> is what a reader gets, in order, untransformed (aside from the crash-safety work around it). A tty breaks that contract on purpose — it transforms input (CR→NL, erase handling), delays it (until newline), and reflects it (echo) before your program sees a thing. Raw mode is you taking that contract back, flag by flag. The rest of Part 13 is what you build on the reclaimed byte stream: a key decoder (13.2), screen control (13.3), guaranteed repayment of the terminal state (13.4), a portable backend (13.5), and a dashboard (13.6).</p>
+<p>Part 12 treated files as byte stores: what you <code>write</code> is what a reader gets, in order, untransformed (aside from the crash-safety work around it). A tty breaks that contract on purpose — it transforms input (CR→NL, erase handling), delays it (until newline), and reflects it (echo) before your program sees a thing.</p>
+<p>Raw mode is you taking that contract back, flag by flag. The rest of Part 13 is what you build on the reclaimed byte stream: a key decoder (13.2), screen control (13.3), guaranteed repayment of the terminal state (13.4), a portable backend (13.5), and a dashboard (13.6).</p>
 <h2 id="1-the-termios-struct-tcgetattr--tcsetattr"><a class="header" href="#1-the-termios-struct-tcgetattr--tcsetattr">1. The <code>termios</code> struct: <code>tcgetattr</code> / <code>tcsetattr</code></a></h2>
 <p>Fact-checked against <code>tcgetattr(3)</code> (man-pages 6.19, POSIX.1-2008):</p>
 <pre><code class="language-c">#include &lt;termios.h&gt;
@@ -258,7 +265,8 @@ ENABLE_PROCESSED_INPUT 0x0001 /* Ctrl-C processed by system          ≈ ISIG   
 ENABLE_VIRTUAL_TERMINAL_PROCESSING 0x0004 /* parse VT100/CSI sequences */
 ENABLE_VIRTUAL_TERMINAL_INPUT      0x0200 /* input arrives as VT bytes */
 </code></pre>
-<p>The Windows “raw” recipe is: <code>GetConsoleMode</code> both handles and save the DWORDs, clear <code>ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT</code> (and usually <code>ENABLE_PROCESSED_INPUT</code>, so Ctrl-C reaches you as input), set <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> on input and <code>ENABLE_VIRTUAL_TERMINAL_PROCESSING | ENABLE_PROCESSED_OUTPUT</code> on output, then <code>SetConsoleMode</code>. Reads then return per-character via <code>ReadFile</code>/<code>ReadConsole</code> — or, in the event model, <code>ReadConsoleInput</code> records (13.2 §5, 13.5). Restore is <code>SetConsoleMode</code> with the saved words: the exact analogue of §1’s save/restore, and 13.4 applies unchanged in spirit.</p>
+<p>The Windows “raw” recipe is: <code>GetConsoleMode</code> both handles and save the DWORDs, clear <code>ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT</code> (and usually <code>ENABLE_PROCESSED_INPUT</code>, so Ctrl-C reaches you as input), set <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> on input and <code>ENABLE_VIRTUAL_TERMINAL_PROCESSING | ENABLE_PROCESSED_OUTPUT</code> on output, then <code>SetConsoleMode</code>.</p>
+<p>Reads then return per-character via <code>ReadFile</code>/<code>ReadConsole</code> — or, in the event model, <code>ReadConsoleInput</code> records (13.2 §5, 13.5). Restore is <code>SetConsoleMode</code> with the saved words: the exact analogue of §1’s save/restore, and 13.4 applies unchanged in spirit.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--save-raw-verify-restore-the-whole-lesson-in-five-lines"><a class="header" href="#card-1--save-raw-verify-restore-the-whole-lesson-in-five-lines">Card 1 — save, raw, verify, restore (the whole lesson in five lines)</a></h3>
 <pre><code class="language-c">struct termios orig, raw;
@@ -302,7 +310,9 @@ int s = open(ptsname(m), O_RDWR | O_NOCTTY); /* XOPEN &gt;= 600 */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A headless pty pair (<code>posix_openpt</code>/<code>grantpt</code>/<code>unlockpt</code>/<code>ptsname</code> with <code>_POSIX_C_SOURCE 200809L</code>, <code>_XOPEN_SOURCE 700</code>, <code>_DEFAULT_SOURCE</code>). Acting on the <em>slave</em>: save <code>orig</code>, prove the manual raw recipe equals <code>cfmakeraw</code>, apply raw with <code>VMIN=1/VTIME=0</code>, read back and assert every flag consequence, feed <code>x</code> and <code>0x03</code> through the master without any newline, then restore and <code>memcmp</code>. <code>memset</code> before each <code>tcgetattr</code> keeps padding bytes out of the comparison. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, byte-identical on rerun.</p>
+<p>A headless pty pair (<code>posix_openpt</code>/<code>grantpt</code>/<code>unlockpt</code>/<code>ptsname</code> with <code>_POSIX_C_SOURCE 200809L</code>, <code>_XOPEN_SOURCE 700</code>, <code>_DEFAULT_SOURCE</code>).</p>
+<p>Acting on the <em>slave</em>: save <code>orig</code>, prove the manual raw recipe equals <code>cfmakeraw</code>, apply raw with <code>VMIN=1/VTIME=0</code>, read back and assert every flag consequence, feed <code>x</code> and <code>0x03</code> through the master without any newline, then restore and <code>memcmp</code>. <code>memset</code> before each <code>tcgetattr</code> keeps padding bytes out of the comparison.</p>
+<p>Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, byte-identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE 1
@@ -484,7 +494,8 @@ part13.1 checks=13 failed=0
 <li>Forgetting <code>ISIG</code> is off: your program no longer dies on Ctrl-C, so if it does not decode <code>0x03</code> itself (13.2) the user must <code>kill -9</code> it — and lab 4 shows the terminal state that leaves behind.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Raw mode is a <em>loan</em> of the terminal’s state; 13.4 is the repayment schedule and the boldest claim in Part 13. TailForge (13.6) enters raw only after <code>isatty</code>, saves before touching, and restores on every path it can foresee. Note also that raw disables the kernel’s BREAK/parity handling — for serial devices (not ptys) that is a deliberate choice with hardware consequences; dashboards on ptys do not care. Finally: <code>cfmakeraw</code> clears <code>IXON</code>, so Ctrl-S no longer freezes output — a feature in a TUI, a surprise if you copy the recipe into a serial-line tool.</p>
+<p>Raw mode is a <em>loan</em> of the terminal’s state; 13.4 is the repayment schedule and the boldest claim in Part 13. TailForge (13.6) enters raw only after <code>isatty</code>, saves before touching, and restores on every path it can foresee.</p>
+<p>Note also that raw disables the kernel’s BREAK/parity handling — for serial devices (not ptys) that is a deliberate choice with hardware consequences; dashboards on ptys do not care. Finally: <code>cfmakeraw</code> clears <code>IXON</code>, so Ctrl-S no longer freezes output — a feature in a TUI, a surprise if you copy the recipe into a serial-line tool.</p>
 <h2 id="production-readiness-checklist--raw-mode-entered-only-on-a-tty-saved-before-touched"><a class="header" href="#production-readiness-checklist--raw-mode-entered-only-on-a-tty-saved-before-touched">Production readiness checklist — raw mode entered only on a tty, saved before touched</a></h2>
 <p>Beyond the Production notes above, raw mode is a security- and data-loss-relevant state change, not a cosmetic one: echo off means typed secrets are invisibility cloaked, and <code>ISIG</code> off means Ctrl-C no longer saves the user.</p>
 <div class="table-wrapper">
@@ -512,14 +523,15 @@ part13.1 checks=13 failed=0
 <li>Staircase drill: raw with <code>OPOST</code> cleared (as <code>cfmakeraw</code> does), write <code>"a\nb\n"</code> to the slave on a real terminal. Expected signal: staircase visible (bare <code>\n</code> is not translated to <code>\r\n</code> while <code>OPOST</code> is clear), explained by the drill log. Pass = the shipped code clears/handles <code>OPOST</code> deliberately and frames use explicit <code>\r\n</code> (13.6).</li>
 <li>Kill-9 wreck drill (subshell you can afford): save with <code>stty -g</code>, run a raw toy, <code>kill -9</code>, inspect with <code>stty -a</code>, restore from the saved string. Expected signal: terminal still raw. Pass = operators have the <code>reset</code>/<code>stty -g</code> remedy written in the runbook; fail = nobody knows.</li>
 </ol>
-<p>Rollback / containment: ship raw mode behind the backend selection probe so disabling the TUI falls back to plain line/file behaviour with no data-format impact. Never half-apply: do not enter raw on one code path (e.g. error handler opens a second tty) without the same save/restore guard. State to version: none on disk; the terminal state is the state, which is why the guard (13.4) is the rollback.</p>
+<p>Rollback / containment: ship raw mode behind the backend selection probe so disabling the TUI falls back to plain line/file behaviour with no data-format impact. Never half-apply: do not enter raw on one code path (e.g. error handler opens a second tty) without the same save/restore guard.</p>
+<p>State to version: none on disk; the terminal state is the state, which is why the guard (13.4) is the rollback.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) list the exact flag words <code>cfmakeraw</code> clears and sets, and say why it is not POSIX; (2) explain <code>VMIN=1,VTIME=0</code> vs <code>VMIN=0,VTIME=10</code> in terms of <code>read</code> behaviour; (3) predict what byte a raw slave delivers for Ctrl-C and for Enter; (4) state the three <code>tcsetattr</code> actions and when <code>TCSAFLUSH</code> bites; (5) give the Windows mode-word recipe for the same effect. If (3) is fuzzy, replay lab 1 on a real terminal before 13.2.</p>
+<p>Before moving on, you should be able to: (1) list the exact flag words <code>cfmakeraw</code> clears and sets, and say why it is not POSIX; (2) explain <code>VMIN=1,VTIME=0</code> vs <code>VMIN=0,VTIME=10</code> in terms of <code>read</code> behaviour; (3) predict what byte a raw slave delivers for Ctrl-C and for Enter; (4) state the three <code>tcsetattr</code> actions and when <code>TCSAFLUSH</code> bites; (5) give the Windows mode-word recipe for the same effect.</p>
+<p>If (3) is fuzzy, replay lab 1 on a real terminal before 13.2.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 13.1: Raw mode with termios — save, cfmakeraw, VMIN/VTIME, byte-exact restore on a pty.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -572,6 +584,7 @@ part13.1 checks=13 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

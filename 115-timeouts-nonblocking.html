@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.9 Timeouts &amp; Nonblocking (extra) (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.9 · Stop 54 of 169 · <a href="114-unix-sockets.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="116-http-client.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:32%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every blocking socket call is a promise to wait forever. <code>timeout</code> mechanisms are how a program renegotiates that promise in four dialects: the descriptor-wide <code>O_NONBLOCK</code> flag, the per-call <code>MSG_DONTWAIT</code> flag, the kernel budget <code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code>, and the readiness wait itself (<code>poll</code> with a timeout, 6.7). All four answer the same question — “nothing there yet?” — with <code>-1</code>/<code>EAGAIN</code> or a clean <code>0</code>, and all four are required equipment in a server, where one client that simply never sends must not hold a worker hostage (6.6’s lab 1; 6.13’s slowloris defence). This lesson tries all four on one quiet <code>socketpair</code> and asserts the <em>outcome</em> of each patience test, never a duration.</p>
+<p>Every blocking socket call is a promise to wait forever. <code>timeout</code> mechanisms are how a program renegotiates that promise in four dialects: the descriptor-wide <code>O_NONBLOCK</code> flag, the per-call <code>MSG_DONTWAIT</code> flag, the kernel budget <code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code>, and the readiness wait itself (<code>poll</code> with a timeout, 6.7).</p>
+<p>All four answer the same question — “nothing there yet?” — with <code>-1</code>/<code>EAGAIN</code> or a clean <code>0</code>, and all four are required equipment in a server, where one client that simply never sends must not hold a worker hostage (6.6’s lab 1; 6.13’s slowloris defence).</p>
+<p>This lesson tries all four on one quiet <code>socketpair</code> and asserts the <em>outcome</em> of each patience test, never a duration.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.3: blocking <code>send</code>/<code>recv</code> semantics and the <code>EINTR</code> retry habit these calls inherit.</li>
@@ -194,7 +200,8 @@
 <li><strong>Busy vs idle waiting</strong>: nonblocking + sleep-in-a-loop burns CPU; <code>poll</code> timeouts sleep in the kernel — prefer the latter (§4).</li>
 </ul>
 <h2 id="bridge-from-68"><a class="header" href="#bridge-from-68">Bridge from 6.8</a></h2>
-<p>6.8’s channel, like 6.3’s stream, blocked silently in every experiment so far — acceptable when the peer is your own forked child on a schedule. The moment a peer is a stranger, “blocks forever” becomes a vulnerability class. This short lesson is the extra Part 6 slot the index reserves for exactly that bridge: what to do when there is (yet) nothing to read, in all four dialects, with the error discipline that keeps “nothing yet” from masquerading as “broken”.</p>
+<p>6.8’s channel, like 6.3’s stream, blocked silently in every experiment so far — acceptable when the peer is your own forked child on a schedule. The moment a peer is a stranger, “blocks forever” becomes a vulnerability class.</p>
+<p>This short lesson is the extra Part 6 slot the index reserves for exactly that bridge: what to do when there is (yet) nothing to read, in all four dialects, with the error discipline that keeps “nothing yet” from masquerading as “broken”.</p>
 <h2 id="1-dialect-one-o_nonblock-on-the-descriptor"><a class="header" href="#1-dialect-one-o_nonblock-on-the-descriptor">1. Dialect one: <code>O_NONBLOCK</code> on the descriptor</a></h2>
 <p>Fact-checked against the <code>fcntl(2)</code>/<code>socket(7)</code> family:</p>
 <pre><code class="language-c">int flags = fcntl(fd, F_GETFL, 0);
@@ -225,7 +232,8 @@ ssize_t n = recv(fd, buf, sizeof(buf), 0);   /* -1/EAGAIN after ~20 ms */
 <li>Timeout expiry reports <code>EAGAIN</code>/<code>EWOULDBLOCK</code> — the same code as nonblocking emptiness. Distinguishing “timed out” from “would block” at the call site is impossible and unnecessary: both mean “no progress this call”.</li>
 </ul>
 <h2 id="4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning"><a class="header" href="#4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning">4. Dialect four: <code>poll</code> with a timeout (and the busy-wait warning)</a></h2>
-<p>6.7’s <code>wait_readable(fd, 0)</code> is dialect zero-cost: <code>poll(…, 0)</code> asks “right now?” and answers <code>0</code> (not ready) with the kernel having done a nonblocking scan. With a budget it becomes the <em>sleeping</em> form of waiting: the thread blocks in the kernel until readiness or expiry. Prefer this over <code>while</code>+<code>sleep</code> polling loops, which burn scheduler quanta and add latency jitter; prefer dialects one/two when you genuinely cannot sleep (event loops that must drain, §2 of 6.7).</p>
+<p>6.7’s <code>wait_readable(fd, 0)</code> is dialect zero-cost: <code>poll(…, 0)</code> asks “right now?” and answers <code>0</code> (not ready) with the kernel having done a nonblocking scan. With a budget it becomes the <em>sleeping</em> form of waiting: the thread blocks in the kernel until readiness or expiry.</p>
+<p>Prefer this over <code>while</code>+<code>sleep</code> polling loops, which burn scheduler quanta and add latency jitter; prefer dialects one/two when you genuinely cannot sleep (event loops that must drain, §2 of 6.7).</p>
 <p>A decision table for working code:</p>
 <div class="table-wrapper">
 <table>
@@ -297,7 +305,8 @@ setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &amp;tv, sizeof(tv));
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>One <code>AF_UNIX</code> socketpair, four patience tests, zero timing assertions: <code>O_NONBLOCK</code> recv on empty (and again once data arrives), flag restored, <code>MSG_DONTWAIT</code> recv on empty, <code>SO_RCVTIMEO</code> (20 ms) recv on empty with set/get success, and <code>poll(fd,1,0)</code> on empty. Only return values and error codes are asserted — budgets expiring is the <em>expected</em> outcome on a quiet socket, so reruns are identical regardless of scheduler jitter. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan.</p>
+<p>One <code>AF_UNIX</code> socketpair, four patience tests, zero timing assertions: <code>O_NONBLOCK</code> recv on empty (and again once data arrives), flag restored, <code>MSG_DONTWAIT</code> recv on empty, <code>SO_RCVTIMEO</code> (20 ms) recv on empty with set/get success, and <code>poll(fd,1,0)</code> on empty.</p>
+<p>Only return values and error codes are asserted — budgets expiring is the <em>expected</em> outcome on a quiet socket, so reruns are identical regardless of scheduler jitter. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.9: timeouts and nonblocking miniature on a socketpair.
    Four ways to say "nothing yet", one outcome each:
@@ -465,7 +474,8 @@ part6.9 checks=6 failed=0
 <li>Forgetting the flag is per-description: dup’ed fds share <code>O_NONBLOCK</code>; a helper that toggles it may surprise its caller (the experiment restores it explicitly).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This lesson is a component of 6.13’s hardening story: header-read timeouts (<code>SO_RCVTIMEO</code> per recv), accept-loop wakeup budgets (<code>poll</code> 50 ms in 6.13’s shutdown loop), and any future event-loop drain (6.7) all spend its dialects. The policy point to carry forward: <em>every</em> network wait in a server gets a budget and a named consequence for expiry — a timeout you cannot describe is a hang you have not met yet.</p>
+<p>This lesson is a component of 6.13’s hardening story: header-read timeouts (<code>SO_RCVTIMEO</code> per recv), accept-loop wakeup budgets (<code>poll</code> 50 ms in 6.13’s shutdown loop), and any future event-loop drain (6.7) all spend its dialects.</p>
+<p>The policy point to carry forward: <em>every</em> network wait in a server gets a budget and a named consequence for expiry — a timeout you cannot describe is a hang you have not met yet.</p>
 <h2 id="production-readiness-checklist--a-budget-on-every-wait"><a class="header" href="#production-readiness-checklist--a-budget-on-every-wait">Production readiness checklist — a budget on every wait</a></h2>
 <p>The <code>## Production notes</code> above state the policy; this adds the inventory, the zero-value trap, and the deadline arithmetic that keep one slow-timer trickle from defeating per-call timeouts.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -498,12 +508,12 @@ part6.9 checks=6 failed=0
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
 <p>Timeout <em>values</em> are config and roll back independently of the binary — but never as a half-applied envelope: a timeout set is shipped, reviewed, and rolled back as one versioned set (accept tick included). Nonblocking-mode switches go through the 6.7 seam flag so rollback does not rewrite call sites.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) name the four dialects and the scope of each; (2) predict the empty-socket result of each; (3) explain why <code>EAGAIN</code> and timeout expiry are indistinguishable — and fine; (4) justify positivity-over-equality for <code>SO_RCVTIMEO</code> read-back; (5) name the three Windows deltas (<code>FIONBIO</code>, <code>DWORD</code> timeouts, no <code>MSG_DONTWAIT</code>). If (4) is fuzzy, §3 is mandatory rereading.</p>
+<p>Before moving on, you should be able to: (1) name the four dialects and the scope of each; (2) predict the empty-socket result of each; (3) explain why <code>EAGAIN</code> and timeout expiry are indistinguishable — and fine; (4) justify positivity-over-equality for <code>SO_RCVTIMEO</code> read-back; (5) name the three Windows deltas (<code>FIONBIO</code>, <code>DWORD</code> timeouts, no <code>MSG_DONTWAIT</code>).</p>
+<p>If (4) is fuzzy, §3 is mandatory rereading.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.9: Timeouts &amp; nonblocking (extra) — four dialects of “not yet”.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -556,6 +566,7 @@ part6.9 checks=6 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

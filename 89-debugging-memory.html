@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 3.6 Debugging Memory (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 3 · Lesson 3.6 · Stop 28 of 169 · <a href="88-inspecting-memory.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="90-threads-create-join.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:17%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>3.1–3.5 built memory correctly and learned to look at it. This lesson is for when it breaks anyway — and memory bugs break <em>loudly but dishonestly</em>: the overflow writes silently for a thousand instructions, then an innocent allocation aborts with “heap corrupted”, or a use-after-free reads plausible stale bytes until the worst possible moment. Debugging memory is therefore never “attach and stare”; it is layering detectors that convert silent corruption into a named, located failure: compiler warnings and stack canaries at build time, guard/canary/poison bookkeeping in your own allocator, and — the professional default — AddressSanitizer (ASan) plus UndefinedBehaviorSanitizer (UBSan) binaries in CI, with Valgrind, glibc’s <code>MALLOC_PERTURB_</code> fill patterns, Electric Fence-style page-per-allocation allocators, and Windows PageHeap as the heavy artillery.</p>
+<p>3.1–3.5 built memory correctly and learned to look at it. This lesson is for when it breaks anyway — and memory bugs break <em>loudly but dishonestly</em>: the overflow writes silently for a thousand instructions, then an innocent allocation aborts with “heap corrupted”, or a use-after-free reads plausible stale bytes until the worst possible moment.</p>
+<p>Debugging memory is therefore never “attach and stare”; it is layering detectors that convert silent corruption into a named, located failure: compiler warnings and stack canaries at build time, guard/canary/poison bookkeeping in your own allocator, and — the professional default — AddressSanitizer (ASan) plus UndefinedBehaviorSanitizer (UBSan) binaries in CI, with Valgrind, glibc’s <code>MALLOC_PERTURB_</code> fill patterns, Electric Fence-style page-per-allocation allocators, and Windows PageHeap as the heavy artillery.</p>
 <p>The experiment demonstrates the <em>ideas</em> of every homemade detector without committing any actual undefined behaviour (so the sanitised build stays clean): a registry allocator that counts live blocks 3→2→0, poisons freed bytes with <code>0xDD</code> and verifies the poison, refuses a double free by lookup, and answers “is this pointer still live?” without touching the dead pointee; head/tail canaries that detect a one-byte overflow and underflow we inflict <em>inside our own backing allocation</em> and then repair; a nibble-exact hex formatter — the primitive inside every hex dump you will ever read in a debugger; and a forked child whose <code>SIGSEGV</code> death the parent harvests with Part 2’s <code>wait</code> macros, the exact shape of a crash handler. The labs then remove the training wheels: real overflows, real double frees, real cores — in throwaway builds, where they belong.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
@@ -197,7 +202,8 @@
 <li><strong>PageHeap</strong>: Windows Verifier’s page-per-allocation allocator — in full-page mode every heap block lands at a page end before a no-access guard page.</li>
 </ul>
 <h2 id="bridge-from-35"><a class="header" href="#bridge-from-35">Bridge from 3.5</a></h2>
-<p>3.5 taught you to read your own process while it is alive: maps, counters, <code>/proc/self/mem</code>. Debugging is the same reading under adversarial conditions — the process is lying about its objects (freed but referenced, overflowed but plausible), and the reader may be a debugger after death rather than the process itself. Everything in 3.5 (maps grammar, <code>VmRSS</code>, self-memory) reappears here as post-mortem evidence; everything detected here is a violation of a 3.1–3.4 contract. Part 9 turns these one-off skills into <code>gdb</code>/<code>lldb</code>/<code>strace</code> workflows; this lesson is the memory-specific core they stand on.</p>
+<p>3.5 taught you to read your own process while it is alive: maps, counters, <code>/proc/self/mem</code>. Debugging is the same reading under adversarial conditions — the process is lying about its objects (freed but referenced, overflowed but plausible), and the reader may be a debugger after death rather than the process itself.</p>
+<p>Everything in 3.5 (maps grammar, <code>VmRSS</code>, self-memory) reappears here as post-mortem evidence; everything detected here is a violation of a 3.1–3.4 contract. Part 9 turns these one-off skills into <code>gdb</code>/<code>lldb</code>/<code>strace</code> workflows; this lesson is the memory-specific core they stand on.</p>
 <h2 id="1-the-homemade-layer-registry-canaries-poison"><a class="header" href="#1-the-homemade-layer-registry-canaries-poison">1. The homemade layer: registry, canaries, poison</a></h2>
 <p>The experiment’s <code>dbg_alloc</code> wraps every block as <code>[16B head canary][user][16B tail canary]</code> inside one <code>malloc</code>, registers <code>{user,size,live,seq}</code> in a fixed table, and returns the user pointer. Four detectors fall out:</p>
 <ul>
@@ -222,7 +228,8 @@
 </tbody>
 </table>
 </div>
-<p>Workflow rules that make these tools earn their keep: build a <em>separate</em> sanitised binary (<code>-fsanitize=address,undefined -fno-omit-frame-pointer -g</code>), run the whole test suite under it in CI with <code>halt_on_error</code> semantics and a symboliser (<code>llvm-symbolizer</code>/<code>addr2line</code>), and never ship it — quarantine alone can multiply resident memory. The book’s experiments compile under both flag sets precisely so that <em>correct</em> code is proven clean; §Break-it is where you point the same flags at code you <em>know</em> is wrong, in a throwaway tree.</p>
+<p>Workflow rules that make these tools earn their keep: build a <em>separate</em> sanitised binary (<code>-fsanitize=address,undefined -fno-omit-frame-pointer -g</code>), run the whole test suite under it in CI with <code>halt_on_error</code> semantics and a symboliser (<code>llvm-symbolizer</code>/<code>addr2line</code>), and never ship it — quarantine alone can multiply resident memory.</p>
+<p>The book’s experiments compile under both flag sets precisely so that <em>correct</em> code is proven clean; §Break-it is where you point the same flags at code you <em>know</em> is wrong, in a throwaway tree.</p>
 <h2 id="3-the-crash-layer-signals-cores-and-harvested-deaths"><a class="header" href="#3-the-crash-layer-signals-cores-and-harvested-deaths">3. The crash layer: signals, cores, and harvested deaths</a></h2>
 <p>Act F forks a child, restores <code>SIG_DFL</code> for <code>SIGSEGV</code>, raises it, and the parent proves <code>WIFSIGNALED &amp;&amp; WTERMSIG == SIGSEGV</code> — the 2.4/2.5 macros as a <em>detector</em>. In production the roles invert: your process dies, and the harvesters are the kernel core handler, a supervisor, or a crash-reporting library. The professional kit:</p>
 <ul>
@@ -232,7 +239,8 @@
 </ul>
 <p>Deliberate-fault hygiene from the experiment: the child <em>raises</em> rather than dereferences null, because UBSan would (correctly) report the dereference as UB in the parent build and pollute a clean run. Real fault sites belong in lab builds (§Break-it), where the report is the point.</p>
 <h2 id="4-hex-dumps-reading-raw-bytes-like-a-profiler"><a class="header" href="#4-hex-dumps-reading-raw-bytes-like-a-profiler">4. Hex dumps: reading raw bytes like a profiler</a></h2>
-<p>Every debugger’s memory window is Act D industrialised: bytes → two hex chars per byte, grouped, with an ASCII column. The primitive is <code>format_byte_hex</code> (nibble split, lowercase table — exact for <code>00/ab/ff/5a</code>). Reading skill built on it: recognise magic/sentinels (<code>0xDD</code> poison, <code>0xDEADBEEF</code> test pattern, glibc chunk size-fields in the low bits), spot the overflow <em>direction</em> (valid data continuing past your logical end into the canary is an overflow; garbage <em>before</em> your buffer is an underflow), and compare expected-vs-actual at an <em>offset</em> (<code>offsetof</code>, 3.5) rather than eyeballing dumps. <code>xxd</code>, <code>od -Ax -tx1z</code>, <code>gdb: x/16xb</code>, <code>lldb: memory read</code> are the same formatter with different furniture.</p>
+<p>Every debugger’s memory window is Act D industrialised: bytes → two hex chars per byte, grouped, with an ASCII column. The primitive is <code>format_byte_hex</code> (nibble split, lowercase table — exact for <code>00/ab/ff/5a</code>).</p>
+<p>Reading skill built on it: recognise magic/sentinels (<code>0xDD</code> poison, <code>0xDEADBEEF</code> test pattern, glibc chunk size-fields in the low bits), spot the overflow <em>direction</em> (valid data continuing past your logical end into the canary is an overflow; garbage <em>before</em> your buffer is an underflow), and compare expected-vs-actual at an <em>offset</em> (<code>offsetof</code>, 3.5) rather than eyeballing dumps. <code>xxd</code>, <code>od -Ax -tx1z</code>, <code>gdb: x/16xb</code>, <code>lldb: memory read</code> are the same formatter with different furniture.</p>
 <h2 id="5-the-windows-twin-pageheap-debug-heaps-and-structured-exceptions"><a class="header" href="#5-the-windows-twin-pageheap-debug-heaps-and-structured-exceptions">5. The Windows twin: PageHeap, debug heaps, and structured exceptions</a></h2>
 <div class="table-wrapper">
 <table>
@@ -249,7 +257,9 @@
 </tbody>
 </table>
 </div>
-<p>PageHeap deserves the emphasis: in <em>full-page</em> verification it converts a forward heap overflow into the guard page into an immediate access violation at the exact store instruction — the debugger lands on the offending line with locals intact (standard verification instead writes fill patterns checked at free time, and strides jumping the guard page, or stack/global overflows, are outside it). It is slow (page per block) and is therefore a <em>diagnostic configuration</em> (<code>gflags /p /enable &lt;exe&gt; /full</code> for full-page mode; plain <code>gflags /p /enable &lt;exe&gt;</code> is standard mode only), the Windows twin of “run the test suite under ASan”, not a shipping mode. The WinDbg extensions (<code>!heap</code>, <code>!address</code>, <code>!analyze -v</code>) are 3.5’s maps walk with symbols attached.</p>
+<p>PageHeap deserves the emphasis: in <em>full-page</em> verification it converts a forward heap overflow into the guard page into an immediate access violation at the exact store instruction — the debugger lands on the offending line with locals intact (standard verification instead writes fill patterns checked at free time, and strides jumping the guard page, or stack/global overflows, are outside it).</p>
+<p>It is slow (page per block) and is therefore a <em>diagnostic configuration</em> (<code>gflags /p /enable &lt;exe&gt; /full</code> for full-page mode; plain <code>gflags /p /enable &lt;exe&gt;</code> is standard mode only), the Windows twin of “run the test suite under ASan”, not a shipping mode.</p>
+<p>The WinDbg extensions (<code>!heap</code>, <code>!address</code>, <code>!analyze -v</code>) are 3.5’s maps walk with symbols attached.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--canary-bracketed-allocation-homemade-detector-shape"><a class="header" href="#card-1--canary-bracketed-allocation-homemade-detector-shape">Card 1 — canary-bracketed allocation (homemade detector shape)</a></h3>
 <pre><code class="language-c">unsigned char *raw = malloc(size + 2*16);
@@ -571,7 +581,9 @@ part3.6 checks=7 failed=0
 <li><strong>Shipping the detectors.</strong> ASan/PageHeap/debug-CRT fills cost multiples in time and memory and change failure modes (lab 2’s deterministic aborts become production outages); CI and QA configs yes, production no — production gets <code>-fstack-protector-strong</code>/<code>/GS</code>, hardened allocators (Part 11), and crash reporting.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) runs the full §2 battery in CI (ASan+UBSan+LSan on the suite, <code>detect_stack_use_after_return=1</code> on parser tests, MSan nightly where the libc allows) and ships only <code>-fstack-protector-strong</code> + Part 11’s hardened allocator with canary options off by default. Its crash pipeline is §3 industrialised: <code>sigaction</code> capture (<code>si_addr</code>, map classification per 3.5, <code>backtrace_symbols_fd</code> to a preallocated pipe), core/minidump upload matched to build-id/PDB, automated re-symbolisation. TailForge’s allocator work (11.6) subsumes §1: debug builds get registry+canary+poison in <em>every</em> allocation, release builds keep canaries only around arena metadata — the homemade layer, productionised, with ASan as the independent witness in tests.</p>
+<p>ForgeServe (Part 6) runs the full §2 battery in CI (ASan+UBSan+LSan on the suite, <code>detect_stack_use_after_return=1</code> on parser tests, MSan nightly where the libc allows) and ships only <code>-fstack-protector-strong</code> + Part 11’s hardened allocator with canary options off by default.</p>
+<p>Its crash pipeline is §3 industrialised: <code>sigaction</code> capture (<code>si_addr</code>, map classification per 3.5, <code>backtrace_symbols_fd</code> to a preallocated pipe), core/minidump upload matched to build-id/PDB, automated re-symbolisation.</p>
+<p>TailForge’s allocator work (11.6) subsumes §1: debug builds get registry+canary+poison in <em>every</em> allocation, release builds keep canaries only around arena metadata — the homemade layer, productionised, with ASan as the independent witness in tests.</p>
 <h2 id="production-readiness-checklist--the-sanitiser-battery-cores-and-handler-safety-as-release-gates"><a class="header" href="#production-readiness-checklist--the-sanitiser-battery-cores-and-handler-safety-as-release-gates">Production readiness checklist — the sanitiser battery, cores, and handler safety as release gates</a></h2>
 <p>§1–§3 built the detectors; this gate is the standing requirement that they run, that their reports
 are reproducible, and that the crash path itself obeys 2.5’s rule: handlers may only do
@@ -684,7 +696,6 @@ mappings); handler-safety audit if the capture itself re-faulted.</li>
 <ul>
 <li><input disabled="" type="checkbox"> 3.6: Debugging memory — canaries, poison, registries, sanitizers, cores, and the crash-report discipline.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -737,6 +748,7 @@ mappings); handler-safety audit if the capture itself re-faulted.</li>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

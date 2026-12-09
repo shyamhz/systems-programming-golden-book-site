@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--181-project-manifest--templates-the-build-model--manifest-design-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-18--buildforge-c-project-manager-library-manager--build-system--181-project-manifest--templates-the-build-model--manifest-design-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 18 · Lesson 18.1 · Stop 140 of 169 · <a href="32-tailscript-a-minilang-for-tailforge.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="34-project-manager-cli.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:83%"></span></div>
+
 <p><strong>Prerequisites:</strong> 17.15 config-format parsing (key = value, trim, <code>#</code> comments, full-line and inline) · 17.2 slices · 17.12 diagnostics · 17.13 symbol lifetimes.</p>
 <p><strong>New words in this lesson</strong> — <em>manifest</em> (the text file describing a project) · <em>model</em> (the in-memory structs the manifest becomes) · <em>target</em> (one thing to build: an executable or a library) · <em>section</em> (<code>[target:name]</code> header) · <em>golden text</em> (expected printed output compared byte-for-byte in tests, 18.9) · <em>template</em> (a named starter manifest text with <code>{project}</code>-style placeholders; rendering substitutes known placeholders to produce a concrete manifest — an unknown placeholder is an error, never left in the output) · <em>schema</em> (the manifest format version field, <code>schema = 1</code> in this lesson; unknown or newer values are errors).</p>
 <p><strong>Bridge:</strong> Part 17 taught you to parse text into structures. BuildForge — the first final big project — needs exactly that: a build <em>model</em> parsed from a <em>manifest</em>. Everything later (native engine 18.5, CMake/Make export 18.6, import 18.7) reads this one model, so designing it well now pays off ten times.</p>
@@ -206,7 +210,8 @@ sources = main.c util.c
 </li>
 </ul>
 <h2 id="2-defaults-overrides-and-validation"><a class="header" href="#2-defaults-overrides-and-validation">2. Defaults, overrides, and validation</a></h2>
-<p>A new <code>[target:name]</code> section defaults <code>type</code> to <code>exe</code> (slice onto the literal <code>"exe"</code>); an explicit <code>type = lib</code> overrides it. Validation is fused into parsing with 17.12-style counted diagnostics: duplicate target is an <em>error</em> (and re-selects the existing target, so later keys land there — watch the bad manifest below), a type other than <code>exe</code>/<code>lib</code> is an <em>error</em>, an unknown key is an <em>error</em> (a typo must not silently become a different build), a malformed or empty-named section header is an <em>error</em>, a line with no <code>=</code> is an <em>error</em>, an unsupported <code>schema</code>/<code>version</code> value is an <em>error</em>, an unsafe source/dep path (absolute, drive-letter, backslash, or any <code>..</code> component) is an <em>error</em> and the item is not stored, and item overflow past a fixed cap is a counted <em>error</em> naming the cap, never a silent drop. Repeated non-<code>type</code> keys and empty values are <em>warnings</em> (last value wins — see the Function cards). Errors and warnings are counted, so callers decide: refuse to build on any error, proceed-with-warnings otherwise.</p>
+<p>A new <code>[target:name]</code> section defaults <code>type</code> to <code>exe</code> (slice onto the literal <code>"exe"</code>); an explicit <code>type = lib</code> overrides it.</p>
+<p>Validation is fused into parsing with 17.12-style counted diagnostics: duplicate target is an <em>error</em> (and re-selects the existing target, so later keys land there — watch the bad manifest below), a type other than <code>exe</code>/<code>lib</code> is an <em>error</em>, an unknown key is an <em>error</em> (a typo must not silently become a different build), a malformed or empty-named section header is an <em>error</em>, a line with no <code>=</code> is an <em>error</em>, an unsupported <code>schema</code>/<code>version</code> value is an <em>error</em>, an unsafe source/dep path (absolute, drive-letter, backslash, or any <code>..</code> component) is an <em>error</em> and the item is not stored, and item overflow past a fixed cap is a counted <em>error</em> naming the cap, never a silent drop. Repeated non-<code>type</code> keys and empty values are <em>warnings</em> (last value wins — see the Function cards). Errors and warnings are counted, so callers decide: refuse to build on any error, proceed-with-warnings otherwise.</p>
 <h2 id="3-deterministic-printing--testable-model"><a class="header" href="#3-deterministic-printing--testable-model">3. Deterministic printing = testable model</a></h2>
 <p><code>model_print</code> emits the project line (including <code>schema=</code>), then targets in manifest order, items space-joined inside brackets, ending with the counters. Same manifest in → same text out, always. That boring determinism is what makes golden-file round-trip tests possible in 18.9: parse a manifest, print the model, compare bytes.</p>
 <h2 id="4-function-cards"><a class="header" href="#4-function-cards">4. Function cards</a></h2>
@@ -648,7 +653,6 @@ editing projects already generated.</p>
 <li><strong>Your turn:</strong> add a <code>defines</code> target key (like flags, but semantically -D macros) end-to-end: parse it, store it, print it in model_print between deps and flags. Predict the new golden line for a target with <code>defines = DEBUG FOO</code> before running.</li>
 </ol>
 <hr>
-<p>|—|—|—|</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 18.1 done — I can design a build model and parse its manifest</li>
@@ -705,6 +709,7 @@ editing projects already generated.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

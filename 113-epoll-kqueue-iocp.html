@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.7 epoll/kqueue/IOCP (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.7 · Stop 52 of 169 · <a href="112-server-patterns.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="114-unix-sockets.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:31%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>6.6’s iterative loop blocked in <code>recv</code>, and its children cost a process or thread each. Readiness notification dissolves both costs: register the sockets you care about with the kernel once, then sleep in one call (<code>epoll_wait</code>, <code>kevent</code>, <code>poll</code>) until <em>something</em> is readable, and service only what woke you. Linux’s <code>epoll</code>, the BSDs’/macOS’s <code>kqueue</code>, and Windows’ IOCP are three answers to that one need — two are readiness (reactor) APIs, one is a completion (proactor) API — and this lesson proves the reactor shape with a single portable <code>wait_readable</code> wrapper whose Linux branch is real <code>epoll</code> and whose fallback is <code>poll</code>.</p>
+<p>6.6’s iterative loop blocked in <code>recv</code>, and its children cost a process or thread each. Readiness notification dissolves both costs: register the sockets you care about with the kernel once, then sleep in one call (<code>epoll_wait</code>, <code>kevent</code>, <code>poll</code>) until <em>something</em> is readable, and service only what woke you.</p>
+<p>Linux’s <code>epoll</code>, the BSDs’/macOS’s <code>kqueue</code>, and Windows’ IOCP are three answers to that one need — two are readiness (reactor) APIs, one is a completion (proactor) API — and this lesson proves the reactor shape with a single portable <code>wait_readable</code> wrapper whose Linux branch is real <code>epoll</code> and whose fallback is <code>poll</code>.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.6: the accept loop whose blocking behaviour this lesson removes; the backlog queue is what a readable listener means.</li>
@@ -195,7 +200,9 @@
 <li><strong>Completion port</strong>: an IOCP queue of finished overlapped operations, drained by worker threads.</li>
 </ul>
 <h2 id="bridge-from-66"><a class="header" href="#bridge-from-66">Bridge from 6.6</a></h2>
-<p>6.6 ended with a choice among schedulers for blocking handlers. Readiness asks a different question: why block at all, per connection, when one wait can watch the listener and every client at once? The experiment is deliberately one-process and single-threaded — connect, observe the listener become readable, accept, time out cleanly on an empty socket, send, observe readability, receive — the exact rhythm an event loop (Part 14) repeats forever. ForgeServe’s shipped core (6.12) keeps threaded workers; this lesson is the map of the road it does not take, and of everything Part 14 builds on.</p>
+<p>6.6 ended with a choice among schedulers for blocking handlers. Readiness asks a different question: why block at all, per connection, when one wait can watch the listener and every client at once?</p>
+<p>The experiment is deliberately one-process and single-threaded — connect, observe the listener become readable, accept, time out cleanly on an empty socket, send, observe readability, receive — the exact rhythm an event loop (Part 14) repeats forever.</p>
+<p>ForgeServe’s shipped core (6.12) keeps threaded workers; this lesson is the map of the road it does not take, and of everything Part 14 builds on.</p>
 <h2 id="1-epoll-one-instance-many-watched-fds-linux"><a class="header" href="#1-epoll-one-instance-many-watched-fds-linux">1. epoll: one instance, many watched fds (Linux)</a></h2>
 <p>Fact-checked against <code>epoll(7)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;sys/epoll.h&gt;
@@ -305,7 +312,8 @@ kevent(kq, NULL, 0, &amp;kev, 1, &amp;timeout);    /* eventlist only: wait */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>One process plays listener, client and server: bind/listen on an ephemeral loopback port, <code>connect</code> (handshake lands in the backlog), assert the <em>listener</em> reports readable; <code>accept</code>; assert an empty connection times out on a 20 ms wait; <code>send</code> ten bytes; assert readability and receive all ten. On Linux the mechanism line reports <code>epoll</code>; the <code>poll</code> fallback produces the same lines elsewhere except the <code>mechanism=</code> line. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>One process plays listener, client and server: bind/listen on an ephemeral loopback port, <code>connect</code> (handshake lands in the backlog), assert the <em>listener</em> reports readable; <code>accept</code>; assert an empty connection times out on a 20 ms wait; <code>send</code> ten bytes; assert readability and receive all ten.</p>
+<p>On Linux the mechanism line reports <code>epoll</code>; the <code>poll</code> fallback produces the same lines elsewhere except the <code>mechanism=</code> line. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.7: readiness miniature, one process.
    wait_readable() hides epoll (Linux) behind poll() elsewhere:
@@ -494,7 +502,8 @@ part6.7 checks=5 failed=0
 <li>Assuming Windows has epoll’s LT/ET vocabulary: IOCP is a different model (§3); port the <em>state machine</em>, not the calls.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s core (6.12) deliberately stays with accept-loop + thread pool — simpler lifecycle, bounded envelope, and 6.13’s timeouts make blocking workers safe. This lesson is the map for scaling beyond it: Part 14 rebuilds the same server shape on epoll/kqueue (and the IOCP proactor on Windows), reusing 6.3 framing, 6.6 pool reasoning and 6.13 limits wholesale. The readiness call changes; the discipline does not.</p>
+<p>ForgeServe’s core (6.12) deliberately stays with accept-loop + thread pool — simpler lifecycle, bounded envelope, and 6.13’s timeouts make blocking workers safe.</p>
+<p>This lesson is the map for scaling beyond it: Part 14 rebuilds the same server shape on epoll/kqueue (and the IOCP proactor on Windows), reusing 6.3 framing, 6.6 pool reasoning and 6.13 limits wholesale. The readiness call changes; the discipline does not.</p>
 <h2 id="production-readiness-checklist--event-loop-readiness-discipline-epollkqueueiocp"><a class="header" href="#production-readiness-checklist--event-loop-readiness-discipline-epollkqueueiocp">Production readiness checklist — event-loop readiness discipline (epoll/kqueue/IOCP)</a></h2>
 <p>The <code>## Production notes</code> above defer ForgeServe’s core to threads and point here for scale-out; this adds the gates without which a reactor stalls silently: edge discipline, fairness caps, and hangup handling.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -527,12 +536,12 @@ part6.7 checks=5 failed=0
 <h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
 <p>Keep the portable seam (<code>wait_readable</code> and its platform twins) so rollback swaps the wait mechanism without touching framing, timeouts, or limits (6.13 travels unchanged, per the notes above). At restart: stop accepting, set the shutdown flag the tick observes, drain or time out registered fds, deregister, close. The events-per-batch cap is config — version it with the binary.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain what a readable listener asserts about the backlog; (2) distinguish LT from ET and state ET’s drain obligation; (3) contrast reactor registration/wait in epoll vs kqueue; (4) describe IOCP’s completion inversion and its buffer-lifetime consequence; (5) say why the miniature’s per-call epoll instance must not become production style. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) explain what a readable listener asserts about the backlog; (2) distinguish LT from ET and state ET’s drain obligation; (3) contrast reactor registration/wait in epoll vs kqueue; (4) describe IOCP’s completion inversion and its buffer-lifetime consequence; (5) say why the miniature’s per-call epoll instance must not become production style.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 6.7: epoll/kqueue/IOCP — readiness waits, completions finish.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -585,6 +594,7 @@ part6.7 checks=5 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

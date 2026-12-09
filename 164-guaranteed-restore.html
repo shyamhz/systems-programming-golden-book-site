@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 13.4 Guaranteed Terminal Restore (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 13 · Lesson 13.4 · Stop 102 of 169 · <a href="163-ansi-resize.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="165-portable-backend.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:60%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>13.1 saved the terminal’s settings and promised to put them back “at the end”. Programs do not have one end: they have an end per error path, per signal, per <code>exit()</code> buried in a helper. This lesson turns restore into a <strong>guard</strong> — a struct that owns the saved <code>termios</code>, the fd, and an <code>active</code> flag — and wires it to every exit avenue a C program has: explicit restore, early return, <code>atexit</code>, and a fatal-signal handler. The proof is adversarial: forked children set raw mode and die by <code>exit(0)</code> and by <code>SIGTERM</code>, and the <em>parent</em> then <code>memcmp</code>s the pty slave against the original. If restore were merely intended, the parent would catch it.</p>
+<p>13.1 saved the terminal’s settings and promised to put them back “at the end”. Programs do not have one end: they have an end per error path, per signal, per <code>exit()</code> buried in a helper.</p>
+<p>This lesson turns restore into a <strong>guard</strong> — a struct that owns the saved <code>termios</code>, the fd, and an <code>active</code> flag — and wires it to every exit avenue a C program has: explicit restore, early return, <code>atexit</code>, and a fatal-signal handler.</p>
+<p>The proof is adversarial: forked children set raw mode and die by <code>exit(0)</code> and by <code>SIGTERM</code>, and the <em>parent</em> then <code>memcmp</code>s the pty slave against the original. If restore were merely intended, the parent would catch it.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 13.1: save/raw/restore happy path, <code>TCSANOW</code>, and the <code>memset</code>-before-<code>tcgetattr</code> comparison rule.</li>
@@ -192,7 +198,8 @@
 <li><strong>Idempotent restore</strong>: the second call is a no-op because <code>active</code> was cleared by the first.</li>
 </ul>
 <h2 id="bridge-from-131"><a class="header" href="#bridge-from-131">Bridge from 13.1</a></h2>
-<p>13.1’s restore sat on the last line of <code>main</code>, reachable only by falling off the happy path. Real TUIs have dozens of exits: allocation failure mid-frame, a log file that will not open, Ctrl-C at any moment. “Restore at the end” is therefore not a line of code but a <em>discipline</em>: every path out of raw mode passes through the guard. This lesson builds that discipline and then tries to break it with real process deaths.</p>
+<p>13.1’s restore sat on the last line of <code>main</code>, reachable only by falling off the happy path. Real TUIs have dozens of exits: allocation failure mid-frame, a log file that will not open, Ctrl-C at any moment. “Restore at the end” is therefore not a line of code but a <em>discipline</em>: every path out of raw mode passes through the guard.</p>
+<p>This lesson builds that discipline and then tries to break it with real process deaths.</p>
 <h2 id="1-the-guard-struct-save-once-restore-idempotently"><a class="header" href="#1-the-guard-struct-save-once-restore-idempotently">1. The guard struct: save once, restore idempotently</a></h2>
 <pre><code class="language-c">struct Guard { int fd; struct termios orig; int active; };
 static int guard_restore(struct Guard *g)
@@ -203,9 +210,11 @@ static int guard_restore(struct Guard *g)
     return 0;
 }
 </code></pre>
-<p>Ordering rules that make it a contract rather than a hope: (a) <code>tcgetattr</code> into <code>orig</code> <em>before</em> the first raw <code>tcsetattr</code>; (b) <code>active=1</code> set <em>with</em> entering raw mode, so any exit after that point restores; (c) every exit path — success, early <code>return</code>, <code>goto fail</code> in older C style — calls <code>guard_restore</code> (lab 1 shows the single-cleanup-label shape). The experiment’s act C is a deliberately failing helper: <code>work_then_fail</code> sets raw, “fails”, restores, returns -1 — and the caller verifies the slave is already original <em>and</em> <code>active==0</code> before doing anything else.</p>
+<p>Ordering rules that make it a contract rather than a hope: (a) <code>tcgetattr</code> into <code>orig</code> <em>before</em> the first raw <code>tcsetattr</code>; (b) <code>active=1</code> set <em>with</em> entering raw mode, so any exit after that point restores; (c) every exit path — success, early <code>return</code>, <code>goto fail</code> in older C style — calls <code>guard_restore</code> (lab 1 shows the single-cleanup-label shape).</p>
+<p>The experiment’s act C is a deliberately failing helper: <code>work_then_fail</code> sets raw, “fails”, restores, returns -1 — and the caller verifies the slave is already original <em>and</em> <code>active==0</code> before doing anything else.</p>
 <h2 id="2-atexit-the-normal-death-safety-net"><a class="header" href="#2-atexit-the-normal-death-safety-net">2. <code>atexit</code>: the normal-death safety net</a></h2>
-<p><code>atexit(guard_atexit)</code> runs the guard on <code>exit()</code> and on return from <code>main</code>, in reverse registration order, <em>before</em> libc flushes stdio streams (<code>exit(3)</code>: atexit handlers run first, and only afterwards are all open stdio streams flushed and closed). It does <strong>not</strong> run on <code>_exit()</code>, on <code>abort()</code>, or when a fatal signal kills the process — those avenues need §3. Two corollaries: register <code>atexit</code> <em>after</em> the save (an <code>atexit</code> registered before <code>tcgetattr</code> would restore garbage on an early <code>exit</code>), and never register it twice for the same guard (a second handler is harmless here only because restore is idempotent — §1 pays off again).</p>
+<p><code>atexit(guard_atexit)</code> runs the guard on <code>exit()</code> and on return from <code>main</code>, in reverse registration order, <em>before</em> libc flushes stdio streams (<code>exit(3)</code>: atexit handlers run first, and only afterwards are all open stdio streams flushed and closed).</p>
+<p>It does <strong>not</strong> run on <code>_exit()</code>, on <code>abort()</code>, or when a fatal signal kills the process — those avenues need §3. Two corollaries: register <code>atexit</code> <em>after</em> the save (an <code>atexit</code> registered before <code>tcgetattr</code> would restore garbage on an early <code>exit</code>), and never register it twice for the same guard (a second handler is harmless here only because restore is idempotent — §1 pays off again).</p>
 <p>Act A of the experiment is the proof: the child sets raw, marks the guard active, registers <code>atexit</code>, signals readiness on a pipe, and calls <code>exit(0)</code>. The parent — whose own guard copy was never activated — waits, then <code>memcmp</code>s the slave: restored. Only the child’s <code>atexit</code> could have done it.</p>
 <h2 id="3-fatal-signals-handler-restores-then-_exit"><a class="header" href="#3-fatal-signals-handler-restores-then-_exit">3. Fatal signals: handler restores, then <code>_exit</code></a></h2>
 <p>Fact-checked against <code>signal-safety(7)</code>: <code>tcgetattr</code> and <code>tcsetattr</code> are on POSIX’s async-signal-safe function list (the list whose members may be called from a handler). That makes the miniature handler legal:</p>
@@ -218,9 +227,12 @@ static int guard_restore(struct Guard *g)
 </code></pre>
 <p>Why <code>_exit(42)</code> and not return? For a <em>fatal</em> disposition (SIGTERM/SIGINT/SIGHUP with default-kill intent — the handler shape below is prescribed for all three, but the experiment’s Act B installs and proves <strong>SIGTERM only</strong>; install the same handler for SIGINT/SIGHUP in production, they are not exercised here), returning from the handler would resume the interrupted code as if nothing happened — the classic “Ctrl-C ignored by accident” bug, worse with <code>SA_RESTART</code>. The handler-restore-then-<code>_exit</code> shape ends the process with the terminal repaid. The alternative shape — handler sets a <code>sig_atomic_t</code> flag, main loop notices, restores, exits normally — is better when there is state to flush (buffers, files): it trades immediacy for orderliness. 13.6’s loop uses the flag shape for SIGWINCH and Ctrl-C-as-data (§4 of 13.2: in raw mode Ctrl-C is a byte, not a signal at all — only <em>external</em> SIGINT/SIGTERM need handlers).</p>
 <p>Act B proves it under fire: child installs the handler, sets raw, announces ready, <code>raise(SIGTERM)</code>. Parent harvests exit status 42 (the handler’s <code>_exit</code>, not death-by-signal) and <code>memcmp</code>s the slave clean.</p>
-<p>Then the honest boundary, which this lesson states rather than hides: <strong><code>SIGKILL</code> and <code>SIGSTOP</code> cannot be caught.</strong> A <code>kill -9</code>ed TUI leaves the terminal raw and possibly mid-ANSI-frame. No in-process discipline fixes that; resilience lives outside (the shell’s <code>stty sane</code>, a <code>reset</code>, or the next program’s own save/restore hygiene). Lab 2 demonstrates the wreck so the boundary is felt, not just quoted.</p>
+<p>Then the honest boundary, which this lesson states rather than hides: <strong><code>SIGKILL</code> and <code>SIGSTOP</code> cannot be caught.</strong> A <code>kill -9</code>ed TUI leaves the terminal raw and possibly mid-ANSI-frame. No in-process discipline fixes that; resilience lives outside (the shell’s <code>stty sane</code>, a <code>reset</code>, or the next program’s own save/restore hygiene).</p>
+<p>Lab 2 demonstrates the wreck so the boundary is felt, not just quoted.</p>
 <h2 id="4-restoring-twice-restoring-after-restore-idempotence-as-a-feature"><a class="header" href="#4-restoring-twice-restoring-after-restore-idempotence-as-a-feature">4. Restoring twice, restoring after restore: idempotence as a feature</a></h2>
-<p>Multiple safety nets (early-return restore <em>and</em> <code>atexit</code> <em>and</em> handler) guarantee the guard fires more than once on some paths — normal exit after an explicit restore is the common case. Idempotence (§1) is what makes layering nets safe instead of racy: act D calls <code>guard_restore</code> on an already-restored guard and asserts <code>active==0</code> and the slave still original. The symmetric trap is restoring a <em>closed</em> fd or a guard whose <code>orig</code> was never saved (zeroed struct = raw-ish garbage). Discipline: <code>active</code> is set only between a successful save+raw-set and a restore; <code>fd</code> is validated when the guard is armed, not when it fires.</p>
+<p>Multiple safety nets (early-return restore <em>and</em> <code>atexit</code> <em>and</em> handler) guarantee the guard fires more than once on some paths — normal exit after an explicit restore is the common case.</p>
+<p>Idempotence (§1) is what makes layering nets safe instead of racy: act D calls <code>guard_restore</code> on an already-restored guard and asserts <code>active==0</code> and the slave still original. The symmetric trap is restoring a <em>closed</em> fd or a guard whose <code>orig</code> was never saved (zeroed struct = raw-ish garbage).</p>
+<p>Discipline: <code>active</code> is set only between a successful save+raw-set and a restore; <code>fd</code> is validated when the guard is armed, not when it fires.</p>
 <h2 id="5-the-windows-twin-saved-dwords-atexit-and-console-control-handlers"><a class="header" href="#5-the-windows-twin-saved-dwords-atexit-and-console-control-handlers">5. The Windows twin: saved DWORDs, <code>atexit</code>, and console control handlers</a></h2>
 <p>The shape survives translation; only the nouns change (fact-checked against Microsoft Learn, <code>SetConsoleMode</code>/<code>GetConsoleMode</code>):</p>
 <div class="table-wrapper">
@@ -237,7 +249,9 @@ static int guard_restore(struct Guard *g)
 </tbody>
 </table>
 </div>
-<p>The console-control trap mirrors POSIX’s handler-return trap: a handler that restores and then returns <code>FALSE</code> still gets terminated by the default processing (fine — restoration already happened), while returning <code>TRUE</code> without exiting leaves the process running past its Ctrl-C. Pick one deliberately. One more caveat for the close/logoff/shutdown events: Microsoft Learn warns that console functions (and CRT functions calling console functions) may not work reliably during processing of <code>CTRL_CLOSE_EVENT</code>/<code>CTRL_LOGOFF_EVENT</code>/<code>CTRL_SHUTDOWN_EVENT</code>, so restore work there is best-effort and minimal. And sequence-state cleanup (SGR reset, show cursor, leave alternate screen — 13.3 §2) rides in the same guard on both platforms: terminal <em>mode</em> restore and screen <em>state</em> restore are two halves of one repayment.</p>
+<p>The console-control trap mirrors POSIX’s handler-return trap: a handler that restores and then returns <code>FALSE</code> still gets terminated by the default processing (fine — restoration already happened), while returning <code>TRUE</code> without exiting leaves the process running past its Ctrl-C. Pick one deliberately.</p>
+<p>One more caveat for the close/logoff/shutdown events: Microsoft Learn warns that console functions (and CRT functions calling console functions) may not work reliably during processing of <code>CTRL_CLOSE_EVENT</code>/<code>CTRL_LOGOFF_EVENT</code>/<code>CTRL_SHUTDOWN_EVENT</code>, so restore work there is best-effort and minimal.</p>
+<p>And sequence-state cleanup (SGR reset, show cursor, leave alternate screen — 13.3 §2) rides in the same guard on both platforms: terminal <em>mode</em> restore and screen <em>state</em> restore are two halves of one repayment.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--arm-the-guard"><a class="header" href="#card-1--arm-the-guard">Card 1 — arm the guard</a></h3>
 <pre><code class="language-c">g_guard.fd = slave;
@@ -489,7 +503,8 @@ part13.4 checks=7 failed=0
 <li><code>second-active=0</code> + explicit-restore check: idempotence, §4.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Parent: save <code>orig</code>, guard disarmed. Act A: <code>fork</code> → child raw+active+<code>atexit</code>, pipe <code>1</code>, <code>exit(0)</code> → libc runs <code>guard_atexit</code> → <code>tcsetattr(orig)</code>, active=0, <code>_exit</code> machinery → parent <code>waitpid</code> (exit 0) → <code>tcgetattr</code> → <code>memcmp</code>=0. Act B: child raw+active+handler, pipe <code>r</code>, <code>raise(SIGTERM)</code> → handler: restore, <code>_exit(42)</code> → parent: status 42 (<code>WIFEXITED</code>), <code>memcmp</code>=0. Act C: parent arms guard, <code>work_then_fail</code> restores before returning -1. Act D: restore again → no-op. Act E: raw once more, explicit restore, <code>memcmp</code>=0.</p>
+<p>Parent: save <code>orig</code>, guard disarmed. Act A: <code>fork</code> → child raw+active+<code>atexit</code>, pipe <code>1</code>, <code>exit(0)</code> → libc runs <code>guard_atexit</code> → <code>tcsetattr(orig)</code>, active=0, <code>_exit</code> machinery → parent <code>waitpid</code> (exit 0) → <code>tcgetattr</code> → <code>memcmp</code>=0.</p>
+<p>Act B: child raw+active+handler, pipe <code>r</code>, <code>raise(SIGTERM)</code> → handler: restore, <code>_exit(42)</code> → parent: status 42 (<code>WIFEXITED</code>), <code>memcmp</code>=0. Act C: parent arms guard, <code>work_then_fail</code> restores before returning -1. Act D: restore again → no-op. Act E: raw once more, explicit restore, <code>memcmp</code>=0.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Rewrite a variant with the single-cleanup-label idiom (<code>goto out;</code> from three failure points, <code>out:</code> restores once) and delete the early restore in <code>work_then_fail</code>: show act C failing, then add the label. Prefer whichever your codebase can audit — but only one shape per function.</li>
@@ -506,7 +521,9 @@ part13.4 checks=7 failed=0
 <li>Forking with stdio buffers unflushed: a child <code>exit()</code> duplicates buffered output. <code>fflush(stdout)</code> before <code>fork</code> (acts A/B do) — <code>_exit</code> in raw children also skips flushing deliberately.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Order the nets by likelihood: explicit restore on the happy path, guard on early returns, <code>atexit</code> for normal death, handlers for SIGINT/SIGTERM/SIGHUP (the signals a user or init actually sends; prescribed production pattern — the experiment installs/proves the SIGTERM handler only, SIGINT/SIGHUP use the same handler shape but are not exercised by the miniature), and accept SIGKILL as an act of the operator whose remedy is <code>reset</code>. Screen-state cleanup (show cursor, <code>ESC[0m</code>, leave alt screen) belongs in the <em>same</em> guard function, emitted before the termios restore while the terminal is still raw — after restore, <code>OPOST</code> may translate your <code>\r\n</code>s unexpectedly. TailForge (13.6) assembles exactly this stack and adds a watchdog: a <code>reset</code>-hint printed by the <em>next</em> run if it finds the inherited terminal already raw.</p>
+<p>Order the nets by likelihood: explicit restore on the happy path, guard on early returns, <code>atexit</code> for normal death, handlers for SIGINT/SIGTERM/SIGHUP (the signals a user or init actually sends; prescribed production pattern — the experiment installs/proves the SIGTERM handler only, SIGINT/SIGHUP use the same handler shape but are not exercised by the miniature), and accept SIGKILL as an act of the operator whose remedy is <code>reset</code>.</p>
+<p>Screen-state cleanup (show cursor, <code>ESC[0m</code>, leave alt screen) belongs in the <em>same</em> guard function, emitted before the termios restore while the terminal is still raw — after restore, <code>OPOST</code> may translate your <code>\r\n</code>s unexpectedly.</p>
+<p>TailForge (13.6) assembles exactly this stack and adds a watchdog: a <code>reset</code>-hint printed by the <em>next</em> run if it finds the inherited terminal already raw.</p>
 <h2 id="production-readiness-checklist--terminal-restore-proven-on-every-death-the-operator-can-choose"><a class="header" href="#production-readiness-checklist--terminal-restore-proven-on-every-death-the-operator-can-choose">Production readiness checklist — terminal restore proven on every death the operator can choose</a></h2>
 <p>The guard is a safety feature: its evidence is a matrix of deaths, not a happy-path demo. <code>SIGKILL</code> is the documented boundary, and the runbook remedy (<code>reset</code>) is part of ship.</p>
 <div class="table-wrapper">
@@ -535,14 +552,15 @@ part13.4 checks=7 failed=0
 <li>Handler-returns drill: handler restores but returns (no <code>_exit</code>, <code>SA_RESTART</code> set in the scratch build). Expected signal: child survives SIGTERM and writes again. Pass = shipped build never returns from this handler class; fail = resumed work after a kill-intent signal.</li>
 <li>Register-too-early drill: <code>atexit</code> before saving <code>orig</code>, immediate <code>exit(0)</code>. Expected signal: garbage/zeroed restore caught by parent <code>memcmp</code>. Pass = shipped arming order makes this construction impossible.</li>
 </ol>
-<p>Rollback / containment: the guard is additive — shipping it cannot change the persisted format (there is none), and rolling back means returning to the previous guard build, whose restore ordering must be the same single-label shape. Never half-apply: screen-state cleanup (show cursor, SGR reset, leave alt-screen) and termios restore are one guard function in one order (screen bytes first, while still raw); shipping one without the other is the half-applied state to refuse in review.</p>
+<p>Rollback / containment: the guard is additive — shipping it cannot change the persisted format (there is none), and rolling back means returning to the previous guard build, whose restore ordering must be the same single-label shape.</p>
+<p>Never half-apply: screen-state cleanup (show cursor, SGR reset, leave alt-screen) and termios restore are one guard function in one order (screen bytes first, while still raw); shipping one without the other is the half-applied state to refuse in review.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) write the guard struct and its idempotent restore, and state the arming order; (2) name which termination paths <code>atexit</code> does and does not cover; (3) justify <code>tcsetattr</code>-in-handler via signal-safety(7), and say why the handler must not simply return; (4) state the SIGKILL boundary and its external remedy; (5) map each POSIX net to its Windows twin, including the <code>SetConsoleCtrlHandler</code> TRUE/FALSE choice. If (3) is fuzzy, redo lab 4 before 13.5.</p>
+<p>Before moving on, you should be able to: (1) write the guard struct and its idempotent restore, and state the arming order; (2) name which termination paths <code>atexit</code> does and does not cover; (3) justify <code>tcsetattr</code>-in-handler via signal-safety(7), and say why the handler must not simply return; (4) state the SIGKILL boundary and its external remedy; (5) map each POSIX net to its Windows twin, including the <code>SetConsoleCtrlHandler</code> TRUE/FALSE choice.</p>
+<p>If (3) is fuzzy, redo lab 4 before 13.5.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 13.4: Guaranteed terminal restore — idempotent guard, atexit and SIGTERM-handler restore proven by a parent memcmp.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -595,6 +613,7 @@ part13.4 checks=7 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

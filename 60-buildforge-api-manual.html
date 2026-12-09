@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — Appendix H · BuildForge API Manual (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Appendices · Appendix H · Stop 167 of 169 · <a href="59-tailforge-api-manual.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="61-tailscript-cheatsheet.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:99%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A build tool is a contract about <em>order</em> and <em>honesty</em>: the plan must run every dependency before its dependents (topological order), and the incremental pass must rebuild exactly what changed — no more, no less. BuildForge (Part 18) makes both contracts explicit: a task graph, content hashes on inputs, and a dirty rule that propagates through dependencies. This manual is the public surface of that contract; the miniature below implements the pattern end-to-end (graph → order → three passes) so every miniature row in the API table is backed by running code here (the Release-unpack row has no miniature code — it points to shipped 18.4 and Appendix F §7 — and the Hybrid row is delegation in shipped 18.8, not a miniature pattern; see §1).</p>
+<p>A build tool is a contract about <em>order</em> and <em>honesty</em>: the plan must run every dependency before its dependents (topological order), and the incremental pass must rebuild exactly what changed — no more, no less.</p>
+<p>BuildForge (Part 18) makes both contracts explicit: a task graph, content hashes on inputs, and a dirty rule that propagates through dependencies.</p>
+<p>This manual is the public surface of that contract; the miniature below implements the pattern end-to-end (graph → order → three passes) so every miniature row in the API table is backed by running code here (the Release-unpack row has no miniature code — it points to shipped 18.4 and Appendix F §7 — and the Hybrid row is delegation in shipped 18.8, not a miniature pattern; see §1).</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 18 (BuildForge, lessons 18.1–18.10) for the full tool; this appendix is its reference card.</li>
@@ -225,9 +231,11 @@
 <li>its input hash differs from the stamp, or</li>
 <li>any dependency <strong>ran this pass</strong> (its output may have changed even if this task’s own inputs did not).</li>
 </ol>
-<p>That is the miniature’s three-part rule. Shipped 18.5 adds a fourth condition the miniature has no output file to test: <code>stale</code> also holds when the task’s output is missing (<code>!file_exists(out)</code>) even if the hash matches. Shipped propagation likewise differs — 18.5’s <code>compute_hash</code> folds each upstream job’s current hash into the dependent’s hash, rather than consulting an explicit dep-ran flag — so do not present the miniature’s flag as the shipped mechanism.</p>
+<p>That is the miniature’s three-part rule. Shipped 18.5 adds a fourth condition the miniature has no output file to test: <code>stale</code> also holds when the task’s output is missing (<code>!file_exists(out)</code>) even if the hash matches.</p>
+<p>Shipped propagation likewise differs — 18.5’s <code>compute_hash</code> folds each upstream job’s current hash into the dependent’s hash, rather than consulting an explicit dep-ran flag — so do not present the miniature’s flag as the shipped mechanism.</p>
 <p>Otherwise it skips. Two consequences worth memorising: skipping is a <em>proof</em> (“inputs identical, dependencies identical”), not a guess from timestamps; and dirtiness flows downhill — mutating <code>compile</code> rebuilds <code>docs</code>, <code>link</code>, everything downstream, while the independent <code>lint</code> task correctly stays skipped.</p>
-<p>The stamp is stored <strong>only after a successful run</strong>. Recording intent before execution poisons the cache on crash: the next pass would skip a task whose output was never produced. Shipped 18.5 enforces exactly this (<code>save_state</code> only when the pass had no failures, <code>build_all</code> returns the failure count); the miniature below stamps unconditionally right after printing, with no failure path at all, so it cannot demonstrate the crash half of the rule — the rule is stated here, demonstrated only by the shipped discipline.</p>
+<p>The stamp is stored <strong>only after a successful run</strong>. Recording intent before execution poisons the cache on crash: the next pass would skip a task whose output was never produced.</p>
+<p>Shipped 18.5 enforces exactly this (<code>save_state</code> only when the pass had no failures, <code>build_all</code> returns the failure count); the miniature below stamps unconditionally right after printing, with no failure path at all, so it cannot demonstrate the crash half of the rule — the rule is stated here, demonstrated only by the shipped discipline.</p>
 <h2 id="4-platform-edges"><a class="header" href="#4-platform-edges">4. Platform edges</a></h2>
 <ul>
 <li><strong>Path separators</strong>: task inputs name files; <code>/</code> works on POSIX and is accepted by most Windows APIs, but a tool that <em>prints</em> paths for humans should use the platform separator (<code>\</code> on Windows).</li>
@@ -471,9 +479,11 @@ buildforge api checks=5 failed=0
 <li>Treating a topo-order <em>prefix</em> as success when the miniature’s Kahn algorithm stops early (cycle) — check the emitted count equals the task count. (Shipped 18.5/18.8 engines have no emitted-count check; see §2 scope note.)</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Commit a golden plan file (the <code>topo …</code> line plus per-pass run/skip decisions) and diff it in CI, Part 18.9 style: unexpected plan changes fail loudly. Hash inputs <em>and</em> tool version together (a compiler upgrade must rebuild even with identical sources). Fail the build on cycles, incomplete orders and missing stamps in release mode — Appendix F’s named-check discipline applies to build tools too.</p>
+<p>Commit a golden plan file (the <code>topo …</code> line plus per-pass run/skip decisions) and diff it in CI, Part 18.9 style: unexpected plan changes fail loudly. Hash inputs <em>and</em> tool version together (a compiler upgrade must rebuild even with identical sources).</p>
+<p>Fail the build on cycles, incomplete orders and missing stamps in release mode — Appendix F’s named-check discipline applies to build tools too.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the miniature’s three-part dirty rule from memory and name shipped 18.5’s fourth, missing-output condition; (2) hand-compute the alphabetical Kahn order for the six tasks; (3) explain why <code>lint</code> skips in pass3 while <code>pack</code> does not; (4) give two ways timestamps lie (same-mtime edit, touch) and why content hash fixes both; (5) describe what a golden plan diff catches that a successful exit code does not. If (2) is fuzzy, re-run the experiment with the tie-break removed (lab 4).</p>
+<p>Before moving on, you should be able to: (1) state the miniature’s three-part dirty rule from memory and name shipped 18.5’s fourth, missing-output condition; (2) hand-compute the alphabetical Kahn order for the six tasks; (3) explain why <code>lint</code> skips in pass3 while <code>pack</code> does not; (4) give two ways timestamps lie (same-mtime edit, touch) and why content hash fixes both; (5) describe what a golden plan diff catches that a successful exit code does not.</p>
+<p>If (2) is fuzzy, re-run the experiment with the tie-break removed (lab 4).</p>
 <h2 id="production-readiness-checklist--appendix-h-buildforge-api-manual-as-a-reproducible-build-contract"><a class="header" href="#production-readiness-checklist--appendix-h-buildforge-api-manual-as-a-reproducible-build-contract">Production readiness checklist — Appendix H: BuildForge API Manual as a reproducible-build contract</a></h2>
 <div class="table-wrapper">
 <table>
@@ -497,7 +507,6 @@ Thresholds and drills above are the local expression of those part gates.</p>
 <ul>
 <li><input disabled="" type="checkbox"> Appendix H: BuildForge API Manual — graph, order and three passes reproduced.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -550,6 +559,7 @@ Thresholds and drills above are the local expression of those part gates.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

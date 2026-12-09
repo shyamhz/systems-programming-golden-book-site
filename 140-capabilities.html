@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 10.3 Capabilities (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 10 · Lesson 10.3 · Stop 79 of 169 · <a href="139-toctou-injection.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="141-scheduling.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:47%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>Root is a sledgehammer: effective UID 0 bypasses <em>every</em> permission check, so a compromised root daemon is compromised completely. <strong>Linux capabilities</strong> split that monolith into ~40 independent units — <code>CAP_NET_BIND_SERVICE</code> (bind a low port), <code>CAP_DAC_OVERRIDE</code> (bypass file permission checks), <code>CAP_SYS_ADMIN</code> (the overloaded “new root”), and so on — each attachable to a <em>file</em> (file capabilities, set with <code>setcap</code>) or held in process/thread sets, and each droppable forever via the <strong>bounding set</strong>. This lesson reads the bounding set back with <code>prctl(PR_CAPBSET_READ)</code>, bounds the numbering with <code>/proc/sys/kernel/cap_last_cap</code>, and demonstrates the one consistency rule a drop attempt must obey — all unprivileged, all relational, guarded so the same source compiles where the model doesn’t exist. The Windows twin slices privilege differently: named <em>privileges</em> inside a token (SeDebugPrivilege, SeBackupPrivilege…), restricted tokens, and AppContainer capabilities — same least-privilege instinct, different machinery.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -195,7 +199,9 @@
 <li><strong>Ambient set</strong> (Linux ≥4.3): capabilities that survive exec of an <em>unprivileged</em> program; must be both permitted and inheritable.</li>
 </ul>
 <h2 id="bridge-from-102"><a class="header" href="#bridge-from-102">Bridge from 10.2</a></h2>
-<p>10.2’s lesson was “don’t let the name you’re acting on be swapped.” This lesson is its sibling: “don’t hold more authority than the operation needs while you act.” A setuid-root file-writer that keeps euid 0 during a whole request is a TOCTOU <em>and</em> an over-privilege incident waiting to happen. Capabilities let the same program carry exactly <code>CAP_DAC_OVERRIDE</code> (or nothing, with the file writable by its own user) and drop the rest at the bounding set — so even if its parser is fooled, the kernel-side blast radius is one named capability, not the whole system. Where 10.1 measured the mismatch <code>euid != ruid</code>, 10.3 asks what that mismatch should <em>contain</em>.</p>
+<p>10.2’s lesson was “don’t let the name you’re acting on be swapped.” This lesson is its sibling: “don’t hold more authority than the operation needs while you act.” A setuid-root file-writer that keeps euid 0 during a whole request is a TOCTOU <em>and</em> an over-privilege incident waiting to happen.</p>
+<p>Capabilities let the same program carry exactly <code>CAP_DAC_OVERRIDE</code> (or nothing, with the file writable by its own user) and drop the rest at the bounding set — so even if its parser is fooled, the kernel-side blast radius is one named capability, not the whole system.</p>
+<p>Where 10.1 measured the mismatch <code>euid != ruid</code>, 10.3 asks what that mismatch should <em>contain</em>.</p>
 <h2 id="1-the-sets-and-the-bounding-set"><a class="header" href="#1-the-sets-and-the-bounding-set">1. The sets and the bounding set</a></h2>
 <p>Fact-checked against <code>capabilities(7)</code> (man-pages 6.19):</p>
 <ul>
@@ -235,7 +241,8 @@ int prctl(PR_CAPBSET_READ, unsigned long cap, 0, 0, 0); /* 1=in, 0=out, -1/errno
 <li><strong>AppContainer “capabilities”:</strong> UWP/AppContainer processes carry capability SIDs (e.g. <code>internetClient</code>) that gate broker-mediated access — a policy list evaluated by the OS, not kernel-checked permission units like Linux. Same word, different mechanism; don’t conflate them in a design doc.</li>
 <li><strong>Integrity (bridge to 10.1):</strong> UAC’s split token already removed admin SIDs/privileges from the day-to-day token; <code>Se*Privilege</code>s are the <em>named leftovers</em> an elevated process enables explicitly. The design instinct is identical to capabilities: name the unit, grant the unit, drop the rest.</li>
 </ul>
-<p>macOS/BSD note: no Linux-style capability sets. macOS uses entitlements + sandbox profiles and the signed-code system; the BSDs use <code>MAC</code> frameworks and privilege-separated daemons (<code>pledge</code>/<code>unveil</code> on OpenBSD are the spiritual cousins — declarative syscall promises instead of capability bits). The experiment’s <code>#ifdef __linux__</code> fallback documents that boundary in code instead of asserting a fiction.</p>
+<p>macOS/BSD note: no Linux-style capability sets. macOS uses entitlements + sandbox profiles and the signed-code system; the BSDs use <code>MAC</code> frameworks and privilege-separated daemons (<code>pledge</code>/<code>unveil</code> on OpenBSD are the spiritual cousins — declarative syscall promises instead of capability bits).</p>
+<p>The experiment’s <code>#ifdef __linux__</code> fallback documents that boundary in code instead of asserting a fiction.</p>
 <h2 id="5-function-cards"><a class="header" href="#5-function-cards">5. Function cards</a></h2>
 <h3 id="card-1--bounded-readback-check"><a class="header" href="#card-1--bounded-readback-check">Card 1 — bounded readback check</a></h3>
 <pre><code class="language-c">int v1 = prctl(PR_CAPBSET_READ, cap, 0,0,0);
@@ -275,7 +282,8 @@ setcap 'cap_net_bind_service=+ep' ./helper   # one named unit, no euid 0
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Three acts, all guarded by <code>#ifdef __linux__</code> with a documented fallback: bounding-set readback is stable ({0,1}, twice-equal) for four named capabilities; <code>/proc/sys/kernel/cap_last_cap</code> bounds the probes; a forked child attempts <code>PR_CAPBSET_DROP</code> for <code>CAP_SYS_ADMIN</code> and the outcome must be <em>consistent</em> with the pre/post readbacks (success⇒0, or checked <code>EPERM</code>⇒unchanged). Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Three acts, all guarded by <code>#ifdef __linux__</code> with a documented fallback: bounding-set readback is stable ({0,1}, twice-equal) for four named capabilities; <code>/proc/sys/kernel/cap_last_cap</code> bounds the probes; a forked child attempts <code>PR_CAPBSET_DROP</code> for <code>CAP_SYS_ADMIN</code> and the outcome must be <em>consistent</em> with the pre/post readbacks (success⇒0, or checked <code>EPERM</code>⇒unchanged).</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 10.3: Linux capabilities miniature (guarded; portable fallback).
@@ -445,7 +453,8 @@ part10.3 checks=4 failed=0
 <li><strong>Calling Windows AppContainer capabilities “the same thing”</strong> — policy SIDs ≠ kernel permission units (§4).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>The pattern to ship: ForgeServe binds its privileged port via a tiny file-capability helper or drops from root immediately (10.1), then <code>prctl</code>-drops its bounding set to the empty-or-tiny set before <code>execve</code> of workers — so no worker, however fooled, can regain <code>CAP_SYS_ADMIN</code> through file permitted capabilities (keep it out of the inheritable set too). BuildForge’s compiler sandboxes should start from a stripped bounding set. In reviews, treat any new setuid binary as a design smell and any new <code>CAP_SYS_ADMIN</code> grant as requiring a written justification naming the narrower unit that was rejected.</p>
+<p>The pattern to ship: ForgeServe binds its privileged port via a tiny file-capability helper or drops from root immediately (10.1), then <code>prctl</code>-drops its bounding set to the empty-or-tiny set before <code>execve</code> of workers — so no worker, however fooled, can regain <code>CAP_SYS_ADMIN</code> through file permitted capabilities (keep it out of the inheritable set too).</p>
+<p>BuildForge’s compiler sandboxes should start from a stripped bounding set. In reviews, treat any new setuid binary as a design smell and any new <code>CAP_SYS_ADMIN</code> grant as requiring a written justification naming the narrower unit that was rejected.</p>
 <h2 id="production-readiness-checklist--capability-bounding"><a class="header" href="#production-readiness-checklist--capability-bounding">Production readiness checklist — capability bounding</a></h2>
 <p>The notes above choose file capabilities over setuid-root. The gate here
 is readback evidence: what the bounding set contains before exec, proven
@@ -480,12 +489,12 @@ because capabilities must be bounded before any worker exists to abuse them.</p>
 </ol>
 <p>Rollback / containment: capabilities are exec-time state. Reverting means restarting with the previous versioned capability config, or atomically reinstalling the file-capability binary and re-reading the bounding set. A running process never regains a dropped capability as a rollback strategy.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) name the four thread sets and the exec transformation’s bounding term; (2) explain why <code>bounding-listed=4</code> does not mean “this process is privileged”; (3) write the consistent-drop check and both of its branches; (4) map token privileges and restricted tokens to the Linux concepts without conflating AppContainer capabilities; (5) say why file capabilities replace setuid-root. If (3) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) name the four thread sets and the exec transformation’s bounding term; (2) explain why <code>bounding-listed=4</code> does not mean “this process is privileged”; (3) write the consistent-drop check and both of its branches; (4) map token privileges and restricted tokens to the Linux concepts without conflating AppContainer capabilities; (5) say why file capabilities replace setuid-root.</p>
+<p>If (3) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 10.3: Capabilities — split root into named units and drop the rest for good.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -538,6 +547,7 @@ because capabilities must be bounded before any worker exists to abuse them.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

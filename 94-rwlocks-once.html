@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.5 · Stop 33 of 169 · <a href="93-semaphores.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="95-races-deadlock.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:20%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Most shared data in real programs is read constantly and written rarely. A mutex wastes that shape — it serialises readers who could safely overlap. A <strong>read-write lock</strong> admits many concurrent readers <em>or</em> one exclusive writer, and <strong>once-initialisation</strong> guarantees a setup routine runs exactly once no matter how many threads race to be first. This lesson proves both properties the hard way: readers overlapping is demonstrated with a barrier <em>inside</em> the read lock (an exclusive lock would deadlock there), and exactly-once is demonstrated with eight threads released at the same initialisation. Both primitives return error numbers like all <code>pthread_*</code> calls (4.1).</p>
+<p>Most shared data in real programs is read constantly and written rarely. A mutex wastes that shape — it serialises readers who could safely overlap.</p>
+<p>A <strong>read-write lock</strong> admits many concurrent readers <em>or</em> one exclusive writer, and <strong>once-initialisation</strong> guarantees a setup routine runs exactly once no matter how many threads race to be first.</p>
+<p>This lesson proves both properties the hard way: readers overlapping is demonstrated with a barrier <em>inside</em> the read lock (an exclusive lock would deadlock there), and exactly-once is demonstrated with eight threads released at the same initialisation. Both primitives return error numbers like all <code>pthread_*</code> calls (4.1).</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.2: mutex kinds and <code>trylock</code> — the rwlock probe act and the unlock discipline transfer directly.</li>
@@ -194,7 +200,8 @@
 <li><strong>Upgrade/downgrade</strong>: turning a read hold into a write hold (and reverse) — deadlock-prone and largely non-portable; this lesson never does it.</li>
 </ul>
 <h2 id="bridge-from-44"><a class="header" href="#bridge-from-44">Bridge from 4.4</a></h2>
-<p>A semaphore counts tokens; a mutex admits one owner. Neither expresses “many may read, one may write”. Readers–writers is the third classic access shape, and once-only initialisation is the fourth problem every thread pool eventually hits: the first worker to run must build the shared table, and the other eleven must wait for <em>that</em> table, built <em>once</em>. Two more primitives, both small, both completing the locking toolkit.</p>
+<p>A semaphore counts tokens; a mutex admits one owner. Neither expresses “many may read, one may write”. Readers–writers is the third classic access shape, and once-only initialisation is the fourth problem every thread pool eventually hits: the first worker to run must build the shared table, and the other eleven must wait for <em>that</em> table, built <em>once</em>.</p>
+<p>Two more primitives, both small, both completing the locking toolkit.</p>
 <h2 id="1-readerwriter-locks-pthread_rwlock_"><a class="header" href="#1-readerwriter-locks-pthread_rwlock_">1. Reader/writer locks: <code>pthread_rwlock_*</code></a></h2>
 <p>Fact-checked against <code>pthread_rwlock_rdlock(3p)</code> (man-pages 6.19 family):</p>
 <pre><code class="language-c">#include &lt;pthread.h&gt;
@@ -219,7 +226,8 @@ int pthread_rwlock_destroy(pthread_rwlock_t *rw);
 pthread_barrier_wait(&amp;barrier);   /* 3 parties: all must arrive inside */
 pthread_rwlock_unlock(&amp;rw);
 </code></pre>
-<p>A barrier with a count of three releases only when three threads arrive. If <code>rdlock</code> were exclusive, the first reader would wait at the barrier forever holding the lock and the other two would never get in — the program would hang, visibly. It completes: therefore all three held the read lock concurrently. This is the deterministic-overlap idiom this book uses whenever a concurrency <em>property</em> (not just a count) is under test: build the rendezvous that the wrong semantics cannot pass.</p>
+<p>A barrier with a count of three releases only when three threads arrive. If <code>rdlock</code> were exclusive, the first reader would wait at the barrier forever holding the lock and the other two would never get in — the program would hang, visibly. It completes: therefore all three held the read lock concurrently.</p>
+<p>This is the deterministic-overlap idiom this book uses whenever a concurrency <em>property</em> (not just a count) is under test: build the rendezvous that the wrong semantics cannot pass.</p>
 <h2 id="3-once-only-initialisation-pthread_once"><a class="header" href="#3-once-only-initialisation-pthread_once">3. Once-only initialisation: <code>pthread_once</code></a></h2>
 <p>Fact-checked against <code>pthread_once(3)</code> / <code>pthread_once(3p)</code> APPLICATION USAGE (man-pages 6.19):</p>
 <pre><code class="language-c">static pthread_once_t once = PTHREAD_ONCE_INIT;
@@ -264,7 +272,8 @@ InitOnceExecuteOnce(&amp;once, InitFn, Parameter, &amp;context);
 </tbody>
 </table>
 </div>
-<p>The older Windows answer to readers–writers was <code>CRITICAL_SECTION</code> plus hand-rolled counters (4.2 §5’s shape); SRW locks are the supported primitive since Windows Vista and pair directly with <code>SleepConditionVariableSRW</code> (4.3) for a full CV+r/w toolkit. The starvation warning survives translation verbatim: Microsoft documents that SRW locks are not fair queues, shared acquisitions can bypass waiting exclusive ones, and code assuming FIFO write order will eventually misbehave. <code>InitializeSRWLock</code> also exists (<code>VOID InitializeSRWLock(PSRWLOCK)</code>), so Windows offers both the static <code>SRWLOCK_INIT</code> constant and dynamic initialisation — ceremonial parity with POSIX (<code>PTHREAD_RWLOCK_INITIALIZER</code> vs <code>pthread_rwlock_init</code>). Failure semantics differ, too: if an <code>InitOnceExecuteOnce</code> callback returns <code>FALSE</code>, only the executing thread sees failure and a blocked waiter retries the callback — unlike <code>pthread_once</code>’s always-0, run-once <code>void</code> init (§3).</p>
+<p>The older Windows answer to readers–writers was <code>CRITICAL_SECTION</code> plus hand-rolled counters (4.2 §5’s shape); SRW locks are the supported primitive since Windows Vista and pair directly with <code>SleepConditionVariableSRW</code> (4.3) for a full CV+r/w toolkit.</p>
+<p>The starvation warning survives translation verbatim: Microsoft documents that SRW locks are not fair queues, shared acquisitions can bypass waiting exclusive ones, and code assuming FIFO write order will eventually misbehave. <code>InitializeSRWLock</code> also exists (<code>VOID InitializeSRWLock(PSRWLOCK)</code>), so Windows offers both the static <code>SRWLOCK_INIT</code> constant and dynamic initialisation — ceremonial parity with POSIX (<code>PTHREAD_RWLOCK_INITIALIZER</code> vs <code>pthread_rwlock_init</code>). Failure semantics differ, too: if an <code>InitOnceExecuteOnce</code> callback returns <code>FALSE</code>, only the executing thread sees failure and a blocked waiter retries the callback — unlike <code>pthread_once</code>’s always-0, run-once <code>void</code> init (§3).</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--three-readers-proven-overlapped"><a class="header" href="#card-1--three-readers-proven-overlapped">Card 1 — three readers proven overlapped</a></h3>
 <pre><code class="language-c">pthread_rwlock_rdlock(&amp;rw);
@@ -297,7 +306,8 @@ rc = pthread_rwlock_trywrlock(&amp;rw);         /* worker: EBUSY        */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: eight threads race one <code>pthread_once</code>; the init counter must print <code>1</code> and the published value <code>42</code>. Act B: three readers meet at a barrier inside the read lock — completion itself is the overlap proof. Act C: while <code>main</code> holds a read lock, a worker’s <code>trywrlock</code> returns <code>EBUSY</code> (announced over a condition variable before the unlock); after the read hold drops, a writer takes the exclusive lock and sets the value to 99. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act A: eight threads race one <code>pthread_once</code>; the init counter must print <code>1</code> and the published value <code>42</code>. Act B: three readers meet at a barrier inside the read lock — completion itself is the overlap proof.</p>
+<p>Act C: while <code>main</code> holds a read lock, a worker’s <code>trywrlock</code> returns <code>EBUSY</code> (announced over a condition variable before the unlock); after the read hold drops, a writer takes the exclusive lock and sets the value to 99. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.5: rwlocks and once miniature.
    A: eight threads call pthread_once; the routine runs exactly once.
@@ -462,7 +472,9 @@ part4.5 checks=5 failed=0
 <li>Assuming fairness/starvation behaviour across platforms: §4 and lab 4. The standard promises exclusion, not order.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s routing table (Part 6) is the book’s canonical rwlock: lookups (reads) dwarf insertions (writes), and the barrier-proven overlap is what lets accept threads scale. Its one-time structures — the compiled route trie, the TSD key of 4.10 — are built under <code>pthread_once</code> so the first connection’s cost is paid exactly once, by whichever thread arrives first, while the rest wait inside the call. On Windows these become <code>SRWLOCK_INIT</code> and <code>InitOnceExecuteOnce</code> behind the same internal interface (Part 8’s portability layer), with §5’s fairness caveats documented at the seam.</p>
+<p>ForgeServe’s routing table (Part 6) is the book’s canonical rwlock: lookups (reads) dwarf insertions (writes), and the barrier-proven overlap is what lets accept threads scale.</p>
+<p>Its one-time structures — the compiled route trie, the TSD key of 4.10 — are built under <code>pthread_once</code> so the first connection’s cost is paid exactly once, by whichever thread arrives first, while the rest wait inside the call.</p>
+<p>On Windows these become <code>SRWLOCK_INIT</code> and <code>InitOnceExecuteOnce</code> behind the same internal interface (Part 8’s portability layer), with §5’s fairness caveats documented at the seam.</p>
 <h2 id="production-readiness-checklist--rwlocks-and-once-measured-sharing-fairness-budgets-one-time-proof"><a class="header" href="#production-readiness-checklist--rwlocks-and-once-measured-sharing-fairness-budgets-one-time-proof">Production readiness checklist — rwlocks and once: measured sharing, fairness budgets, one-time proof</a></h2>
 <p>These two primitives fail politely in demos and badly under load — writer starvation and a blocked
 <code>pthread_once</code> routine are schedule-dependent, so both gates demand load-shaped evidence, not the
@@ -506,12 +518,12 @@ together: a rollback that changes the init routine must bump the published-data 
 reads a half-migrated structure. Never toggle fairness attributes per-call-site; the policy is
 per-lock, documented, and uniform.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state the rwlock admission rule and why recursive read-locking is still unsafe; (2) explain the barrier-in-read-lock proof and what its hang would mean; (3) state what <code>pthread_once</code> guarantees callers after return (including publication); (4) describe writer starvation and why it is implementation-defined; (5) name the Windows SRW/one-time equivalents. If (2) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state the rwlock admission rule and why recursive read-locking is still unsafe; (2) explain the barrier-in-read-lock proof and what its hang would mean; (3) state what <code>pthread_once</code> guarantees callers after return (including publication); (4) describe writer starvation and why it is implementation-defined; (5) name the Windows SRW/one-time equivalents.</p>
+<p>If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.5: RW-Locks &amp; Once: Shared Reads, One-Time Init — barrier-proven reader overlap and exactly-once publication.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -564,6 +576,7 @@ per-lock, documented, and uniform.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

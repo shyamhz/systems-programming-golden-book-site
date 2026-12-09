@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 10.4 Scheduling (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 10 · Lesson 10.4 · Stop 80 of 169 · <a href="140-capabilities.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="142-durability.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:47%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Scheduling policy is privilege-adjacent: whoever controls the CPU order controls latency, and a real-time thread that never blocks can starve the very shell you’d use to kill it. POSIX exposes this through <strong>policies</strong> (<code>SCHED_OTHER</code>, <code>SCHED_FIFO</code>, <code>SCHED_RR</code>, …), a <strong>static priority</strong>, and the older <strong>nice value</strong> — and the permission rules are the security content: an unprivileged process may set itself to <code>SCHED_OTHER</code> and <em>raise</em> its nice (lower its priority), but lowering nice or claiming a real-time policy needs <code>CAP_SYS_NICE</code> (10.3) or an <code>RLIMIT_RTPRIO</code> allowance. This lesson queries the ranges instead of assuming them, performs the one policy change any user may make to itself (<code>SCHED_OTHER</code>, priority 0) and reads it back, reads nice values the <code>errno</code>-safe way, and watches a child raise its own nice by 1. The Windows twin replaces policies with <strong>priority classes</strong> and thread priorities — coarser, differently privileged, and (for media) supplemented by the Multimedia Class Scheduler.</p>
+<p>Scheduling policy is privilege-adjacent: whoever controls the CPU order controls latency, and a real-time thread that never blocks can starve the very shell you’d use to kill it.</p>
+<p>POSIX exposes this through <strong>policies</strong> (<code>SCHED_OTHER</code>, <code>SCHED_FIFO</code>, <code>SCHED_RR</code>, …), a <strong>static priority</strong>, and the older <strong>nice value</strong> — and the permission rules are the security content: an unprivileged process may set itself to <code>SCHED_OTHER</code> and <em>raise</em> its nice (lower its priority), but lowering nice or claiming a real-time policy needs <code>CAP_SYS_NICE</code> (10.3) or an <code>RLIMIT_RTPRIO</code> allowance.</p>
+<p>This lesson queries the ranges instead of assuming them, performs the one policy change any user may make to itself (<code>SCHED_OTHER</code>, priority 0) and reads it back, reads nice values the <code>errno</code>-safe way, and watches a child raise its own nice by 1.</p>
+<p>The Windows twin replaces policies with <strong>priority classes</strong> and thread priorities — coarser, differently privileged, and (for media) supplemented by the Multimedia Class Scheduler.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 2.1: processes as kernel-scheduled entities (<code>fork</code> children inherit policy — sched manual: inherited across <code>fork</code>, preserved across <code>execve</code>).</li>
@@ -194,7 +201,8 @@
 <li><strong><code>sched_yield()</code></strong>: voluntarily hand the CPU to another runnable thread of the same policy/priority — a request, not a guarantee of who runs next.</li>
 </ul>
 <h2 id="bridge-from-103"><a class="header" href="#bridge-from-103">Bridge from 10.3</a></h2>
-<p>Capabilities named the permission (<code>CAP_SYS_NICE</code>); scheduling is one place that permission is <em>spent</em>. The pattern of this whole part repeats here in miniature: query the kernel for what exists (<code>sched_get_priority_min/max</code>), make the change you are <em>allowed</em> to make, and read the result back instead of celebrating the return code. Note the asymmetry that makes this lesson safely unconditional: lowering your own priority (raising nice, setting <code>SCHED_OTHER</code>) is always permitted, because it can only hurt <em>you</em>. Every dangerous direction — negative nice, FIFO/RR — is gated, and the experiment deliberately never reaches for it.</p>
+<p>Capabilities named the permission (<code>CAP_SYS_NICE</code>); scheduling is one place that permission is <em>spent</em>. The pattern of this whole part repeats here in miniature: query the kernel for what exists (<code>sched_get_priority_min/max</code>), make the change you are <em>allowed</em> to make, and read the result back instead of celebrating the return code.</p>
+<p>Note the asymmetry that makes this lesson safely unconditional: lowering your own priority (raising nice, setting <code>SCHED_OTHER</code>) is always permitted, because it can only hurt <em>you</em>. Every dangerous direction — negative nice, FIFO/RR — is gated, and the experiment deliberately never reaches for it.</p>
 <h2 id="1-policies-and-priorities-queried-not-assumed"><a class="header" href="#1-policies-and-priorities-queried-not-assumed">1. Policies and priorities, queried not assumed</a></h2>
 <p>Fact-checked against <code>sched(7)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;sched.h&gt;
@@ -218,7 +226,8 @@ sched_setscheduler(0, SCHED_OTHER, &amp;sp);        /* 0 for any user, on itself
 sched_getscheduler(0) == SCHED_OTHER;           /* readback is the proof */
 </code></pre>
 <p>The experiment does exactly this (<code>policy-other=1</code>) — and its check also tolerates the process having <em>started</em> in another policy, since it requires only that the set succeeds and the readback agrees. What it never does: request <code>SCHED_FIFO</code> (needs <code>CAP_SYS_NICE</code> or <code>RLIMIT_RTPRIO &gt; 0</code>; a success/failure assert there would be environment-dependent, not a law).</p>
-<p>Runaway-RT hygiene from the same manual page: since Linux 2.6.25, <code>RLIMIT_RTTIME</code> caps how long an RT thread may burn CPU, and <code>/proc/sys/kernel/sched_rt_runtime_us</code> reserves a slice (default 5%) for non-RT threads so a root shell remains reachable. If you experiment with RT policies at all, do it with those limits armed and a second terminal open — the failure mode is a machine you can only power-cycle.</p>
+<p>Runaway-RT hygiene from the same manual page: since Linux 2.6.25, <code>RLIMIT_RTTIME</code> caps how long an RT thread may burn CPU, and <code>/proc/sys/kernel/sched_rt_runtime_us</code> reserves a slice (default 5%) for non-RT threads so a root shell remains reachable.</p>
+<p>If you experiment with RT policies at all, do it with those limits armed and a second terminal open — the failure mode is a machine you can only power-cycle.</p>
 <h2 id="3-nice-values-reading-them-safely-raising-them-legally"><a class="header" href="#3-nice-values-reading-them-safely-raising-them-legally">3. Nice values: reading them safely, raising them legally</a></h2>
 <pre><code class="language-c">#include &lt;sys/resource.h&gt;
 int getpriority(int which, id_t who);  /* PRIO_PROCESS, 0 = caller */
@@ -246,7 +255,9 @@ int nice(int inc);                     /* adds inc, returns new value */
 </tbody>
 </table>
 </div>
-<p>Two honest divergences: Windows has <strong>no POSIX policy enumeration</strong> — “which policy am I under” is answered by <code>GetPriorityClass</code> + <code>GetThreadPriority</code>, and priorities are <em>classes</em>, so portable code maps intent (“background worker” → <code>BELOW_NORMAL</code>/<code>IDLE</code>; “interactive” → <code>NORMAL</code>) rather than numbers. And for genuine media deadlines Windows offers <strong>MMCSS</strong> (Multimedia Class Scheduler Service, <code>AvSetMmThreadCharacteristics</code>) — a reservation system closer to <code>SCHED_DEADLINE</code>’s spirit than to FIFO. Realtime-class grab-bag threads that spin are as capable of freezing a Windows box as FIFO threads are a Linux one; the privilege gate is the control in both worlds.</p>
+<p>Two honest divergences: Windows has <strong>no POSIX policy enumeration</strong> — “which policy am I under” is answered by <code>GetPriorityClass</code> + <code>GetThreadPriority</code>, and priorities are <em>classes</em>, so portable code maps intent (“background worker” → <code>BELOW_NORMAL</code>/<code>IDLE</code>; “interactive” → <code>NORMAL</code>) rather than numbers.</p>
+<p>And for genuine media deadlines Windows offers <strong>MMCSS</strong> (Multimedia Class Scheduler Service, <code>AvSetMmThreadCharacteristics</code>) — a reservation system closer to <code>SCHED_DEADLINE</code>’s spirit than to FIFO.</p>
+<p>Realtime-class grab-bag threads that spin are as capable of freezing a Windows box as FIFO threads are a Linux one; the privilege gate is the control in both worlds.</p>
 <h2 id="5-function-cards"><a class="header" href="#5-function-cards">5. Function cards</a></h2>
 <h3 id="card-1--set-the-permitted-policy-and-read-it-back"><a class="header" href="#card-1--set-the-permitted-policy-and-read-it-back">Card 1 — set the permitted policy and read it back</a></h3>
 <pre><code class="language-c">struct sched_param sp; sp.sched_priority = 0;
@@ -286,7 +297,8 @@ if (after &gt;= before &amp;&amp; after &lt;= 19 &amp;&amp; current_prio() == af
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Five acts, all unprivileged-legal: <code>SCHED_OTHER</code>(0) set-and-readback on self; <code>SCHED_OTHER</code>/FIFO priority ranges queried and shape-checked; <code>getpriority</code> read <code>errno</code>-safely in [−20,19]; a forked child performs <code>nice(+1)</code> and <code>getpriority</code> reads back the returned (capped) value; <code>sched_yield()</code> returns 0. No real-time policy is ever requested, so nothing here can starve the machine or flake on privilege. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Five acts, all unprivileged-legal: <code>SCHED_OTHER</code>(0) set-and-readback on self; <code>SCHED_OTHER</code>/FIFO priority ranges queried and shape-checked; <code>getpriority</code> read <code>errno</code>-safely in [−20,19]; a forked child performs <code>nice(+1)</code> and <code>getpriority</code> reads back the returned (capped) value; <code>sched_yield()</code> returns 0.</p>
+<p>No real-time policy is ever requested, so nothing here can starve the machine or flake on privilege. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 10.4: scheduling miniature (unprivileged-safe readbacks).
@@ -445,7 +457,8 @@ part10.4 checks=6 failed=0
 <li><strong>Ignoring inheritance:</strong> a privileged parent’s RT policy propagates across <code>fork</code>/<code>execve</code> unless reset-on-fork is set — a stuck child is the classic consequence.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s workers should run at default policy and <em>lower</em> priority (<code>nice</code> raised in the child) only for background compaction/scrubbing threads — the legal direction is the useful one. BuildForge sandboxes inherit the <em>invoker’s</em> policy; never let a build export an RT policy into untrusted compiler processes. Latency-sensitive daemons belong in 10.6’s honest-scoping world: schedulers <em>influence</em> latency, they don’t guarantee it without an RT kernel, locked memory, and a blocked-on-I/O discipline — promise percentiles, measure them (Part 9), and keep a non-RT escape route.</p>
+<p>ForgeServe’s workers should run at default policy and <em>lower</em> priority (<code>nice</code> raised in the child) only for background compaction/scrubbing threads — the legal direction is the useful one. BuildForge sandboxes inherit the <em>invoker’s</em> policy; never let a build export an RT policy into untrusted compiler processes.</p>
+<p>Latency-sensitive daemons belong in 10.6’s honest-scoping world: schedulers <em>influence</em> latency, they don’t guarantee it without an RT kernel, locked memory, and a blocked-on-I/O discipline — promise percentiles, measure them (Part 9), and keep a non-RT escape route.</p>
 <h2 id="production-readiness-checklist--scheduling-claims-you-measured"><a class="header" href="#production-readiness-checklist--scheduling-claims-you-measured">Production readiness checklist — scheduling claims you measured</a></h2>
 <p>The notes above restrict production use to the legal direction (lower your
 own priority for background work). The gate here is measurement: policies
@@ -479,12 +492,12 @@ percentiles from a load run, never promised from a policy name.</p>
 </ol>
 <p>Rollback / containment: scheduling is versioned startup config (policy + nice/class). Revert by restarting under the previous config; there is no safe in-place “un-raise” for an unprivileged process, which is precisely why the shipped direction is only ever downward.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) name the policies and which ones an unprivileged process may set on itself; (2) explain why ranges are queried, and what <code>SCHED_OTHER</code>’s range must be; (3) write the errno-safe nice read and the capped child-raise check; (4) map POSIX policies to Windows priority classes without pretending FIFO survives translation; (5) state the anti-starvation backstops and why they exist. If (3) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) name the policies and which ones an unprivileged process may set on itself; (2) explain why ranges are queried, and what <code>SCHED_OTHER</code>’s range must be; (3) write the errno-safe nice read and the capped child-raise check; (4) map POSIX policies to Windows priority classes without pretending FIFO survives translation; (5) state the anti-starvation backstops and why they exist.</p>
+<p>If (3) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 10.4: Scheduling — policies, queried ranges, and the legal direction of nice.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -537,6 +550,7 @@ percentiles from a load run, never promised from a policy name.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

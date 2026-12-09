@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--195-following-a-growing-log-offsets-partial-lines-truncation--rotation-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-19--tailforge-live-file-monitor-differ--time-snapshot-recorder--195-following-a-growing-log-offsets-partial-lines-truncation--rotation-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<p>| — | — | — |</p>
+<div class="journey-trail">🗺️ Part 19 · Lesson 19.5 · Stop 154 of 169 · <a href="46-time-snapshots-ring-store.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="48-tailscript-rules.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:91%"></span></div>
+
 <p><strong>Essence.</strong> Watching <em>whether</em> a file changed (19.1, 19.2) is not following <em>what</em> was appended. A log follower keeps a byte <strong>offset</strong> into one file, emits only <strong>complete lines</strong>, holds a <strong>partial line</strong> back until its newline arrives, and survives the two ways log files misbehave under you: <strong>truncation</strong> (file shrinks under the offset) and <strong>rotation</strong> (the path is replaced by a new file). Get offset discipline right and <code>tail -f</code> stops being magic.</p>
 <p><strong>Prerequisites.</strong> 19.1 (poll watcher events), 19.2 (event backends), Part 2 (<code>fopen</code>/<code>fread</code>/<code>fseek</code>, <code>stat</code>), 17.1 (line-oriented text handling).</p>
 <p><strong>New words.</strong> <strong>Offset:</strong> how many bytes of the current file you have already consumed. <strong>Partial line:</strong> bytes after the last newline seen — not yet a line. <strong>Truncation:</strong> the file got shorter (writer reopened with <code>O_TRUNC</code>, <code>copytruncate</code> rotation, crash restart). <strong>Rotation:</strong> the pathname now names a different file (rename the old log aside, create a fresh one). <strong>Identity:</strong> the pair (device, inode) on POSIX that says “same file”, distinct from “same path”.</p>
@@ -503,7 +507,9 @@ follower done lines=6
 <li><strong>Offset width:</strong> the shipped <code>offset</code> is a <code>long</code> passed to <code>fseek</code>. On LP64 Linux <code>long</code> is 64-bit; on Windows (LLP64) it is 32-bit, so a log past 2 GiB breaks the byte-offset contract there. Production followers use <code>off_t</code>/<code>int64_t</code> with <code>fseeko</code>/<code>_fseeki64</code>, check that <code>st.st_size</code> fits the offset type they chose, and refuse (loudly) rather than wrap.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Real rotators use two styles: <strong>rename</strong> (old file moved aside, new created — identity changes, this lesson) and <strong>copytruncate</strong> (copy, then truncate in place — identity stays, same inode, size drops to 0 at the truncate moment: the shrink test catches it <em>only if a tick lands while <code>size &lt; offset</code></em>. If the file shrinks and regrows past the old offset between two ticks, no size/identity test at the next tick can see the shrink, and the copied prefix is silently skipped — bytes appended between copy and truncate are lost by the rotator’s design, not yours, and that race is exactly what a tick-boundary test cannot promise to catch). Event backends (19.2) only tell you “changed”; the offset/partial/truncation logic above stays identical underneath. Persisting <code>offset + identity</code> across restarts is how a follower resumes instead of replaying the whole log — that is 19.8 territory.</p>
+<p>Real rotators use two styles: <strong>rename</strong> (old file moved aside, new created — identity changes, this lesson) and <strong>copytruncate</strong> (copy, then truncate in place — identity stays, same inode, size drops to 0 at the truncate moment: the shrink test catches it <em>only if a tick lands while <code>size &lt; offset</code></em>.</p>
+<p>If the file shrinks and regrows past the old offset between two ticks, no size/identity test at the next tick can see the shrink, and the copied prefix is silently skipped — bytes appended between copy and truncate are lost by the rotator’s design, not yours, and that race is exactly what a tick-boundary test cannot promise to catch).</p>
+<p>Event backends (19.2) only tell you “changed”; the offset/partial/truncation logic above stays identical underneath. Persisting <code>offset + identity</code> across restarts is how a follower resumes instead of replaying the whole log — that is 19.8 territory.</p>
 <h2 id="production-readiness-checklist--follower-offsets-partial-lines-and-rotation"><a class="header" href="#production-readiness-checklist--follower-offsets-partial-lines-and-rotation">Production readiness checklist — follower offsets, partial lines, and rotation</a></h2>
 <div class="table-wrapper">
 <table>
@@ -550,7 +556,6 @@ prevent.</p>
 <ul>
 <li><input disabled="" type="checkbox" checked=""> 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation <em>(this lesson)</em></li>
 </ul>
-<p>| — | — | — |</p>
 
                     </main>
 
@@ -603,6 +608,7 @@ prevent.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

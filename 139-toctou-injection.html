@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,7 +176,10 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 10.2 TOCTOU &amp; Injection (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 10 · Lesson 10.2 · Stop 78 of 169 · <a href="138-privilege-uac.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="140-capabilities.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:46%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
 <p>Two bugs wear different costumes and share one skeleton. <strong>TOCTOU</strong> (time-of-check to time-of-use): you check a pathname, and by the time you use it an attacker has swapped the object at that name — a symlink where your file was, a different directory where your directory was. <strong>Injection</strong>: you build a command <em>string</em> out of untrusted input, and the string is parsed by a shell (or a format engine, or a query language) that happily executes the parts you didn’t mean. Both are the same design error — <em>deciding on one representation and acting on another, with a gap in between</em> — and both have the same cure: collapse check-and-use into a single kernel operation (<code>openat</code> on a pinned directory fd, <code>O_NOFOLLOW</code>, <code>O_EXCL</code>) and never let a string become a program (<code>fork</code>+<code>execve</code> with a fixed argv, no shell). This lesson is defensive throughout: it demonstrates the safe patterns and the kernel errors that prove the unsafe window is closed. No exploit recipes — the goal is code where the attack has nowhere to live.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
@@ -196,7 +200,9 @@
 <li><strong>Allowlist validator</strong>: reject everything that is not in the known-good shape (here: a single plain file name) before the value is used anywhere.</li>
 </ul>
 <h2 id="bridge-from-101"><a class="header" href="#bridge-from-101">Bridge from 10.1</a></h2>
-<p>10.1 ended on a warning disguised as a function: <code>access()</code> checks the <em>real</em> IDs, in a <em>separate call</em> from the <code>open()</code> that follows. That gap is the whole subject of this lesson. Privilege (10.1) decides <em>how much damage</em> a confused deputy can do; TOCTOU decides <em>whether the deputy can be confused</em> about which file it is wielding its privilege on. And injection is the same confusion one layer up: the deputy is a shell, and the “pathname swap” is a metacharacter. Hold the <code>access</code>+<code>open</code> pairing in mind as the canonical shape of the bug, and every fix below reads as “shrink the gap to zero.”</p>
+<p>10.1 ended on a warning disguised as a function: <code>access()</code> checks the <em>real</em> IDs, in a <em>separate call</em> from the <code>open()</code> that follows. That gap is the whole subject of this lesson.</p>
+<p>Privilege (10.1) decides <em>how much damage</em> a confused deputy can do; TOCTOU decides <em>whether the deputy can be confused</em> about which file it is wielding its privilege on. And injection is the same confusion one layer up: the deputy is a shell, and the “pathname swap” is a metacharacter.</p>
+<p>Hold the <code>access</code>+<code>open</code> pairing in mind as the canonical shape of the bug, and every fix below reads as “shrink the gap to zero.”</p>
 <h2 id="1-the-checkuse-gap-and-o_nofollow"><a class="header" href="#1-the-checkuse-gap-and-o_nofollow">1. The check/use gap, and <code>O_NOFOLLOW</code></a></h2>
 <p>Fact-checked against <code>open(2)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;fcntl.h&gt;
@@ -245,7 +251,8 @@ int fd = openat(dirfd, "real", O_RDONLY | O_NOFOLLOW);
 </tbody>
 </table>
 </div>
-<p>Windows-specific sharpeners worth knowing: the <strong>quoted-executable-path</strong> bug (an unquoted <code>C:\Program Files\Vendor\App\service.exe</code> lets <code>C:\Program.exe</code> run instead — always quote the application path), and <strong>DLL search-order hijacking</strong> (loading a DLL by bare name from a writable directory — use full paths and <code>SetDefaultDllDirectories</code> hygiene). Both are §3’s lesson in platform dress: <em>the string the loader parses must not be attacker-controlled.</em> The handle-first discipline also matches Part 7’s DACL model: check the security descriptor on the <em>opened handle</em>, not on a path you re-resolve.</p>
+<p>Windows-specific sharpeners worth knowing: the <strong>quoted-executable-path</strong> bug (an unquoted <code>C:\Program Files\Vendor\App\service.exe</code> lets <code>C:\Program.exe</code> run instead — always quote the application path), and <strong>DLL search-order hijacking</strong> (loading a DLL by bare name from a writable directory — use full paths and <code>SetDefaultDllDirectories</code> hygiene).</p>
+<p>Both are §3’s lesson in platform dress: <em>the string the loader parses must not be attacker-controlled.</em> The handle-first discipline also matches Part 7’s DACL model: check the security descriptor on the <em>opened handle</em>, not on a path you re-resolve.</p>
 <h2 id="5-function-cards"><a class="header" href="#5-function-cards">5. Function cards</a></h2>
 <h3 id="card-1--refuse-to-follow-the-final-symlink"><a class="header" href="#card-1--refuse-to-follow-the-final-symlink">Card 1 — refuse to follow the final symlink</a></h3>
 <pre><code class="language-c">fd = open(path, O_RDONLY | O_NOFOLLOW);   /* -1 / ELOOP on a symlink */
@@ -282,7 +289,8 @@ if (pid == 0) { execve("/bin/true", argv, envp); _exit(127); }
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Five acts in a private <code>0700</code> directory under <code>/tmp</code> (pid-named, removed afterwards): <code>O_NOFOLLOW</code> refuses a symlink with <code>ELOOP</code>; <code>O_CREAT|O_EXCL</code> refuses an existing name with <code>EEXIST</code>; <code>openat</code> under a pinned directory fd reads back the exact payload; an allowlist validator accepts plain names and rejects traversal shapes; <code>fork</code>+<code>execl</code> runs <code>/bin/true</code> with no shell anywhere. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Five acts in a private <code>0700</code> directory under <code>/tmp</code> (pid-named, removed afterwards): <code>O_NOFOLLOW</code> refuses a symlink with <code>ELOOP</code>; <code>O_CREAT|O_EXCL</code> refuses an existing name with <code>EEXIST</code>; <code>openat</code> under a pinned directory fd reads back the exact payload; an allowlist validator accepts plain names and rejects traversal shapes; <code>fork</code>+<code>execl</code> runs <code>/bin/true</code> with no shell anywhere.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 10.2: TOCTOU / injection miniature (defensive patterns only).
@@ -478,7 +486,8 @@ part10.2 checks=6 failed=0
 <li><strong><code>system()</code>/<code>popen()</code> with any interpolated input; <code>printf(user)</code></strong> — data re-parsed as instructions, in shell and in-process forms.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) writes request-derived filenames constantly: pin its spool directory fd at startup, <code>openat</code>+<code>O_NOFOLLOW|O_EXCL</code> per request file, and treat the validator as the front door. BuildForge (Part 18) invokes compilers: fixed argv arrays, absolute tool paths, scrubbed environment — never a generated shell line, however convenient <code>make</code>-style recipes make it look. Audit rule for reviews: grep for <code>system(</code>, <code>popen(</code>, and <code>access(</code> in security-sensitive paths; each hit owes an explanation.</p>
+<p>ForgeServe (Part 6) writes request-derived filenames constantly: pin its spool directory fd at startup, <code>openat</code>+<code>O_NOFOLLOW|O_EXCL</code> per request file, and treat the validator as the front door.</p>
+<p>BuildForge (Part 18) invokes compilers: fixed argv arrays, absolute tool paths, scrubbed environment — never a generated shell line, however convenient <code>make</code>-style recipes make it look. Audit rule for reviews: grep for <code>system(</code>, <code>popen(</code>, and <code>access(</code> in security-sensitive paths; each hit owes an explanation.</p>
 <h2 id="production-readiness-checklist--race-safe-paths-and-injection-free-exec"><a class="header" href="#production-readiness-checklist--race-safe-paths-and-injection-free-exec">Production readiness checklist — race-safe paths and injection-free exec</a></h2>
 <p>The notes above prescribe pinning and argv arrays. The gate here is audit
 evidence that no check/use gap and no string-built command survives review.
@@ -513,12 +522,12 @@ order (dir-fd pin, then per-file flags, then rename) documented.</p>
 </ol>
 <p>Rollback / containment: path-handling is config- and schema-versioned (spool filename scheme). Flip the scheme per host/config generation atomically, keep readers able to read the previous scheme during the window, and never run mixed old/new writers against one spool directory.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) draw the check/use gap and name the single-call flag that closes it for the final component; (2) explain what a directory fd pins and why pathname strings don’t; (3) state the three rules that keep data out of a parser (no shell, allowlist, fixed argv/envp); (4) name the Windows twins (<code>FILE_FLAG_OPEN_REPARSE_POINT</code>, <code>CREATE_NEW</code>, quoted paths); (5) spot the <code>stat</code>+<code>open</code> and <code>printf(user)</code> patterns on sight. If (1) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) draw the check/use gap and name the single-call flag that closes it for the final component; (2) explain what a directory fd pins and why pathname strings don’t; (3) state the three rules that keep data out of a parser (no shell, allowlist, fixed argv/envp); (4) name the Windows twins (<code>FILE_FLAG_OPEN_REPARSE_POINT</code>, <code>CREATE_NEW</code>, quoted paths); (5) spot the <code>stat</code>+<code>open</code> and <code>printf(user)</code> patterns on sight.</p>
+<p>If (1) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 10.2: TOCTOU &amp; Injection — close the gap in one call, never build a program from a string.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -571,6 +580,7 @@ order (dir-fd pin, then per-file flags, then rename) documented.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

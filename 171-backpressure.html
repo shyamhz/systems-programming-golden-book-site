@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.5 Backpressure (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.5 · Stop 109 of 169 · <a href="170-timers.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="172-state-machines.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:64%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every unbounded queue in an event loop is a memory leak with good PR. Producers in loops are fast and bursty; consumers are paced by disks, networks, and humans; the difference must live <em>somewhere</em>, and if you do not choose the somewhere — a bounded buffer with a refusal policy — the kernel heap chooses it for you, at 3 a.m., under load. Backpressure is the discipline: bounded buffers, counted refusals, and readiness gates that stop the loop from reading a producer it cannot yet serve. This lesson proves the counts exactly (capacity 4: six pushes accept 4 and refuse 2; drain 3; four more pushes accept 3 and refuse 1) and shows the one-line gate — ask <code>poll</code> for <code>POLLOUT</code> only while the queue has room — that turns refusal into flow control instead of data loss.</p>
+<p>Every unbounded queue in an event loop is a memory leak with good PR. Producers in loops are fast and bursty; consumers are paced by disks, networks, and humans; the difference must live <em>somewhere</em>, and if you do not choose the somewhere — a bounded buffer with a refusal policy — the kernel heap chooses it for you, at 3 a.m., under load.</p>
+<p>Backpressure is the discipline: bounded buffers, counted refusals, and readiness gates that stop the loop from reading a producer it cannot yet serve.</p>
+<p>This lesson proves the counts exactly (capacity 4: six pushes accept 4 and refuse 2; drain 3; four more pushes accept 3 and refuse 1) and shows the one-line gate — ask <code>poll</code> for <code>POLLOUT</code> only while the queue has room — that turns refusal into flow control instead of data loss.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 14.2: dispatch budgets — backpressure is where budgets meet matching bounds.</li>
@@ -208,8 +214,12 @@
 <p>A queue that refuses pushes still wastes cycles if the loop keeps waking for a producer it cannot accept from. The gate conditions interest on state:</p>
 <pre><code class="language-c">pf.events = (q.count &lt; QCAP) ? POLLOUT : 0;   /* write side, experiment */
 </code></pre>
-<p>With <code>events == 0</code>, <code>poll(2)</code> still reports <code>POLLHUP</code>/<code>POLLERR</code>/<code>POLLNVAL</code> — the gate mutes <em>readiness</em>, never <em>errors</em>, which is exactly the safe semantics. The experiment drives a socketpair through the gate both ways: full queue → <code>poll</code> returns 0 with <code>revents == 0</code> even though the socket could accept bytes (application backpressure, asserted); one pop → gate reopens → <code>POLLOUT</code> reported. The mirror image gates reads: clear <code>POLLIN</code> interest (or deregister the fd) while the inbound queue is full; the peer’s sends then accumulate in the kernel socket buffer — kernel credit — until your window reopens. TCP does precisely this at scale: stop reading, the receive window closes, the sender’s buffer fills, the sender blocks or sheds. Your queue bound and the kernel’s are the same idea at two altitudes; honour both.</p>
-<p>Edge case coverage: a muted fd that hangs up still surfaces <code>POLLHUP</code> (the gate does not hide EOF), so shutdown paths keep working while flow is paused. And a level-triggered fd muted by <code>events = 0</code> costs nothing per iteration — the kernel just has nothing extra to report, unlike an ET fd whose edge was consumed while muted (§14.3: drain before muting, or stay level-triggered while gating).</p>
+<p>With <code>events == 0</code>, <code>poll(2)</code> still reports <code>POLLHUP</code>/<code>POLLERR</code>/<code>POLLNVAL</code> — the gate mutes <em>readiness</em>, never <em>errors</em>, which is exactly the safe semantics.</p>
+<p>The experiment drives a socketpair through the gate both ways: full queue → <code>poll</code> returns 0 with <code>revents == 0</code> even though the socket could accept bytes (application backpressure, asserted); one pop → gate reopens → <code>POLLOUT</code> reported.</p>
+<p>The mirror image gates reads: clear <code>POLLIN</code> interest (or deregister the fd) while the inbound queue is full; the peer’s sends then accumulate in the kernel socket buffer — kernel credit — until your window reopens.</p>
+<p>TCP does precisely this at scale: stop reading, the receive window closes, the sender’s buffer fills, the sender blocks or sheds. Your queue bound and the kernel’s are the same idea at two altitudes; honour both.</p>
+<p>Edge case coverage: a muted fd that hangs up still surfaces <code>POLLHUP</code> (the gate does not hide EOF), so shutdown paths keep working while flow is paused.</p>
+<p>And a level-triggered fd muted by <code>events = 0</code> costs nothing per iteration — the kernel just has nothing extra to report, unlike an ET fd whose edge was consumed while muted (§14.3: drain before muting, or stay level-triggered while gating).</p>
 <p>Hysteresis belongs here too: resume at <code>count &lt;= QCAP/2</code>, not at the first free slot, or a producer hovering at the boundary wakes the loop per byte. High-water alerts fire at 100% sustained, refusals alert at any sustained nonzero rate.</p>
 <h2 id="3-refusal-is-a-signal-not-a-failure"><a class="header" href="#3-refusal-is-a-signal-not-a-failure">3. Refusal is a signal, not a failure</a></h2>
 <p>Counted refusals compose into load-shedding decisions at the loop level:</p>
@@ -229,7 +239,9 @@
 </ul>
 <p>Proactor footnote (developed in §5): IOCP initiation <em>is</em> credit — each outstanding overlapped read is one credit — so a Windows backend bounds outstanding operations and refuses initiation when the pool is spent. Same arithmetic, different ledger.</p>
 <h2 id="5-the-windows-twin-outstanding-operations-are-the-bound"><a class="header" href="#5-the-windows-twin-outstanding-operations-are-the-bound">5. The Windows twin: outstanding operations are the bound</a></h2>
-<p>In IOCP code, backpressure has a natural unit: the number of initiated-but-not-completed operations. Posting the next overlapped <code>ReadFile</code> only from its completion handler (plus a small, deliberate pool of extra reads) bounds in-flight bytes without any explicit queue; <code>AcceptEx</code> is pre-posted in counted batches for the same reason at accept time; the completion port’s concurrency value bounds <em>handler</em> parallelism (§14.2). When the bound is hit, do not initiate — or, if initiation is attempted and genuinely fails, count that failure exactly as §1 counts refusals. (<code>ERROR_IO_PENDING</code> is not a failure: it means the overlapped operation is pending and on the success path; never count pending starts as refusals.) A Windows backend behind a portable core (§14.1) translates “accept refused” and “initiation denied” into the same metrics the POSIX gate produces, so one dashboard watches both. <code>WSAPoll</code>-only backends gate socket reads the §2 way and pay a thread per non-socket source — the bound still applies; only its enforcement point moves.</p>
+<p>In IOCP code, backpressure has a natural unit: the number of initiated-but-not-completed operations. Posting the next overlapped <code>ReadFile</code> only from its completion handler (plus a small, deliberate pool of extra reads) bounds in-flight bytes without any explicit queue; <code>AcceptEx</code> is pre-posted in counted batches for the same reason at accept time; the completion port’s concurrency value bounds <em>handler</em> parallelism (§14.2).</p>
+<p>When the bound is hit, do not initiate — or, if initiation is attempted and genuinely fails, count that failure exactly as §1 counts refusals.</p>
+<p>(<code>ERROR_IO_PENDING</code> is not a failure: it means the overlapped operation is pending and on the success path; never count pending starts as refusals.) A Windows backend behind a portable core (§14.1) translates “accept refused” and “initiation denied” into the same metrics the POSIX gate produces, so one dashboard watches both. <code>WSAPoll</code>-only backends gate socket reads the §2 way and pay a thread per non-socket source — the bound still applies; only its enforcement point moves.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--bounded-ring-with-counted-refusal"><a class="header" href="#card-1--bounded-ring-with-counted-refusal">Card 1 — bounded ring with counted refusal</a></h3>
 <pre><code class="language-c">static int bq_push(struct bqueue *q, char ch) {
@@ -460,7 +472,8 @@ part14.5 checks=7 failed=0
 <li>Alerting on current occupancy instead of high-water and refusal rate (§3).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>§14.7’s TailForge core carries this exact queue shape between its tail sources and its output, with <code>out-accepted=4 out-refused=5</code> as a healthy miniature of a real overload signature. ForgeServe-style servers pair §2’s gate with TCP’s kernel credit deliberately: your queue bound protects memory, the socket buffer protects the wire, and the refusal counter is the number capacity planning actually reads. Any queue you add in later parts inherits the §1 contract: bounded, counted, gated — or it does not ship.</p>
+<p>§14.7’s TailForge core carries this exact queue shape between its tail sources and its output, with <code>out-accepted=4 out-refused=5</code> as a healthy miniature of a real overload signature.</p>
+<p>ForgeServe-style servers pair §2’s gate with TCP’s kernel credit deliberately: your queue bound protects memory, the socket buffer protects the wire, and the refusal counter is the number capacity planning actually reads. Any queue you add in later parts inherits the §1 contract: bounded, counted, gated — or it does not ship.</p>
 <h2 id="production-readiness-checklist--every-queue-bounded-counted-and-gated-before-it-ships"><a class="header" href="#production-readiness-checklist--every-queue-bounded-counted-and-gated-before-it-ships">Production readiness checklist — every queue bounded, counted and gated before it ships</a></h2>
 <p>Beyond the Production notes above, “bounded, counted, gated — or it does not ship” is enforced here as measurable gates: refusals are data, occupancy is not the alarm, refusal rate is.</p>
 <div class="table-wrapper">
@@ -489,14 +502,15 @@ part14.5 checks=7 failed=0
 <li>Silent-drop drill: change the scratch push to return success while storing nothing. Expected signal: functional checks pass, refusal totals expose it. Pass = shipped build’s counters catch the variant; fail = any path where refusal returns success.</li>
 <li>Boundary-thrash drill: push/pop alternately at capacity, with and without hysteresis. Expected signal: wakeup-per-byte count drops with hysteresis restored. Pass = shipped resume threshold (e.g. <code>QCAP/2</code>) recorded with its numbers.</li>
 </ol>
-<p>Rollback / containment: bounds and gates are runtime policy — rollback loosens a gate via configuration only as a declared incident action (with the memory consequence named), never by redeploying an unbounded build. No persisted state migrates. Never half-apply: gating reads while leaving writes un-gated, or bounding one queue in a path that allocates a second unbounded buffer beside it.</p>
+<p>Rollback / containment: bounds and gates are runtime policy — rollback loosens a gate via configuration only as a declared incident action (with the memory consequence named), never by redeploying an unbounded build. No persisted state migrates.</p>
+<p>Never half-apply: gating reads while leaving writes un-gated, or bounding one queue in a path that allocates a second unbounded buffer beside it.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) reproduce the §1 refusal arithmetic from the output alone; (2) explain why <code>events == 0</code> still surfaces hangup/error and why that makes the gate safe; (3) state the hysteresis rule and what it prevents; (4) list the four hand-offs to audit for bounds (§4); (5) describe IOCP initiation as credit. If (1) is fuzzy, re-trace the hand-trace with a pencil before proceeding.</p>
+<p>Before moving on, you should be able to: (1) reproduce the §1 refusal arithmetic from the output alone; (2) explain why <code>events == 0</code> still surfaces hangup/error and why that makes the gate safe; (3) state the hysteresis rule and what it prevents; (4) list the four hand-offs to audit for bounds (§4); (5) describe IOCP initiation as credit.</p>
+<p>If (1) is fuzzy, re-trace the hand-trace with a pencil before proceeding.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.5: Backpressure — bounded queues, counted refusals, and readiness gates.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -549,6 +563,7 @@ part14.5 checks=7 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

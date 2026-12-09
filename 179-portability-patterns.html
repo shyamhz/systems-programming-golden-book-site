@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 15.6 Portability Patterns in C (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 15 · Lesson 15.6 · Stop 117 of 169 · <a href="178-toolchain-discipline.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="180-test-harness.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:69%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Portability is not a property of code; it is a property of the <em>seams</em> in code. A program crosses Linux, macOS, BSD, and Windows successfully when every place the platforms disagree — open flags, path separators, line endings, integer widths, byte order, filename encodings — is gathered behind one small shim layer (<code>plat.h</code>/<code>plat.c</code>) that the rest of the program never sees past. This lesson builds that shim in miniature and proves each mapping with a deterministic experiment.
+<p>Portability is not a property of code; it is a property of the <em>seams</em> in code. A program crosses Linux, macOS, BSD, and Windows successfully when every place the platforms disagree — open flags, path separators, line endings, integer widths, byte order, filename encodings — is gathered behind one small shim layer (<code>plat.h</code>/<code>plat.c</code>) that the rest of the program never sees past.</p>
+<p>This lesson builds that shim in miniature and proves each mapping with a deterministic experiment.
 The shim here maps five disagreements: open flags (<code>O_RDONLY</code> here, <code>_O_RDONLY | _O_BINARY | _O_NOINHERIT</code> on Windows), file modes (<code>"rb"</code> everywhere a binary format matters), path joining with exactly one separator, CRLF/LF hygiene for text read in binary mode, and big-endian byte encoding that is identical on every host because it is written byte-by-byte instead of by <code>memcpy</code> of a <code>uint32_t</code>.
 The discipline generalises Part 15: 15.1 hid representation behind handles, 15.4 hid the <code>getopt_long</code> disagreement behind a hand parser, 15.5 pinned the dialect so the seams mean the same thing everywhere. 15.6 is where those threads become one usable pattern: <em>find the disagreement, name it in the shim, test both spellings’ contracts on the host you have.</em>
 A portability layer you have only ever compiled on one platform is a hypothesis. The experiment therefore proves the <em>contracts</em> (encoding bytes are <code>01 02 03 04</code> regardless of host order; joining never doubles the separator; a CRLF line is stripped to the same string as an LF line) rather than the host’s current answers.</p>
@@ -198,7 +203,8 @@ A portability layer you have only ever compiled on one platform is a hypothesis.
 <li><strong>Fixed-width types</strong>: <code>uint32_t</code>, <code>uint8_t</code>, <code>size_t</code> from <code>&lt;stdint.h&gt;</code>/<code>&lt;stddef.h&gt;</code> — sizes a contract can actually state.</li>
 </ul>
 <h2 id="bridge-from-155"><a class="header" href="#bridge-from-155">Bridge from 15.5</a></h2>
-<p>15.5 pinned the language and printed the sizes; it also showed <code>sizeof(long)</code> differing between LP64 Unix and LLP64 Windows, and <code>sizeof(void*)</code> halving under WoW64. A program that ignores those printouts breaks at the first port. This lesson collects every such disagreement the book has met and gives each one a named home in a shim, so the rest of your code can be written once, in one vocabulary, and compiled everywhere the title of this book promises.</p>
+<p>15.5 pinned the language and printed the sizes; it also showed <code>sizeof(long)</code> differing between LP64 Unix and LLP64 Windows, and <code>sizeof(void*)</code> halving under WoW64. A program that ignores those printouts breaks at the first port.</p>
+<p>This lesson collects every such disagreement the book has met and gives each one a named home in a shim, so the rest of your code can be written once, in one vocabulary, and compiled everywhere the title of this book promises.</p>
 <h2 id="1-the-shim-one-header-owns-every-disagreement"><a class="header" href="#1-the-shim-one-header-owns-every-disagreement">1. The shim: one header owns every disagreement</a></h2>
 <pre><code class="language-c">#if defined(_WIN32) || defined(_WIN64)
 /* Windows branch (spelled in the experiment's comment):
@@ -316,7 +322,8 @@ ascii_ieq(option, "output");                 /* ASCII options only */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The POSIX branch of the shim, live: constant mapping (<code>path-sep=/ mode-read=rb open-read=0</code>), big-endian bytes <code>01020304</code> with round-trip, path joining with and without a trailing separator converging on the same 18-char result, CRLF stripping, ASCII case-insensitive equality (positive and negative), and a real file created through <code>PLAT_OPEN_WRITE</code> with the encoded bytes inside a self-cleaning <code>mkdtemp</code> directory. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>The POSIX branch of the shim, live: constant mapping (<code>path-sep=/ mode-read=rb open-read=0</code>), big-endian bytes <code>01020304</code> with round-trip, path joining with and without a trailing separator converging on the same 18-char result, CRLF stripping, ASCII case-insensitive equality (positive and negative), and a real file created through <code>PLAT_OPEN_WRITE</code> with the encoded bytes inside a self-cleaning <code>mkdtemp</code> directory.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 15.6: a portability shim layer.
@@ -530,7 +537,9 @@ part15.6 checks=7 failed=0
 <li>Shipping only the branch you test: the uncompiled <code>#if</code> side is a hypothesis (§5) — CI must compile the other platform (Part 16), or the shim rots exactly where it matters.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s platform layer (Part 14.3’s backend selection), ForgeServe’s socket/file seams (Part 6), and BuildForge’s path handling (Part 18) all sit on this pattern: a <code>plat</code> module owning flags, modes, separators, encodings, and byte-order codecs, with the application written against its vocabulary only. Part 16 will test the contracts the way this experiment does — exact bytes, exact joined lengths, exact stripped strings — on each CI platform lane the release claims, because a portability claim without a cross-platform test matrix is marketing. Part 15 as a whole now reads as one workflow: design the surface (15.1), carry its failures (15.2), fence its boundaries (15.3), harden its entry and birth (15.4), pin its toolchain (15.5), and seam its platforms (15.6).</p>
+<p>TailForge’s platform layer (Part 14.3’s backend selection), ForgeServe’s socket/file seams (Part 6), and BuildForge’s path handling (Part 18) all sit on this pattern: a <code>plat</code> module owning flags, modes, separators, encodings, and byte-order codecs, with the application written against its vocabulary only.</p>
+<p>Part 16 will test the contracts the way this experiment does — exact bytes, exact joined lengths, exact stripped strings — on each CI platform lane the release claims, because a portability claim without a cross-platform test matrix is marketing.</p>
+<p>Part 15 as a whole now reads as one workflow: design the surface (15.1), carry its failures (15.2), fence its boundaries (15.3), harden its entry and birth (15.4), pin its toolchain (15.5), and seam its platforms (15.6).</p>
 <h2 id="production-readiness-checklist--portability-shim-and-the-cross-platform-release-matrix"><a class="header" href="#production-readiness-checklist--portability-shim-and-the-cross-platform-release-matrix">Production readiness checklist — portability shim and the cross-platform release matrix</a></h2>
 <p>Portability is production-ready when exactly one module owns every platform disagreement and the release matrix proves each shim branch on its native platform — “compiles on my machine after I fixed the warnings” is not evidence.</p>
 <div class="table-wrapper">
@@ -579,7 +588,8 @@ which log proves which claim without interviewing the author.</p>
 </table>
 </div>
 <h3 id="slo-and-error-budget-framing"><a class="header" href="#slo-and-error-budget-framing">SLO and error-budget framing</a></h3>
-<p>Frame the <em>release pipeline</em> as the subsystem with an SLO, for example: “99% of release candidates pass every gate on the first full run” over a rolling window, with the budget spent by gate failures that reach candidate stage. The policy pattern to adopt (the same shape as the SRE error-budget example: exceeding the budget halts non-fix releases until reliability is restored) is:</p>
+<p>Frame the <em>release pipeline</em> as the subsystem with an SLO, for example: “99% of release candidates pass every gate on the first full run” over a rolling window, with the budget spent by gate failures that reach candidate stage.</p>
+<p>The policy pattern to adopt (the same shape as the SRE error-budget example: exceeding the budget halts non-fix releases until reliability is restored) is:</p>
 <ul>
 <li>Budget intact: normal releases proceed.</li>
 <li>Budget exhausted by repeated gate failures (reproducibility drift, ABI breaks, signing failures): freeze feature releases; only fixes for the failing gate ship until the budget recovers.</li>
@@ -600,7 +610,8 @@ which log proves which claim without interviewing the author.</p>
 <li>Previous signed bundle (artifact + SBOM + build log + config) retained and rollback-tested once (15.5/15.6).</li>
 </ol>
 <h3 id="rollback-plan"><a class="header" href="#rollback-plan">Rollback plan</a></h3>
-<p>Rollback unit is the whole bundle from the previous release: signed artifact, matching headers/libraries, SBOM, recorded build log and last-known-good configuration. Never rebuild an old tag on a new toolchain and call it the old release. Data/config written by the failed release must be either readable by the rollback build or explicitly quarantined by the runbook before rollback starts. A failed signature verification is never “fixed” by re-signing in place; the suspect artifact is withdrawn and the signing incident goes through the postmortem path.</p>
+<p>Rollback unit is the whole bundle from the previous release: signed artifact, matching headers/libraries, SBOM, recorded build log and last-known-good configuration. Never rebuild an old tag on a new toolchain and call it the old release.</p>
+<p>Data/config written by the failed release must be either readable by the rollback build or explicitly quarantined by the runbook before rollback starts. A failed signature verification is never “fixed” by re-signing in place; the suspect artifact is withdrawn and the signing incident goes through the postmortem path.</p>
 <h3 id="on-call-runbook-outline"><a class="header" href="#on-call-runbook-outline">On-call runbook outline</a></h3>
 <div class="table-wrapper">
 <table>
@@ -637,7 +648,6 @@ memory afterwards; timestamps come from the pipeline and counters, not recollect
 <ul>
 <li><input disabled="" type="checkbox"> 15.6: Portability patterns — a shim owning flags, modes, paths, text hygiene, and byte order.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -690,6 +700,7 @@ memory afterwards; timestamps come from the pipeline and counters, not recollect
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

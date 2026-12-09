@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.1 Allocator Contracts (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.1 · Stop 83 of 169 · <a href="143-kernels-distributed.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="145-arena-pool-slab.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:49%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>An allocator is not a magic heap; it is a function with a written contract, and Part 11 is the part of the book where you stop merely <em>calling</em> <code>malloc</code> and start <em>engineering</em> around its promises. This lesson states the C99 contract precisely — alignment, zeroing, preservation, failure atomicity — and just as precisely lists what is <strong>not</strong> promised: contiguity, order, zero bytes, stable addresses across <code>realloc</code>, or a usable size equal to the request. Every custom allocator in 11.2–11.10 is judged against this contract: which clauses it keeps, which it deliberately trades away (arenas give up per-object free), and which it must never silently break (alignment) because the rest of the system is built on them. The experiment wraps the four standard functions with counters and checks each clause with exact, rerunnable values.</p>
+<p>An allocator is not a magic heap; it is a function with a written contract, and Part 11 is the part of the book where you stop merely <em>calling</em> <code>malloc</code> and start <em>engineering</em> around its promises.</p>
+<p>This lesson states the C99 contract precisely — alignment, zeroing, preservation, failure atomicity — and just as precisely lists what is <strong>not</strong> promised: contiguity, order, zero bytes, stable addresses across <code>realloc</code>, or a usable size equal to the request.</p>
+<p>Every custom allocator in 11.2–11.10 is judged against this contract: which clauses it keeps, which it deliberately trades away (arenas give up per-object free), and which it must never silently break (alignment) because the rest of the system is built on them.</p>
+<p>The experiment wraps the four standard functions with counters and checks each clause with exact, rerunnable values.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Part 3: <code>malloc</code> family basics, stack vs heap, virtual memory and <code>mmap</code> — this lesson turns that survey into a contract table.</li>
@@ -193,7 +200,8 @@
 <li><strong>Non-promises</strong>: address order, contiguity of separate allocations, zeroed contents, and <code>malloc(0)</code> uniqueness across implementations — the traps this lesson defuses.</li>
 </ul>
 <h2 id="bridge-from-part-10"><a class="header" href="#bridge-from-part-10">Bridge from Part 10</a></h2>
-<p>Part 3 taught you to <em>use</em> the allocator; Parts 11.2 onward make you <em>build</em> one, four times over. Building is impossible until the contract is explicit, because every design (arena, pool, mmap, free-list) is a different trade against the same clauses: keep alignment always, keep failure atomicity almost always, trade per-object free for speed when lifetimes are session-shaped. Read the contract tables here once, and the rest of Part 11 reads as engineering rather than tricks.</p>
+<p>Part 3 taught you to <em>use</em> the allocator; Parts 11.2 onward make you <em>build</em> one, four times over. Building is impossible until the contract is explicit, because every design (arena, pool, mmap, free-list) is a different trade against the same clauses: keep alignment always, keep failure atomicity almost always, trade per-object free for speed when lifetimes are session-shaped.</p>
+<p>Read the contract tables here once, and the rest of Part 11 reads as engineering rather than tricks.</p>
 <h2 id="1-the-c-contract-clause-by-clause"><a class="header" href="#1-the-c-contract-clause-by-clause">1. The C contract, clause by clause</a></h2>
 <p>Fact-checked against <code>malloc(3)</code> (Linux man-pages 6.19) and ISO C99 §7.20.3:</p>
 <pre><code class="language-c">#include &lt;stdlib.h&gt;
@@ -286,7 +294,8 @@ static void xfree(void *p)     { g_frees++;  free(p); }
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>A counted wrapper around all four functions, checked clause by clause: alignment for sizes 1–64, a 64-byte all-zero <code>calloc</code>, a checked-overflow refusal, <code>realloc</code> shrink/grow preservation plus wrapper-level failure atomicity, <code>malloc(0)</code> uniqueness on this platform, and <code>free(NULL)</code>. Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical on rerun:</p>
+<p>A counted wrapper around all four functions, checked clause by clause: alignment for sizes 1–64, a 64-byte all-zero <code>calloc</code>, a checked-overflow refusal, <code>realloc</code> shrink/grow preservation plus wrapper-level failure atomicity, <code>malloc(0)</code> uniqueness on this platform, and <code>free(NULL)</code>.</p>
+<p>Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical on rerun:</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 11.1: allocator contracts miniature.
    Wraps malloc/calloc/realloc/free with counters and checks the
@@ -456,7 +465,9 @@ part11.1 checks=7 failed=0
 <li><code>totals allocs=67 callocs=2 reallocs=3 frees=69</code>: the counters close exactly — the contract, measured.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Loop: 64 <code>xmalloc</code>/<code>xfree</code> pairs (allocs=64, frees=64). <code>xcalloc(16,4)</code> +1 calloc, verified 64 zeros, freed (frees=65). Overflow <code>xcalloc</code> +1 calloc, no allocation, no free. Block <code>xmalloc(8)</code> (allocs=65) holding <code>ABCDEFGH</code>; <code>xrealloc</code> to 4 (<code>ABCD</code> kept), to 16 (prefix kept), then a refused size (<code>&gt; SIZE_MAX/2</code>, <code>NULL</code>, original intact) — 3 reallocs; block freed (frees=66). Two <code>xmalloc(0)</code> bring allocs to 67 total (64 + 1 block + 2 zero-size), freed (frees=68). <code>xfree(NULL)</code> (frees=69). Checks=7 counts: version, alignment, zeroing, overflow, realloc clauses, <code>malloc(0)</code>, <code>free(NULL)</code> totals.</p>
+<p>Loop: 64 <code>xmalloc</code>/<code>xfree</code> pairs (allocs=64, frees=64). <code>xcalloc(16,4)</code> +1 calloc, verified 64 zeros, freed (frees=65). Overflow <code>xcalloc</code> +1 calloc, no allocation, no free.</p>
+<p>Block <code>xmalloc(8)</code> (allocs=65) holding <code>ABCDEFGH</code>; <code>xrealloc</code> to 4 (<code>ABCD</code> kept), to 16 (prefix kept), then a refused size (<code>&gt; SIZE_MAX/2</code>, <code>NULL</code>, original intact) — 3 reallocs; block freed (frees=66). Two <code>xmalloc(0)</code> bring allocs to 67 total (64 + 1 block + 2 zero-size), freed (frees=68). <code>xfree(NULL)</code> (frees=69).</p>
+<p>Checks=7 counts: version, alignment, zeroing, overflow, realloc clauses, <code>malloc(0)</code>, <code>free(NULL)</code> totals.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Break the atomicity clause deliberately: <code>p = realloc(p, huge_checked)</code> without a temporary, then use the lost <code>p</code> on the failure path. Watch the leak counter diverge — this is the bug §1’s clause exists to prevent.</li>
@@ -506,12 +517,12 @@ path exercised, every tuning knob owned in one place.</p>
 </ol>
 <p>Rollback / containment: the wrapper is the seam — policy swaps (abort-on-OOM vs propagate) are versioned config behind it, and the success path must be counter-identical under either policy (lab 4). Never change zero-size or overflow semantics mid-flight without re-running the inventory.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the seven contract clauses and six non-promises; (2) explain why <code>calloc</code>’s overflow check cannot be delegated to <code>malloc(n * size)</code>; (3) state what <code>realloc</code> failure leaves in your hand and how to code for it; (4) say why <code>malloc(0)</code> must never be requested portably; (5) name the Windows heap spellings and its alignment constant. If (3) is fuzzy, lab 1 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) recite the seven contract clauses and six non-promises; (2) explain why <code>calloc</code>’s overflow check cannot be delegated to <code>malloc(n * size)</code>; (3) state what <code>realloc</code> failure leaves in your hand and how to code for it; (4) say why <code>malloc(0)</code> must never be requested portably; (5) name the Windows heap spellings and its alignment constant.</p>
+<p>If (3) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.1: Allocator contracts — the promises, the non-promises, and a counted wrapper.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -564,6 +575,7 @@ path exercised, every tuning knob owned in one place.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 4 · Lesson 4.6 · Stop 34 of 169 · <a href="94-rwlocks-once.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="96-thread-safety-taxonomy.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:20%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Two failures haunt every threaded program. A <strong>data race</strong> is unsynchronised concurrent access to the same location, at least one a write — the increment that vanishes, the value read halfway through another thread’s update. A <strong>deadlock</strong> is a cycle of threads each holding a lock the next one needs, frozen forever. This lesson dissects both: a lost update shown step-by-step with labelled registers (deterministic, no actual race needed), the mutex cure verified at 80,000 increments, global lock ordering as the deadlock vaccine, and <code>trylock</code> backoff as the field-expedient alternative. The experiment never actually deadlocks and never actually races — by design: this book proves properties with rendezvous, not with luck.</p>
+<p>Two failures haunt every threaded program. A <strong>data race</strong> is unsynchronised concurrent access to the same location, at least one a write — the increment that vanishes, the value read halfway through another thread’s update. A <strong>deadlock</strong> is a cycle of threads each holding a lock the next one needs, frozen forever.</p>
+<p>This lesson dissects both: a lost update shown step-by-step with labelled registers (deterministic, no actual race needed), the mutex cure verified at 80,000 increments, global lock ordering as the deadlock vaccine, and <code>trylock</code> backoff as the field-expedient alternative.</p>
+<p>The experiment never actually deadlocks and never actually races — by design: this book proves properties with rendezvous, not with luck.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 4.2: mutexes and <code>trylock</code> — race cure and deadlock probe both build on them.</li>
@@ -203,7 +209,9 @@ t2reg = shared;      /* T2 loads:   0 */
 shared = t1reg + 1;  /* T1 stores:  1 */
 shared = t2reg + 1;  /* T2 stores:  1  &lt;- T1's increment overwritten */
 </code></pre>
-<p>Two increments were issued; the final value is <code>1</code>. In a real two-thread version, the scheduler chooses the interleaving, the compiler may cache <code>shared</code> in a register across the “increment”, and the result is 1 <em>sometimes</em>, 2 <em>sometimes</em>, torn garbage on under-aligned exotic targets. The simulation’s point: the bug is in the <em>interleaving</em>, not in any single instruction. No amount of “my machine is x86, stores are atomic” saves a multi-instruction read-modify-write. The mutex cure (act B) makes load–increment–store one critical section: 4 threads × 20,000 locked increments print exactly 80,000, because every access obeys 4.2’s every-access rule.</p>
+<p>Two increments were issued; the final value is <code>1</code>. In a real two-thread version, the scheduler chooses the interleaving, the compiler may cache <code>shared</code> in a register across the “increment”, and the result is 1 <em>sometimes</em>, 2 <em>sometimes</em>, torn garbage on under-aligned exotic targets.</p>
+<p>The simulation’s point: the bug is in the <em>interleaving</em>, not in any single instruction. No amount of “my machine is x86, stores are atomic” saves a multi-instruction read-modify-write.</p>
+<p>The mutex cure (act B) makes load–increment–store one critical section: 4 threads × 20,000 locked increments print exactly 80,000, because every access obeys 4.2’s every-access rule.</p>
 <p>Note the discipline this book follows: the <em>demonstration</em> of the race is a labelled simulation, not a live race, because a live race’s output is nondeterministic and cannot be a verified experiment. The <em>cure</em> is demonstrated live, where its exactness is the assertion.</p>
 <h2 id="2-deadlock-the-cycle-and-breaking-it"><a class="header" href="#2-deadlock-the-cycle-and-breaking-it">2. Deadlock: the cycle, and breaking it</a></h2>
 <p>Deadlock needs four conditions simultaneously (Coffman): mutual exclusion (locks are exclusive), hold-and-wait (hold A while requesting B), no preemption (locks cannot be forcibly taken), circular wait (a waits-for cycle). The classic exhibit:</p>
@@ -252,7 +260,8 @@ if (TryEnterCriticalSection(&amp;b)) { /* backoff path, 4.2 twin */ }
 </tbody>
 </table>
 </div>
-<p>Two platform notes. First, Windows critical sections being recursive <em>by default</em> removes the self-deadlock symptom while preserving every cross-thread cycle: the recursive relock that would hang on a POSIX fast mutex succeeds silently, and a mismatched leave count corrupts ownership just as surely. Second, kernel mutex objects add <code>WAIT_ABANDONED</code> (4.2 §5): if a thread dies holding one, the next waiter learns of it — a detection hook POSIX reaches only via robust mutexes. The prevention hierarchy (one lock, else global order, else trylock backoff) is word-for-word portable.</p>
+<p>Two platform notes. First, Windows critical sections being recursive <em>by default</em> removes the self-deadlock symptom while preserving every cross-thread cycle: the recursive relock that would hang on a POSIX fast mutex succeeds silently, and a mismatched leave count corrupts ownership just as surely.</p>
+<p>Second, kernel mutex objects add <code>WAIT_ABANDONED</code> (4.2 §5): if a thread dies holding one, the next waiter learns of it — a detection hook POSIX reaches only via robust mutexes. The prevention hierarchy (one lock, else global order, else trylock backoff) is word-for-word portable.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--the-lost-update-labelled-simulation"><a class="header" href="#card-1--the-lost-update-labelled-simulation">Card 1 — the lost update, labelled (simulation)</a></h3>
 <pre><code class="language-c">t1reg = shared; t2reg = shared;      /* both load 0      */
@@ -283,7 +292,9 @@ pthread_mutex_unlock(&amp;g_b); pthread_mutex_unlock(&amp;g_a);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A: the labelled two-register simulation ends at <code>1</code> — one increment lost, deterministically, with no live race. Act B: the same increment under a mutex, 4 × 20,000, prints exactly 80,000. Act C: two mutexes taken in one global order by all threads; both counters print exactly 80,000 and every thread completes (a hang would be the failure). Act D: <code>trylock</code> on a held mutex returns <code>EBUSY</code>, announced over a condition variable before the holder unlocks. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act A: the labelled two-register simulation ends at <code>1</code> — one increment lost, deterministically, with no live race. Act B: the same increment under a mutex, 4 × 20,000, prints exactly 80,000.</p>
+<p>Act C: two mutexes taken in one global order by all threads; both counters print exactly 80,000 and every thread completes (a hang would be the failure). Act D: <code>trylock</code> on a held mutex returns <code>EBUSY</code>, announced over a condition variable before the holder unlocks.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.6: races and deadlock miniature.
    A: a simulated lost update with explicit load/store steps (one thread,
@@ -446,7 +457,9 @@ part4.6 checks=5 failed=0
 <li>Trusting a single passing run: races and deadlocks are schedule properties. Stress, sanitise, and re-read the interleavings (§3).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This lesson’s hierarchy discipline is ForgeServe’s lock law (Part 6): a numbered lock order documented in the code-review checklist (Appendix F), error-checking mutexes in Debug builds, TSan in CI (Part 16). BuildForge’s parallel scheduler (Part 18) takes the one-lock route wherever its queue allows and reserves multi-lock paths for the ordered pair act C models. When a field hang smells like deadlock, the runbook is §3: attach, dump every thread’s stack, read the waits-for cycle off the frames, and audit the acquisition order that created it.</p>
+<p>This lesson’s hierarchy discipline is ForgeServe’s lock law (Part 6): a numbered lock order documented in the code-review checklist (Appendix F), error-checking mutexes in Debug builds, TSan in CI (Part 16).</p>
+<p>BuildForge’s parallel scheduler (Part 18) takes the one-lock route wherever its queue allows and reserves multi-lock paths for the ordered pair act C models.</p>
+<p>When a field hang smells like deadlock, the runbook is §3: attach, dump every thread’s stack, read the waits-for cycle off the frames, and audit the acquisition order that created it.</p>
 <h2 id="production-readiness-checklist--races-and-deadlock-lock-order-as-law-tsan-as-evidence"><a class="header" href="#production-readiness-checklist--races-and-deadlock-lock-order-as-law-tsan-as-evidence">Production readiness checklist — races and deadlock: lock order as law, TSan as evidence</a></h2>
 <p>This lesson’s drills manufacture the failures; the production gate is that shipped code cannot reach
 them silently: a numbered order everywhere, sanitiser evidence on stress runs, and a timeout in
@@ -488,12 +501,12 @@ only acquisition order matters, §Pitfalls). Lock-rank documentation is versione
 rollback restores both, and any temporary rank exception carries an expiry condition in the review
 record.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) walk the lost-update interleaving and name the missing happens-before edge; (2) state Coffman’s four conditions and which prevention breaks which; (3) explain why global acquisition order makes cycles unconstructible; (4) describe trylock backoff’s livelock risk and its cure; (5) name the Windows differences (recursive-by-default, abandonment). If (1) is fuzzy, lab 2 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) walk the lost-update interleaving and name the missing happens-before edge; (2) state Coffman’s four conditions and which prevention breaks which; (3) explain why global acquisition order makes cycles unconstructible; (4) describe trylock backoff’s livelock risk and its cure; (5) name the Windows differences (recursive-by-default, abandonment).</p>
+<p>If (1) is fuzzy, lab 2 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 4.6: Races &amp; Deadlock: Anatomy and Prevention — labelled lost updates, global ordering, and the backoff atom.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -546,6 +559,7 @@ record.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

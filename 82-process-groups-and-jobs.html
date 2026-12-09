@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 2.6 Process Groups &amp; Job Control (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 2 · Lesson 2.6 · Stop 21 of 169 · <a href="81-signals.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="83-mini-shell.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:12%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Processes travel in herds. A <strong>process group</strong> is a set of processes the kernel can signal with one <code>kill(-pgid, sig)</code>; a <strong>session</strong> is a group of groups ruled by a session leader that owns the terminal. Job control — the shell’s ability to foreground one pipeline, background another, and stop the rest with <code>Ctrl+Z</code> — is nothing but disciplined group bookkeeping plus the terminal’s rule that only the foreground group may read, and background writes draw <code>SIGTTOU</code> only when <code>TOSTOP</code> is set. This lesson makes a child its own group leader, starts a brand-new session with <code>setsid</code>, herds two paused children into one group from the parent, and kills the whole herd with a single negative-pid <code>kill</code>. No terminal required for any of it — the experiment is the pure kernel mechanics a real shell (2.7) then wires to a tty.</p>
+<p>Processes travel in herds. A <strong>process group</strong> is a set of processes the kernel can signal with one <code>kill(-pgid, sig)</code>; a <strong>session</strong> is a group of groups ruled by a session leader that owns the terminal.</p>
+<p>Job control — the shell’s ability to foreground one pipeline, background another, and stop the rest with <code>Ctrl+Z</code> — is nothing but disciplined group bookkeeping plus the terminal’s rule that only the foreground group may read, and background writes draw <code>SIGTTOU</code> only when <code>TOSTOP</code> is set.</p>
+<p>This lesson makes a child its own group leader, starts a brand-new session with <code>setsid</code>, herds two paused children into one group from the parent, and kills the whole herd with a single negative-pid <code>kill</code>. No terminal required for any of it — the experiment is the pure kernel mechanics a real shell (2.7) then wires to a tty.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 2.1: <code>getpid</code>/<code>getppid</code> identity; groups and sessions extend identity from “who am I” to “which herd am I in”.</li>
@@ -212,9 +218,11 @@ pid_t getpgid(pid_t pid);
 <h2 id="2-leaving-the-session-setsid"><a class="header" href="#2-leaving-the-session-setsid">2. Leaving the session: <code>setsid</code></a></h2>
 <pre><code class="language-c">pid_t setsid(void);   /* new session + no controlling terminal */
 </code></pre>
-<p><code>setsid</code> creates a new session whose leader is the caller, and drops any controlling terminal. It fails <code>EPERM</code> if the caller is already a process-group leader — which is why the experiment’s session child is a fresh fork (plain group member, not leader). Success check used there: <code>getsid(0) == getpid()</code>. This one call is the first step of every daemonisation recipe (Part 7 turns it into a service) and the reason a session leader can never later join another group.</p>
+<p><code>setsid</code> creates a new session whose leader is the caller, and drops any controlling terminal. It fails <code>EPERM</code> if the caller is already a process-group leader — which is why the experiment’s session child is a fresh fork (plain group member, not leader). Success check used there: <code>getsid(0) == getpid()</code>.</p>
+<p>This one call is the first step of every daemonisation recipe (Part 7 turns it into a service) and the reason a session leader can never later join another group.</p>
 <h2 id="3-herding-from-outside-parent-side-setpgid"><a class="header" href="#3-herding-from-outside-parent-side-setpgid">3. Herding from outside: parent-side <code>setpgid</code></a></h2>
-<p>The experiment’s third act forks a first child, places it in its own group (<code>setpgid(c1, c1)</code>), forks a second, and moves it into the first’s group (<code>setpgid(c2, c1)</code>) — adoption by pgid, no cooperation needed because no child has exec’d yet; both children announce readiness on a pipe and then <code>pause()</code>. The parent reads the two ready bytes (which synchronise the kill below, not the <code>setpgid</code> calls, which already ran) to confirm both children are parked. Now one call does the herding:</p>
+<p>The experiment’s third act forks a first child, places it in its own group (<code>setpgid(c1, c1)</code>), forks a second, and moves it into the first’s group (<code>setpgid(c2, c1)</code>) — adoption by pgid, no cooperation needed because no child has exec’d yet; both children announce readiness on a pipe and then <code>pause()</code>.</p>
+<p>The parent reads the two ready bytes (which synchronise the kill below, not the <code>setpgid</code> calls, which already ran) to confirm both children are parked. Now one call does the herding:</p>
 <pre><code class="language-c">kill(-c1, SIGTERM);   /* negative: the group whose leader is c1 */
 </code></pre>
 <p>Both children die by <code>SIGTERM</code> (<code>WIFSIGNALED</code> + <code>WTERMSIG == SIGTERM</code> for each, harvested with plain <code>waitpid</code> from 2.4): <code>both-signaled=11</code>, <code>term-sig-both=1</code>. That is a pipeline being Ctrl+C’d, without a terminal anywhere in sight.</p>
@@ -451,7 +459,8 @@ part2.6 checks=4 failed=0
 <li>Treating Windows Job Objects as process groups — containment ≠ terminal control (§5).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>The mini-shell (2.7) is the next lesson precisely because it consumes everything here: per-command groups, foreground hand-off, group kill on interrupt. BuildForge (Part 18) will want group kills to stop a compiler tree atomically; ForgeServe (Part 6) mostly ignores groups except at shutdown. <code>kill(-pgid, …)</code> is the only sane way to stop a pipeline — per-PID kill loops leak grandchildren.</p>
+<p>The mini-shell (2.7) is the next lesson precisely because it consumes everything here: per-command groups, foreground hand-off, group kill on interrupt.</p>
+<p>BuildForge (Part 18) will want group kills to stop a compiler tree atomically; ForgeServe (Part 6) mostly ignores groups except at shutdown. <code>kill(-pgid, …)</code> is the only sane way to stop a pipeline — per-PID kill loops leak grandchildren.</p>
 <h2 id="production-readiness-checklist--groups-created-by-the-child-signalled-as-a-group-never-by-accident"><a class="header" href="#production-readiness-checklist--groups-created-by-the-child-signalled-as-a-group-never-by-accident">Production readiness checklist — groups created by the child, signalled as a group, never by accident</a></h2>
 <p>The existing <code>## Production notes</code> above positions this lesson for the mini-shell and BuildForge. This section adds the missing gates: the <code>setpgid</code> race handled on both sides, <code>setsid</code> proved from a non-leader, and group signalling probed before it is fired.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -489,12 +498,12 @@ part2.6 checks=4 failed=0
 <li>A process left in the wrong group by a bad release is contained by group signal only after the probe; per-PID kill loops that miss grandchildren are explicitly not the rollback mechanism (Production notes).</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state who may call <code>setpgid</code> on whom, and the exec race; (2) explain why <code>setsid</code> fails for a group leader; (3) predict what <code>kill(-pgid, SIGINT)</code> does to a two-process pipeline; (4) describe foreground-group hand-off with <code>tcsetpgrp</code>; (5) name the Windows nearest neighbours and why none is job control. If (3) is fuzzy, lab 3 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state who may call <code>setpgid</code> on whom, and the exec race; (2) explain why <code>setsid</code> fails for a group leader; (3) predict what <code>kill(-pgid, SIGINT)</code> does to a two-process pipeline; (4) describe foreground-group hand-off with <code>tcsetpgrp</code>; (5) name the Windows nearest neighbours and why none is job control.</p>
+<p>If (3) is fuzzy, lab 3 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 2.6: Process groups &amp; job control — leaders, sessions, and one-call herd kills.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -547,6 +556,7 @@ part2.6 checks=4 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.4 Timers (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.4 · Stop 108 of 169 · <a href="169-epoll-kqueue-iocp.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="171-backpressure.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:64%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A timer inside an event loop is a deadline that turns itself into an event. Linux gives that idea a file descriptor — <code>timerfd</code> expires, becomes readable, and its <code>read</code> returns <em>how many</em> expirations accumulated. BSD gives it a filter — <code>EVFILT_TIMER</code> on the same kqueue as your sockets. POSIX C99 gives you neither portably: it gives you <code>clock_gettime(CLOCK_MONOTONIC)</code> and the discipline to compute every <code>poll</code> timeout from your nearest deadline. This lesson covers all three shapes, proves the timerfd contract without sleeping (arm an absolute deadline already in the past, then bounded-poll until readable), and builds the portable virtual timer list — insertion, cancellation, periodic catch-up, exact poll-timeout computation — that every reactor carries underneath whatever native timer it prefers.</p>
+<p>A timer inside an event loop is a deadline that turns itself into an event. Linux gives that idea a file descriptor — <code>timerfd</code> expires, becomes readable, and its <code>read</code> returns <em>how many</em> expirations accumulated. BSD gives it a filter — <code>EVFILT_TIMER</code> on the same kqueue as your sockets.</p>
+<p>POSIX C99 gives you neither portably: it gives you <code>clock_gettime(CLOCK_MONOTONIC)</code> and the discipline to compute every <code>poll</code> timeout from your nearest deadline.</p>
+<p>This lesson covers all three shapes, proves the timerfd contract without sleeping (arm an absolute deadline already in the past, then bounded-poll until readable), and builds the portable virtual timer list — insertion, cancellation, periodic catch-up, exact poll-timeout computation — that every reactor carries underneath whatever native timer it prefers.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 14.2: the timer phase and the timeout rule — this lesson supplies the machinery both assume.</li>
@@ -206,7 +212,9 @@
 </ul>
 <p>macOS/BSD note: no <code>timerfd</code> exists there; the portable shapes are §3’s virtual list (driving <code>poll</code> timeouts) or <code>EVFILT_TIMER</code> (§2).</p>
 <h2 id="2-evfilt_timer-the-kqueue-native-shape"><a class="header" href="#2-evfilt_timer-the-kqueue-native-shape">2. <code>EVFILT_TIMER</code>: the kqueue native shape</a></h2>
-<p>From <code>kqueue(2)</code> (FreeBSD 15.1): <code>EVFILT_TIMER</code> takes an arbitrary <em>ident</em> (not an fd — your own timer id), and <code>data</code> is the fire moment or period in the unit named by <code>fflags</code>: <code>NOTE_SECONDS</code>, <code>NOTE_MSECONDS</code> (the default), <code>NOTE_USECONDS</code>, <code>NOTE_NSECONDS</code>, or <code>NOTE_ABSTIME</code> for an absolute instant. Timers are <strong>periodic by default</strong>; <code>EV_ONESHOT</code> or <code>NOTE_ABSTIME</code> makes them single-fire. On return, <code>data</code> holds the number of expirations since the last <code>kevent</code> — the same catch-up count as timerfd’s read. Re-adding an existing timer ident cancels and restarts it, discarding undelivered expirations. A zero period is silently raised to one unit; an absolute time already past fires ASAP. System-wide timer count is capped by <code>kern.kq_calloutmax</code> (<code>ENOMEM</code> beyond it). The shape maps cleanly: ident = your timer id, <code>EV_ADD</code>/<code>EV_DELETE</code> = arm/disarm, expiry count = <code>data</code>.</p>
+<p>From <code>kqueue(2)</code> (FreeBSD 15.1): <code>EVFILT_TIMER</code> takes an arbitrary <em>ident</em> (not an fd — your own timer id), and <code>data</code> is the fire moment or period in the unit named by <code>fflags</code>: <code>NOTE_SECONDS</code>, <code>NOTE_MSECONDS</code> (the default), <code>NOTE_USECONDS</code>, <code>NOTE_NSECONDS</code>, or <code>NOTE_ABSTIME</code> for an absolute instant.</p>
+<p>Timers are <strong>periodic by default</strong>; <code>EV_ONESHOT</code> or <code>NOTE_ABSTIME</code> makes them single-fire. On return, <code>data</code> holds the number of expirations since the last <code>kevent</code> — the same catch-up count as timerfd’s read. Re-adding an existing timer ident cancels and restarts it, discarding undelivered expirations.</p>
+<p>A zero period is silently raised to one unit; an absolute time already past fires ASAP. System-wide timer count is capped by <code>kern.kq_calloutmax</code> (<code>ENOMEM</code> beyond it). The shape maps cleanly: ident = your timer id, <code>EV_ADD</code>/<code>EV_DELETE</code> = arm/disarm, expiry count = <code>data</code>.</p>
 <h2 id="3-the-portable-virtual-timer-list-what-the-loop-actually-owns"><a class="header" href="#3-the-portable-virtual-timer-list-what-the-loop-actually-owns">3. The portable virtual timer list (what the loop actually owns)</a></h2>
 <p>Whatever the native timer, a reactor keeps its own bookkeeping — ids, payloads, cancellation tokens — in a list it controls. The experiment’s miniature is the whole algorithm:</p>
 <pre><code class="language-c">struct vtimer { int id; long deadline, interval; int active, fires; };
@@ -223,9 +231,14 @@
 </ul>
 <p>Absolute-vs-relative rescheduling decides drift: a periodic timer re-armed as <code>deadline += interval</code> keeps its phase (absolute schedule); re-armed as <code>now + interval</code> drifts by processing time every cycle. Heartbeats want the former; “run 100 ms after each completion” wants the latter. Choose per timer, on purpose.</p>
 <h2 id="4-reading-the-experiments-virtual-log"><a class="header" href="#4-reading-the-experiments-virtual-log">4. Reading the experiment’s virtual log</a></h2>
-<p>Timers: id 1 one-shot@30, id 2 periodic@10/+10, id 3 one-shot@20 (cancelled at virtual 10). Advancing to 10 → <code>2</code>. To 25 → <code>2</code> (id2@20; id3 would also be due here, but cancellation already removed it). To 35 → <code>1</code> then <code>2</code> (both due at 30; tie broken by ascending id) and id2 catches up its @20 already counted, @30 now. Log: <code>2212</code>. Fires: <code>130</code> (id1=1, id2=3, id3=0). Timeouts at checkpoints: before any advance <code>10</code> (nearest is id2@10); at now=10 <code>10</code> (id2@20 and id3@20 tie); at now=35 <code>5</code> (id2@40). Every number in the output is one of those sentences.</p>
+<p>Timers: id 1 one-shot@30, id 2 periodic@10/+10, id 3 one-shot@20 (cancelled at virtual 10). Advancing to 10 → <code>2</code>. To 25 → <code>2</code> (id2@20; id3 would also be due here, but cancellation already removed it). To 35 → <code>1</code> then <code>2</code> (both due at 30; tie broken by ascending id) and id2 catches up its @20 already counted, @30 now. Log: <code>2212</code>.</p>
+<p>Fires: <code>130</code> (id1=1, id2=3, id3=0). Timeouts at checkpoints: before any advance <code>10</code> (nearest is id2@10); at now=10 <code>10</code> (id2@20 and id3@20 tie); at now=35 <code>5</code> (id2@40). Every number in the output is one of those sentences.</p>
 <h2 id="5-the-windows-twin-waitable-timers-are-not-fds"><a class="header" href="#5-the-windows-twin-waitable-timers-are-not-fds">5. The Windows twin: waitable timers are not fds</a></h2>
-<p>Windows timers do not become readable; they become <em>signalled</em>. <code>CreateWaitableTimer</code> + <code>SetWaitableTimer</code> (a negative relative or a positive absolute <code>LARGE_INTEGER</code> due time in 100 ns units — absolute due times are UTC <code>FILETIME</code> values — with <code>lPeriod</code> in milliseconds for periodic) yields a handle you can <code>WaitForSingleObject</code> on — in a dedicated thread, not a poll set. Production shapes: a timer thread that <code>PostQueuedCompletionStatus</code>-wakes the IOCP loop (§14.2’s mapping), <code>CreateTimerQueueTimer</code> callbacks on pool threads, or the threadpool’s own delayed-work items. The portable-core consequence mirrors §14.3: keep the §3 virtual list as the source of truth, and let the Windows backend run one waitable timer armed to the nearest deadline whose expiry posts a packet into the loop. Clock care does not transfer as a flag: waitable timers have no monotonic option (the only <code>CreateWaitableTimerExW</code> flags are manual-reset and high-resolution; <code>fResume</code> in <code>SetWaitableTimer</code> governs wake-from-suspend, not time selection), and absolute system-time due times are adjusted when the system clock changes — so a portable monotonic deadline must be converted or recomputed, never trusted across a clock step as-is. The virtual-list algorithm itself (fire-due, nearest-deadline timeout) ports character-for-character: it is plain C99 over a <code>long</code>.</p>
+<p>Windows timers do not become readable; they become <em>signalled</em>. <code>CreateWaitableTimer</code> + <code>SetWaitableTimer</code> (a negative relative or a positive absolute <code>LARGE_INTEGER</code> due time in 100 ns units — absolute due times are UTC <code>FILETIME</code> values — with <code>lPeriod</code> in milliseconds for periodic) yields a handle you can <code>WaitForSingleObject</code> on — in a dedicated thread, not a poll set.</p>
+<p>Production shapes: a timer thread that <code>PostQueuedCompletionStatus</code>-wakes the IOCP loop (§14.2’s mapping), <code>CreateTimerQueueTimer</code> callbacks on pool threads, or the threadpool’s own delayed-work items.</p>
+<p>The portable-core consequence mirrors §14.3: keep the §3 virtual list as the source of truth, and let the Windows backend run one waitable timer armed to the nearest deadline whose expiry posts a packet into the loop.</p>
+<p>Clock care does not transfer as a flag: waitable timers have no monotonic option (the only <code>CreateWaitableTimerExW</code> flags are manual-reset and high-resolution; <code>fResume</code> in <code>SetWaitableTimer</code> governs wake-from-suspend, not time selection), and absolute system-time due times are adjusted when the system clock changes — so a portable monotonic deadline must be converted or recomputed, never trusted across a clock step as-is.</p>
+<p>The virtual-list algorithm itself (fire-due, nearest-deadline timeout) ports character-for-character: it is plain C99 over a <code>long</code>.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--arm-a-timerfd-in-the-past-bounded-poll-read-the-count"><a class="header" href="#card-1--arm-a-timerfd-in-the-past-bounded-poll-read-the-count">Card 1 — arm a timerfd in the past, bounded-poll, read the count</a></h3>
 <pre><code class="language-c">its.it_value.tv_sec = now.tv_sec - 1;          /* already due */
@@ -263,7 +276,8 @@ r = read(tf, &amp;expirations, sizeof(expirations)); /* uint64 count     */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Act A arms a real <code>timerfd</code> at an absolute monotonic time one second in the past and bounded-polls (10 ms slices, ≤100) until readable — no sleep manufactures the expiry — then disarms and checks <code>gettime</code> zeroes. Act B runs the virtual list with one-shot, periodic, and cancelled timers, asserting fire order, counts, and poll timeouts. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Act A arms a real <code>timerfd</code> at an absolute monotonic time one second in the past and bounded-polls (10 ms slices, ≤100) until readable — no sleep manufactures the expiry — then disarms and checks <code>gettime</code> zeroes. Act B runs the virtual list with one-shot, periodic, and cancelled timers, asserting fire order, counts, and poll timeouts.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 14.4: timers miniature.
    A: a real timerfd, armed at an ABSOLUTE time already in the past,
@@ -509,7 +523,8 @@ part14.4 checks=8 failed=0
 <li>Busy-polling <code>poll(…, 0)</code> waiting for a timer that a computed timeout would have caught (§14.2 §4).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>TailForge’s core (§14.7) ships the §3 virtual list because its targets include macOS and BSD, where the list — not <code>timerfd</code> — is the portable timer. The Linux build may front the same list with a real timerfd armed at the nearest deadline: identical bookkeeping, one less wakeup per expiry. Either way, the timeout passed to <code>poll</code>/<code>epoll_wait</code> is <em>computed</em>, never a literal guessed in the loop; review diffs that introduce a bare <code>poll(…, -1)</code> or <code>poll(…, 0)</code> spin with the suspicion they deserve.</p>
+<p>TailForge’s core (§14.7) ships the §3 virtual list because its targets include macOS and BSD, where the list — not <code>timerfd</code> — is the portable timer. The Linux build may front the same list with a real timerfd armed at the nearest deadline: identical bookkeeping, one less wakeup per expiry.</p>
+<p>Either way, the timeout passed to <code>poll</code>/<code>epoll_wait</code> is <em>computed</em>, never a literal guessed in the loop; review diffs that introduce a bare <code>poll(…, -1)</code> or <code>poll(…, 0)</code> spin with the suspicion they deserve.</p>
 <h2 id="production-readiness-checklist--timer-deadlines-computed-coalescing-decided-lateness-budgeted"><a class="header" href="#production-readiness-checklist--timer-deadlines-computed-coalescing-decided-lateness-budgeted">Production readiness checklist — timer deadlines computed, coalescing decided, lateness budgeted</a></h2>
 <p>Beyond the Production notes above, a timer is a latency promise. The gates below make drift, catch-up storms and sleep-through-deadline into measured pass/fail quantities.</p>
 <div class="table-wrapper">
@@ -538,14 +553,15 @@ part14.4 checks=8 failed=0
 <li>Far-future drill: arm 60 s relative, bounded-poll 100x10 ms. Expected signal: never readable within the window, and the loop idles in computed sleeps, not spins. Pass = CPU idle and deadline intact; fail = busy-poll or oversleep past a nearer deadline.</li>
 <li>Stop-and-catch-up drill: stop the loop, jump virtual time past several periods, resume. Expected signal: exactly the documented coalescing count. Pass = count matches policy; fail = fire-per-expiry storm into an outbound queue (14.5).</li>
 </ol>
-<p>Rollback / containment: the virtual timer list (portable) and an optional <code>timerfd</code> front-end must expose identical bookkeeping, so rollback is choosing the list-only build with no state migration — pending timers are runtime state and are re-armed at startup by design. Never half-apply: do not switch rescheduling to relative-to-now for one timer class without re-recording its drift budget.</p>
+<p>Rollback / containment: the virtual timer list (portable) and an optional <code>timerfd</code> front-end must expose identical bookkeeping, so rollback is choosing the list-only build with no state migration — pending timers are runtime state and are re-armed at startup by design.</p>
+<p>Never half-apply: do not switch rescheduling to relative-to-now for one timer class without re-recording its drift budget.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state timerfd’s readable⇔expired rule and its read payload; (2) explain why arming in the past needs no sleep and its poll is still bounded; (3) recite the fire-due algorithm including tie-break and catch-up; (4) compute the next poll timeout from a given deadline list; (5) choose absolute vs relative rescheduling for a heartbeat and for a post-completion delay. If (4) is fuzzy, recompute <code>v-timeouts</code> by hand before proceeding.</p>
+<p>Before moving on, you should be able to: (1) state timerfd’s readable⇔expired rule and its read payload; (2) explain why arming in the past needs no sleep and its poll is still bounded; (3) recite the fire-due algorithm including tie-break and catch-up; (4) compute the next poll timeout from a given deadline list; (5) choose absolute vs relative rescheduling for a heartbeat and for a post-completion delay.</p>
+<p>If (4) is fuzzy, recompute <code>v-timeouts</code> by hand before proceeding.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.4: Timers — timerfd readability, kqueue timer filters, and the portable deadline list.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -598,6 +614,7 @@ part14.4 checks=8 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

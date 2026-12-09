@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 2.2 fork: Duplicating a Process</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 2 · Lesson 2.2 · Stop 17 of 169 · <a href="77-process-identity.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="79-exec-createprocess.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:10%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p><code>fork()</code> is the strangest powerful call in POSIX: one call, executed once, returns <em>twice</em> — once in the parent with the child’s PID, once in the child with 0. The child is a near-perfect copy (own memory, own PID, own copies of descriptors pointing at the same open files) that then diverges. Everything a Unix process ever does — shells, servers, daemons, BuildForge’s compilers — begins with this duplication. This lesson makes the return-twice mechanics concrete, proves memory separation with one integer, and names what is and is not inherited.</p>
+<p><code>fork()</code> is the strangest powerful call in POSIX: one call, executed once, returns <em>twice</em> — once in the parent with the child’s PID, once in the child with 0. The child is a near-perfect copy (own memory, own PID, own copies of descriptors pointing at the same open files) that then diverges.</p>
+<p>Everything a Unix process ever does — shells, servers, daemons, BuildForge’s compilers — begins with this duplication. This lesson makes the return-twice mechanics concrete, proves memory separation with one integer, and names what is and is not inherited.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 2.1: PID, PPID, groups, sessions — <code>fork</code> rewrites several of these.</li>
@@ -193,7 +198,8 @@
 <li><strong>Pending signals</strong>: cleared in the child — it starts with an empty signal inbox.</li>
 </ul>
 <h2 id="bridge-from-21"><a class="header" href="#bridge-from-21">Bridge from 2.1</a></h2>
-<p>2.1 read the identity card. <code>fork</code> is how a new card gets issued: the child keeps your memory image, your descriptors, your UID/GID, your groups — but receives a new PID (and PPID equal to yours), an empty pending-signal set, and no inherited timers or record locks it did not re-open (replicated user-space mutex/condition-variable state stays locked in the child — §3). One call, two continuations, every field accounted for below.</p>
+<p>2.1 read the identity card. <code>fork</code> is how a new card gets issued: the child keeps your memory image, your descriptors, your UID/GID, your groups — but receives a new PID (and PPID equal to yours), an empty pending-signal set, and no inherited timers or record locks it did not re-open (replicated user-space mutex/condition-variable state stays locked in the child — §3).</p>
+<p>One call, two continuations, every field accounted for below.</p>
 <h2 id="1-the-three-way-return"><a class="header" href="#1-the-three-way-return">1. The three-way return</a></h2>
 <p>Fact-checked against <code>fork(2)</code> (man-pages 6.19): <code>pid_t fork(void)</code> has three outcomes and learner code must handle all three.</p>
 <div class="table-wrapper">
@@ -227,9 +233,11 @@
 </div>
 <p>The shared-offset row deserves emphasis: parent and child <code>read</code> from the same descriptor advance <em>one</em> shared offset (1.1’s description, inherited here). Two processes appending via separate <code>open</code>s advance two offsets; via one inherited descriptor they share one. <code>O_APPEND</code> exists to make concurrent writers sane anyway.</p>
 <h2 id="3-the-multithreaded-warning"><a class="header" href="#3-the-multithreaded-warning">3. The multithreaded warning</a></h2>
-<p><code>fork</code> in a multithreaded program replicates only the calling thread; every lock the other threads held stays locked forever in the child. POSIX therefore restricts the child, <code>fork</code> until <code>exec</code>, to <strong>async-signal-safe</strong> functions only (<code>fork(2)</code>’s own warning). The professional pattern, used by every server in this book: in the child, call <em>only</em> <code>exec</code> (or <code>_exit</code> on failure) before <code>exec</code> replaces the image (2.3). Part 4 returns to this with locks in hand.</p>
+<p><code>fork</code> in a multithreaded program replicates only the calling thread; every lock the other threads held stays locked forever in the child. POSIX therefore restricts the child, <code>fork</code> until <code>exec</code>, to <strong>async-signal-safe</strong> functions only (<code>fork(2)</code>’s own warning).</p>
+<p>The professional pattern, used by every server in this book: in the child, call <em>only</em> <code>exec</code> (or <code>_exit</code> on failure) before <code>exec</code> replaces the image (2.3). Part 4 returns to this with locks in hand.</p>
 <h2 id="4-the-windows-twin-there-is-no-fork"><a class="header" href="#4-the-windows-twin-there-is-no-fork">4. The Windows twin: there is no fork</a></h2>
-<p>Windows has no <code>fork</code> and never will in the POSIX sense: a process is created from an executable image (<code>CreateProcessW</code>, 2.3), handles are inherited explicitly (<code>bInheritHandles</code> + <code>STARTUPINFO</code> standard handles), and memory is never copied. The <em>shape</em> of the program survives translation — spawn, communicate, collect status — but the mechanism is create-from-file, not duplicate-self. Code that “forks and then continues in both copies” has no literal Windows port; the portable pattern is <em>spawn a worker via a backend seam (1.7)</em> and let each platform’s verb differ.</p>
+<p>Windows has no <code>fork</code> and never will in the POSIX sense: a process is created from an executable image (<code>CreateProcessW</code>, 2.3), handles are inherited explicitly (<code>bInheritHandles</code> + <code>STARTUPINFO</code> standard handles), and memory is never copied.</p>
+<p>The <em>shape</em> of the program survives translation — spawn, communicate, collect status — but the mechanism is create-from-file, not duplicate-self. Code that “forks and then continues in both copies” has no literal Windows port; the portable pattern is <em>spawn a worker via a backend seam (1.7)</em> and let each platform’s verb differ.</p>
 <p><strong>Honesty note:</strong> <code>CreateProcessW</code> details here are from Microsoft Learn and are built in full in 2.3, where the twin is placed side by side.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="three-way-fork"><a class="header" href="#three-way-fork">three-way fork</a></h3>
@@ -406,7 +414,9 @@ part2.2 checks=8 failed=0
 </tbody>
 </table>
 </div>
-<p>Code discipline that survives hitting these limits: <strong>branch three ways, always</strong> (§1). On <code>EAGAIN</code>, the honest responses are backoff-and-retry-later, shed the request, or terminate and reap existing children to free slots — never treat <code>fork</code> failure as a child (§2.2 break-it lab 4), and never leak the already-spawned children while retrying. On <code>ENOMEM</code>, stop spawning big children (spawn small helpers via <code>posix_spawn</code>/<code>vfork</code>+<code>exec</code>, or shrink the parent’s resident set before forking). And rehearse the limit safely: lower <code>RLIMIT_NPROC</code> in a subshell, run a <em>bounded</em> recursive forker inside it, and watch <code>EAGAIN</code> arrive while the host stays responsive — the limit is a seatbelt, tested at low speed first.</p>
+<p>Code discipline that survives hitting these limits: <strong>branch three ways, always</strong> (§1). On <code>EAGAIN</code>, the honest responses are backoff-and-retry-later, shed the request, or terminate and reap existing children to free slots — never treat <code>fork</code> failure as a child (§2.2 break-it lab 4), and never leak the already-spawned children while retrying.</p>
+<p>On <code>ENOMEM</code>, stop spawning big children (spawn small helpers via <code>posix_spawn</code>/<code>vfork</code>+<code>exec</code>, or shrink the parent’s resident set before forking).</p>
+<p>And rehearse the limit safely: lower <code>RLIMIT_NPROC</code> in a subshell, run a <em>bounded</em> recursive forker inside it, and watch <code>EAGAIN</code> arrive while the host stays responsive — the limit is a seatbelt, tested at low speed first.</p>
 <h3 id="the-stdio-duplication-trap-tabulated"><a class="header" href="#the-stdio-duplication-trap-tabulated">The stdio duplication trap, tabulated</a></h3>
 <p><code>fork</code> copies the stdio buffers along with everything else. What happens next depends entirely on how each copy exits:</p>
 <div class="table-wrapper">
@@ -456,7 +466,9 @@ part2.2 checks=8 failed=0
 </tbody>
 </table>
 </div>
-<p>Two depth notes. First, the Windows model inverts the leak default: POSIX inherits everything and makes you close (or <code>O_CLOEXEC</code>) what the child must not hold; Windows inherits only handles explicitly marked inheritable — but <code>bInheritHandles=TRUE</code> with many inheritable handles recreates the POSIX leak in one flag, which is why <code>PROC_THREAD_ATTRIBUTE_HANDLE_LIST</code> exists to name exactly the handles to pass. Second, <code>DuplicateHandle</code> is <strong>not</strong> a <code>fork</code> substitute: it copies one handle to another process’s table; it cannot copy an address space, a thread, or a continuation. Code structured as “fork, then both sides continue” must be restructured around spawn-and-communicate on Windows (the 1.7 backend seam), ideally with <code>posix_spawn</code> as the POSIX spelling of the same restructure.</p>
+<p>Two depth notes. First, the Windows model inverts the leak default: POSIX inherits everything and makes you close (or <code>O_CLOEXEC</code>) what the child must not hold; Windows inherits only handles explicitly marked inheritable — but <code>bInheritHandles=TRUE</code> with many inheritable handles recreates the POSIX leak in one flag, which is why <code>PROC_THREAD_ATTRIBUTE_HANDLE_LIST</code> exists to name exactly the handles to pass.</p>
+<p>Second, <code>DuplicateHandle</code> is <strong>not</strong> a <code>fork</code> substitute: it copies one handle to another process’s table; it cannot copy an address space, a thread, or a continuation.</p>
+<p>Code structured as “fork, then both sides continue” must be restructured around spawn-and-communicate on Windows (the 1.7 backend seam), ideally with <code>posix_spawn</code> as the POSIX spelling of the same restructure.</p>
 <h2 id="platform-nuances-table"><a class="header" href="#platform-nuances-table">Platform nuances (table)</a></h2>
 <div class="table-wrapper">
 <table>
@@ -520,7 +532,6 @@ part2.2 checks=8 failed=0
 <ul>
 <li><input disabled="" type="checkbox"> 2.2: fork — the three-way return, COW separation, shared descriptions, the threaded-child warning.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -573,6 +584,7 @@ part2.2 checks=8 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

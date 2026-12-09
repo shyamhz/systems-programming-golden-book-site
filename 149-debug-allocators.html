@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.6 Debug Allocators (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.6 · Stop 88 of 169 · <a href="148-performance-fragmentation.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="150-tailforge-arenas.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:52%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A debug allocator is §11.3’s wrapper promoted to a system: a registry of every block ever handed out (sequence number, size, state, canary), poison on alloc and free, a quarantine ring that withholds freed blocks from reuse, and an exit-time leak report in sequence order. It turns the three silent killers — double-free, wild free, leaked block — into counted, located events, at a cost (registry scans, retained quarantine, poison writes) that production correctly refuses to pay everywhere. This lesson builds that system in miniature: nine allocations, seven frees, two leaks totalling exactly 40 bytes, one caught double-free, one caught wild free, one caught canary corruption — and a policy for when each feature earns its keep.</p>
+<p>A debug allocator is §11.3’s wrapper promoted to a system: a registry of every block ever handed out (sequence number, size, state, canary), poison on alloc and free, a quarantine ring that withholds freed blocks from reuse, and an exit-time leak report in sequence order.</p>
+<p>It turns the three silent killers — double-free, wild free, leaked block — into counted, located events, at a cost (registry scans, retained quarantine, poison writes) that production correctly refuses to pay everywhere.</p>
+<p>This lesson builds that system in miniature: nine allocations, seven frees, two leaks totalling exactly 40 bytes, one caught double-free, one caught wild free, one caught canary corruption — and a policy for when each feature earns its keep.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.3: canary/poison wrapper — this lesson adds the registry and quarantine ring around it.</li>
@@ -193,7 +199,8 @@
 <li><strong>Leak report</strong>: exit-time enumeration of still-live blocks — count and bytes — the debug allocator’s signature deliverable.</li>
 </ul>
 <h2 id="bridge-from-115"><a class="header" href="#bridge-from-115">Bridge from 11.5</a></h2>
-<p>§11.3 proved a wrapper can <em>detect</em> sins at free time. But detection without memory is anecdote: who allocated this block, when, and what else is still live? The registry answers all three, and the quarantine ring preserves evidence long enough to read poison and refuse reuse while a bug is chased. §11.6 is the version of §11.3 you run in CI nightly and in canary builds — and the design reference for keeping only its cheapest clauses (magic flip, counters) in production.</p>
+<p>§11.3 proved a wrapper can <em>detect</em> sins at free time. But detection without memory is anecdote: who allocated this block, when, and what else is still live?</p>
+<p>The registry answers all three, and the quarantine ring preserves evidence long enough to read poison and refuse reuse while a bug is chased. §11.6 is the version of §11.3 you run in CI nightly and in canary builds — and the design reference for keeping only its cheapest clauses (magic flip, counters) in production.</p>
 <h2 id="1-the-registry-identity-sequence-state"><a class="header" href="#1-the-registry-identity-sequence-state">1. The registry: identity, sequence, state</a></h2>
 <p>Every allocation is registered before it is returned: <code>Reg{base, pay, size, seq, state, canary}</code> with <code>seq</code> from a monotone counter starting at 1. The payload is alloc-poisoned <code>0xAB</code>; the canary is derived from <code>(seq, size)</code>, so <em>this</em> block’s tail value is unique to its birth. Free is now a lookup, not a leap of faith:</p>
 <ul>
@@ -201,13 +208,18 @@
 <li><strong>Hit, state not live</strong> → double-free: counted, return code 2, nothing touched.</li>
 <li><strong>Miss</strong> → wild free: counted, return code 3, the foreign pointer is never dereferenced. (A stack address manufactured in the experiment — <code>wildfree-rc=3 wild=1</code> — passes through exactly this path.)</li>
 </ul>
-<p>Lookup is linear in the miniature (32-entry registry); production registries hash by pointer, and jemalloc’s debug double-free scan caps its work (<code>opt.debug_double_free_max_scan</code>, default 32 cached pointers in <code>--enable-debug</code> builds, otherwise 0/no effect — fact-checked against its manual). After eviction the stale entry stays registered, so lookup must prefer a live entry over an evicted one sharing a reused address — otherwise freeing the fresh block is miscounted as a double-free of the evicted one. The lesson’s registry trades O(n) for legibility; the <em>contract</em> (miss = refuse, stale = refuse, live = check) is what transfers.</p>
+<p>Lookup is linear in the miniature (32-entry registry); production registries hash by pointer, and jemalloc’s debug double-free scan caps its work (<code>opt.debug_double_free_max_scan</code>, default 32 cached pointers in <code>--enable-debug</code> builds, otherwise 0/no effect — fact-checked against its manual).</p>
+<p>After eviction the stale entry stays registered, so lookup must prefer a live entry over an evicted one sharing a reused address — otherwise freeing the fresh block is miscounted as a double-free of the evicted one.</p>
+<p>The lesson’s registry trades O(n) for legibility; the <em>contract</em> (miss = refuse, stale = refuse, live = check) is what transfers.</p>
 <h2 id="2-the-quarantine-ring-evidence-retention-with-a-budget"><a class="header" href="#2-the-quarantine-ring-evidence-retention-with-a-budget">2. The quarantine ring: evidence retention with a budget</a></h2>
-<p>Freed blocks enter a 4-deep ring. While a block is in the ring its <code>malloc</code> base is <em>retained</em> by the debug allocator: poison remains inspectable, and the block cannot be reissued, so a use-after-free reads <code>0xDE</code> instead of a new object’s fresh bytes — and a double-free attempt two frees later still finds state=quarantined and refuses. When the ring is full, the oldest entry is evicted: its base returns to <code>malloc</code>, its state becomes <code>returned</code>, and reuse becomes possible again. The experiment verifies the ring’s core promise — after freeing e, f, g, h in sequence, a fresh allocation equals <em>none</em> of the four quarantined pointers (<code>fresh-not-quarantined=1</code>).</p>
+<p>Freed blocks enter a 4-deep ring. While a block is in the ring its <code>malloc</code> base is <em>retained</em> by the debug allocator: poison remains inspectable, and the block cannot be reissued, so a use-after-free reads <code>0xDE</code> instead of a new object’s fresh bytes — and a double-free attempt two frees later still finds state=quarantined and refuses.</p>
+<p>When the ring is full, the oldest entry is evicted: its base returns to <code>malloc</code>, its state becomes <code>returned</code>, and reuse becomes possible again. The experiment verifies the ring’s core promise — after freeing e, f, g, h in sequence, a fresh allocation equals <em>none</em> of the four quarantined pointers (<code>fresh-not-quarantined=1</code>).</p>
 <p>Quarantine sizing is a budget decision stated in bytes: ring depth × average block size is memory deliberately held hostage for evidence. ASan makes the same trade with shadow poisoning and a quarantine vastly larger; the principle — <em>retention buys detection time</em> — is identical, only the constants are industrial.</p>
 <h2 id="3-leak-reports-the-live-set-in-sequence-order"><a class="header" href="#3-leak-reports-the-live-set-in-sequence-order">3. Leak reports: the live set, in sequence order</a></h2>
-<p>At any moment the registry can enumerate <code>state == live</code>: here, blocks a(10 bytes, seq 1) and c(30 bytes, seq 3) survive a scripted workload, so the leak report is <code>leaks blocks=2 bytes=40</code> — exact, ordered by birth, and attributable. That is the debug allocator’s most-used output in real codebases: not “you leak”, but “<em>these</em> allocations, born at seq 1 and 3, were never freed”.</p>
-<p>Honest scope: a registry leak is a block the <em>allocator</em> never saw freed. A block still reachable from a global at exit is reported live by this mechanism while valgrind would call it still-reachable — different questions, both legitimate. The registry question (“did every hand-out come back?”) is the one that catches the forgotten <code>free</code> on an error path, which is §11.1’s atomicity bug in its natural habitat.</p>
+<p>At any moment the registry can enumerate <code>state == live</code>: here, blocks a(10 bytes, seq 1) and c(30 bytes, seq 3) survive a scripted workload, so the leak report is <code>leaks blocks=2 bytes=40</code> — exact, ordered by birth, and attributable.</p>
+<p>That is the debug allocator’s most-used output in real codebases: not “you leak”, but “<em>these</em> allocations, born at seq 1 and 3, were never freed”.</p>
+<p>Honest scope: a registry leak is a block the <em>allocator</em> never saw freed. A block still reachable from a global at exit is reported live by this mechanism while valgrind would call it still-reachable — different questions, both legitimate.</p>
+<p>The registry question (“did every hand-out come back?”) is the one that catches the forgotten <code>free</code> on an error path, which is §11.1’s atomicity bug in its natural habitat.</p>
 <h2 id="4-policy-where-each-feature-earns-its-keep"><a class="header" href="#4-policy-where-each-feature-earns-its-keep">4. Policy: where each feature earns its keep</a></h2>
 <p>Costs, itemised: registry memory per block, lookup time per free, poison writes on alloc and free, quarantine retention. Benefits, itemised: located double/wild frees, corruption counts, leak lists, use-after-free visibility. The production posture this book recommends, and what the miniature assumes:</p>
 <ul>
@@ -215,9 +227,11 @@
 <li><strong>Canary/debug builds:</strong> registry + poison, shallower quarantine.</li>
 <li><strong>Release:</strong> header magic + state flip + counters only (§11.3’s cheap clauses), because a double-free counter that trips a health alert is worth more than a poison fill nobody reads.</li>
 </ul>
-<p>jemalloc’s tuning surface (<code>opt.junk</code> fill patterns, debug double-free scan depth) and glibc’s <code>M_CHECK_ACTION</code> mallopt parameter (environment counterpart <code>MALLOC_CHECK_</code>) are the same policy dials at vendor maturity: the <em>mechanism</em> is this lesson, the <em>knobs</em> are theirs. Never ship the full registry as the default — a debug allocator that slows the hot path 3× gets disabled in the first incident, and then it protects nothing.</p>
+<p>jemalloc’s tuning surface (<code>opt.junk</code> fill patterns, debug double-free scan depth) and glibc’s <code>M_CHECK_ACTION</code> mallopt parameter (environment counterpart <code>MALLOC_CHECK_</code>) are the same policy dials at vendor maturity: the <em>mechanism</em> is this lesson, the <em>knobs</em> are theirs.</p>
+<p>Never ship the full registry as the default — a debug allocator that slows the hot path 3× gets disabled in the first incident, and then it protects nothing.</p>
 <h2 id="5-the-windows-twin-crt-debug-heap-and-application-verifier"><a class="header" href="#5-the-windows-twin-crt-debug-heap-and-application-verifier">5. The Windows twin: CRT debug heap and Application Verifier</a></h2>
-<p>The CRT debug heap is this lesson with a Microsoft accent: debug builds track allocations, fill freed blocks kept by <code>_CRTDBG_DELAY_FREE_MEM_DF</code>, and call <code>_CrtDumpMemoryLeaks</code> at exit when <code>_CRTDBG_LEAK_CHECK_DF</code> is set (the leak report); <code>_CrtSetDbgFlag(CRTDBG_DELAY_FREE_MEM_DF)</code> is the quarantine ring (<code>_CrtSetBreakAlloc</code> even breaks execution at a chosen sequence number — our spec, industrialised). At system level, Application Verifier’s Page Heap gives every allocation a guard page: an overflow faults at the offending store, not at the next free — detection point moved left, overhead maximal. <code>HeapValidate</code> on private heaps is the sweep. Choose by hunt: registry for <em>which block</em>, Page Heap for <em>which instruction</em>.</p>
+<p>The CRT debug heap is this lesson with a Microsoft accent: debug builds track allocations, fill freed blocks kept by <code>_CRTDBG_DELAY_FREE_MEM_DF</code>, and call <code>_CrtDumpMemoryLeaks</code> at exit when <code>_CRTDBG_LEAK_CHECK_DF</code> is set (the leak report); <code>_CrtSetDbgFlag(CRTDBG_DELAY_FREE_MEM_DF)</code> is the quarantine ring (<code>_CrtSetBreakAlloc</code> even breaks execution at a chosen sequence number — our spec, industrialised).</p>
+<p>At system level, Application Verifier’s Page Heap gives every allocation a guard page: an overflow faults at the offending store, not at the next free — detection point moved left, overhead maximal. <code>HeapValidate</code> on private heaps is the sweep. Choose by hunt: registry for <em>which block</em>, Page Heap for <em>which instruction</em>.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--registry-entry-and-sequence-assignment"><a class="header" href="#card-1--registry-entry-and-sequence-assignment">Card 1 — registry entry and sequence assignment</a></h3>
 <pre><code class="language-c">r-&gt;base = base; r-&gt;pay = pay; r-&gt;size = n;
@@ -492,7 +506,9 @@ part11.6 checks=9 failed=0
 <li><code>leaks blocks=2 bytes=40</code>: a(10) + c(30) — the forgotten frees, named by omission.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>a=seq1/10B, b=seq2/20B, c=seq3/30B allocated (<code>0xAB</code>). Free b: canary ok, <code>0xDE</code>×20, state quarantined, ring=[b], frees=1. Free b again: state≠live → <code>double=1</code>, rc 2. Free <code>&amp;stackvar</code>: miss → <code>wild=1</code>, rc 3. Leak enumeration: live {a,c} = 2 blocks, 40 B. d=seq4/16B, tail byte flipped → free counts <code>corrupt=1</code>, ring=[b,d]. e,f,g,h (seqs 5–8, 8B each) freed: ring fills [b,d,e,f], then g evicts b (base → <code>malloc</code>, state returned), h evicts d. Fresh i=seq9/8B equals none of e..h (still retained). Free i. Totals: allocs=9, frees=7 (b,d,e,f,g,h,i), leaks {a,c}=2/40B, double=wild=corrupt=1. <code>dbg_destroy</code> frees retained bases. Checks=9.</p>
+<p>a=seq1/10B, b=seq2/20B, c=seq3/30B allocated (<code>0xAB</code>). Free b: canary ok, <code>0xDE</code>×20, state quarantined, ring=[b], frees=1. Free b again: state≠live → <code>double=1</code>, rc 2. Free <code>&amp;stackvar</code>: miss → <code>wild=1</code>, rc 3.</p>
+<p>Leak enumeration: live {a,c} = 2 blocks, 40 B. d=seq4/16B, tail byte flipped → free counts <code>corrupt=1</code>, ring=[b,d]. e,f,g,h (seqs 5–8, 8B each) freed: ring fills [b,d,e,f], then g evicts b (base → <code>malloc</code>, state returned), h evicts d. Fresh i=seq9/8B equals none of e..h (still retained). Free i.</p>
+<p>Totals: allocs=9, frees=7 (b,d,e,f,g,h,i), leaks {a,c}=2/40B, double=wild=corrupt=1. <code>dbg_destroy</code> frees retained bases. Checks=9.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Eviction-order probe: after the ring holds [e,f,g,h], free one more block and verify (by a fresh allocation comparison) that e — not h — became reusable. Ring discipline is FIFO eviction under LIFO-looking pushes; draw it.</li>
@@ -509,7 +525,8 @@ part11.6 checks=9 failed=0
 <li>Dereferencing a wild pointer to “check its header” — the registry miss must be terminal, as §11.3’s bad-magic rule demands.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Run the full debug allocator in CI on every commit (the experiment’s exact-counter style is the test shape: scripted workloads, asserted totals), run magic+counters in canary, magic only in release. ForgeServe’s pipeline does exactly this layering, and its leak report (block count + bytes, by seq) is a merge-gate artifact. The one unforgivable variant: a debug allocator whose own registry can overflow silently — exhaustion must fail allocations loudly, counted, as in lab 3.</p>
+<p>Run the full debug allocator in CI on every commit (the experiment’s exact-counter style is the test shape: scripted workloads, asserted totals), run magic+counters in canary, magic only in release. ForgeServe’s pipeline does exactly this layering, and its leak report (block count + bytes, by seq) is a merge-gate artifact.</p>
+<p>The one unforgivable variant: a debug allocator whose own registry can overflow silently — exhaustion must fail allocations loudly, counted, as in lab 3.</p>
 <h2 id="production-readiness-checklist--debug-allocator-gates-in-ci"><a class="header" href="#production-readiness-checklist--debug-allocator-gates-in-ci">Production readiness checklist — debug allocator gates in CI</a></h2>
 <p>The notes above layer flavours (full debug in CI, magic+counters in
 canary, magic only in release). The gate here is that layering made
@@ -543,12 +560,12 @@ registry that fails loudly instead of overwriting evidence.</p>
 </ol>
 <p>Rollback / containment: enabling the full debug allocator in production is a canary-only decision with a measured overhead budget and a config kill switch back to the canary flavour. Artefacts are labelled by flavour so a rollback never confuses debug evidence with release behaviour.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) give the registry-hit outcomes (live/stale/miss) and their counters; (2) explain ring eviction and why fresh allocations cannot equal quarantined ones; (3) reproduce the leak arithmetic (seqs 1 and 3, 10+30 bytes); (4) state the three-tier policy (CI/canary/release) with costs; (5) contrast registry detection with Page Heap guard-page detection. If (2) is fuzzy, draw the ring from the hand-trace.</p>
+<p>Before moving on, you should be able to: (1) give the registry-hit outcomes (live/stale/miss) and their counters; (2) explain ring eviction and why fresh allocations cannot equal quarantined ones; (3) reproduce the leak arithmetic (seqs 1 and 3, 10+30 bytes); (4) state the three-tier policy (CI/canary/release) with costs; (5) contrast registry detection with Page Heap guard-page detection.</p>
+<p>If (2) is fuzzy, draw the ring from the hand-trace.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.6: Debug allocators — registry, quarantine, and leak reports by sequence.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -601,6 +618,7 @@ registry that fails loudly instead of overwriting evidence.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

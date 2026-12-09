@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 13.5 A Portable Terminal Backend (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 13 · Lesson 13.5 · Stop 103 of 169 · <a href="164-guaranteed-restore.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="166-tailforge-dashboard.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:61%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Parts 13.1–13.4 speak POSIX: <code>termios</code>, <code>ioctl</code>, signals. Windows speaks another dialect entirely: mode DWORDs, console handles, control handlers, resize <em>events</em>. A program that <code>#ifdef</code>s termios calls in its UI code forever will rot at every seam. This lesson draws the seam once — a small <strong>backend vtable</strong> (<code>set_raw</code>, <code>restore</code>, <code>get_size</code>, <code>read_byte</code> behind one struct of function pointers) — and implements it twice: over a real POSIX pty, and as a Windows-shaped mock manipulating the exact <code>ENABLE_*</code> mode words <code>GetConsoleMode</code>/<code>SetConsoleMode</code> would carry. The caller code is identical for both. A header-guarded sketch of the real Win32 implementation sits in the experiment source, and the lesson text gives its contract fact-checked against Microsoft’s own enable-VT sample, including the graceful step-down for pre-VT Windows.</p>
+<p>Parts 13.1–13.4 speak POSIX: <code>termios</code>, <code>ioctl</code>, signals. Windows speaks another dialect entirely: mode DWORDs, console handles, control handlers, resize <em>events</em>. A program that <code>#ifdef</code>s termios calls in its UI code forever will rot at every seam.</p>
+<p>This lesson draws the seam once — a small <strong>backend vtable</strong> (<code>set_raw</code>, <code>restore</code>, <code>get_size</code>, <code>read_byte</code> behind one struct of function pointers) — and implements it twice: over a real POSIX pty, and as a Windows-shaped mock manipulating the exact <code>ENABLE_*</code> mode words <code>GetConsoleMode</code>/<code>SetConsoleMode</code> would carry.</p>
+<p>The caller code is identical for both. A header-guarded sketch of the real Win32 implementation sits in the experiment source, and the lesson text gives its contract fact-checked against Microsoft’s own enable-VT sample, including the graceful step-down for pre-VT Windows.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 13.1–13.4: the POSIX mechanics the backend must hide (raw bits, winsize, guard restore, SIGWINCH).</li>
@@ -192,7 +198,8 @@
 <li><strong>Step-down</strong>: Microsoft’s recommended retry — if <code>SetConsoleMode</code> with new VT flags fails (<code>ERROR_INVALID_PARAMETER</code> on down-level Windows), retry with fewer flags instead of failing outright.</li>
 </ul>
 <h2 id="bridge-from-134"><a class="header" href="#bridge-from-134">Bridge from 13.4</a></h2>
-<p>13.4’s guard knows <code>tcsetattr</code> by name. Port the program tomorrow and every guard, every size query, every handler must be rewritten inside each <code>#ifdef</code> branch — the logic (arm → work → repay) is portable, the vocabulary is not. So invert the dependency: the <em>application</em> holds a <code>TermBackend *</code> and speaks only four verbs. POSIX fills the verbs with termios; Windows fills them with console-mode calls (or, in this headless experiment, a mock holding the same mode words). 13.6’s dashboard then draws through the backend without caring which side answered.</p>
+<p>13.4’s guard knows <code>tcsetattr</code> by name. Port the program tomorrow and every guard, every size query, every handler must be rewritten inside each <code>#ifdef</code> branch — the logic (arm → work → repay) is portable, the vocabulary is not. So invert the dependency: the <em>application</em> holds a <code>TermBackend *</code> and speaks only four verbs.</p>
+<p>POSIX fills the verbs with termios; Windows fills them with console-mode calls (or, in this headless experiment, a mock holding the same mode words). 13.6’s dashboard then draws through the backend without caring which side answered.</p>
 <h2 id="1-the-interface-four-verbs-and-an-opaque-impl"><a class="header" href="#1-the-interface-four-verbs-and-an-opaque-impl">1. The interface: four verbs and an opaque impl</a></h2>
 <pre><code class="language-c">struct TermBackend {
     const char *name;
@@ -203,7 +210,8 @@
     void *impl;
 };
 </code></pre>
-<p>Design choices, each deliberate: verbs return <code>0/-1</code> (errno already set on POSIX; <code>GetLastError</code> translated on Windows); <code>impl</code> is <code>void *</code> so headers leak no OS types into application code; <code>read_byte</code> (not <code>read_event</code>) commits this backend revision to the <strong>byte-stream</strong> model — on Windows that means <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> + <code>ReadFile</code>, where the console encodes keys as the VT sequences 13.2 decodes. The event model (<code>ReadConsoleInput</code> records) is richer — mouse, focus, resize-as-data — and lab 1 sketches the event-shaped successor interface; a byte backend is the right size for a keyboard-driven dashboard and keeps both implementations honest.</p>
+<p>Design choices, each deliberate: verbs return <code>0/-1</code> (errno already set on POSIX; <code>GetLastError</code> translated on Windows); <code>impl</code> is <code>void *</code> so headers leak no OS types into application code; <code>read_byte</code> (not <code>read_event</code>) commits this backend revision to the <strong>byte-stream</strong> model — on Windows that means <code>ENABLE_VIRTUAL_TERMINAL_INPUT</code> + <code>ReadFile</code>, where the console encodes keys as the VT sequences 13.2 decodes.</p>
+<p>The event model (<code>ReadConsoleInput</code> records) is richer — mouse, focus, resize-as-data — and lab 1 sketches the event-shaped successor interface; a byte backend is the right size for a keyboard-driven dashboard and keeps both implementations honest.</p>
 <h2 id="2-the-posix-implementation-131134-behind-pointers"><a class="header" href="#2-the-posix-implementation-131134-behind-pointers">2. The POSIX implementation: 13.1–13.4 behind pointers</a></h2>
 <pre><code class="language-c">struct PosixTerm { int master, slave; struct termios orig; };
 static int posix_set_raw(void *impl)   /* orig saved at open */
@@ -215,7 +223,8 @@ static int posix_set_raw(void *impl)   /* orig saved at open */
 static int posix_get_size(void *impl, int *rows, int *cols)
 { /* ioctl(slave, TIOCGWINSZ) -&gt; *rows=ws_row, *cols=ws_col */ }
 </code></pre>
-<p><code>posix_restore</code> ships the saved <code>orig</code> back; <code>posix_read_byte</code> is a 1-byte <code>read</code>. The experiment drives this backend through the vtable on a real pty: set-raw clears <code>ICANON|ECHO</code> (verified by read-back <code>tcgetattr</code>), size returns the <code>TIOCSWINSZ</code>-planted 24×80, a <code>k</code> pushed through the master comes back via <code>read_byte</code>, restore <code>memcmp</code>-equals the original. The caller never names <code>termios</code> once.</p>
+<p><code>posix_restore</code> ships the saved <code>orig</code> back; <code>posix_read_byte</code> is a 1-byte <code>read</code>. The experiment drives this backend through the vtable on a real pty: set-raw clears <code>ICANON|ECHO</code> (verified by read-back <code>tcgetattr</code>), size returns the <code>TIOCSWINSZ</code>-planted 24×80, a <code>k</code> pushed through the master comes back via <code>read_byte</code>, restore <code>memcmp</code>-equals the original.</p>
+<p>The caller never names <code>termios</code> once.</p>
 <h2 id="3-the-windows-implementation-mode-words-step-down-and-the-real-sketch"><a class="header" href="#3-the-windows-implementation-mode-words-step-down-and-the-real-sketch">3. The Windows implementation: mode words, step-down, and the real sketch</a></h2>
 <p>Fact-checked against Microsoft Learn (<code>GetConsoleMode</code>, <code>SetConsoleMode</code>, and the <em>Console Virtual Terminal Sequences</em> enablement sample — “existing mode should always be retrieved via GetConsoleMode and analysed before being set”), the real Win32 backend (the experiment carries only a <em>sketch</em> under <code>#ifdef _WIN32</code>: it sets modes but does not save them for restore, step down on failure, or implement <code>get_size</code>/<code>read_byte</code>) — the full recipe is:</p>
 <pre><code class="language-c">DWORD inmode = 0, outmode = 0;
@@ -286,7 +295,9 @@ be-&gt;restore(be-&gt;impl);                 /* 13.4 guard calls this */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>One caller, two backends, same four verbs. POSIX: real pty — raw via vtable (bits verified), size 24×80 via vtable, <code>k</code> master→slave via vtable, restore <code>memcmp</code>. Windows-mock: starting words <code>in=0x7 out=0x3</code> (mock subset, see §4); raw via vtable → <code>in=0x201 out=0x7</code>; size 24×80, then stored-resize 40×120; queued <code>k</code> via vtable; restore → <code>in=0x7 out=0x3</code> exactly. The real Win32 body compiles only under <code>_WIN32</code> (excluded here, shown in source). Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
+<p>One caller, two backends, same four verbs. POSIX: real pty — raw via vtable (bits verified), size 24×80 via vtable, <code>k</code> master→slave via vtable, restore <code>memcmp</code>.</p>
+<p>Windows-mock: starting words <code>in=0x7 out=0x3</code> (mock subset, see §4); raw via vtable → <code>in=0x201 out=0x7</code>; size 24×80, then stored-resize 40×120; queued <code>k</code> via vtable; restore → <code>in=0x7 out=0x3</code> exactly. The real Win32 body compiles only under <code>_WIN32</code> (excluded here, shown in source).</p>
+<p>Compiled <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, ASan/UBSan clean, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 #define _DEFAULT_SOURCE 1
@@ -571,7 +582,9 @@ part13.5 checks=16 failed=0
 <li>Forgetting the not-a-tty case on either side: <code>ENOTTY</code>/<code>GetConsoleMode</code> failure must funnel to the plain fallback (lab 2), not to an error exit.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>One backend file per OS (<code>term_posix.c</code>, <code>term_win32.c</code>, <code>term_mock.c</code> for tests), one header (<code>term_backend.h</code>) with only the vtable and verbs. Selection at startup: <code>isatty</code> probe on POSIX → real backend, else plain fallback; on Windows a <code>GetConsoleMode</code> failure likewise signals pipe/file, but Learn discourages using <code>GetConsoleMode</code> to determine console-ness (prefer the documented Console Handles method where available) — the fallback funnel is the same either way. The mock is not throwaway: CI runs the <em>caller</em> test-suite against <code>term_mock</code> on every commit — 13.6’s dashboard invariants are asserted headlessly exactly this way. When Part 14’s reactor needs mouse/resize events, grow the interface with <code>read_event</code> beside <code>read_byte</code>; do not overload <code>read_byte</code> with out-of-band meanings.</p>
+<p>One backend file per OS (<code>term_posix.c</code>, <code>term_win32.c</code>, <code>term_mock.c</code> for tests), one header (<code>term_backend.h</code>) with only the vtable and verbs.</p>
+<p>Selection at startup: <code>isatty</code> probe on POSIX → real backend, else plain fallback; on Windows a <code>GetConsoleMode</code> failure likewise signals pipe/file, but Learn discourages using <code>GetConsoleMode</code> to determine console-ness (prefer the documented Console Handles method where available) — the fallback funnel is the same either way.</p>
+<p>The mock is not throwaway: CI runs the <em>caller</em> test-suite against <code>term_mock</code> on every commit — 13.6’s dashboard invariants are asserted headlessly exactly this way. When Part 14’s reactor needs mouse/resize events, grow the interface with <code>read_event</code> beside <code>read_byte</code>; do not overload <code>read_byte</code> with out-of-band meanings.</p>
 <h2 id="production-readiness-checklist--backend-seam-leak-free-fallback-honest-privilege-contained"><a class="header" href="#production-readiness-checklist--backend-seam-leak-free-fallback-honest-privilege-contained">Production readiness checklist — backend seam leak-free, fallback honest, privilege contained</a></h2>
 <p>Beyond the Production notes above, the seam is an attack- and portability-boundary: everything OS-shaped lives behind it, and everything untrusted (env, terminal replies) is validated on the application side of it.</p>
 <div class="table-wrapper">
@@ -600,14 +613,14 @@ part13.5 checks=16 failed=0
 <li>Pipe drill: run the dashboard with stdout redirected to a file. Expected signal: plain backend, sane file output, no escape bytes, no error exit. Pass = file is a usable log; fail = <code>ENOTTY</code> abort or escape garbage in the file.</li>
 <li>Hostile-env drill: <code>COLUMNS=-5</code>, <code>COLUMNS=100000</code>, empty <code>LINES</code>. Expected signal: clamped default layout, no oversized frame allocation. Pass = frame builder <code>bad</code> flag or clamp fires first (13.6); fail = huge <code>malloc</code> attempt or crash.</li>
 </ol>
-<p>Rollback / containment: the backend is selected at startup, so rollback is a selection change (<code>plain</code> forced) with zero on-disk migration; ship the plain fallback first, then the real backends. Never half-apply: a <code>read_event</code> growth (Break-it 1) must land beside, not instead of, <code>read_byte</code> until callers migrate — overloading <code>read_byte</code> with out-of-band meanings is the refused shape.</p>
+<p>Rollback / containment: the backend is selected at startup, so rollback is a selection change (<code>plain</code> forced) with zero on-disk migration; ship the plain fallback first, then the real backends.</p>
+<p>Never half-apply: a <code>read_event</code> growth (Break-it 1) must land beside, not instead of, <code>read_byte</code> until callers migrate — overloading <code>read_byte</code> with out-of-band meanings is the refused shape.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
 <p>Before moving on, you should be able to: (1) write the four-verb vtable and explain <code>impl</code>; (2) implement the POSIX verbs from 13.1/13.3 parts; (3) recite the Windows raw recipe including save-first and step-down; (4) explain what the mock proves and what it cannot prove; (5) design the not-a-tty fallback. If (3) is fuzzy, re-read §3’s Microsoft sample steps before 13.6.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 13.5: A portable terminal backend — one vtable over POSIX termios and Windows mode words, caller unchanged.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -660,6 +673,7 @@ part13.5 checks=16 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

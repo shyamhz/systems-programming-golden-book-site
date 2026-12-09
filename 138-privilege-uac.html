@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 10.1 Privilege &amp; UAC (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 10 · Lesson 10.1 · Stop 77 of 169 · <a href="137-benchmarking.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="139-toctou-injection.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:46%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Every process carries <em>two</em> user identities that matter — a <strong>real UID</strong> (who launched it) and an <strong>effective UID</strong> (whose authority the kernel checks permissions against) — plus the group equivalents and a supplementary group list. A set-user-ID program is the one deliberate mismatch: the kernel lends it a different effective identity for the duration of the process, which is exactly why that mismatch is powerful and exactly why it is dangerous. This lesson reads all four identities, drops a forked child back to its real identity with <code>setuid(getuid())</code>, enumerates supplementary groups, round-trips the <code>umask</code>, and probes a directory with <code>access()</code> — the complete unprivileged vocabulary for <em>checking</em> privilege before you ever need to use it. The Windows twin is not a UID at all: it is an access token, a split standard/admin pair, and integrity levels (UAC). Defensive framing throughout: we demonstrate how to <em>hold less privilege</em>, never how to take more.</p>
+<p>Every process carries <em>two</em> user identities that matter — a <strong>real UID</strong> (who launched it) and an <strong>effective UID</strong> (whose authority the kernel checks permissions against) — plus the group equivalents and a supplementary group list.</p>
+<p>A set-user-ID program is the one deliberate mismatch: the kernel lends it a different effective identity for the duration of the process, which is exactly why that mismatch is powerful and exactly why it is dangerous.</p>
+<p>This lesson reads all four identities, drops a forked child back to its real identity with <code>setuid(getuid())</code>, enumerates supplementary groups, round-trips the <code>umask</code>, and probes a directory with <code>access()</code> — the complete unprivileged vocabulary for <em>checking</em> privilege before you ever need to use it.</p>
+<p>The Windows twin is not a UID at all: it is an access token, a split standard/admin pair, and integrity levels (UAC). Defensive framing throughout: we demonstrate how to <em>hold less privilege</em>, never how to take more.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.6: file permissions and the <code>umask</code> — the owner/group/other bits are interpreted against the identities read here.</li>
@@ -196,7 +203,9 @@
 <li><strong>UAC / integrity level (Windows)</strong>: a label on a token (Low/Medium/High/System) restricting what a process may write to, independent of its DACL rights.</li>
 </ul>
 <h2 id="bridge-from-part-9"><a class="header" href="#bridge-from-part-9">Bridge from Part 9</a></h2>
-<p>Part 9 taught you to <em>watch</em> a program (traces, sanitizers, profilers). Part 10 asks the harder question: <em>as whom</em> is the program acting while it runs? A debugger run under <code>sudo</code>, a daemon started as root, a helper that silently keeps an elevated effective ID — all of Part 9’s tools report faithfully and none of them warn you that the identity itself is the vulnerability. This lesson establishes the identity-reading habit everything else in Part 10 builds on: 10.2 (TOCTOU) is about acting on the <em>wrong object</em>, 10.3 (capabilities) is about splitting the euid-0 sledgehammer into pieces, and both start from the four numbers read here.</p>
+<p>Part 9 taught you to <em>watch</em> a program (traces, sanitizers, profilers). Part 10 asks the harder question: <em>as whom</em> is the program acting while it runs?</p>
+<p>A debugger run under <code>sudo</code>, a daemon started as root, a helper that silently keeps an elevated effective ID — all of Part 9’s tools report faithfully and none of them warn you that the identity itself is the vulnerability.</p>
+<p>This lesson establishes the identity-reading habit everything else in Part 10 builds on: 10.2 (TOCTOU) is about acting on the <em>wrong object</em>, 10.3 (capabilities) is about splitting the euid-0 sledgehammer into pieces, and both start from the four numbers read here.</p>
 <h2 id="1-reading-identity-getuid--geteuid--getgid--getegid"><a class="header" href="#1-reading-identity-getuid--geteuid--getgid--getegid">1. Reading identity: <code>getuid</code> / <code>geteuid</code> / <code>getgid</code> / <code>getegid</code></a></h2>
 <p>Fact-checked against <code>getuid(2)</code> (man-pages 6.19):</p>
 <pre><code class="language-c">#include &lt;unistd.h&gt;
@@ -280,7 +289,8 @@ free(g);
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Four acts, all deterministic (relational asserts only, no literal uid values): identity reads are stable; a forked child drops to its real uid/gid and proves it; the supplementary-group count/fill agree; the <code>umask</code> save-set-restore round-trips and <code>access("/", X_OK)</code> succeeds. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<p>Four acts, all deterministic (relational asserts only, no literal uid values): identity reads are stable; a forked child drops to its real uid/gid and proves it; the supplementary-group count/fill agree; the <code>umask</code> save-set-restore round-trips and <code>access("/", X_OK)</code> succeeds.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 10.1: privilege miniature.
@@ -448,7 +458,8 @@ part10.1 checks=6 failed=0
 <li><strong>Treating UAC as “just a prompt to click through”:</strong> the split token is doing least-privilege work every minute; auto-elevating defeats the platform, not the prompt.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) should start as root only to bind its socket and open its log, then drop to a dedicated service user before accepting a single request — Card 2 at startup, once, checked. BuildForge workers (Part 18) should run <em>builds</em> as the invoking user with a tight <code>umask</code> and no setuid helpers at all. The lab discipline of this lesson — read identity, drop, verify, print — belongs in every daemon’s startup log line: twenty years of incident reports begin with “the process was still running as root and we didn’t notice.”</p>
+<p>ForgeServe (Part 6) should start as root only to bind its socket and open its log, then drop to a dedicated service user before accepting a single request — Card 2 at startup, once, checked. BuildForge workers (Part 18) should run <em>builds</em> as the invoking user with a tight <code>umask</code> and no setuid helpers at all.</p>
+<p>The lab discipline of this lesson — read identity, drop, verify, print — belongs in every daemon’s startup log line: twenty years of incident reports begin with “the process was still running as root and we didn’t notice.”</p>
 <h2 id="production-readiness-checklist--least-privilege-startup"><a class="header" href="#production-readiness-checklist--least-privilege-startup">Production readiness checklist — least-privilege startup</a></h2>
 <p>The notes above place the drop at startup. The gate here is proving the
 drop happened, in the right order, before any untrusted work starts.
@@ -483,12 +494,12 @@ by an ordering gate — the drop must complete before the thread pool exists.</p
 </ol>
 <p>Rollback / containment: privilege drops are one-way inside a process. Containment is therefore structural: drop in the pre-exec window or in a forked child, and “revert” means restarting with the previous versioned uid/gid config — never attempting to regain privilege in a running process.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) state what each of the four IDs is used for and when <code>euid != ruid</code> legitimately; (2) write the checked drop sequence and justify the gid-before-uid order; (3) explain why <code>access()</code> must never be the security decision; (4) describe the UAC split token and what integrity levels add beyond DACLs; (5) name the one <code>getgroups</code> usage pattern that is race-free. If (2) is fuzzy, lab 3 is mandatory.</p>
+<p>Before moving on, you should be able to: (1) state what each of the four IDs is used for and when <code>euid != ruid</code> legitimately; (2) write the checked drop sequence and justify the gid-before-uid order; (3) explain why <code>access()</code> must never be the security decision; (4) describe the UAC split token and what integrity levels add beyond DACLs; (5) name the one <code>getgroups</code> usage pattern that is race-free.</p>
+<p>If (2) is fuzzy, lab 3 is mandatory.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 10.1: Privilege &amp; UAC — four identities, checked drops, and the Windows token model.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -541,6 +552,7 @@ by an ordering gate — the drop must complete before the thread pool exists.</p
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 6.4 UDP (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 6 · Lesson 6.4 · Stop 49 of 169 · <a href="109-tcp.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="111-getaddrinfo.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:29%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>UDP trades TCP’s guarantees for immediacy: each <code>sendto</code> is one <strong>datagram</strong> — a self-contained packet the network may deliver, reorder, duplicate, or drop, in any order, with the boundary between datagrams intact. There is no handshake, no connection, no retransmission, and no EOF: <code>recvfrom</code> hands you the next datagram <em>plus the sender’s address</em>, and you reply to that address. That poverty is the feature: DNS, DHCP, QUIC’s substrate, media streams and game state all prefer a fresh datagram now over a perfect stream late. This lesson proves the two facts that define UDP — boundaries preserved, peer address returned — with two one/two-byte datagrams and an echo, all on loopback in one process.</p>
+<p>UDP trades TCP’s guarantees for immediacy: each <code>sendto</code> is one <strong>datagram</strong> — a self-contained packet the network may deliver, reorder, duplicate, or drop, in any order, with the boundary between datagrams intact.</p>
+<p>There is no handshake, no connection, no retransmission, and no EOF: <code>recvfrom</code> hands you the next datagram <em>plus the sender’s address</em>, and you reply to that address. That poverty is the feature: DNS, DHCP, QUIC’s substrate, media streams and game state all prefer a fresh datagram now over a perfect stream late.</p>
+<p>This lesson proves the two facts that define UDP — boundaries preserved, peer address returned — with two one/two-byte datagrams and an echo, all on loopback in one process.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 6.3: the stream you are now contrasting against — every UDP property below is “TCP, minus”.</li>
@@ -194,7 +200,8 @@
 <li><strong>Connected UDP</strong>: an optional <code>connect()</code> on a datagram socket that fixes the default peer and filters other senders — convenience, not a handshake.</li>
 </ul>
 <h2 id="bridge-from-63"><a class="header" href="#bridge-from-63">Bridge from 6.3</a></h2>
-<p>6.3’s stream needed framing precisely because TCP erased boundaries. UDP is the mirror image: boundaries are the one thing preserved, while ordering, delivery and uniqueness are not promised at all. Holding both models at once is the prerequisite for 6.5 (<code>getaddrinfo</code> with <code>SOCK_DGRAM</code>), for choosing transports in 6.11’s architecture, and for understanding why HTTP (6.10) runs on TCP while its modern successor QUIC rebuilds reliability over UDP.</p>
+<p>6.3’s stream needed framing precisely because TCP erased boundaries. UDP is the mirror image: boundaries are the one thing preserved, while ordering, delivery and uniqueness are not promised at all.</p>
+<p>Holding both models at once is the prerequisite for 6.5 (<code>getaddrinfo</code> with <code>SOCK_DGRAM</code>), for choosing transports in 6.11’s architecture, and for understanding why HTTP (6.10) runs on TCP while its modern successor QUIC rebuilds reliability over UDP.</p>
 <h2 id="1-the-wire-format-eight-bytes-of-header"><a class="header" href="#1-the-wire-format-eight-bytes-of-header">1. The wire format: eight bytes of header</a></h2>
 <p>Fact-checked against RFC 768 (User Datagram Protocol, 1980):</p>
 <pre><code class="language-c">/* UDP header, all fields network byte order (6.1):
@@ -283,7 +290,8 @@ peer.sin_addr.s_addr == htonl(INADDR_LOOPBACK); /* network-order compare */
 </table>
 </div>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>One process, two unconnected UDP sockets: server bound to loopback port <code>0</code>, client sends <code>"a"</code> then <code>"bb"</code> — the server’s two <code>recvfrom</code> calls must return lengths 1 and 2 (boundaries) with the first also yielding the client’s address; the server echoes <code>"reply-one"</code> to that address; finally a legal empty datagram is sent. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. The server’s port is asserted nonzero, never printed as a value.</p>
+<p>One process, two unconnected UDP sockets: server bound to loopback port <code>0</code>, client sends <code>"a"</code> then <code>"bb"</code> — the server’s two <code>recvfrom</code> calls must return lengths 1 and 2 (boundaries) with the first also yielding the client’s address; the server echoes <code>"reply-one"</code> to that address; finally a legal empty datagram is sent.</p>
+<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun. The server’s port is asserted nonzero, never printed as a value.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 6.4: UDP datagram miniature on loopback, one process.
    Two datagrams sent back to back must come back as two recvfrom
@@ -441,7 +449,8 @@ part6.4 checks=5 failed=0
 <li>Giant datagrams near 64 KiB: fragmentation makes loss multiplicative (§4). Keep them small or budget for it.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe is TCP (HTTP/1.1, 6.10–6.12) by specification, but UDP discipline leaks in everywhere: DNS lookups under <code>getaddrinfo</code> (6.5), health probes, and any future metrics push use datagrams — send one, await one reply with timeout, move on. The deeper lesson transfers too: every protocol choice is a list of guarantees you are <em>not</em> buying, and UDP’s list is the longest. Choose it when freshness beats completeness, and say so in the architecture doc (6.11).</p>
+<p>ForgeServe is TCP (HTTP/1.1, 6.10–6.12) by specification, but UDP discipline leaks in everywhere: DNS lookups under <code>getaddrinfo</code> (6.5), health probes, and any future metrics push use datagrams — send one, await one reply with timeout, move on.</p>
+<p>The deeper lesson transfers too: every protocol choice is a list of guarantees you are <em>not</em> buying, and UDP’s list is the longest. Choose it when freshness beats completeness, and say so in the architecture doc (6.11).</p>
 <h2 id="production-readiness-checklist--udp-loss-truncation-and-timeouts-you-must-build-yourself"><a class="header" href="#production-readiness-checklist--udp-loss-truncation-and-timeouts-you-must-build-yourself">Production readiness checklist — UDP loss, truncation, and timeouts you must build yourself</a></h2>
 <p>The <code>## Production notes</code> above argue when UDP’s guarantee list is acceptable; this adds the gates for living with loss, truncation, and silent peers.</p>
 <h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
@@ -479,7 +488,6 @@ part6.4 checks=5 failed=0
 <ul>
 <li><input disabled="" type="checkbox"> 6.4: UDP — datagrams keep boundaries, lose everything else.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -532,6 +540,7 @@ part6.4 checks=5 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

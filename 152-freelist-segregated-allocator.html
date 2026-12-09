@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,14 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 11.9 Build a Free-List and Segregated Allocator (Creator) (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 11 · Lesson 11.9 · Stop 91 of 169 · <a href="151-mmap-allocator-creator.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="153-virtualalloc-allocator.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:54%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>§11.8’s creator bump-allocates inside one mapping; this creator lesson adds the two mechanisms that make a general allocator: <strong>address-ordered first-fit with splitting and coalescing</strong> over an implicit block chain, and <strong>segregated size-class pools</strong> with per-class free lists. Both engines are built in one experiment over fixed heaps, with every offset, split and coalesce counted: four 120-byte blocks, a freed tail that coalesces to 664, a 600-byte allocation that skips a 240-byte hole and splits the big one at payload offset 376, and segregated classes (32/64/128/256) that refuse a 999-byte request while other classes sit idle. Build this, and real allocators (glibc bins, jemalloc slabs, LFH in spirit) stop being magic and become variations on machinery you have debugged.</p>
+<p>§11.8’s creator bump-allocates inside one mapping; this creator lesson adds the two mechanisms that make a general allocator: <strong>address-ordered first-fit with splitting and coalescing</strong> over an implicit block chain, and <strong>segregated size-class pools</strong> with per-class free lists.</p>
+<p>Both engines are built in one experiment over fixed heaps, with every offset, split and coalesce counted: four 120-byte blocks, a freed tail that coalesces to 664, a 600-byte allocation that skips a 240-byte hole and splits the big one at payload offset 376, and segregated classes (32/64/128/256) that refuse a 999-byte request while other classes sit idle.</p>
+<p>Build this, and real allocators (glibc bins, jemalloc slabs, LFH in spirit) stop being magic and become variations on machinery you have debugged.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>11.8: header layout, alignment totals, and chain-walk validation — reused verbatim here.</li>
@@ -212,12 +218,18 @@
 </ul>
 <p>Those five numbers — coalesces 2, splits 5, payload offset 376, largest 240, free 288 — are the engine’s signature, and the lab asks you to perturb the script and predict them anew.</p>
 <h2 id="3-engine-b-segregated-pools-trade-search-for-class-exhaustion"><a class="header" href="#3-engine-b-segregated-pools-trade-search-for-class-exhaustion">3. Engine B: segregated pools trade search for class exhaustion</a></h2>
-<p>Engine B keeps four pools (classes 32/64/128/256, four slots each = 1920 bytes, 1.875 KiB, of small-object supply in miniature) with per-class slot stacks. <code>seg_alloc(n)</code> picks the smallest class ≥ n (17→32, 33→64, 100→128 in the run), pops a slot; <code>seg_free(p)</code> <em>identifies the pool by address range</em>, checks slot alignment, and pushes back onto that class’s stack — an interior pointer (<code>s1+1</code>) is refused (<code>B-interior-reject=1</code>). A 999-byte request finds no class: <code>large=1</code>, counted refusal, the oversize path of §11.2/§11.8 (direct mapping) is the correct home, stated rather than improvised.</p>
+<p>Engine B keeps four pools (classes 32/64/128/256, four slots each = 1920 bytes, 1.875 KiB, of small-object supply in miniature) with per-class slot stacks. <code>seg_alloc(n)</code> picks the smallest class ≥ n (17→32, 33→64, 100→128 in the run), pops a slot; <code>seg_free(p)</code> <em>identifies the pool by address range</em>, checks slot alignment, and pushes back onto that class’s stack — an interior pointer (<code>s1+1</code>) is refused (<code>B-interior-reject=1</code>).</p>
+<p>A 999-byte request finds no class: <code>large=1</code>, counted refusal, the oversize path of §11.2/§11.8 (direct mapping) is the correct home, stated rather than improvised.</p>
 <p>The trade is explicit in the counters: engine B never searches and never coalesces, so a request for an exhausted class (e.g. a 17-byte request when the 32-byte class is empty) is refused even while larger classes sit idle — class exhaustion beside free space, the segregated mirror of §11.5’s external fragmentation. jemalloc’s slabs accept exactly this trade for small objects (bitmap per slab, per-class supply) and route large objects to dedicated extents; glibc’s bins blend segregated exact-fit lists with a coalescing top chunk. Creator’s choice: measure your histogram (11.10 traces), then pick.</p>
 <h2 id="4-creator-checklist-invariants-validation-growth-threads"><a class="header" href="#4-creator-checklist-invariants-validation-growth-threads">4. Creator checklist: invariants, validation, growth, threads</a></h2>
-<p>Assembling both engines into one build discipline: (1) <em>walk invariants</em> — block totals always tile the heap; assert by stats walk in tests. (2) <em>validation on free</em> — range + alignment + state (engine B checks range, slot alignment and a nonzero live count; engine A’s <code>a_free</code> here checks only <code>!p</code>, so a production build must add the missing range/alignment/state checks before trusting a push); a free-list is one corrupt push away from handing the same slot out twice. (3) <em>split threshold</em> explicit (<code>AMIN_SPLIT</code>), else splinters. (4) <em>coalesce both neighbours</em>, forward by arithmetic, backward by walk (a footer/boundary tag is the production upgrade when walks get long). (5) <em>growth</em> by chaining new heap regions (§11.8 mappings) — the walk restarts per region; cross-region coalescing is out of scope and must be said so. (6) <em>threads</em>: engine counters and lists are unguarded here by design (single-threaded miniature); Part 4’s locks/TLS are the production answer, and per-thread segregated pools (jemalloc tcaches, glibc arenas via <code>mallopt</code>) are the scalable one — the same engine, replicated, is the point.</p>
+<p>Assembling both engines into one build discipline: (1) <em>walk invariants</em> — block totals always tile the heap; assert by stats walk in tests.</p>
+<p>(2) <em>validation on free</em> — range + alignment + state (engine B checks range, slot alignment and a nonzero live count; engine A’s <code>a_free</code> here checks only <code>!p</code>, so a production build must add the missing range/alignment/state checks before trusting a push); a free-list is one corrupt push away from handing the same slot out twice.</p>
+<p>(3) <em>split threshold</em> explicit (<code>AMIN_SPLIT</code>), else splinters. (4) <em>coalesce both neighbours</em>, forward by arithmetic, backward by walk (a footer/boundary tag is the production upgrade when walks get long).</p>
+<p>(5) <em>growth</em> by chaining new heap regions (§11.8 mappings) — the walk restarts per region; cross-region coalescing is out of scope and must be said so.</p>
+<p>(6) <em>threads</em>: engine counters and lists are unguarded here by design (single-threaded miniature); Part 4’s locks/TLS are the production answer, and per-thread segregated pools (jemalloc tcaches, glibc arenas via <code>mallopt</code>) are the scalable one — the same engine, replicated, is the point.</p>
 <h2 id="5-the-windows-twin-lfh-is-segregated-fit-you-do-not-operate"><a class="header" href="#5-the-windows-twin-lfh-is-segregated-fit-you-do-not-operate">5. The Windows twin: LFH is segregated fit you do not operate</a></h2>
-<p>Windows does not expose a first-fit heap API to operate by hand — <code>HeapAlloc</code> over a private heap is LFH territory internally when enabled, and Microsoft’s own guidance (via the <code>HeapAlloc</code> docs) is to use the Low-Fragmentation Heap for many-size workloads rather than to hand-roll search policy on top of <code>HeapCreate</code>. The creator’s lesson still transfers: on Windows you implement engines A/B over a <code>VirtualAlloc</code> reservation (§11.10) when you need counted splits/coalesces (deterministic replay, embedded targets), and you use <code>HeapCreate</code>+LFH when the OS’s segregated machinery is the better buy. <code>HeapValidate</code> is the external walk of engine A’s chain; <code>HeapSize</code> is the usable-size witness.</p>
+<p>Windows does not expose a first-fit heap API to operate by hand — <code>HeapAlloc</code> over a private heap is LFH territory internally when enabled, and Microsoft’s own guidance (via the <code>HeapAlloc</code> docs) is to use the Low-Fragmentation Heap for many-size workloads rather than to hand-roll search policy on top of <code>HeapCreate</code>.</p>
+<p>The creator’s lesson still transfers: on Windows you implement engines A/B over a <code>VirtualAlloc</code> reservation (§11.10) when you need counted splits/coalesces (deterministic replay, embedded targets), and you use <code>HeapCreate</code>+LFH when the OS’s segregated machinery is the better buy. <code>HeapValidate</code> is the external walk of engine A’s chain; <code>HeapSize</code> is the usable-size witness.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="card-1--first-fit-with-threshold-split-engine-a-alloc"><a class="header" href="#card-1--first-fit-with-threshold-split-engine-a-alloc">Card 1 — first-fit with threshold split (engine A alloc)</a></h3>
 <pre><code class="language-c">if (b-&gt;free &amp;&amp; b-&gt;total &gt;= need) {
@@ -548,7 +560,9 @@ part11.9 checks=10 failed=0
 <li><code>B-live=1,1,1,0 large=1</code> and <code>B-interior-reject=1</code>: segregated service, oversize refusal, interior-pointer rejection.</li>
 </ul>
 <h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Engine A: allocs of 100 → need 120 each: blocks at 0/120/240/360, tail 544@480 (splits=4). Free b@120 → hole120. Free d@360 → next tail free: merge 120+544=664 (coalesces=1); free=784, holes=2. Free a@0 → next b free: merge 120+120=240 (coalesces=2); free=904, largest=664. alloc600 → need616: scan: hole240@0 too small; block@360 total664 fits; remainder48 &gt;= 24 → split (splits=5), payload@376. Stats: free=240+48=288, largest=240. Totals allocs=5 frees=3. Engine B: 17→class32 slot, 100→class128, 33→class64, 999→large=1. Free 128-slot, alloc120→same slot. Interior ptr refused. Checks=10.</p>
+<p>Engine A: allocs of 100 → need 120 each: blocks at 0/120/240/360, tail 544@480 (splits=4). Free b@120 → hole120. Free d@360 → next tail free: merge 120+544=664 (coalesces=1); free=784, holes=2.</p>
+<p>Free a@0 → next b free: merge 120+120=240 (coalesces=2); free=904, largest=664. alloc600 → need616: scan: hole240@0 too small; block@360 total664 fits; remainder48 &gt;= 24 → split (splits=5), payload@376. Stats: free=240+48=288, largest=240. Totals allocs=5 frees=3. Engine B: 17→class32 slot, 100→class128, 33→class64, 999→large=1.</p>
+<p>Free 128-slot, alloc120→same slot. Interior ptr refused. Checks=10.</p>
 <h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
 <ol>
 <li>Perturb and predict: free c <em>before</em> d in the script. Recompute holes, largest, coalesces, and the alloc600 payload offset on paper, then run. If your prediction differs, your coalescing model is wrong in an instructive way.</li>
@@ -565,7 +579,8 @@ part11.9 checks=10 failed=0
 <li>Forgetting growth is chaining, not extending: a second heap region restarts the walk; cross-region coalescing must be documented as absent, not assumed. This applies to both engines.</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>Production general allocators are these two engines blended with §11.8 mappings as extents and §11.6 headers as metadata — which is why this creator lesson exists before §11.10’s harness: you cannot benchmark (11.10) an allocator whose splits and coalesces you cannot count. ForgeServe uses engine-B-shaped pools for connection structs (fixed sizes, churn forever) and leaves variable-size work to the system allocator until a trace (§11.10) proves otherwise: hand-rolled engines must <em>win on measured counters</em>, not on principle.</p>
+<p>Production general allocators are these two engines blended with §11.8 mappings as extents and §11.6 headers as metadata — which is why this creator lesson exists before §11.10’s harness: you cannot benchmark (11.10) an allocator whose splits and coalesces you cannot count.</p>
+<p>ForgeServe uses engine-B-shaped pools for connection structs (fixed sizes, churn forever) and leaves variable-size work to the system allocator until a trace (§11.10) proves otherwise: hand-rolled engines must <em>win on measured counters</em>, not on principle.</p>
 <h2 id="production-readiness-checklist--free-list-invariants-under-churn"><a class="header" href="#production-readiness-checklist--free-list-invariants-under-churn">Production readiness checklist — free-list invariants under churn</a></h2>
 <p>This creator’s production gates are tailored to its two engines: engine A
 must keep a walkable, validatable chain through every split/coalesce, and
@@ -600,12 +615,12 @@ and threaded use needs the Part 10 concurrency evidence.</p>
 </ol>
 <p>Rollback / containment: engine selection is per-heap config with a layout version. Blocks are never migrated between engines mid-session: drain and reset the heap at a session boundary, then switch. A half-migrated heap (some blocks engine A, some engine B) is undefined by construction and must be impossible, not unlikely.</p>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite engine A’s tiling invariant and derive the 376 payload offset from the script; (2) explain split-threshold and both-neighbour coalescing as counted operations (5 and 2 here); (3) contrast segregated class exhaustion with external fragmentation; (4) reproduce engine B’s class routing and interior-pointer refusal; (5) state the growth/threading extensions honestly. If (1) is fuzzy, redo lab 1 on paper first.</p>
+<p>Before moving on, you should be able to: (1) recite engine A’s tiling invariant and derive the 376 payload offset from the script; (2) explain split-threshold and both-neighbour coalescing as counted operations (5 and 2 here); (3) contrast segregated class exhaustion with external fragmentation; (4) reproduce engine B’s class routing and interior-pointer refusal; (5) state the growth/threading extensions honestly.</p>
+<p>If (1) is fuzzy, redo lab 1 on paper first.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 11.9: Build a free-list + segregated allocator — split/coalesce and class pools, counted.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -658,6 +673,7 @@ and threaded use needs the Part 10 concurrency evidence.</p>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

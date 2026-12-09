@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 1.5 Directories &amp; Links (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 1 · Lesson 1.5 · Stop 13 of 169 · <a href="73-stdio-binary-text.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="75-permissions.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:8%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>A directory is a file whose contents are names. Listing one is iteration: <code>opendir</code> opens a directory stream, <code>readdir</code> hands you one borrowed entry at a time — a pointer the next call overwrites — in an order nobody promised you. Copy each name the instant you see it, sort if you care about order, and use <code>lstat</code> (not <code>stat</code>) when a symlink might be standing in your path. This lesson lists a directory the program makes itself, proves the borrowed-pointer and ordering rules, and contrasts the symlink look-alike with the real thing.</p>
+<p>A directory is a file whose contents are names. Listing one is iteration: <code>opendir</code> opens a directory stream, <code>readdir</code> hands you one borrowed entry at a time — a pointer the next call overwrites — in an order nobody promised you.</p>
+<p>Copy each name the instant you see it, sort if you care about order, and use <code>lstat</code> (not <code>stat</code>) when a symlink might be standing in your path. This lesson lists a directory the program makes itself, proves the borrowed-pointer and ordering rules, and contrasts the symlink look-alike with the real thing.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lesson 1.3 (<code>stat</code> fields, <code>S_ISREG</code>) and Lesson 0.7 (preset <code>errno</code> before a call whose <code>NULL</code> is ambiguous).</li>
@@ -245,7 +250,8 @@ do {
 } while (FindNextFileW(h, &amp;fd));
 FindClose(h);                                     /* NOT CloseHandle */
 </code></pre>
-<p>Contrast points: the search is pattern-based (the <code>*</code> is part of the argument, and a trailing backslash alone is invalid); results are also unsorted; <code>dwFileAttributes</code> carries <code>FILE_ATTRIBUTE_DIRECTORY</code>, mirroring <code>S_ISDIR</code> from 1.3; the search handle closes with <code>FindClose</code>, not <code>CloseHandle</code>; exhaustion is <code>ERROR_NO_MORE_FILES</code>, and zero matches is already reported by the first call. If the pattern itself names a symlink, the buffer describes the link, not the target — the same lstat/stat split.</p>
+<p>Contrast points: the search is pattern-based (the <code>*</code> is part of the argument, and a trailing backslash alone is invalid); results are also unsorted; <code>dwFileAttributes</code> carries <code>FILE_ATTRIBUTE_DIRECTORY</code>, mirroring <code>S_ISDIR</code> from 1.3; the search handle closes with <code>FindClose</code>, not <code>CloseHandle</code>; exhaustion is <code>ERROR_NO_MORE_FILES</code>, and zero matches is already reported by the first call.</p>
+<p>If the pattern itself names a symlink, the buffer describes the link, not the target — the same lstat/stat split.</p>
 <h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
 <h3 id="collect-names-pattern"><a class="header" href="#collect-names-pattern">collect-names pattern</a></h3>
 <ul>
@@ -264,7 +270,8 @@ if (lstat(path, &amp;st) == 0 &amp;&amp; S_ISLNK(st.st_mode)) { /* a link: decid
 <li><strong>Directory handles on Windows</strong> need <code>FILE_FLAG_BACKUP_SEMANTICS</code> (Lesson 1.1 callbacks) when you truly need a handle to a directory itself.</li>
 </ul>
 <h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>The program creates its own temp directory with <code>mkdtemp</code> (the random suffix is never printed), makes two files, lists and sorts them, contrasts <code>lstat</code>/<code>stat</code> on a symlink it creates, and cleans everything up. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical. The <code>errno=0</code> preset before <code>readdir</code> is the 0.7 pattern doing real work: <code>readdir-end errno=0</code> proves clean exhaustion.</p>
+<p>The program creates its own temp directory with <code>mkdtemp</code> (the random suffix is never printed), makes two files, lists and sorts them, contrasts <code>lstat</code>/<code>stat</code> on a symlink it creates, and cleans everything up. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
+<p>The <code>errno=0</code> preset before <code>readdir</code> is the 0.7 pattern doing real work: <code>readdir-end errno=0</code> proves clean exhaustion.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 1.5: Directories &amp; Links miniature.
@@ -500,12 +507,12 @@ part1.5 checks=11 failed=0
 <li>A walk that cannot prove its bound (depth/visited) must not ship in either direction — boundedness is not a feature flag.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) write the opendir/readdir/closedir loop with the errno preset and say why; (2) explain why the returned pointer must be copied and never freed; (3) state what <code>lstat</code> vs <code>stat</code> each report for a symlink; (4) contrast hard link and symlink in one sentence each; (5) name the Windows enumeration pair and its close function. If (2) is fuzzy, redo Break-it lab 1 and watch the aliasing.</p>
+<p>Before moving on, you should be able to: (1) write the opendir/readdir/closedir loop with the errno preset and say why; (2) explain why the returned pointer must be copied and never freed; (3) state what <code>lstat</code> vs <code>stat</code> each report for a symlink; (4) contrast hard link and symlink in one sentence each; (5) name the Windows enumeration pair and its close function.</p>
+<p>If (2) is fuzzy, redo Break-it lab 1 and watch the aliasing.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 1.5: Directories &amp; Links — borrowed names copied, links questioned before following.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -558,6 +565,7 @@ part1.5 checks=11 failed=0
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 

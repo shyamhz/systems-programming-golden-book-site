@@ -28,6 +28,7 @@
         <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
 
         <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="css/journey-3b764d71.css">
 
 
         <!-- Provide site root and default themes to javascript -->
@@ -35,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-be60de8b.js";
+            window.path_to_searchindex_js = "searchindex-41124967.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-4f120bff.js"></script>
@@ -175,9 +176,13 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <p>Systems Programming Golden Book — 14.7 TailForge Event Core (C99 · Linux/macOS/BSD/Windows)</p>
-<p>|—|—|—|</p>
+<div class="journey-trail">🗺️ Part 14 · Lesson 14.7 · Stop 111 of 169 · <a href="172-state-machines.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="174-api-design.html">Next stop →</a></div>
+
+<div class="journey-meter"><span style="width:66%"></span></div>
+
 <h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>Part 14’s six lessons were components; this one is the assembly. The TailForge event core is a single reactor loop owning five unlike sources — two tail pipes, a socketpair, a signal self-pipe, and a timer-expiry pipe — dispatching in registration order, feeding a bounded outbound queue that refuses overflow by count, firing a timer that requests shutdown, and terminating by quiescence inside a fixed iteration bound. Nothing in it is new; everything in it is Part 14 at once: §14.1’s reactor contract, §14.2’s phases, §14.3’s demultiplexer, §14.4’s timers, §14.5’s backpressure, §14.6’s per-source state (hits/bytes counters are the embryonic form). Read this core and you can read — and write — the spine of every server in the rest of the book.</p>
+<p>Part 14’s six lessons were components; this one is the assembly. The TailForge event core is a single reactor loop owning five unlike sources — two tail pipes, a socketpair, a signal self-pipe, and a timer-expiry pipe — dispatching in registration order, feeding a bounded outbound queue that refuses overflow by count, firing a timer that requests shutdown, and terminating by quiescence inside a fixed iteration bound.</p>
+<p>Nothing in it is new; everything in it is Part 14 at once: §14.1’s reactor contract, §14.2’s phases, §14.3’s demultiplexer, §14.4’s timers, §14.5’s backpressure, §14.6’s per-source state (hits/bytes counters are the embryonic form). Read this core and you can read — and write — the spine of every server in the rest of the book.</p>
 <h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
 <ul>
 <li>Lessons 14.1–14.6: this lesson integrates them; § references below assume the vocabulary.</li>
@@ -526,7 +531,8 @@ part14.7 checks=7 failed=0
 <li>Unbounded iterations “because sources always drain”: the bound is the test’s teeth and production’s watchdog (§1).</li>
 </ul>
 <h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This skeleton is the spine TailForge’s later parts specialise (tail sources with offset state, Part 12 checkpointing behind the registry, Part 6’s ForgeServe sharing the phase discipline). Keep the core diffs boring: new source kinds and handlers land as additions; changes to phase order, bounds, or refusal counting are reviewed like protocol changes (§14.6) because observable behaviour — transition counts, refusal totals, iteration counts — <em>is</em> the protocol between the loop and its operators.</p>
+<p>This skeleton is the spine TailForge’s later parts specialise (tail sources with offset state, Part 12 checkpointing behind the registry, Part 6’s ForgeServe sharing the phase discipline).</p>
+<p>Keep the core diffs boring: new source kinds and handlers land as additions; changes to phase order, bounds, or refusal counting are reviewed like protocol changes (§14.6) because observable behaviour — transition counts, refusal totals, iteration counts — <em>is</em> the protocol between the loop and its operators.</p>
 <h2 id="production-readiness-checklist--event-core-invariants-held-under-refusal-signals-and-refilling-sources"><a class="header" href="#production-readiness-checklist--event-core-invariants-held-under-refusal-signals-and-refilling-sources">Production readiness checklist — event core invariants held under refusal, signals and refilling sources</a></h2>
 <p>Beyond the Production notes above, the core’s observable behaviour (src-bytes order, iteration counts, refusal totals) is its operator protocol: every change to it is reviewed like a protocol change (§14.6), with these gates as future production evidence — gates for the composed system, not results proved by the miniature (see the dossier scope note).</p>
 <div class="table-wrapper">
@@ -555,7 +561,8 @@ part14.7 checks=7 failed=0
 <li>Refused-shutdown drill: queue full, then offer control bytes. Expected signal in a variant that gates the timer branch on queue acceptance: refusal and no shutdown (a hang); merely offering control bytes to the queue in the shipped shape raises <code>out-refused</code> while <code>shutdown</code> still fires. Pass = shipped bypass shuts down cleanly; fail = any control byte behind payload.</li>
 <li>Refilling-source drill: a source that re-arms itself every iteration in a scratch build. Expected signal: bound or quiescence rule ends the loop and counts the stop reason. Pass = loop terminates with the reason recorded; fail = spin, however “each iteration drained something”.</li>
 </ol>
-<p>Rollback / containment: the core ships behind its backend selection (poll today, epoll/IOCP behind the collect step), so rollback is a build/config selection with runtime-only state — registrations and queues are rebuilt at startup. Keep <code>src-bytes</code>/iteration/refusal counters identical across versions so the rollback itself is observable. Never half-apply: a change to phase order, bounds or refusal counting lands whole, with its 14.6-style transition evidence, or not at all.</p>
+<p>Rollback / containment: the core ships behind its backend selection (poll today, epoll/IOCP behind the collect step), so rollback is a build/config selection with runtime-only state — registrations and queues are rebuilt at startup. Keep <code>src-bytes</code>/iteration/refusal counters identical across versions so the rollback itself is observable.</p>
+<p>Never half-apply: a change to phase order, bounds or refusal counting lands whole, with its 14.6-style transition evidence, or not at all.</p>
 <h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
 <p>How the part composes in production — the dossier and release checklist below are Part-level production gates and deployment evidence to be produced by the composed system, not results shipped or proved by the 14.7 miniature (which is <code>poll(0)</code> over pre-fed pipes/sockets/bytes and counts refusals; it ships no epoll/kqueue/IOCP backend, ET drain, computed timeouts, POLLOUT gating/hysteresis, FSM handlers, posted jobs, or phase log, and measures no latency/drift/RSS/load). 14.1 fixes the two
 contracts — reactor (readiness, then your own read) and
@@ -658,12 +665,12 @@ the shipped bypass sets <code>shutdown</code> independently → 14.7.</li>
 the CI baseline, attach a profile, treat as budget burn → 14.2, 14.7.</li>
 </ul>
 <h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) walk the registry→collect→dispatch→bound→shutdown path naming the §14.x lesson each piece came from; (2) explain why control sources bypass the outbound queue; (3) state the self-pipe handler’s entire job; (4) describe the quiescence proof and the iteration bound’s purpose; (5) sketch the IOCP backend preserving registry, phases, and counted refusals. If (1) is fuzzy, re-read the corresponding lesson’s function cards — the core is their sum.</p>
+<p>Before moving on, you should be able to: (1) walk the registry→collect→dispatch→bound→shutdown path naming the §14.x lesson each piece came from; (2) explain why control sources bypass the outbound queue; (3) state the self-pipe handler’s entire job; (4) describe the quiescence proof and the iteration bound’s purpose; (5) sketch the IOCP backend preserving registry, phases, and counted refusals.</p>
+<p>If (1) is fuzzy, re-read the corresponding lesson’s function cards — the core is their sum.</p>
 <h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
 <ul>
 <li><input disabled="" type="checkbox"> 14.7: TailForge Event Core — the integrated reactor: registry, phases, bounds, shutdown.</li>
 </ul>
-<p>|—|—|—|</p>
 
                     </main>
 
@@ -716,6 +723,7 @@ the CI baseline, attach a profile, treat as budget burn → 14.2, 14.7.</li>
         <script src="book-609e4cb8.js"></script>
 
         <!-- Custom JS scripts -->
+        <script src="js/journey-5bfd6cae.js"></script>
 
 
 
