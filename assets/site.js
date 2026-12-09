@@ -219,5 +219,19 @@
     document.addEventListener("click", function (e) {
       if (!e.target.closest(".searchbox")) resultsBox.hidden = true;
     });
+    // "/" or Ctrl/Cmd-K focuses search (when not already typing somewhere).
+    document.addEventListener("keydown", function (e) {
+      var t = e.target;
+      var typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if (!typing && e.key === "/") {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+      }
+    });
   }
 })();
