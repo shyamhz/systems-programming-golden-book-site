@@ -123,6 +123,54 @@
     if (active) active.scrollIntoView({ block: "nearest" });
   }
 
+  /* ---------- TOC: jump to current + chapter filter ---------- */
+  var currentBtn = document.getElementById("toc-current");
+  if (currentBtn) {
+    currentBtn.addEventListener("click", function () {
+      var a = document.querySelector(".toc a.active");
+      if (!a) return;
+      var g = a.closest(".toc-group");
+      if (g) { applyGroup(g, false); persistGroups(); }
+      a.scrollIntoView({ block: "center" });
+    });
+  }
+  var filterInput = document.getElementById("toc-filter");
+  var noResults = document.getElementById("toc-noresults");
+  var sidebarEl = document.getElementById("sidebar");
+  function applyTocFilter() {
+    if (!filterInput) return;
+    var q = filterInput.value.trim().toLowerCase();
+    var anyVisible = false;
+    groups.forEach(function (g) {
+      var label = (g.getAttribute("data-part") || "").toLowerCase();
+      var gHit = !!q && label.indexOf(q) !== -1;
+      var any = false;
+      g.querySelectorAll(".toc-items li").forEach(function (li) {
+        var hit = !q || gHit || li.textContent.toLowerCase().indexOf(q) !== -1;
+        li.hidden = !hit;
+        if (hit) any = true;
+      });
+      g.hidden = !!q && !any;
+      if (!g.hidden) anyVisible = true;
+    });
+    var preface = document.querySelector(".toc-preface");
+    if (preface) {
+      preface.querySelectorAll("a").forEach(function (a) {
+        var hit = !q || a.textContent.toLowerCase().indexOf(q) !== -1;
+        a.hidden = !hit;
+        if (hit) anyVisible = true;
+      });
+    }
+    if (sidebarEl) sidebarEl.classList.toggle("toc-filtering", !!q);
+    if (noResults) noResults.hidden = !q || anyVisible;
+  }
+  if (filterInput) {
+    filterInput.addEventListener("input", applyTocFilter);
+    filterInput.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { filterInput.value = ""; applyTocFilter(); }
+    });
+  }
+
   /* ---------- Client search ---------- */
   var searchInput = document.getElementById("site-search");
   var resultsBox = document.getElementById("search-results");
