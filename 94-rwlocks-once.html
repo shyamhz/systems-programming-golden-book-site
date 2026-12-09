@@ -1,196 +1,258 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99) - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <p>Systems Programming Golden Book — 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99 · Linux/macOS/BSD/Windows)</p>
-<div class="journey-trail">🗺️ Part 4 · Lesson 4.5 · Stop 33 of 169 · <a href="93-semaphores.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="95-races-deadlock.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:20%"></span></div>
-
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html" class="active">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 4</p>
+<h1>Systems Programming Golden Book — 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99 · Linux/macOS/BSD/Windows)</h1>
+<h2 id="essence">Essence</h2>
 <p>Most shared data in real programs is read constantly and written rarely. A mutex wastes that shape — it serialises readers who could safely overlap.</p>
 <p>A <strong>read-write lock</strong> admits many concurrent readers <em>or</em> one exclusive writer, and <strong>once-initialisation</strong> guarantees a setup routine runs exactly once no matter how many threads race to be first.</p>
 <p>This lesson proves both properties the hard way: readers overlapping is demonstrated with a barrier <em>inside</em> the read lock (an exclusive lock would deadlock there), and exactly-once is demonstrated with eight threads released at the same initialisation. Both primitives return error numbers like all <code>pthread_*</code> calls (4.1).</p>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 4.2: mutex kinds and <code>trylock</code> — the rwlock probe act and the unlock discipline transfer directly.</li>
 <li>Lesson 4.1: threads and joins for the eight racing initialisers and the three barrier readers.</li>
 <li>Lesson 4.3 in miniature: the EBUSY probe act announces itself over a condition variable, as in 4.2.</li>
 </ul>
-<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<h2 id="new-words">New words</h2>
 <ul>
 <li><strong>Read-write lock (rwlock)</strong>: many shared (read) holders or one exclusive (write) holder, never both.</li>
 <li><strong>Reader overlap</strong>: multiple threads inside <code>rdlock</code> simultaneously — the property the barrier act proves.</li>
@@ -199,10 +261,10 @@
 <li><strong>Once control</strong>: a <code>pthread_once_t</code> statically initialised to <code>PTHREAD_ONCE_INIT</code>; never reset it casually after use.</li>
 <li><strong>Upgrade/downgrade</strong>: turning a read hold into a write hold (and reverse) — deadlock-prone and largely non-portable; this lesson never does it.</li>
 </ul>
-<h2 id="bridge-from-44"><a class="header" href="#bridge-from-44">Bridge from 4.4</a></h2>
-<p>A semaphore counts tokens; a mutex admits one owner. Neither expresses “many may read, one may write”. Readers–writers is the third classic access shape, and once-only initialisation is the fourth problem every thread pool eventually hits: the first worker to run must build the shared table, and the other eleven must wait for <em>that</em> table, built <em>once</em>.</p>
+<h2 id="bridge-from-44">Bridge from 4.4</h2>
+<p>A semaphore counts tokens; a mutex admits one owner. Neither expresses "many may read, one may write". Readers–writers is the third classic access shape, and once-only initialisation is the fourth problem every thread pool eventually hits: the first worker to run must build the shared table, and the other eleven must wait for <em>that</em> table, built <em>once</em>.</p>
 <p>Two more primitives, both small, both completing the locking toolkit.</p>
-<h2 id="1-readerwriter-locks-pthread_rwlock_"><a class="header" href="#1-readerwriter-locks-pthread_rwlock_">1. Reader/writer locks: <code>pthread_rwlock_*</code></a></h2>
+<h2 id="1-readerwriter-locks-pthread_rwlock_">1. Reader/writer locks: <code>pthread_rwlock_*</code></h2>
 <p>Fact-checked against <code>pthread_rwlock_rdlock(3p)</code> (man-pages 6.19 family):</p>
 <pre><code class="language-c">#include &lt;pthread.h&gt;
 pthread_rwlock_t rw = PTHREAD_RWLOCK_INITIALIZER;
@@ -216,39 +278,39 @@ int pthread_rwlock_destroy(pthread_rwlock_t *rw);
 <ul>
 <li><code>rdlock</code> succeeds at once if no writer holds (or, on writer-preferring variants, is queued ahead of you); multiple readers overlap freely.</li>
 <li><code>wrlock</code> waits until <em>all</em> readers have released and no other writer holds. While a writer holds, new readers block (on glibc, with writer fairness nuances — portable code assumes writers <em>can</em> be delayed by a reader stream, §4).</li>
-<li>A thread holding the read lock must not reacquire it for writing, nor for reading recursively in portable code: the second <code>rdlock</code> can deadlock against a writer queued between the two acquisitions. Upgrade patterns belong in lab 3’s warning, not in production paths.</li>
+<li>A thread holding the read lock must not reacquire it for writing, nor for reading recursively in portable code: the second <code>rdlock</code> can deadlock against a writer queued between the two acquisitions. Upgrade patterns belong in lab 3's warning, not in production paths.</li>
 <li><code>tryrdlock</code>/<code>trywrlock</code> mirror <code>trylock</code> (4.2): the experiment probes <code>trywrlock</code> under a held read lock and receives <code>EBUSY</code>, announced over a condition variable before the read hold is released — deterministic, no sleeps.</li>
-<li>Returns are error numbers throughout (<code>EBUSY</code> on contention; calling with an uninitialised lock is undefined behaviour — <code>EINVAL</code> is only a recommended detection, not a promise); <code>errno</code> is not set (4.1’s rule).</li>
+<li>Returns are error numbers throughout (<code>EBUSY</code> on contention; calling with an uninitialised lock is undefined behaviour — <code>EINVAL</code> is only a recommended detection, not a promise); <code>errno</code> is not set (4.1's rule).</li>
 </ul>
-<h2 id="2-proving-reader-overlap-without-timing"><a class="header" href="#2-proving-reader-overlap-without-timing">2. Proving reader overlap without timing</a></h2>
-<p>The experiment’s middle act is a small proof obligation: show three readers <em>inside</em> the lock simultaneously. Timing cannot prove overlap (short reads might merely be lucky), but a <code>pthread_barrier_t</code> can:</p>
+<h2 id="2-proving-reader-overlap-without-timing">2. Proving reader overlap without timing</h2>
+<p>The experiment's middle act is a small proof obligation: show three readers <em>inside</em> the lock simultaneously. Timing cannot prove overlap (short reads might merely be lucky), but a <code>pthread_barrier_t</code> can:</p>
 <pre><code class="language-c">pthread_rwlock_rdlock(&amp;rw);
 pthread_barrier_wait(&amp;barrier);   /* 3 parties: all must arrive inside */
 pthread_rwlock_unlock(&amp;rw);
 </code></pre>
 <p>A barrier with a count of three releases only when three threads arrive. If <code>rdlock</code> were exclusive, the first reader would wait at the barrier forever holding the lock and the other two would never get in — the program would hang, visibly. It completes: therefore all three held the read lock concurrently.</p>
 <p>This is the deterministic-overlap idiom this book uses whenever a concurrency <em>property</em> (not just a count) is under test: build the rendezvous that the wrong semantics cannot pass.</p>
-<h2 id="3-once-only-initialisation-pthread_once"><a class="header" href="#3-once-only-initialisation-pthread_once">3. Once-only initialisation: <code>pthread_once</code></a></h2>
+<h2 id="3-once-only-initialisation-pthread_once">3. Once-only initialisation: <code>pthread_once</code></h2>
 <p>Fact-checked against <code>pthread_once(3)</code> / <code>pthread_once(3p)</code> APPLICATION USAGE (man-pages 6.19):</p>
 <pre><code class="language-c">static pthread_once_t once = PTHREAD_ONCE_INIT;
 int pthread_once(pthread_once_t *once_control, void (*init)(void));
 </code></pre>
 <ul>
 <li>The first caller executes <code>init</code> (with no arguments); every concurrent or later caller blocks until that first run completes, then returns <code>0</code> doing nothing. The function always returns <code>0</code>.</li>
-<li>The experiment releases eight threads onto the same control: the init routine increments <code>g_init_count</code> — the printed value is <code>1</code>, not <code>8</code>, and the value it published (<code>42</code>) is visible to every caller whose <code>pthread_once</code> returned. Publication safety comes from the synchronisation inside <code>pthread_once</code>: writes made by <code>init</code> happen-before any other caller’s return.</li>
-<li>The control must be a static (or statically initialised) object. Portable code never reinitialises a used control — there is no standard “reset once” operation; a fresh control is a fresh once.</li>
+<li>The experiment releases eight threads onto the same control: the init routine increments <code>g_init_count</code> — the printed value is <code>1</code>, not <code>8</code>, and the value it published (<code>42</code>) is visible to every caller whose <code>pthread_once</code> returned. Publication safety comes from the synchronisation inside <code>pthread_once</code>: writes made by <code>init</code> happen-before any other caller's return.</li>
+<li>The control must be a static (or statically initialised) object. Portable code never reinitialises a used control — there is no standard "reset once" operation; a fresh control is a fresh once.</li>
 <li><code>init</code> must not recursively call <code>pthread_once</code> on the same control (deadlock) and should not fail-and-retry by design: it runs once, so make its steps total — build the whole structure or abort loudly.</li>
-<li>Typical payload: creating a TSD key (4.10’s example does exactly this), building a lookup table, or opening a shared resource on first use. Lazy exactly-once beats eager initialise-everything when startup paths vary per configuration.</li>
+<li>Typical payload: creating a TSD key (4.10's example does exactly this), building a lookup table, or opening a shared resource on first use. Lazy exactly-once beats eager initialise-everything when startup paths vary per configuration.</li>
 </ul>
-<h2 id="4-fairness-starvation-and-when-not-to-use-either"><a class="header" href="#4-fairness-starvation-and-when-not-to-use-either">4. Fairness, starvation, and when not to use either</a></h2>
+<h2 id="4-fairness-starvation-and-when-not-to-use-either">4. Fairness, starvation, and when not to use either</h2>
 <ul>
 <li>Rwlock fairness is implementation-defined territory. Reader-preferring locks (the common default) can starve writers under a continuous reader stream — the write lock waits for a gap that never comes. Writer-preferring locks can starve readers symmetrically. Portable designs keep read sections short and write sections rare, and never rely on acquisition order.</li>
-<li>Rwlocks pay off only when reads dominate <em>and</em> read sections are non-trivial: the lock’s internal bookkeeping costs more than a mutex on workloads that are write-heavy or hold microsecond sections. Measure before graduating a mutex to an rwlock; the Part 9 tooling exists for this decision.</li>
+<li>Rwlocks pay off only when reads dominate <em>and</em> read sections are non-trivial: the lock's internal bookkeeping costs more than a mutex on workloads that are write-heavy or hold microsecond sections. Measure before graduating a mutex to an rwlock; the Part 9 tooling exists for this decision.</li>
 <li><code>pthread_once</code> is not a substitute for lazy <em>per-thread</em> init (that is TSD, 4.10) and cannot be undone: if your subsystem needs re-initialisation, it needs its own state machine behind a mutex — do not counterfeit it by flipping a once control.</li>
-<li>Both primitives compose with the condition-variable pattern: an <code>once</code>-guarded lazy object plus a CV for its “ready” state is the standard lazy-singleton shape on fast paths that avoid taking the lock once initialised.</li>
+<li>Both primitives compose with the condition-variable pattern: an <code>once</code>-guarded lazy object plus a CV for its "ready" state is the standard lazy-singleton shape on fast paths that avoid taking the lock once initialised.</li>
 </ul>
-<h2 id="5-the-windows-twin-srw-locks-and-initonceexecuteonce"><a class="header" href="#5-the-windows-twin-srw-locks-and-initonceexecuteonce">5. The Windows twin: SRW locks and <code>InitOnceExecuteOnce</code></a></h2>
-<p>Fact-checked against Microsoft Learn’s synchronisation documentation family:</p>
+<h2 id="5-the-windows-twin-srw-locks-and-initonceexecuteonce">5. The Windows twin: SRW locks and <code>InitOnceExecuteOnce</code></h2>
+<p>Fact-checked against Microsoft Learn's synchronisation documentation family:</p>
 <pre><code class="language-c">/* Windows: slim reader/writer lock (Vista+) and one-time init */
 SRWLOCK lock = SRWLOCK_INIT;
 AcquireSRWLockShared(&amp;lock);    ReleaseSRWLockShared(&amp;lock);
@@ -258,56 +320,98 @@ BOOLEAN ok = TryAcquireSRWLockExclusive(&amp;lock);
 INIT_ONCE once = INIT_ONCE_STATIC_INIT;
 InitOnceExecuteOnce(&amp;once, InitFn, Parameter, &amp;context);
 </code></pre>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td><code>pthread_rwlock_rdlock/wrlock</code></td><td><code>AcquireSRWLockShared/Exclusive</code> on an <code>SRWLOCK</code></td></tr>
-<tr><td><code>pthread_rwlock_trywrlock</code></td><td><code>TryAcquireSRWLockExclusive</code> (BOOLEAN)</td></tr>
-<tr><td><code>PTHREAD_RWLOCK_INITIALIZER</code></td><td><code>SRWLOCK_INIT</code> constant</td></tr>
-<tr><td><code>pthread_once</code></td><td><code>InitOnceExecuteOnce</code> with an <code>INIT_ONCE</code> control; also <code>InitOnceBeginInitialize/Complete</code> for async-shaped init</td></tr>
-<tr><td>once reinitialisation</td><td>no documented reset of a completed <code>INIT_ONCE</code> (the object is opaque and must not be modified by the process; a <em>failed</em> attempt may be retried — see below) — reinitialising by flipping the control remains a design smell, as §4 warns</td></tr>
+<tr>
+<td><code>pthread_rwlock_rdlock/wrlock</code></td>
+<td><code>AcquireSRWLockShared/Exclusive</code> on an <code>SRWLOCK</code></td>
+</tr>
+<tr>
+<td><code>pthread_rwlock_trywrlock</code></td>
+<td><code>TryAcquireSRWLockExclusive</code> (BOOLEAN)</td>
+</tr>
+<tr>
+<td><code>PTHREAD_RWLOCK_INITIALIZER</code></td>
+<td><code>SRWLOCK_INIT</code> constant</td>
+</tr>
+<tr>
+<td><code>pthread_once</code></td>
+<td><code>InitOnceExecuteOnce</code> with an <code>INIT_ONCE</code> control; also <code>InitOnceBeginInitialize/Complete</code> for async-shaped init</td>
+</tr>
+<tr>
+<td>once reinitialisation</td>
+<td>no documented reset of a completed <code>INIT_ONCE</code> (the object is opaque and must not be modified by the process; a <em>failed</em> attempt may be retried — see below) — reinitialising by flipping the control remains a design smell, as §4 warns</td>
+</tr>
 </tbody>
-</table>
-</div>
-<p>The older Windows answer to readers–writers was <code>CRITICAL_SECTION</code> plus hand-rolled counters (4.2 §5’s shape); SRW locks are the supported primitive since Windows Vista and pair directly with <code>SleepConditionVariableSRW</code> (4.3) for a full CV+r/w toolkit.</p>
-<p>The starvation warning survives translation verbatim: Microsoft documents that SRW locks are not fair queues, shared acquisitions can bypass waiting exclusive ones, and code assuming FIFO write order will eventually misbehave. <code>InitializeSRWLock</code> also exists (<code>VOID InitializeSRWLock(PSRWLOCK)</code>), so Windows offers both the static <code>SRWLOCK_INIT</code> constant and dynamic initialisation — ceremonial parity with POSIX (<code>PTHREAD_RWLOCK_INITIALIZER</code> vs <code>pthread_rwlock_init</code>). Failure semantics differ, too: if an <code>InitOnceExecuteOnce</code> callback returns <code>FALSE</code>, only the executing thread sees failure and a blocked waiter retries the callback — unlike <code>pthread_once</code>’s always-0, run-once <code>void</code> init (§3).</p>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
-<h3 id="card-1--three-readers-proven-overlapped"><a class="header" href="#card-1--three-readers-proven-overlapped">Card 1 — three readers proven overlapped</a></h3>
+</table></div>
+<p>The older Windows answer to readers–writers was <code>CRITICAL_SECTION</code> plus hand-rolled counters (4.2 §5's shape); SRW locks are the supported primitive since Windows Vista and pair directly with <code>SleepConditionVariableSRW</code> (4.3) for a full CV+r/w toolkit.</p>
+<p>The starvation warning survives translation verbatim: Microsoft documents that SRW locks are not fair queues, shared acquisitions can bypass waiting exclusive ones, and code assuming FIFO write order will eventually misbehave. <code>InitializeSRWLock</code> also exists (<code>VOID InitializeSRWLock(PSRWLOCK)</code>), so Windows offers both the static <code>SRWLOCK_INIT</code> constant and dynamic initialisation — ceremonial parity with POSIX (<code>PTHREAD_RWLOCK_INITIALIZER</code> vs <code>pthread_rwlock_init</code>). Failure semantics differ, too: if an <code>InitOnceExecuteOnce</code> callback returns <code>FALSE</code>, only the executing thread sees failure and a blocked waiter retries the callback — unlike <code>pthread_once</code>'s always-0, run-once <code>void</code> init (§3).</p>
+<h2 id="function-cards">Function cards</h2>
+<h3 id="card-1-three-readers-proven-overlapped">Card 1 — three readers proven overlapped</h3>
 <pre><code class="language-c">pthread_rwlock_rdlock(&amp;rw);
 pthread_barrier_wait(&amp;barrier);   /* only reachable if all 3 hold read */
 pthread_rwlock_unlock(&amp;rw);
 </code></pre>
-<h3 id="card-2--once-raced-by-eight"><a class="header" href="#card-2--once-raced-by-eight">Card 2 — once, raced by eight</a></h3>
+<h3 id="card-2-once-raced-by-eight">Card 2 — once, raced by eight</h3>
 <pre><code class="language-c">static pthread_once_t once = PTHREAD_ONCE_INIT;
 static void do_init(void) { g_init_count++; g_value = 42; }
 /* in every worker: */ pthread_once(&amp;once, do_init);
 </code></pre>
-<h3 id="card-3--write-probe-under-a-read-hold"><a class="header" href="#card-3--write-probe-under-a-read-hold">Card 3 — write probe under a read hold</a></h3>
+<h3 id="card-3-write-probe-under-a-read-hold">Card 3 — write probe under a read hold</h3>
 <pre><code class="language-c">pthread_rwlock_rdlock(&amp;rw);                 /* main holds read      */
 rc = pthread_rwlock_trywrlock(&amp;rw);         /* worker: EBUSY        */
 </code></pre>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Shared acquire</td><td><code>pthread_rwlock_rdlock</code></td><td><code>AcquireSRWLockShared</code></td></tr>
-<tr><td>Exclusive acquire</td><td><code>pthread_rwlock_wrlock</code></td><td><code>AcquireSRWLockExclusive</code></td></tr>
-<tr><td>Try forms</td><td><code>tryrdlock</code>/<code>trywrlock</code> → <code>EBUSY</code></td><td><code>TryAcquireSRWLock*</code> → <code>BOOLEAN</code></td></tr>
-<tr><td>Static init</td><td><code>PTHREAD_RWLOCK_INITIALIZER</code></td><td><code>SRWLOCK_INIT</code></td></tr>
-<tr><td>Fairness</td><td>implementation-defined</td><td>explicitly not FIFO; writers can be bypassed</td></tr>
-<tr><td>Once</td><td><code>pthread_once</code> + <code>PTHREAD_ONCE_INIT</code></td><td><code>InitOnceExecuteOnce</code> + <code>INIT_ONCE_STATIC_INIT</code></td></tr>
+<tr>
+<td>Shared acquire</td>
+<td><code>pthread_rwlock_rdlock</code></td>
+<td><code>AcquireSRWLockShared</code></td>
+</tr>
+<tr>
+<td>Exclusive acquire</td>
+<td><code>pthread_rwlock_wrlock</code></td>
+<td><code>AcquireSRWLockExclusive</code></td>
+</tr>
+<tr>
+<td>Try forms</td>
+<td><code>tryrdlock</code>/<code>trywrlock</code> → <code>EBUSY</code></td>
+<td><code>TryAcquireSRWLock*</code> → <code>BOOLEAN</code></td>
+</tr>
+<tr>
+<td>Static init</td>
+<td><code>PTHREAD_RWLOCK_INITIALIZER</code></td>
+<td><code>SRWLOCK_INIT</code></td>
+</tr>
+<tr>
+<td>Fairness</td>
+<td>implementation-defined</td>
+<td>explicitly not FIFO; writers can be bypassed</td>
+</tr>
+<tr>
+<td>Once</td>
+<td><code>pthread_once</code> + <code>PTHREAD_ONCE_INIT</code></td>
+<td><code>InitOnceExecuteOnce</code> + <code>INIT_ONCE_STATIC_INIT</code></td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+</table></div>
+<h2 id="verified-experiment">Verified experiment</h2>
 <p>Act A: eight threads race one <code>pthread_once</code>; the init counter must print <code>1</code> and the published value <code>42</code>. Act B: three readers meet at a barrier inside the read lock — completion itself is the overlap proof.</p>
-<p>Act C: while <code>main</code> holds a read lock, a worker’s <code>trywrlock</code> returns <code>EBUSY</code> (announced over a condition variable before the unlock); after the read hold drops, a writer takes the exclusive lock and sets the value to 99. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<p>Act C: while <code>main</code> holds a read lock, a worker's <code>trywrlock</code> returns <code>EBUSY</code> (announced over a condition variable before the unlock); after the read hold drops, a writer takes the exclusive lock and sets the value to 99. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 /* Lesson 4.5: rwlocks and once miniature.
    A: eight threads call pthread_once; the routine runs exactly once.
@@ -318,7 +422,7 @@ rc = pthread_rwlock_trywrlock(&amp;rw);         /* worker: EBUSY        */
 #include &lt;pthread.h&gt;
 #include &lt;errno.h&gt;
 
-#define VERSION "part4.5 miniature v1"
+#define VERSION &quot;part4.5 miniature v1&quot;
 #define NTHREAD 8
 #define NREAD 3
 
@@ -326,8 +430,8 @@ static int g_checks, g_failed;
 static void report(const char *name, int ok)
 {
     g_checks++;
-    if (ok) printf("[x] %s\n", name);
-    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+    if (ok) printf(&quot;[x] %s\n&quot;, name);
+    else { printf(&quot;[ ] %s FAILED\n&quot;, name); g_failed++; }
 }
 
 static pthread_once_t g_once = PTHREAD_ONCE_INIT;
@@ -389,17 +493,17 @@ int main(void)
     pthread_t th[NTHREAD], rh[NREAD], tw, tw2;
     int i, cok = 1;
 
-    printf("part4.5 %s\n", VERSION);
+    printf(&quot;part4.5 %s\n&quot;, VERSION);
     fflush(stdout);
-    report("version-string", 1);
+    report(&quot;version-string&quot;, 1);
 
     for (i = 0; i &lt; NTHREAD; i++)
         if (pthread_create(&amp;th[i], NULL, once_worker, NULL) != 0) cok = 0;
     for (i = 0; i &lt; NTHREAD; i++)
         pthread_join(th[i], NULL);
-    printf("init-count=%d\n", g_init_count);
-    printf("value-after-once=%d\n", g_value);
-    report("once-runs-exactly-once",
+    printf(&quot;init-count=%d\n&quot;, g_init_count);
+    printf(&quot;value-after-once=%d\n&quot;, g_value);
+    report(&quot;once-runs-exactly-once&quot;,
            cok &amp;&amp; g_init_count == 1 &amp;&amp; g_value == 42);
 
     pthread_barrier_init(&amp;g_barrier, NULL, NREAD);
@@ -408,8 +512,8 @@ int main(void)
     for (i = 0; i &lt; NREAD; i++)
         pthread_join(rh[i], NULL);
     pthread_barrier_destroy(&amp;g_barrier);
-    printf("readers-met-at-barrier=1\n");
-    report("three-readers-overlap", cok);
+    printf(&quot;readers-met-at-barrier=1\n&quot;);
+    report(&quot;three-readers-overlap&quot;, cok);
 
     pthread_rwlock_rdlock(&amp;g_rw);
     if (pthread_create(&amp;tw, NULL, try_writer, NULL) != 0) cok = 0;
@@ -417,19 +521,19 @@ int main(void)
     while (!g_try_done)
         pthread_cond_wait(&amp;g_cv, &amp;g_mu);
     pthread_mutex_unlock(&amp;g_mu);
-    printf("trywrlock-under-read-rc=%d\n", g_try_rc);
-    printf("trywrlock-is-ebusy=%d\n", g_try_rc == EBUSY);
-    report("trywrlock-ebusy-under-read", cok &amp;&amp; g_try_rc == EBUSY);
+    printf(&quot;trywrlock-under-read-rc=%d\n&quot;, g_try_rc);
+    printf(&quot;trywrlock-is-ebusy=%d\n&quot;, g_try_rc == EBUSY);
+    report(&quot;trywrlock-ebusy-under-read&quot;, cok &amp;&amp; g_try_rc == EBUSY);
     pthread_rwlock_unlock(&amp;g_rw);
     pthread_join(tw, NULL);
 
     if (pthread_create(&amp;tw2, NULL, writer, NULL) != 0) cok = 0;
     pthread_join(tw2, NULL);
-    printf("value-after-writer=%d\n", g_value);
-    report("writer-updates-value", cok &amp;&amp; g_value == 99);
+    printf(&quot;value-after-writer=%d\n&quot;, g_value);
+    report(&quot;writer-updates-value&quot;, cok &amp;&amp; g_value == 99);
 
     pthread_rwlock_destroy(&amp;g_rw);
-    printf("part4.5 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part4.5 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
 </code></pre>
@@ -450,136 +554,112 @@ part4.5 checks=5 failed=0
 </code></pre>
 <ul>
 <li><code>init-count=1</code>, <code>value-after-once=42</code>: eight racers, one execution, safely published result.</li>
-<li><code>readers-met-at-barrier=1</code>: the barrier released, which an exclusive “read” lock could never have allowed (§2).</li>
+<li><code>readers-met-at-barrier=1</code>: the barrier released, which an exclusive "read" lock could never have allowed (§2).</li>
 <li><code>trywrlock-under-read-rc=16</code>: <code>EBUSY</code> — a writer cannot barge into a read hold, even non-blockingly.</li>
 <li><code>value-after-writer=99</code>: once readers drained, the exclusive writer proceeded and published.</li>
 </ul>
-<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Act A: eight workers call <code>pthread_once</code>; one becomes the initializer and runs <code>do_init</code> (count → 1, value → 42) while seven block inside <code>pthread_once</code>; all eight then return and join. Act B: three readers each <code>rdlock</code> (shared, overlapping), arrive at the 3-party barrier, release together, unlock. Act C: <code>main</code> <code>rdlock</code>s; the probe worker’s <code>trywrlock</code> fails <code>EBUSY</code> and signals that fact before <code>main</code> unlocks; <code>main</code> unlocks, joins the probe, spawns the writer, whose <code>wrlock</code> now succeeds and sets 99. <code>checks=5 failed=0</code> counts: version, once-exactly, reader-overlap, EBUSY probe, writer update.</p>
-<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<h2 id="hand-trace">Hand-trace</h2>
+<p>Act A: eight workers call <code>pthread_once</code>; one becomes the initializer and runs <code>do_init</code> (count → 1, value → 42) while seven block inside <code>pthread_once</code>; all eight then return and join. Act B: three readers each <code>rdlock</code> (shared, overlapping), arrive at the 3-party barrier, release together, unlock. Act C: <code>main</code> <code>rdlock</code>s; the probe worker's <code>trywrlock</code> fails <code>EBUSY</code> and signals that fact before <code>main</code> unlocks; <code>main</code> unlocks, joins the probe, spawns the writer, whose <code>wrlock</code> now succeeds and sets 99. <code>checks=5 failed=0</code> counts: version, once-exactly, reader-overlap, EBUSY probe, writer update.</p>
+<h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Replace <code>rdlock</code> with <code>wrlock</code> in act B’s readers: the program hangs at the barrier and must be killed — the negative control proving §2’s argument. Restore <code>rdlock</code> to revivify it.</li>
+<li>Replace <code>rdlock</code> with <code>wrlock</code> in act B's readers: the program hangs at the barrier and must be killed — the negative control proving §2's argument. Restore <code>rdlock</code> to revivify it.</li>
 <li>Call <code>do_init</code> directly from each of the eight threads instead of via <code>pthread_once</code>: <code>init-count</code> prints 8 in practice (the unsynchronised <code>g_init_count++</code> races may lose updates, and the <code>g_value</code> assignment races too — 8 is usual, not guaranteed). <code>pthread_once</code> is the only difference between those two runs.</li>
-<li>Attempt the classic upgrade: <code>rdlock</code>, then <code>wrlock</code> on the same thread with a second reader queued — deadlock or <code>EBUSY</code> depending on the try form. This is §1’s warning made tactile; production code restructures instead (drop read, take write, re-validate).</li>
+<li>Attempt the classic upgrade: <code>rdlock</code>, then <code>wrlock</code> on the same thread with a second reader queued — deadlock or <code>EBUSY</code> depending on the try form. This is §1's warning made tactile; production code restructures instead (drop read, take write, re-validate).</li>
 <li>Spawn a continuous stream of short readers while a writer waits on <code>trywrlock</code> in a retry loop: on reader-preferring glibc the writer can starve for arbitrarily long. Then introduce writer preference via attributes (<code>pthread_rwlockattr_setkind_np</code> with <code>PTHREAD_RWLOCK_PREFER_WRITER_NONRECURSIVE_NP</code> on Linux — glibc ignores the plain <code>PTHREAD_RWLOCK_PREFER_WRITER_NP</code>) and watch the starvation flip sides — fairness is a policy knob, not a property.</li>
 </ol>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li>Assuming read locks are recursive or upgradeable: recursive read acquisition can deadlock against a queued writer (§1 — POSIX permits multiple read holds with matching unlocks, but portable code must not rely on recursive reacquisition), and upgrade read→write can deadlock too. Acquire the strongest lock you need, once.</li>
 <li>Initialising a rwlock/once control dynamically in a race window: controls are static-init objects; the race to create them must be settled before threads spawn.</li>
 <li>Making <code>pthread_once</code> routines that can block forever or call back into <code>pthread_once</code>: the seven blocked callers are now hostages (§3).</li>
-<li>Graduating a hot mutex to a rwlock without measuring: §4’s overhead warning; also a write-mostly workload gets <em>slower</em>.</li>
+<li>Graduating a hot mutex to a rwlock without measuring: §4's overhead warning; also a write-mostly workload gets <em>slower</em>.</li>
 <li>Assuming fairness/starvation behaviour across platforms: §4 and lab 4. The standard promises exclusion, not order.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe’s routing table (Part 6) is the book’s canonical rwlock: lookups (reads) dwarf insertions (writes), and the barrier-proven overlap is what lets accept threads scale.</p>
-<p>Its one-time structures — the compiled route trie, the TSD key of 4.10 — are built under <code>pthread_once</code> so the first connection’s cost is paid exactly once, by whichever thread arrives first, while the rest wait inside the call.</p>
-<p>On Windows these become <code>SRWLOCK_INIT</code> and <code>InitOnceExecuteOnce</code> behind the same internal interface (Part 8’s portability layer), with §5’s fairness caveats documented at the seam.</p>
-<h2 id="production-readiness-checklist--rwlocks-and-once-measured-sharing-fairness-budgets-one-time-proof"><a class="header" href="#production-readiness-checklist--rwlocks-and-once-measured-sharing-fairness-budgets-one-time-proof">Production readiness checklist — rwlocks and once: measured sharing, fairness budgets, one-time proof</a></h2>
+<h2 id="production-notes">Production notes</h2>
+<p>ForgeServe's routing table (Part 6) is the book's canonical rwlock: lookups (reads) dwarf insertions (writes), and the barrier-proven overlap is what lets accept threads scale.</p>
+<p>Its one-time structures — the compiled route trie, the TSD key of 4.10 — are built under <code>pthread_once</code> so the first connection's cost is paid exactly once, by whichever thread arrives first, while the rest wait inside the call.</p>
+<p>On Windows these become <code>SRWLOCK_INIT</code> and <code>InitOnceExecuteOnce</code> behind the same internal interface (Part 8's portability layer), with §5's fairness caveats documented at the seam.</p>
+<h2 id="production-readiness-checklist-rwlocks-and-once-measured-sharing-fairness-budgets-one-time-proof">Production readiness checklist — rwlocks and once: measured sharing, fairness budgets, one-time proof</h2>
 <p>These two primitives fail politely in demos and badly under load — writer starvation and a blocked
 <code>pthread_once</code> routine are schedule-dependent, so both gates demand load-shaped evidence, not the
 barrier trick alone.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Read-mostly measurement before adoption</td><td>Workload read:write ratio recorded; hot-mutex alternative measured (§4 overhead warning)</td><td>rwlock chosen on measured sharing (Act B barrier overlap is the <em>test</em>, not the business case); write-mostly paths keep a plain mutex</td></tr>
-<tr><td>No upgrade, no recursive reads</td><td>Lab-3 replay (rdlock→wrlock deadlock/<code>EBUSY</code>) in the throwaway; shipped pattern is drop-read → take-write → re-validate</td><td>No upgrade call exists in shipped code; correctness after drop-and-reacquire is tested against a concurrent writer</td></tr>
-<tr><td><code>pthread_once</code> routine is bounded and non-reentrant</td><td>Act A replay (8 threads, init count exactly 1) under stress; routine audited: no unbounded blocking, no callback into the same once control</td><td>Init count == 1 under race stress; the routine’s worst-case duration is stated (seven callers wait inside the call, §3)</td></tr>
-<tr><td>Controls initialised before the race</td><td>Static-initialisation audit (pitfall): rwlock/once controls are static-init objects settled before threads spawn</td><td>No dynamic creation of a control inside a race window; destroy return values checked at teardown</td></tr>
-<tr><td>Fairness/starvation budget</td><td>Lab-4 replay: reader stream vs waiting writer; writer wait measured (monotonic) as the starvation metric</td><td>Worst writer wait within the stated budget on the target platform; platform fairness behaviour (incl. Linux <code>pthread_rwlockattr_setkind_np</code>, explicitly non-portable) is documented per target, not assumed</td></tr>
-<tr><td>Try-forms have policies</td><td>Act C replay (<code>trywrlock</code> → <code>EBUSY</code> under a held read lock)</td><td>Every timed/try acquisition failure maps to a counted policy (shed, retry-with-backoff, or escalate), never a bare retry spin</td></tr>
+<tr>
+<td>Read-mostly measurement before adoption</td>
+<td>Workload read:write ratio recorded; hot-mutex alternative measured (§4 overhead warning)</td>
+<td>rwlock chosen on measured sharing (Act B barrier overlap is the <em>test</em>, not the business case); write-mostly paths keep a plain mutex</td>
+</tr>
+<tr>
+<td>No upgrade, no recursive reads</td>
+<td>Lab-3 replay (rdlock→wrlock deadlock/<code>EBUSY</code>) in the throwaway; shipped pattern is drop-read → take-write → re-validate</td>
+<td>No upgrade call exists in shipped code; correctness after drop-and-reacquire is tested against a concurrent writer</td>
+</tr>
+<tr>
+<td><code>pthread_once</code> routine is bounded and non-reentrant</td>
+<td>Act A replay (8 threads, init count exactly 1) under stress; routine audited: no unbounded blocking, no callback into the same once control</td>
+<td>Init count == 1 under race stress; the routine's worst-case duration is stated (seven callers wait inside the call, §3)</td>
+</tr>
+<tr>
+<td>Controls initialised before the race</td>
+<td>Static-initialisation audit (pitfall): rwlock/once controls are static-init objects settled before threads spawn</td>
+<td>No dynamic creation of a control inside a race window; destroy return values checked at teardown</td>
+</tr>
+<tr>
+<td>Fairness/starvation budget</td>
+<td>Lab-4 replay: reader stream vs waiting writer; writer wait measured (monotonic) as the starvation metric</td>
+<td>Worst writer wait within the stated budget on the target platform; platform fairness behaviour (incl. Linux <code>pthread_rwlockattr_setkind_np</code>, explicitly non-portable) is documented per target, not assumed</td>
+</tr>
+<tr>
+<td>Try-forms have policies</td>
+<td>Act C replay (<code>trywrlock</code> → <code>EBUSY</code> under a held read lock)</td>
+<td>Every timed/try acquisition failure maps to a counted policy (shed, retry-with-backoff, or escalate), never a bare retry spin</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Observability points.</strong> Emit: concurrent-reader high-water (test barrier in QA, sampled counters
 in production), writer wait duration histogram (the starvation alarm — max, not just p50),
 <code>trywrlock</code>/<code>tryrdlock</code> <code>EBUSY</code> counts, and once-routine duration at startup. Dashboard: writer-wait
 max per rwlock id; alert when the max grows with reader load — that is starvation arriving before it
 is a hang.</p>
-<p><strong>Failure drills.</strong></p>
-<ol>
-<li><em>Negative control (lab 1):</em> readers taking <code>wrlock</code> hang at the barrier under timeout in the
-throwaway. Expected: shipped readers overlap (Act B completes). Fail: overlap assumed without the
-barrier shape in tests.</li>
-<li><em>Direct-init ×8 (lab 2):</em> calling the init routine directly prints count 8 and races; via
-<code>pthread_once</code> prints 1. Expected shipped: 1 under repeated stress. Fail: any path that can
-invoke the routine outside the once control.</li>
-<li><em>Writer starvation (lab 4):</em> short-reader stream against a waiting writer. Expected: writer wait
-bounded by the documented policy or the writer-preference configuration in effect on that
-platform. Fail: unbounded wait quoted as a platform quirk with no budget.</li>
-</ol>
+<p><strong>Failure drills.</strong>
+1. <em>Negative control (lab 1):</em> readers taking <code>wrlock</code> hang at the barrier under timeout in the
+   throwaway. Expected: shipped readers overlap (Act B completes). Fail: overlap assumed without the
+   barrier shape in tests.
+2. <em>Direct-init ×8 (lab 2):</em> calling the init routine directly prints count 8 and races; via
+   <code>pthread_once</code> prints 1. Expected shipped: 1 under repeated stress. Fail: any path that can
+   invoke the routine outside the once control.
+3. <em>Writer starvation (lab 4):</em> short-reader stream against a waiting writer. Expected: writer wait
+   bounded by the documented policy or the writer-preference configuration in effect on that
+   platform. Fail: unbounded wait quoted as a platform quirk with no budget.</p>
 <p><strong>Rollback / containment.</strong> Downgrading rwlock → mutex behind the §5 interface (POSIX / <code>SRWLOCK</code> /
 <code>InitOnceExecuteOnce</code> seam) is the rollback for a fairness or overhead regression; it changes
-performance, never the guarded data’s invariants. The once-published value and its version travel
+performance, never the guarded data's invariants. The once-published value and its version travel
 together: a rollback that changes the init routine must bump the published-data version so no thread
 reads a half-migrated structure. Never toggle fairness attributes per-call-site; the policy is
 per-lock, documented, and uniform.</p>
-<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to: (1) state the rwlock admission rule and why recursive read-locking is still unsafe; (2) explain the barrier-in-read-lock proof and what its hang would mean; (3) state what <code>pthread_once</code> guarantees callers after return (including publication); (4) describe writer starvation and why it is implementation-defined; (5) name the Windows SRW/one-time equivalents.</p>
 <p>If (2) is fuzzy, lab 1 is mandatory.</p>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 4.5: RW-Locks &amp; Once: Shared Reads, One-Time Init — barrier-proven reader overlap and exactly-once publication.</li>
+<li class="task"><input type="checkbox" disabled> 4.5: RW-Locks &amp; Once: Shared Reads, One-Time Init — barrier-proven reader overlap and exactly-once publication.</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="93-semaphores.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="95-races-deadlock.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="93-semaphores.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="95-races-deadlock.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="93-semaphores.html"><span class="pn-label">← Previous</span>Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a>
+<a class="next" href="95-races-deadlock.html"><span class="pn-label">Next →</span>Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

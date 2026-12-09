@@ -1,251 +1,332 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <p>Systems Programming Golden Book — 2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services (C99 · Linux/macOS/BSD/Windows)</p>
-<div class="journey-trail">🗺️ Part 2 · Lesson 2.7 · Stop 22 of 169 · <a href="82-process-groups-and-jobs.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="84-memory-malloc-family.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:13%"></span></div>
-
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — 2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html" class="active">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 2</p>
+<h1>Systems Programming Golden Book — 2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services (C99 · Linux/macOS/BSD/Windows)</h1>
+<h2 id="essence">Essence</h2>
 <p>A shell is a loop with three honest jobs: read a line, tokenise it, and decide — run it inside this process (a <strong>built-in</strong> like <code>cd</code> or <code>exit</code>), or <code>fork</code>+<code>execve</code> an external program and <code>waitpid</code> for it (2.3, 2.4).</p>
 <p>Everything else a real shell does — prompts, job control with process groups (2.6), redirection, pipelines — is decoration on those three.</p>
-<p>This lesson builds the dispatch core of that loop for real: a tokeniser that splits in place, built-ins <code>echo</code>/<code>cd</code>/<code>exit</code>, external execution via <code>fork</code>/<code>execv</code>/<code>waitpid</code>, and the <code>127</code> convention for “command not found” (the prompt/<code>fgets</code>/EOF front half in §1 is skeleton, not exercised — the experiment drives a scripted line array, so its empty-line <code>continue</code> is not reached either).</p>
+<p>This lesson builds the dispatch core of that loop for real: a tokeniser that splits in place, built-ins <code>echo</code>/<code>cd</code>/<code>exit</code>, external execution via <code>fork</code>/<code>execv</code>/<code>waitpid</code>, and the <code>127</code> convention for "command not found" (the prompt/<code>fgets</code>/EOF front half in §1 is skeleton, not exercised — the experiment drives a scripted line array, so its empty-line <code>continue</code> is not reached either).</p>
 <p>It closes by contrasting the two ways long-lived code escapes a terminal: a POSIX <strong>daemon</strong> (double-fork, <code>setsid</code> from 2.6) versus a Windows <strong>Service</strong> (your <code>main</code> calls <code>StartServiceCtrlDispatcherW</code> and the SCM then dispatches <code>ServiceMain</code>).</p>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 2.3: <code>fork</code>+<code>execve</code> — the external-command path is exactly that.</li>
 <li>Lesson 2.4: <code>waitpid</code> status decoding — external exit codes are read there.</li>
 <li>Lesson 2.6: groups/sessions — the reason shells make each command its own group (sketched here, wired in Part 13–14 shells).</li>
 <li>Lesson 1.5/1.6: <code>chdir</code> and directory identity — <code>cd</code> is <code>chdir</code>, and it must be a built-in (§2 explains why).</li>
 </ul>
-<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<h2 id="new-words">New words</h2>
 <ul>
 <li><strong>REPL</strong>: the read–eval–print loop — prompt, read, execute, repeat.</li>
-<li><strong>Built-in</strong>: a command executed in the shell’s own process (no fork).</li>
+<li><strong>Built-in</strong>: a command executed in the shell's own process (no fork).</li>
 <li><strong>Tokenise</strong>: split the line into words; here, in place, by overwriting spaces with <code>'\0'</code>.</li>
-<li><strong>127</strong>: the shell convention for “executed but exec failed / not found” — the child <code>_exit(127)</code>s so the parent observes a normal failed status.</li>
+<li><strong>127</strong>: the shell convention for "executed but exec failed / not found" — the child <code>_exit(127)</code>s so the parent observes a normal failed status.</li>
 <li><strong>Daemon</strong>: a long-lived process detached from any terminal (<code>setsid</code>, no controlling tty).</li>
-<li><strong>Service</strong>: Windows’ supervised equivalent — SCM starts the binary, your <code>main</code> calls <code>StartServiceCtrlDispatcher</code> and blocks as dispatcher while SCM dispatches <code>ServiceMain</code> threads, and during pending start <code>SetServiceStatus</code> reports checkpoint/wait-hint progress.</li>
+<li><strong>Service</strong>: Windows' supervised equivalent — SCM starts the binary, your <code>main</code> calls <code>StartServiceCtrlDispatcher</code> and blocks as dispatcher while SCM dispatches <code>ServiceMain</code> threads, and during pending start <code>SetServiceStatus</code> reports checkpoint/wait-hint progress.</li>
 </ul>
-<h2 id="bridge-from-26"><a class="header" href="#bridge-from-26">Bridge from 2.6</a></h2>
+<h2 id="bridge-from-26">Bridge from 2.6</h2>
 <p>2.6 built the herds; a shell is the shepherd. Every command a user types at a prompt is forked, made a group leader, foregrounded with <code>tcsetpgrp</code>, waited for, and reaped — the experiment in 2.6 was that machinery with the terminal removed. This lesson adds the missing front half: reading and tokenising the line, and the built-in/external decision that makes <code>cd</code> work at all.</p>
-<h2 id="1-the-repl-skeleton"><a class="header" href="#1-the-repl-skeleton">1. The REPL skeleton</a></h2>
+<h2 id="1-the-repl-skeleton">1. The REPL skeleton</h2>
 <pre><code class="language-c">char line[256];
-while (printf("shell&gt; "), fflush(stdout), fgets(line, sizeof line, stdin)) {
+while (printf(&quot;shell&gt; &quot;), fflush(stdout), fgets(line, sizeof line, stdin)) {
     char *tok[MAXTOK]; int ntok = tokenise(line, tok, MAXTOK);
     if (ntok == 0) continue;
-    if (strcmp(tok[0], "exit") == 0) break;
-    if (strcmp(tok[0], "cd") == 0) { /* chdir in-process */ continue; }
+    if (strcmp(tok[0], &quot;exit&quot;) == 0) break;
+    if (strcmp(tok[0], &quot;cd&quot;) == 0) { /* chdir in-process */ continue; }
     /* else: fork + execv(tok[0], tok) + waitpid — 2.3/2.4 verbatim */
 }
 </code></pre>
 <p>Three details the skeleton gets right and beginners get wrong: <code>fflush(stdout)</code> <em>before</em> <code>fork</code> (otherwise buffered prompt/echo output can be duplicated by both parent and child — see §3), <code>ntok</code> bounded by <code>MAXTOK</code>, and the empty-line <code>continue</code> (a bare Enter must not fork anything).</p>
-<p>Note the tokenisers differ by design: Card 1 splits <code>\n</code> too (for <code>fgets</code> lines) and sets the <code>NULL</code> terminator only when <code>n &lt; maxtok</code>, while the experiment’s <code>tokenise(buf, tok)</code> splits space/tab only (script lines carry no newline), always sets <code>tok[n] = NULL</code>, and its caller provides <code>MAXTOK+1</code> slots — they are not drop-in interchangeable.</p>
-<h2 id="2-built-ins-vs-externals-why-cd-cannot-be-external"><a class="header" href="#2-built-ins-vs-externals-why-cd-cannot-be-external">2. Built-ins vs externals: why <code>cd</code> cannot be external</a></h2>
-<p><code>chdir</code> changes only the calling process’s working directory. If <code>cd</code> ran as an external program, the child would change <em>its own</em> directory, exit, and the shell’s directory would be untouched — the command would appear to do nothing. Built-ins (<code>cd</code>, <code>exit</code>, <code>export</code> in real shells) must run in-process by definition.</p>
-<p>The experiment’s <code>cd-ok</code> check proves the shell process itself moved and came back: it <code>chdir</code>s to <code>/</code> and back to its starting directory and asserts the <code>getcwd</code> results (after the move <code>getcwd</code> is <code>/</code>; only then does it <code>chdir</code> back) — an external <code>cd</code> could never pass that check, having changed only its own directory. <code>echo</code> is likewise a built-in here so the experiment is self-contained (real shells often have both).</p>
+<p>Note the tokenisers differ by design: Card 1 splits <code>\n</code> too (for <code>fgets</code> lines) and sets the <code>NULL</code> terminator only when <code>n &lt; maxtok</code>, while the experiment's <code>tokenise(buf, tok)</code> splits space/tab only (script lines carry no newline), always sets <code>tok[n] = NULL</code>, and its caller provides <code>MAXTOK+1</code> slots — they are not drop-in interchangeable.</p>
+<h2 id="2-built-ins-vs-externals-why-cd-cannot-be-external">2. Built-ins vs externals: why <code>cd</code> cannot be external</h2>
+<p><code>chdir</code> changes only the calling process's working directory. If <code>cd</code> ran as an external program, the child would change <em>its own</em> directory, exit, and the shell's directory would be untouched — the command would appear to do nothing. Built-ins (<code>cd</code>, <code>exit</code>, <code>export</code> in real shells) must run in-process by definition.</p>
+<p>The experiment's <code>cd-ok</code> check proves the shell process itself moved and came back: it <code>chdir</code>s to <code>/</code> and back to its starting directory and asserts the <code>getcwd</code> results (after the move <code>getcwd</code> is <code>/</code>; only then does it <code>chdir</code> back) — an external <code>cd</code> could never pass that check, having changed only its own directory. <code>echo</code> is likewise a built-in here so the experiment is self-contained (real shells often have both).</p>
 <p>External path, from 2.3 verbatim: <code>fork</code>, in child <code>execv(tok[0], tok)</code> (the token array is <em>already</em> the NULL-terminated argv <code>execve</code> wants — tokenising in place is what makes this free), <code>_exit(127)</code> if exec fails; in parent, <code>waitpid</code> and decode with <code>WIFEXITED</code>/<code>WEXITSTATUS</code> (2.4).</p>
-<h2 id="3-the-fflush-before-fork-trap"><a class="header" href="#3-the-fflush-before-fork-trap">3. The fflush-before-fork trap</a></h2>
-<p>stdio buffers output. If output (e.g. a <code>"shell&gt; "</code> prompt with no newline) sits in the buffer when <code>fork</code> happens, <em>both</em> processes hold a copy; if the child then flushes it — by <code>exit</code>ing or returning, as in 2.2’s double-<code>exit</code> duplication — the text prints twice.</p>
+<h2 id="3-the-fflush-before-fork-trap">3. The fflush-before-fork trap</h2>
+<p>stdio buffers output. If output (e.g. a <code>"shell&gt; "</code> prompt with no newline) sits in the buffer when <code>fork</code> happens, <em>both</em> processes hold a copy; if the child then flushes it — by <code>exit</code>ing or returning, as in 2.2's double-<code>exit</code> duplication — the text prints twice.</p>
 <p>In <em>this</em> experiment the child path <code>execv</code>s (a successful exec discards the inherited buffers) or <code>_exit(127)</code>s (which does not flush), so removing the <code>fflush(stdout)</code> before <code>fork</code> here mainly <em>reorders</em> parent/child lines, it does not duplicate them.</p>
 <p>Rule: <strong>flush before fork, always</strong> — or use unbuffered <code>write</code> for anything crossing a fork.</p>
-<h2 id="4-exit-codes-as-a-language-7-127-and-honesty"><a class="header" href="#4-exit-codes-as-a-language-7-127-and-honesty">4. Exit codes as a language: 7, 127, and honesty</a></h2>
-<p>The experiment’s self-re-exec trick (<code>/proc/self/exe --child hello</code> prints <code>ext-child arg=hello</code>, <code>_exit(7)</code>) stands in for any external program: parent observes <code>ext-status=7</code>. A missing command fails <code>execv</code>, the child <code>_exit(127)</code>s, and the parent reports <code>missing-status=127</code> — the POSIX shell convention since the Bourne shell.</p>
-<p>Two lessons: exit status is an 8-bit channel (2.4: <code>_exit(300)</code> reads back 44), and <em>where</em> failure is detected decides the code — exec failure is the child’s <code>_exit(127)</code>, never the parent guessing.</p>
-<h2 id="5-the-windows-twin-no-fork-createprocess-and-services"><a class="header" href="#5-the-windows-twin-no-fork-createprocess-and-services">5. The Windows twin: no fork, CreateProcess, and Services</a></h2>
+<h2 id="4-exit-codes-as-a-language-7-127-and-honesty">4. Exit codes as a language: 7, 127, and honesty</h2>
+<p>The experiment's self-re-exec trick (<code>/proc/self/exe --child hello</code> prints <code>ext-child arg=hello</code>, <code>_exit(7)</code>) stands in for any external program: parent observes <code>ext-status=7</code>. A missing command fails <code>execv</code>, the child <code>_exit(127)</code>s, and the parent reports <code>missing-status=127</code> — the POSIX shell convention since the Bourne shell.</p>
+<p>Two lessons: exit status is an 8-bit channel (2.4: <code>_exit(300)</code> reads back 44), and <em>where</em> failure is detected decides the code — exec failure is the child's <code>_exit(127)</code>, never the parent guessing.</p>
+<h2 id="5-the-windows-twin-no-fork-createprocess-and-services">5. The Windows twin: no fork, CreateProcess, and Services</h2>
 <p>Fact-checked against Microsoft Learn (<code>CreateProcessW</code>, Service Control Manager docs):</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>POSIX (this lesson)</th><th>Windows counterpart</th></tr>
+<tr>
+<th>POSIX (this lesson)</th>
+<th>Windows counterpart</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>fork+execv external</td><td><code>CreateProcessW</code> — one call creates process+thread; command line is a mutable string, quoting is <em>your</em> problem</td></tr>
-<tr><td>tokenised argv array</td><td>no argv array exists; you build and parse the command-line string yourself (<code>CommandLineToArgvW</code> for the receiving side)</td></tr>
-<tr><td>built-in <code>cd</code></td><td>still in-process: <code>SetCurrentDirectoryW</code> in the shell process — same reason, same rule</td></tr>
-<tr><td><code>waitpid</code> + status macros</td><td><code>WaitForSingleObject</code> + <code>GetExitCodeProcess</code> (mind <code>STILL_ACTIVE</code>=259 until terminated)</td></tr>
-<tr><td>127 convention</td><td><code>CreateProcessW</code> fails → <code>GetLastError()</code> (<code>ERROR_FILE_NOT_FOUND</code>=2); shells map it themselves</td></tr>
-<tr><td>daemon (double-fork + <code>setsid</code>)</td><td><strong>Service</strong>: install with <code>sc.exe create</code> / <code>CreateServiceW</code>; your <code>main</code> calls <code>StartServiceCtrlDispatcherW</code> and SCM then dispatches <code>ServiceMain</code>; stop via handlers + <code>SetServiceStatus(SERVICE_STOP_PENDING)</code></td></tr>
+<tr>
+<td>fork+execv external</td>
+<td><code>CreateProcessW</code> — one call creates process+thread; command line is a mutable string, quoting is <em>your</em> problem</td>
+</tr>
+<tr>
+<td>tokenised argv array</td>
+<td>no argv array exists; you build and parse the command-line string yourself (<code>CommandLineToArgvW</code> for the receiving side)</td>
+</tr>
+<tr>
+<td>built-in <code>cd</code></td>
+<td>still in-process: <code>SetCurrentDirectoryW</code> in the shell process — same reason, same rule</td>
+</tr>
+<tr>
+<td><code>waitpid</code> + status macros</td>
+<td><code>WaitForSingleObject</code> + <code>GetExitCodeProcess</code> (mind <code>STILL_ACTIVE</code>=259 until terminated)</td>
+</tr>
+<tr>
+<td>127 convention</td>
+<td><code>CreateProcessW</code> fails → <code>GetLastError()</code> (<code>ERROR_FILE_NOT_FOUND</code>=2); shells map it themselves</td>
+</tr>
+<tr>
+<td>daemon (double-fork + <code>setsid</code>)</td>
+<td><strong>Service</strong>: install with <code>sc.exe create</code> / <code>CreateServiceW</code>; your <code>main</code> calls <code>StartServiceCtrlDispatcherW</code> and SCM then dispatches <code>ServiceMain</code>; stop via handlers + <code>SetServiceStatus(SERVICE_STOP_PENDING)</code></td>
+</tr>
 </tbody>
-</table>
-</div>
-<p>The daemon/Service contrast is the lesson’s title promise: POSIX gives you <em>detachment primitives</em> and you assemble supervision yourself; Windows gives you a <em>supervisor</em> (SCM) and you assemble a control handler (2.5’s <code>SetConsoleCtrlHandler</code> is the console cousin). Same goal — code that outlives a terminal — opposite ownership.</p>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
-<h3 id="card-1--tokenise-in-place"><a class="header" href="#card-1--tokenise-in-place">Card 1 — tokenise in place</a></h3>
+</table></div>
+<p>The daemon/Service contrast is the lesson's title promise: POSIX gives you <em>detachment primitives</em> and you assemble supervision yourself; Windows gives you a <em>supervisor</em> (SCM) and you assemble a control handler (2.5's <code>SetConsoleCtrlHandler</code> is the console cousin). Same goal — code that outlives a terminal — opposite ownership.</p>
+<h2 id="function-cards">Function cards</h2>
+<h3 id="card-1-tokenise-in-place">Card 1 — tokenise in place</h3>
 <pre><code class="language-c">static int tokenise(char *line, char **tok, int maxtok) {
     int n = 0; char *p = line;
     while (*p &amp;&amp; n &lt; maxtok) {
@@ -259,28 +340,50 @@ while (printf("shell&gt; "), fflush(stdout), fgets(line, sizeof line, stdin)) {
     return n;
 }
 </code></pre>
-<h3 id="card-2--run-external-reap-report"><a class="header" href="#card-2--run-external-reap-report">Card 2 — run external, reap, report</a></h3>
+<h3 id="card-2-run-external-reap-report">Card 2 — run external, reap, report</h3>
 <pre><code class="language-c">fflush(stdout);                        /* §3: before fork, always */
 pid_t pid = fork();
 if (pid == 0) { execv(tok[0], tok); _exit(127); }
 int st; waitpid(pid, &amp;st, 0);          /* 2.4 decoding applies */
 </code></pre>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>External launch</td><td><code>fork</code>+<code>execv</code> (2.3)</td><td><code>CreateProcessW</code> (no fork)</td></tr>
-<tr><td>Argument passing</td><td>NULL-terminated <code>argv[]</code></td><td>single command-line string; quoting rules</td></tr>
-<tr><td><code>cd</code></td><td>built-in <code>chdir</code></td><td>built-in <code>SetCurrentDirectoryW</code></td></tr>
-<tr><td>Not-found signal</td><td>child <code>_exit(127)</code></td><td><code>CreateProcessW</code> FALSE + <code>ERROR_FILE_NOT_FOUND</code></td></tr>
-<tr><td>Detached longevity</td><td>daemon: <code>setsid</code> (§5)</td><td>Service under SCM</td></tr>
+<tr>
+<td>External launch</td>
+<td><code>fork</code>+<code>execv</code> (2.3)</td>
+<td><code>CreateProcessW</code> (no fork)</td>
+</tr>
+<tr>
+<td>Argument passing</td>
+<td>NULL-terminated <code>argv[]</code></td>
+<td>single command-line string; quoting rules</td>
+</tr>
+<tr>
+<td><code>cd</code></td>
+<td>built-in <code>chdir</code></td>
+<td>built-in <code>SetCurrentDirectoryW</code></td>
+</tr>
+<tr>
+<td>Not-found signal</td>
+<td>child <code>_exit(127)</code></td>
+<td><code>CreateProcessW</code> FALSE + <code>ERROR_FILE_NOT_FOUND</code></td>
+</tr>
+<tr>
+<td>Detached longevity</td>
+<td>daemon: <code>setsid</code> (§5)</td>
+<td>Service under SCM</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+</table></div>
+<h2 id="verified-experiment">Verified experiment</h2>
 <p>The experiment is a miniature shell driven by a scripted line array (no stdin needed, output fully deterministic): built-in <code>echo</code>, built-in <code>cd</code> there-and-back, external self-re-exec (<code>--child hello</code> → status 7), missing command (→ 127), and <code>exit</code> ending the loop.</p>
 <p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun. (On a Linux host the external uses <code>/proc/self/exe</code> via <code>execv(tok[0], tok)</code> — <code>/proc/self/exe</code> does not exist on macOS, where <code>external-ran</code> would read 127 and fail, so the experiment is verified on Linux; the missing-name case proves exec failure maps to 127; a naive always-re-exec child loops forever, which is exactly the bug the fixed version teaches.)</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
@@ -288,7 +391,7 @@ int st; waitpid(pid, &amp;st, 0);          /* 2.4 decoding applies */
    A tiny REPL core: tokenise a line, run built-ins in-process
    (echo, cd, exit), run everything else by fork + execv and reap
    it with waitpid. The external command used here is this same
-   binary re-executed with a "--child" argument, so the lesson is
+   binary re-executed with a &quot;--child&quot; argument, so the lesson is
    self-contained and deterministic. fflush(stdout) before fork
    keeps parent/child output in a fixed order. */
 #include &lt;stdio.h&gt;
@@ -298,7 +401,7 @@ int st; waitpid(pid, &amp;st, 0);          /* 2.4 decoding applies */
 #include &lt;errno.h&gt;
 #include &lt;sys/wait.h&gt;
 
-#define VERSION "part2.7 miniature v1"
+#define VERSION &quot;part2.7 miniature v1&quot;
 #define MAXTOK 8
 
 static int g_checks, g_failed;
@@ -306,8 +409,8 @@ static int g_checks, g_failed;
 static void report(const char *name, int ok)
 {
     g_checks++;
-    if (ok) printf("[x] %s\n", name);
-    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+    if (ok) printf(&quot;[x] %s\n&quot;, name);
+    else { printf(&quot;[ ] %s FAILED\n&quot;, name); g_failed++; }
 }
 
 /* Split buf on spaces/tabs in place. Returns the token count. */
@@ -348,25 +451,25 @@ static int run_external(char **tok)
 int main(int argc, char **argv)
 {
     /* Second incarnation: we were exec'd by our own shell core. */
-    if (argc &gt;= 2 &amp;&amp; strcmp(argv[1], "--child") == 0) {
-        printf("ext-child arg=%s\n", argc &gt;= 3 ? argv[2] : "(none)");
+    if (argc &gt;= 2 &amp;&amp; strcmp(argv[1], &quot;--child&quot;) == 0) {
+        printf(&quot;ext-child arg=%s\n&quot;, argc &gt;= 3 ? argv[2] : &quot;(none)&quot;);
         fflush(stdout);
         _exit(7);
     }
 
-    printf("part2.7 %s\n", VERSION);
+    printf(&quot;part2.7 %s\n&quot;, VERSION);
     fflush(stdout);
-    report("version-string", 1);
+    report(&quot;version-string&quot;, 1);
 
-    /* Script lines the miniature shell "reads" from its input. */
+    /* Script lines the miniature shell &quot;reads&quot; from its input. */
     {
         static const char *script[] = {
-            "echo builtin-works",
-            "/proc/self/exe --child hello",
-            "cd /",
-            "no-such-command-xyz",
-            "exit",
-            "echo never-reached"
+            &quot;echo builtin-works&quot;,
+            &quot;/proc/self/exe --child hello&quot;,
+            &quot;cd /&quot;,
+            &quot;no-such-command-xyz&quot;,
+            &quot;exit&quot;,
+            &quot;echo never-reached&quot;
         };
         size_t i;
         int seen_builtin = 0, ext_status = -1, cd_ok = 0;
@@ -385,15 +488,15 @@ int main(int argc, char **argv)
             n = tokenise(buf, tok);
             if (n == 0) continue;
 
-            if (strcmp(tok[0], "exit") == 0) { exit_stopped = 1; break; }
-            if (strcmp(tok[0], "echo") == 0) {
-                if (n &gt;= 2 &amp;&amp; strcmp(tok[1], "never-reached") == 0)
+            if (strcmp(tok[0], &quot;exit&quot;) == 0) { exit_stopped = 1; break; }
+            if (strcmp(tok[0], &quot;echo&quot;) == 0) {
+                if (n &gt;= 2 &amp;&amp; strcmp(tok[1], &quot;never-reached&quot;) == 0)
                     after_exit_ran = 1;
-                printf("builtin-echo %s\n", n &gt;= 2 ? tok[1] : "");
-                seen_builtin = (n &gt;= 2 &amp;&amp; strcmp(tok[1], "builtin-works") == 0);
+                printf(&quot;builtin-echo %s\n&quot;, n &gt;= 2 ? tok[1] : &quot;&quot;);
+                seen_builtin = (n &gt;= 2 &amp;&amp; strcmp(tok[1], &quot;builtin-works&quot;) == 0);
                 continue;
             }
-            if (strcmp(tok[0], "cd") == 0) {
+            if (strcmp(tok[0], &quot;cd&quot;) == 0) {
                 char now_dir[256];
                 int moved = (n &gt;= 2 &amp;&amp; chdir(tok[1]) == 0);
                 int there = 0, back = 0;
@@ -407,24 +510,24 @@ int main(int argc, char **argv)
             }
             {
                 int st = run_external(tok);
-                if (strcmp(tok[0], "/proc/self/exe") == 0) ext_status = st;
+                if (strcmp(tok[0], &quot;/proc/self/exe&quot;) == 0) ext_status = st;
                 else missing_status = st;
             }
         }
-        /* "echo never-reached" after exit must not have run: exit_stopped
+        /* &quot;echo never-reached&quot; after exit must not have run: exit_stopped
            is set only by the exit branch's break, and after_exit_ran is
            set if that sentinel line ever executes — so removing the
            break fails this check instead of passing vacuously. */
-        printf("ext-status=%d\n", ext_status);
-        printf("missing-status=%d\n", missing_status);
-        report("builtin-echo", seen_builtin);
-        report("external-ran", ext_status == 7);
-        report("cd-ok", cd_ok);
-        report("missing-is-127", missing_status == 127);
-        report("exit-stops-loop", exit_stopped &amp;&amp; !after_exit_ran);
+        printf(&quot;ext-status=%d\n&quot;, ext_status);
+        printf(&quot;missing-status=%d\n&quot;, missing_status);
+        report(&quot;builtin-echo&quot;, seen_builtin);
+        report(&quot;external-ran&quot;, ext_status == 7);
+        report(&quot;cd-ok&quot;, cd_ok);
+        report(&quot;missing-is-127&quot;, missing_status == 127);
+        report(&quot;exit-stops-loop&quot;, exit_stopped &amp;&amp; !after_exit_ran);
     }
 
-    printf("part2.7 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part2.7 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
 </code></pre>
@@ -444,21 +547,21 @@ part2.7 checks=6 failed=0
 </code></pre>
 <ul>
 <li><code>builtin-echo builtin-works</code>: the built-in ran in-process; no fork occurred.</li>
-<li><code>ext-child arg=hello</code>, <code>ext-status=7</code>: fork+exec+wait round trip with the child’s status decoded per 2.4.</li>
+<li><code>ext-child arg=hello</code>, <code>ext-status=7</code>: fork+exec+wait round trip with the child's status decoded per 2.4.</li>
 <li><code>missing-status=127</code>: exec failure → <code>_exit(127)</code> convention, observed honestly by the parent.</li>
 <li><code>[x] cd-ok</code>: <code>chdir("/")</code> affected the <em>shell</em> (<code>getcwd</code> then read <code>/</code>) and <code>chdir</code> back to the starting directory succeeded — proof <code>cd</code> must be a built-in (§2).</li>
 <li><code>[x] exit-stops-loop</code>: the flag set only by the <code>exit</code> branch is up and the <code>echo never-reached</code> sentinel after it never ran (remove the break and this check fails).</li>
 </ul>
-<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<h2 id="hand-trace">Hand-trace</h2>
 <p>Line 1 <code>echo builtin-works</code> → built-in, prints, no child. Line 2 <code>/proc/self/exe --child hello</code> → <code>fflush</code>, <code>fork</code>, child <code>execv</code> → prints <code>ext-child arg=hello</code>, <code>_exit(7)</code>; parent <code>waitpid</code> → <code>WEXITSTATUS</code> 7. Line 3 <code>cd /</code> → in-process <code>chdir("/")</code>, <code>getcwd</code> is <code>/</code>, then <code>chdir</code> back to the starting directory → <code>[x] cd-ok</code>. Line 4 <code>no-such-command-xyz</code> → child <code>execv</code> fails → <code>_exit(127)</code> → parent reads 127. Line 5 <code>exit</code> → loop breaks (setting the exit-stopped flag); line 6 <code>echo never-reached</code> never runs. <code>checks=6 failed=0</code>.</p>
-<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Remove the <code>fflush(stdout)</code> before <code>fork</code> and force unflushed output pending: in this experiment’s exec/<code>_exit</code> child path expect <em>reordering</em>, not duplication (a successful exec discards the buffers, <code>_exit</code> does not flush) — then make the forked child <code>exit</code>/return with buffered output pending and watch the duplicated lines (the output <em>changes run to run</em> once buffering interacts with scheduling — that nondeterminism is the tell).</li>
-<li>Make <code>cd</code> external (fork+exec a <code>cd</code> helper): it “succeeds”, exits 0, and the shell’s directory never changes — §2 felt directly.</li>
+<li>Remove the <code>fflush(stdout)</code> before <code>fork</code> and force unflushed output pending: in this experiment's exec/<code>_exit</code> child path expect <em>reordering</em>, not duplication (a successful exec discards the buffers, <code>_exit</code> does not flush) — then make the forked child <code>exit</code>/return with buffered output pending and watch the duplicated lines (the output <em>changes run to run</em> once buffering interacts with scheduling — that nondeterminism is the tell).</li>
+<li>Make <code>cd</code> external (fork+exec a <code>cd</code> helper): it "succeeds", exits 0, and the shell's directory never changes — §2 felt directly.</li>
 <li>Feed a line longer than the buffer / more tokens than <code>MAXTOK</code>: confirm truncation is bounded and no overflow (<code>-fsanitize=address</code> clean).</li>
-<li><code>_exit(7)</code> vs <code>_exit(300)</code> from the child: parent reads 7 and 44 — 2.4’s 8-bit wrap inside a shell.</li>
+<li><code>_exit(7)</code> vs <code>_exit(300)</code> from the child: parent reads 7 and 44 — 2.4's 8-bit wrap inside a shell.</li>
 </ol>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li>Forgetting <code>fflush</code> before <code>fork</code> — duplicated or reordered output (§3).</li>
 <li>Implementing <code>cd</code>/<code>exit</code> as externals — they cannot work (§2).</li>
@@ -466,63 +569,93 @@ part2.7 checks=6 failed=0
 <li>Tokeniser forgetting the NULL terminator — <code>execv</code> walks off the array.</li>
 <li>Parent not reaping externals — zombie per command (2.4).</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This miniature is the seed of everything interactive later: Part 13’s raw-terminal dashboard reuses the input side, Part 14’s event loop replaces the blocking <code>fgets</code>+<code>waitpid</code> pair, and Part 18’s BuildForge reuses fork/exec/wait for build trees (with 2.6 group kills for cancellation).</p>
+<h2 id="production-notes">Production notes</h2>
+<p>This miniature is the seed of everything interactive later: Part 13's raw-terminal dashboard reuses the input side, Part 14's event loop replaces the blocking <code>fgets</code>+<code>waitpid</code> pair, and Part 18's BuildForge reuses fork/exec/wait for build trees (with 2.6 group kills for cancellation).</p>
 <p>The daemon half of §5 still needs a proper daemon/service treatment later in the book (Part 7 as indexed covers platform services, not daemons); get <code>setsid</code> and the double-fork right there.</p>
-<h2 id="production-readiness-checklist--the-repl-as-a-supervision-unit-builtins-inside-externals-reaped-outside"><a class="header" href="#production-readiness-checklist--the-repl-as-a-supervision-unit-builtins-inside-externals-reaped-outside">Production readiness checklist — the REPL as a supervision unit: builtins inside, externals reaped outside</a></h2>
+<h2 id="production-readiness-checklist-the-repl-as-a-supervision-unit-builtins-inside-externals-reaped-outside">Production readiness checklist — the REPL as a supervision unit: builtins inside, externals reaped outside</h2>
 <p>The existing <code>## Production notes</code> above seeds the later interactive work. This section adds the missing gates: the flush/fork trap proved under a pipe, capacity limits tested, and exit-code honesty maintained at REPL scale.</p>
-<h3 id="gono-go-gate-table"><a class="header" href="#gono-go-gate-table">Go/no-go gate table</a></h3>
-<div class="table-wrapper">
-<table>
+<h3 id="gono-go-gate-table">Go/no-go gate table</h3>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Flush-before-fork</td><td>Pipe-output test of the external-command path (Break-it lab 1)</td><td>Output is deterministic and byte-exact; no duplicated lines regardless of buffering mode</td></tr>
-<tr><td>Builtin/external split</td><td>Test: <code>cd</code> and <code>exit</code> exercised as builtins; an external <code>cd</code> helper shown to change nothing (Break-it lab 2)</td><td>State-changing commands are builtins by construction; externals are reaped and decoded (2.4)</td></tr>
-<tr><td>Reap per external</td><td>Spawn/reap accounting over a command session (lesson Card 2)</td><td>Every external is waited for and decoded with <code>WIFEXITED</code> before any status read; zero zombies per session</td></tr>
-<tr><td>Exit-code honesty</td><td>Children exiting 7 and 300 (Break-it lab 4; lesson §4)</td><td>The REPL reports 7 and the POSIX-truncated 44 respectively, and spawn failure is reported as 127 — three distinguishable outcomes, never conflated</td></tr>
-<tr><td>Capacity bounds</td><td>Oversized line and over-<code>MAXTOK</code> token tests under ASan (Break-it lab 3)</td><td>Truncation/rejection is bounded and sanitizer-clean; <code>argv</code> is NULL-terminated on every path including the rejection path</td></tr>
-<tr><td>Child fall-through ban</td><td>Review of the failed-exec branch</td><td>The child <code>_exit</code>s after a failed exec (127) and can never re-enter the REPL loop in two processes (Pitfalls)</td></tr>
-<tr><td>EOF/empty-line handling</td><td>Session test: empty lines, whitespace-only lines, EOF mid-session</td><td>All terminate or continue cleanly with no phantom command, no spin, and no lost prompt state</td></tr>
+<tr>
+<td>Flush-before-fork</td>
+<td>Pipe-output test of the external-command path (Break-it lab 1)</td>
+<td>Output is deterministic and byte-exact; no duplicated lines regardless of buffering mode</td>
+</tr>
+<tr>
+<td>Builtin/external split</td>
+<td>Test: <code>cd</code> and <code>exit</code> exercised as builtins; an external <code>cd</code> helper shown to change nothing (Break-it lab 2)</td>
+<td>State-changing commands are builtins by construction; externals are reaped and decoded (2.4)</td>
+</tr>
+<tr>
+<td>Reap per external</td>
+<td>Spawn/reap accounting over a command session (lesson Card 2)</td>
+<td>Every external is waited for and decoded with <code>WIFEXITED</code> before any status read; zero zombies per session</td>
+</tr>
+<tr>
+<td>Exit-code honesty</td>
+<td>Children exiting 7 and 300 (Break-it lab 4; lesson §4)</td>
+<td>The REPL reports 7 and the POSIX-truncated 44 respectively, and spawn failure is reported as 127 — three distinguishable outcomes, never conflated</td>
+</tr>
+<tr>
+<td>Capacity bounds</td>
+<td>Oversized line and over-<code>MAXTOK</code> token tests under ASan (Break-it lab 3)</td>
+<td>Truncation/rejection is bounded and sanitizer-clean; <code>argv</code> is NULL-terminated on every path including the rejection path</td>
+</tr>
+<tr>
+<td>Child fall-through ban</td>
+<td>Review of the failed-exec branch</td>
+<td>The child <code>_exit</code>s after a failed exec (127) and can never re-enter the REPL loop in two processes (Pitfalls)</td>
+</tr>
+<tr>
+<td>EOF/empty-line handling</td>
+<td>Session test: empty lines, whitespace-only lines, EOF mid-session</td>
+<td>All terminate or continue cleanly with no phantom command, no spin, and no lost prompt state</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h3 id="observability-points"><a class="header" href="#observability-points">Observability points</a></h3>
+</table></div>
+<h3 id="observability-points">Observability points</h3>
 <ul>
 <li>Per command, log: builtin vs external, resolved path (external), outcome class (exited code / signalled by number / spawn-failure 127).</li>
 <li>Keep the spawned−reaped delta at zero across a session and surface it if it ever goes non-zero — a shell that leaks zombies teaches its user to ignore <code>ps</code>.</li>
 <li>Count line/token-cap rejections: a rising rate means scripts are being fed to an interactive tool (or vice versa), which is a deployment mismatch worth naming.</li>
 </ul>
-<h3 id="failure-drills-pre-release"><a class="header" href="#failure-drills-pre-release">Failure drills (pre-release)</a></h3>
+<h3 id="failure-drills-pre-release">Failure drills (pre-release)</h3>
 <ol>
-<li><strong>Duplication drill.</strong> Remove <code>fflush(stdout)</code> before <code>fork</code> with unflushed output pending (Break-it lab 1). Expected signal: reordering on this experiment’s exec/<code>_exit</code> path, and duplicated lines (varying run to run once buffering interacts with the pipe) when a forked child <code>exit</code>s/returns with buffered output. Pass: production path is byte-exact across repeated runs. Fail: output “usually” matches.</li>
+<li><strong>Duplication drill.</strong> Remove <code>fflush(stdout)</code> before <code>fork</code> with unflushed output pending (Break-it lab 1). Expected signal: reordering on this experiment's exec/<code>_exit</code> path, and duplicated lines (varying run to run once buffering interacts with the pipe) when a forked child <code>exit</code>s/returns with buffered output. Pass: production path is byte-exact across repeated runs. Fail: output "usually" matches.</li>
 <li><strong>Oversize-input drill.</strong> Feed a line longer than the buffer and more tokens than <code>MAXTOK</code> (Break-it lab 3). Expected signal: bounded truncation/rejection with <code>-fsanitize=address</code> clean. Pass: rejection is a clean REPL error, the next prompt works, and no state is corrupted. Fail: any sanitizer report or a wedged REPL.</li>
 </ol>
-<h3 id="rollback--containment"><a class="header" href="#rollback--containment">Rollback / containment</a></h3>
+<h3 id="rollback-containment">Rollback / containment</h3>
 <ul>
 <li>The REPL loop, builtins, reap logic, and group handling (2.6) deploy as one supervision unit: rolling back one piece (e.g. the reap loop) while keeping the rest reintroduces zombies or fall-through children.</li>
 <li>Configuration (<code>PATH</code> policy, caps, prompt behaviour) versions with the unit; interactive <code>PATH</code> searching is acceptable for a user shell and must be disabled or pinned absolute in any privileged embedding (2.3) — that switch is part of the unit, not a runtime improvisation.</li>
 <li>Containment: a misbehaving session is bounded by its process group; terminating the group (probed first, per 2.6) ends the shell and its externals together, with no grandchildren left holding the terminal.</li>
 </ul>
-<h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
+<h2 id="part-production-readiness-dossier">Part production readiness dossier</h2>
 <p>Part 2 composes into one claim: a process is supervised by construction — identity snapshotted and never trusted as a number (2.1), duplicated only through a three-way branch (2.2), replaced only at an exact path with an explicit environment (2.3), reaped and decoded without exception (2.4), interrupted only through audited handlers (2.5), herded as a group (2.6), and driven by a REPL that keeps builtins inside and accountability outside (2.7).</p>
 <p>The production question is whether every child the system ever spawns is accounted for, by name, throughout its life.</p>
-<h3 id="architecture-in-production-recap"><a class="header" href="#architecture-in-production-recap">Architecture in production (recap)</a></h3>
+<h3 id="architecture-in-production-recap">Architecture in production (recap)</h3>
 <ul>
 <li><strong>Identity layer (2.1):</strong> startup snapshot (pid/ppid/uid/euid/gid/egid/pgid/sid, relationship-tested), effective-credential authorisation, locks/tokens instead of PID numbers. Everything later hangs off knowing who is who.</li>
 <li><strong>Creation atom (2.2, 2.3):</strong> <code>fork</code> (three-way, flushed, minimal child, inventoried descriptors) + <code>execve</code> at an absolute path (or <code>CreateProcessW</code> with explicit application name), with an allowlisted environment. This is the only place new processes come from.</li>
 <li><strong>Lifecycle layer (2.4, 2.5):</strong> reap-until-<code>ECHILD</code> with macro-guarded decoding, and <code>sigaction</code> handlers that only flag or pipe, with masks closing check-and-sleep races and <code>EINTR</code> counted by design.</li>
 <li><strong>Herding layer (2.6, 2.7):</strong> child-side <code>setpgid</code> before exec, <code>setsid</code> only from a forked non-leader, group signals probed with <code>kill(-pgid, 0)</code> before firing, and the mini-shell exercising the dispatch core per scripted command — builtins in-process, externals spawned/reaped/decoded with honest 7/127 reporting (the 300→44 wrap is Break-it lab 4, not exercised by the experiment).</li>
 </ul>
-<h3 id="slo-and-error-budget-framing-for-process-supervision"><a class="header" href="#slo-and-error-budget-framing-for-process-supervision">SLO and error-budget framing for process supervision</a></h3>
+<h3 id="slo-and-error-budget-framing-for-process-supervision">SLO and error-budget framing for process supervision</h3>
 <ul>
-<li><strong>Child accounting:</strong> SLO — spawned minus reaped returns to zero within one reap cycle of every child’s exit; error budget — zero sustained delta. A growing delta is a zombie leak and freezes releases until the accounting test passes.</li>
+<li><strong>Child accounting:</strong> SLO — spawned minus reaped returns to zero within one reap cycle of every child's exit; error budget — zero sustained delta. A growing delta is a zombie leak and freezes releases until the accounting test passes.</li>
 <li><strong>Spawn integrity:</strong> SLO — privileged spawns execute the intended absolute binary; budget — zero wrong-binary executions. A single <code>PATH</code>-hijack success is a security incident, not a flake.</li>
-<li><strong>Reap latency:</strong> SLO — children are reaped within the supervisor’s stated bound (handler-loop or loop-reap), so PID-table pressure stays flat; budget burned by latency spikes under load, tracked per outcome class.</li>
+<li><strong>Reap latency:</strong> SLO — children are reaped within the supervisor's stated bound (handler-loop or loop-reap), so PID-table pressure stays flat; budget burned by latency spikes under load, tracked per outcome class.</li>
 <li><strong>Honest reporting:</strong> SLO — every command/child outcome classified (exited/signalled/spawn-failed) before it is acted on; a status read without its <code>WIF*</code> guard counts against the budget when it occurs.</li>
 </ul>
-<h3 id="release-checklist"><a class="header" href="#release-checklist">Release checklist</a></h3>
+<h3 id="release-checklist">Release checklist</h3>
 <ol>
 <li>Spawn matrix green: absolute-path exec under poisoned <code>PATH</code>; Windows spaced-path spawn with explicit application name; non-executable and missing targets reported distinctly.</li>
 <li>Lifecycle matrix green: staggered exits leave zero zombies; signalled children decoded as signalled; several simultaneous <code>SIGCHLD</code>s all reaped (handler loop); <code>_exit(300)</code> reported as 44 on POSIX.</li>
@@ -530,22 +663,22 @@ part2.7 checks=6 failed=0
 <li>Group matrix green: child-side <code>setpgid</code> deterministic; parent-side <code>EACCES</code> race tolerated; <code>setsid</code> from a leader fails <code>EPERM</code> in scratch and never in production paths; group kill probed, grandchildren included.</li>
 <li>REPL matrix green: flush-exact output under a pipe, oversize line/tokens ASan-clean, EOF/empty-line sessions clean, failed-exec child never re-enters the loop.</li>
 </ol>
-<h3 id="rollback-plan"><a class="header" href="#rollback-plan">Rollback plan</a></h3>
+<h3 id="rollback-plan">Rollback plan</h3>
 <ul>
 <li>Roll back the supervision unit atomically (identity checks, spawn path/env config, reap ownership, handler/mask pair, grouping scheme, REPL loop). Partial rollback — new spawn with old reap, or new handlers with old masks — is the half-applied state this dossier bans.</li>
-<li>Before the rollback binary starts, the old supervisor’s groups are probed and terminated as groups (2.6), children reaped or handed to init/a subreaper explicitly, and lock/token ownership transferred — never by persisted PID lists.</li>
+<li>Before the rollback binary starts, the old supervisor's groups are probed and terminated as groups (2.6), children reaped or handed to init/a subreaper explicitly, and lock/token ownership transferred — never by persisted PID lists.</li>
 <li>A spawn-target rollback restores the previous absolute path and allowlist together and fails closed in between: no window where a failed absolute spawn falls back to search.</li>
 </ul>
-<h3 id="on-call-runbook-outline-pointing-back"><a class="header" href="#on-call-runbook-outline-pointing-back">On-call runbook outline (pointing back)</a></h3>
+<h3 id="on-call-runbook-outline-pointing-back">On-call runbook outline (pointing back)</h3>
 <ul>
 <li><strong>Zombies accumulating</strong> → reap accounting broken (2.4): check spawned−reaped gauge, handler-loop completeness under coalesced <code>SIGCHLD</code> (2.5), and whether someone deployed auto-reap while statuses were still needed.</li>
 <li><strong>Wrong binary executed</strong> → spawn trust broken (2.3): compare logged resolved path vs intended, check for <code>PATH</code>/current-directory resolution and unquoted Windows command lines; treat as security incident.</li>
 <li><strong>Duplicated/garbled output around spawns</strong> → flush discipline (2.2, 2.7) or shared-offset inheritance; reproduce under a pipe, not a terminal.</li>
 <li><strong>Grandchildren survive a kill</strong> → per-PID signalling instead of group signalling (2.6): probe the PGID, check child-side <code>setpgid</code>, and look for orphans in the group gauge.</li>
-<li><strong>“Hung” supervisor after a signal change</strong> → mask/disposition state (2.5): inspect pending bits and restored dispositions before blaming the work loop.</li>
+<li><strong>"Hung" supervisor after a signal change</strong> → mask/disposition state (2.5): inspect pending bits and restored dispositions before blaming the work loop.</li>
 <li><strong>Duplicate responders claiming one PID</strong> → cached identity across <code>fork</code> (2.1, 2.2): re-read identity in the child and re-check parentage after possible reparenting.</li>
 </ul>
-<h3 id="what-done-means-for-part-2-code"><a class="header" href="#what-done-means-for-part-2-code">What “done” means for Part 2 code</a></h3>
+<h3 id="what-done-means-for-part-2-code">What "done" means for Part 2 code</h3>
 <ul>
 <li>Identity is snapshotted, relationship-tested, and never used as authority (2.1).</li>
 <li><code>fork</code> is three-way branched, flushed, and leaves a child that only execs or <code>_exit</code>s (2.2).</li>
@@ -554,101 +687,79 @@ part2.7 checks=6 failed=0
 <li>Handlers only flag or pipe; masks and <code>SA_RESTART</code> choices are explicit; <code>EINTR</code> is counted (2.5).</li>
 <li>Groups are created by the child before exec, probed before signalling, and killed as groups (2.6).</li>
 </ul>
-<h3 id="evidence-pack-attached-to-every-release"><a class="header" href="#evidence-pack-attached-to-every-release">Evidence pack attached to every release</a></h3>
-<div class="table-wrapper">
-<table>
+<h3 id="evidence-pack-attached-to-every-release">Evidence pack attached to every release</h3>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Artefact</th><th>Produced by</th><th>Gate it proves</th></tr>
+<tr>
+<th>Artefact</th>
+<th>Produced by</th>
+<th>Gate it proves</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Spawn/reap accounting soak</td><td>Long-running supervisor test</td><td>Zero zombie delta (2.4, 2.7)</td></tr>
-<tr><td>Poisoned-<code>PATH</code> spawn test</td><td>CI with decoy binary</td><td>Exact-binary execution (2.3)</td></tr>
-<tr><td>Signalled-child decode test</td><td>Kill-in-test harness</td><td>Macro-guarded status reading (2.4)</td></tr>
-<tr><td>Coalesced-<code>SIGCHLD</code> test</td><td>Simultaneous-exit fixture</td><td>Handler reap loop completeness (2.4, 2.5)</td></tr>
-<tr><td>Group-tree termination test</td><td>Pipeline/tree fixture</td><td>No surviving grandchildren (2.6)</td></tr>
-<tr><td>REPL pipe-output + oversize tests</td><td>ASan CI session</td><td>Flush discipline and bounded input (2.7)</td></tr>
+<tr>
+<td>Spawn/reap accounting soak</td>
+<td>Long-running supervisor test</td>
+<td>Zero zombie delta (2.4, 2.7)</td>
+</tr>
+<tr>
+<td>Poisoned-<code>PATH</code> spawn test</td>
+<td>CI with decoy binary</td>
+<td>Exact-binary execution (2.3)</td>
+</tr>
+<tr>
+<td>Signalled-child decode test</td>
+<td>Kill-in-test harness</td>
+<td>Macro-guarded status reading (2.4)</td>
+</tr>
+<tr>
+<td>Coalesced-<code>SIGCHLD</code> test</td>
+<td>Simultaneous-exit fixture</td>
+<td>Handler reap loop completeness (2.4, 2.5)</td>
+</tr>
+<tr>
+<td>Group-tree termination test</td>
+<td>Pipeline/tree fixture</td>
+<td>No surviving grandchildren (2.6)</td>
+</tr>
+<tr>
+<td>REPL pipe-output + oversize tests</td>
+<td>ASan CI session</td>
+<td>Flush discipline and bounded input (2.7)</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h3 id="failure-signatures-that-page-the-operator"><a class="header" href="#failure-signatures-that-page-the-operator">Failure signatures that page the operator</a></h3>
+</table></div>
+<h3 id="failure-signatures-that-page-the-operator">Failure signatures that page the operator</h3>
 <ul>
 <li>Spawned−reaped gauge drifting upward: a reap path was lost in a refactor (2.4).</li>
 <li>A child correctly spawned but running the decoy from a lab <code>PATH</code>: search trusted in a privileged spawn (2.3).</li>
 <li>Grandchildren holding a terminal or a port after the parent died: group kill was per-PID (2.6).</li>
 <li>Output duplicated only when redirected: buffered stdio across <code>fork</code> (2.2, 2.7).</li>
-<li>A supervisor “hung” after a signal change: a mask without its unblock, proven by pending bits (2.5).</li>
+<li>A supervisor "hung" after a signal change: a mask without its unblock, proven by pending bits (2.5).</li>
 <li>Two processes answering to one identity in logs: cached PID across <code>fork</code> (2.1, 2.2).</li>
 </ul>
-<h3 id="budget-review-cadence"><a class="header" href="#budget-review-cadence">Budget review cadence</a></h3>
+<h3 id="budget-review-cadence">Budget review cadence</h3>
 <ul>
 <li>Review child-accounting, spawn-integrity, and reap-latency budgets at every supervisor release.</li>
 <li>A single wrong-binary execution exhausts the spawn budget and is handled as a security incident.</li>
-<li>Re-run the poisoned-<code>PATH</code>, coalescing, and group-tree drills whenever the supervisor’s spawn or signal code changes.</li>
+<li>Re-run the poisoned-<code>PATH</code>, coalescing, and group-tree drills whenever the supervisor's spawn or signal code changes.</li>
 <li>Any change to reap ownership (loop ↔ handler ↔ auto-reap) requires a fresh accounting soak before it ships.</li>
 </ul>
-<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) explain why <code>cd</code> must be a built-in and prove it with the experiment’s check (in-process <code>chdir("/")</code>, <code>getcwd</code> reads <code>/</code>, then <code>chdir</code> back); (2) state the fflush-before-fork rule and the bug it prevents; (3) trace 127 from exec failure to parent report; (4) tokenise a line into a valid <code>execv</code> argv; (5) contrast daemon vs Service ownership.</p>
+<h2 id="checkpoint">Checkpoint</h2>
+<p>Before moving on, you should be able to: (1) explain why <code>cd</code> must be a built-in and prove it with the experiment's check (in-process <code>chdir("/")</code>, <code>getcwd</code> reads <code>/</code>, then <code>chdir</code> back); (2) state the fflush-before-fork rule and the bug it prevents; (3) trace 127 from exec failure to parent report; (4) tokenise a line into a valid <code>execv</code> argv; (5) contrast daemon vs Service ownership.</p>
 <p>If (1) is fuzzy, lab 2 is mandatory.</p>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 2.7: Mini-shell — built-ins, REPL loop, 127 convention, daemons vs Services.</li>
+<li class="task"><input type="checkbox" disabled> 2.7: Mini-shell — built-ins, REPL loop, 127 convention, daemons vs Services.</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="82-process-groups-and-jobs.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="84-memory-malloc-family.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="82-process-groups-and-jobs.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="84-memory-malloc-family.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="82-process-groups-and-jobs.html"><span class="pn-label">← Previous</span>2.6 Process Groups &amp; Job Control</a>
+<a class="next" href="84-memory-malloc-family.html"><span class="pn-label">Next →</span>3.1 malloc Family</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

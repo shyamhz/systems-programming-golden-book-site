@@ -1,186 +1,248 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>9.1 Debugging with gdb/lldb - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <p>Systems Programming Golden Book — 9.1 Debugging with gdb/lldb (C99 · Linux/macOS/BSD/Windows)</p>
-<div class="journey-trail">🗺️ Part 9 · Lesson 9.1 · Stop 71 of 169 · <a href="131-abi.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="133-strace-dtruss.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:42%"></span></div>
-
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — 9.1 Debugging with gdb/lldb (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html" class="active">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 9</p>
+<h1>Systems Programming Golden Book — 9.1 Debugging with gdb/lldb (C99 · Linux/macOS/BSD/Windows)</h1>
+<h2 id="essence">Essence</h2>
 <p>A debugger is a controlled conversation with a stopped process.
 You stop the program at a chosen place.
 You ask what its variables, stack, and registers contain.
@@ -193,24 +255,24 @@ This lesson builds that map, stops inside <code>accumulate()</code>,
 reads <code>n</code>, <code>total</code>, and <code>i</code> at each step,
 and states the exact gdb commands — with their lldb equivalents —
 that a production C programmer uses every week.</p>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 0.5: call stack and frames — <code>bt</code> is meaningful only if frames are.</li>
 <li>Lesson 0.8: separate compilation — debug info is per object file, then linked.</li>
 <li>Lesson 2.5: signals — a debugger intercepts <code>SIGSEGV</code> before your handler, unless told not to.</li>
-<li>Lesson 3.6: debugging memory — watchpoints here are that lesson’s theory made operational.</li>
+<li>Lesson 3.6: debugging memory — watchpoints here are that lesson's theory made operational.</li>
 </ul>
-<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<h2 id="new-words">New words</h2>
 <ul>
 <li><strong>Breakpoint</strong>: a stop inserted at a chosen address, line, or function.</li>
 <li><strong>Watchpoint</strong>: a (usually hardware) stop when a location is read or written.</li>
 <li><strong>Catchpoint</strong>: a stop on an event, such as a library load or an exception.</li>
 <li><strong>Frame</strong>: one activation record — locals, arguments, return address.</li>
-<li><strong>Inferior</strong>: gdb/lldb’s name for the program under its control.</li>
+<li><strong>Inferior</strong>: gdb/lldb's name for the program under its control.</li>
 <li><strong>DWARF</strong>: the debug-information format on Linux, macOS, and most BSDs.</li>
 <li><strong>PDB</strong>: the Windows-native counterpart (via the VS toolchain and WinDbg).</li>
 </ul>
-<h2 id="bridge-from-part-8"><a class="header" href="#bridge-from-part-8">Bridge from Part 8</a></h2>
+<h2 id="bridge-from-part-8">Bridge from Part 8</h2>
 <p>Part 8 taught you to build libraries, link them, and choose an ABI.
 A wrong ABI, a stale object, or a missing <code>-g</code> flag is invisible
 until the program misbehaves — and then the debugger is the tool
@@ -218,29 +280,29 @@ that shows you which object, which line, and which value lied.
 Debugging is not a separate talent from building; it is the
 second half of the same discipline: <code>gcc -g</code> at build time
 is the down-payment that makes every <code>break</code> in §1–§3 pay out.</p>
-<h2 id="1-a-breakpoint-ready-binary--g-optimisation-and-pdbdwarf"><a class="header" href="#1-a-breakpoint-ready-binary--g-optimisation-and-pdbdwarf">1. A breakpoint-ready binary: <code>-g</code>, optimisation, and PDB/DWARF</a></h2>
+<h2 id="1-a-breakpoint-ready-binary-g-optimisation-and-pdbdwarf">1. A breakpoint-ready binary: <code>-g</code>, optimisation, and PDB/DWARF</h2>
 <p>Fact-checked against the gdb manual and the LLDB
 GDB-to-LLDB command map (lldb.llvm.org):</p>
 <ul>
 <li>Compile with debug info: <code>gcc -std=c99 -g -O0 file.c</code>
-(clang: <code>clang -std=c99 -g -O0 file.c</code>).</li>
+  (clang: <code>clang -std=c99 -g -O0 file.c</code>).</li>
 <li><code>-O0</code> keeps every variable in memory with a name you can print.</li>
 <li><code>-O2</code> may inline <code>accumulate()</code> and keep <code>total</code> in a register:
-in this experiment the breakpoint on <code>accumulate</code> is not even
-defined at <code>-O1</code>/<code>-O2</code>, and where a symbol survives <code>print total</code>
-may answer <code>&lt;optimized out&gt;</code>. That is correct behaviour, not a bug.</li>
+  in this experiment the breakpoint on <code>accumulate</code> is not even
+  defined at <code>-O1</code>/<code>-O2</code>, and where a symbol survives <code>print total</code>
+  may answer <code>&lt;optimized out&gt;</code>. That is correct behaviour, not a bug.</li>
 <li><code>-O1 -g -fno-omit-frame-pointer</code> keeps stacks walkable in
-general, but this experiment’s single static <code>accumulate</code> is
-inlined away even at <code>-O1</code> — the documented session needs <code>-O0</code>.</li>
+  general, but this experiment's single static <code>accumulate</code> is
+  inlined away even at <code>-O1</code> — the documented session needs <code>-O0</code>.</li>
 <li>Strip is the enemy: <code>strip</code> deletes the symbol table and
-the DWARF sections <code>print</code> depends on. Keep a stripped copy
-only for the shipped artefact; debug the unstripped twin.</li>
+  the DWARF sections <code>print</code> depends on. Keep a stripped copy
+  only for the shipped artefact; debug the unstripped twin.</li>
 <li>macOS: the binary may carry a <code>__DWARF</code> segment, or the
-symbols may live in a <code>.dSYM</code> bundle (<code>dsymutil</code>).
-<code>lldb</code> searches for it automatically; on modern macOS
-use <code>lldb</code> (it ships LLDB, not a disguised GNU gdb).</li>
+  symbols may live in a <code>.dSYM</code> bundle (<code>dsymutil</code>).
+  <code>lldb</code> searches for it automatically; on modern macOS
+  use <code>lldb</code> (it ships LLDB, not a disguised GNU gdb).</li>
 <li>Linux/BSD: DWARF v4/v5 in <code>.debug_*</code> sections unless split
-into <code>.debug</code> files (<code>-gsplit-dwarf</code>, not covered here).</li>
+  into <code>.debug</code> files (<code>-gsplit-dwarf</code>, not covered here).</li>
 </ul>
 <p>The experiment below is the program the documented session stops in.
 Its printed values are the ground truth the session must reproduce:
@@ -262,170 +324,269 @@ the loop head is reached with <code>i</code> not yet set to 1 (its slot
 still reads 0) and <code>total=0</code> — the first addition has not
 happened yet; only a second <code>next</code> shows <code>i=1, total=0</code>.
 Step-then-print order is the whole craft.</p>
-<h2 id="2-stopping-stepping-and-the-stack"><a class="header" href="#2-stopping-stepping-and-the-stack">2. Stopping, stepping, and the stack</a></h2>
+<h2 id="2-stopping-stepping-and-the-stack">2. Stopping, stepping, and the stack</h2>
 <p>Commands, gdb name first, LLDB equivalent in brackets:</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Intent</th><th>gdb</th><th>LLDB</th></tr>
+<tr>
+<th>Intent</th>
+<th>gdb</th>
+<th>LLDB</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Set breakpoint at function</td><td><code>break accumulate</code></td><td><code>breakpoint set --name accumulate</code> (<code>b accumulate</code>)</td></tr>
-<tr><td>Set at file:line</td><td><code>break exp9_1.c:20</code></td><td><code>breakpoint set --file exp9_1.c --line 20</code></td></tr>
-<tr><td>List breakpoints</td><td><code>info breakpoints</code></td><td><code>breakpoint list</code> (<code>br l</code>)</td></tr>
-<tr><td>Delete / disable</td><td><code>delete 1</code> / <code>disable 1</code></td><td><code>breakpoint delete 1</code> / <code>breakpoint disable 1</code></td></tr>
-<tr><td>Run</td><td><code>run</code> (<code>r</code>)</td><td><code>process launch</code> (<code>run</code>, <code>r</code>)</td></tr>
-<tr><td>Step into</td><td><code>step</code> (<code>s</code>)</td><td><code>thread step-in</code> (<code>step</code>, <code>s</code>)</td></tr>
-<tr><td>Step over</td><td><code>next</code> (<code>n</code>)</td><td><code>thread step-over</code> (<code>next</code>, <code>n</code>)</td></tr>
-<tr><td>Step out</td><td><code>finish</code></td><td><code>thread step-out</code> (<code>finish</code>)</td></tr>
-<tr><td>Continue</td><td><code>continue</code> (<code>c</code>)</td><td><code>continue</code> (<code>c</code>)</td></tr>
-<tr><td>Backtrace</td><td><code>bt</code></td><td><code>thread backtrace</code> (<code>bt</code>)</td></tr>
-<tr><td>Up / down a frame</td><td><code>up</code> / <code>down</code></td><td><code>frame select --relative=1</code> / <code>=-1</code></td></tr>
-<tr><td>Frame locals</td><td><code>info locals</code></td><td><code>frame variable</code> (<code>fr v</code>)</td></tr>
-<tr><td>Threads</td><td><code>info threads</code></td><td><code>thread list</code></td></tr>
+<tr>
+<td>Set breakpoint at function</td>
+<td><code>break accumulate</code></td>
+<td><code>breakpoint set --name accumulate</code> (<code>b accumulate</code>)</td>
+</tr>
+<tr>
+<td>Set at file:line</td>
+<td><code>break exp9_1.c:20</code></td>
+<td><code>breakpoint set --file exp9_1.c --line 20</code></td>
+</tr>
+<tr>
+<td>List breakpoints</td>
+<td><code>info breakpoints</code></td>
+<td><code>breakpoint list</code> (<code>br l</code>)</td>
+</tr>
+<tr>
+<td>Delete / disable</td>
+<td><code>delete 1</code> / <code>disable 1</code></td>
+<td><code>breakpoint delete 1</code> / <code>breakpoint disable 1</code></td>
+</tr>
+<tr>
+<td>Run</td>
+<td><code>run</code> (<code>r</code>)</td>
+<td><code>process launch</code> (<code>run</code>, <code>r</code>)</td>
+</tr>
+<tr>
+<td>Step into</td>
+<td><code>step</code> (<code>s</code>)</td>
+<td><code>thread step-in</code> (<code>step</code>, <code>s</code>)</td>
+</tr>
+<tr>
+<td>Step over</td>
+<td><code>next</code> (<code>n</code>)</td>
+<td><code>thread step-over</code> (<code>next</code>, <code>n</code>)</td>
+</tr>
+<tr>
+<td>Step out</td>
+<td><code>finish</code></td>
+<td><code>thread step-out</code> (<code>finish</code>)</td>
+</tr>
+<tr>
+<td>Continue</td>
+<td><code>continue</code> (<code>c</code>)</td>
+<td><code>continue</code> (<code>c</code>)</td>
+</tr>
+<tr>
+<td>Backtrace</td>
+<td><code>bt</code></td>
+<td><code>thread backtrace</code> (<code>bt</code>)</td>
+</tr>
+<tr>
+<td>Up / down a frame</td>
+<td><code>up</code> / <code>down</code></td>
+<td><code>frame select --relative=1</code> / <code>=-1</code></td>
+</tr>
+<tr>
+<td>Frame locals</td>
+<td><code>info locals</code></td>
+<td><code>frame variable</code> (<code>fr v</code>)</td>
+</tr>
+<tr>
+<td>Threads</td>
+<td><code>info threads</code></td>
+<td><code>thread list</code></td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Three rules that cover most debugging sessions:</p>
 <ul>
 <li><strong>Stop early, print small.</strong> Break at the function entry,
-print its arguments, step one line, print again.
-The delta between two prints is the bug’s habitat.</li>
+  print its arguments, step one line, print again.
+  The delta between two prints is the bug's habitat.</li>
 <li><strong><code>bt</code> before <code>print</code>.</strong> The top frame may be a library;
-the interesting frame is often two or three down.
-<code>up</code> to it, then its locals are the context.</li>
+  the interesting frame is often two or three down.
+  <code>up</code> to it, then its locals are the context.</li>
 <li><strong>Conditional breakpoints beat log spam.</strong> <code>break f if i==10</code>
-(gdb) or <code>breakpoint set -n f -c '(i==10)'</code> (LLDB) stops
-only on the iteration you care about — 200 hits, one stop.</li>
+  (gdb) or <code>breakpoint set -n f -c '(i==10)'</code> (LLDB) stops
+  only on the iteration you care about — 200 hits, one stop.</li>
 </ul>
-<h2 id="3-inspecting-values-print-watch-examine"><a class="header" href="#3-inspecting-values-print-watch-examine">3. Inspecting values: print, watch, examine</a></h2>
+<h2 id="3-inspecting-values-print-watch-examine">3. Inspecting values: print, watch, examine</h2>
 <ul>
 <li><code>print n</code>, <code>print total</code>, <code>print s</code>, <code>print s.x</code> — any C
-expression in the stopped frame, including a function call:
-<code>print accumulate(3)</code> evaluates to <code>6</code> when no breakpoint
-on <code>accumulate</code> is armed — stop at <code>main</code>, or disable
-breakpoints first; with the <code>accumulate</code> breakpoint armed
-the nested call stops inside it and gdb abandons the
-evaluation (LLDB: <code>expr -i 0 -- accumulate(3)</code>). <code>main</code> is
-the calling ancestor; the inferior call runs <code>accumulate</code>.</li>
+  expression in the stopped frame, including a function call:
+  <code>print accumulate(3)</code> evaluates to <code>6</code> when no breakpoint
+  on <code>accumulate</code> is armed — stop at <code>main</code>, or disable
+  breakpoints first; with the <code>accumulate</code> breakpoint armed
+  the nested call stops inside it and gdb abandons the
+  evaluation (LLDB: <code>expr -i 0 -- accumulate(3)</code>). <code>main</code> is
+  the calling ancestor; the inferior call runs <code>accumulate</code>.</li>
 <li>Formats: <code>print/x total</code> (gdb hex), <code>print/t</code> (binary);
-LLDB: <code>frame variable -f x total</code>.</li>
+  LLDB: <code>frame variable -f x total</code>.</li>
 <li>Arrays: gdb <code>print arr</code> shows all elements for a declared
-array; <code>print *arr@4</code> forces four. LLDB: <code>parray 4 arr</code>.</li>
+  array; <code>print *arr@4</code> forces four. LLDB: <code>parray 4 arr</code>.</li>
 <li>Memory: gdb <code>x/4xw &amp;arr[0]</code> (examine, 4 words, hex);
-LLDB <code>memory read -s4 -fx -c4 &amp;arr[0]</code>. Use the
-debugger’s memory view, not a <code>printf</code> you added later.</li>
+  LLDB <code>memory read -s4 -fx -c4 &amp;arr[0]</code>. Use the
+  debugger's memory view, not a <code>printf</code> you added later.</li>
 <li><strong>Watchpoints</strong>: <code>watch total</code> stops when <code>total</code> changes.
-LLDB: <code>watchpoint set variable total</code> (<code>wa s v total</code>).
-Cheap for one variable; ruinous on a hot loop (each hit
-stops the world) — prefer a conditional breakpoint there.</li>
+  LLDB: <code>watchpoint set variable total</code> (<code>wa s v total</code>).
+  Cheap for one variable; ruinous on a hot loop (each hit
+  stops the world) — prefer a conditional breakpoint there.</li>
 <li><strong>Set / assign</strong>: <code>set variable total = 41</code> (gdb) or
-<code>expr total = 41</code> (LLDB) edits the stopped process.
-Powerful for hypothesis tests (“is it the value or the path?”),
-worthless as a fix — the source still has the bug.</li>
+  <code>expr total = 41</code> (LLDB) edits the stopped process.
+  Powerful for hypothesis tests ("is it the value or the path?"),
+  worthless as a fix — the source still has the bug.</li>
 <li><strong>Attach</strong>: <code>gdb -p PID</code> / <code>lldb -p PID</code> (or <code>process attach</code>)
-stops a running process. On Linux this needs ptrace
-permission (same uid, or root; see §4).</li>
+  stops a running process. On Linux this needs ptrace
+  permission (same uid, or root; see §4).</li>
 <li><strong>Core files</strong>: reproduce under a shell with cores enabled,
-then <code>gdb ./exp9_1 core</code> / <code>lldb -f ./exp9_1 -c core</code>,
-<code>bt</code>, <code>frame variable</code>. The core is the stopped conversation,
-saved. <code>gcore</code> inside gdb (LLDB: <code>process save-core</code>) makes one on demand.</li>
+  then <code>gdb ./exp9_1 core</code> / <code>lldb -f ./exp9_1 -c core</code>,
+  <code>bt</code>, <code>frame variable</code>. The core is the stopped conversation,
+  saved. <code>gcore</code> inside gdb (LLDB: <code>process save-core</code>) makes one on demand.</li>
 </ul>
-<h2 id="4-scripts-batch-mode-and-permissions"><a class="header" href="#4-scripts-batch-mode-and-permissions">4. Scripts, batch mode, and permissions</a></h2>
+<h2 id="4-scripts-batch-mode-and-permissions">4. Scripts, batch mode, and permissions</h2>
 <ul>
 <li>Batch beats interactive for regression only when wrapped:
-<code>gdb -batch -ex ...</code> exits 0 after processing commands even
-if a printed assertion is false (nonzero only on a command
-error, unless <code>--return-child-result</code> is used). Wrap it:
-run, <code>print</code>, compare in the shell, fail CI on a mismatch.</li>
+  <code>gdb -batch -ex ...</code> exits 0 after processing commands even
+  if a printed assertion is false (nonzero only on a command
+  error, unless <code>--return-child-result</code> is used). Wrap it:
+  run, <code>print</code>, compare in the shell, fail CI on a mismatch.</li>
 <li>A <code>.gdbinit</code> / LLDB <code>~/.lldbinit</code> can set handy defaults:
-<code>set confirm off</code>, <code>set debuginfod enabled off</code> where apt.
-Keep project-critical settings in the build, not the init file.</li>
+  <code>set confirm off</code>, <code>set debuginfod enabled off</code> where apt.
+  Keep project-critical settings in the build, not the init file.</li>
 <li><strong>Linux ptrace scope</strong>: <code>/proc/sys/kernel/yama/ptrace_scope</code>
-may be <code>1</code> (only descendants may be traced) — attaching to
-a daemon you did not start fails with <code>EPERM</code> until scope
-is lowered by root, or you use <code>sudo</code>/CAP_SYS_PTRACE.</li>
+  may be <code>1</code> (only descendants may be traced) — attaching to
+  a daemon you did not start fails with <code>EPERM</code> until scope
+  is lowered by root, or you use <code>sudo</code>/CAP_SYS_PTRACE.</li>
 <li><strong>macOS</strong>: hardened binaries and SIP restrict tracing;
-<code>lldb</code> may need debugging permission/entitlement for
-hardened binaries, and SIP restricts tracing system
-processes; the error is loud, not silent.</li>
+  <code>lldb</code> may need debugging permission/entitlement for
+  hardened binaries, and SIP restricts tracing system
+  processes; the error is loud, not silent.</li>
 <li><strong>FreeBSD/OpenBSD</strong>: <code>gdb</code> (FreeBSD port <code>devel/gdb</code>)
-attaches via <code>ptrace</code> similarly; LLDB is the modern default
-on FreeBSD. Command spellings above carry over unchanged.</li>
+  attaches via <code>ptrace</code> similarly; LLDB is the modern default
+  on FreeBSD. Command spellings above carry over unchanged.</li>
 <li>Remote debugging (<code>target remote host:port</code> in gdb,
-<code>gdb-remote host:port</code> in LLDB) speaks the GDB Remote
-Serial Protocol to a stub (<code>gdbserver</code>, JTAG probes).
-Same commands, different transport — §2’s table still holds.</li>
+  <code>gdb-remote host:port</code> in LLDB) speaks the GDB Remote
+  Serial Protocol to a stub (<code>gdbserver</code>, JTAG probes).
+  Same commands, different transport — §2's table still holds.</li>
 </ul>
-<h2 id="5-the-windows-twin-visual-studio-debugger-windbg-debugbreak"><a class="header" href="#5-the-windows-twin-visual-studio-debugger-windbg-debugbreak">5. The Windows twin: Visual Studio debugger, WinDbg, <code>DebugBreak</code></a></h2>
+<h2 id="5-the-windows-twin-visual-studio-debugger-windbg-debugbreak">5. The Windows twin: Visual Studio debugger, WinDbg, <code>DebugBreak</code></h2>
 <p>Windows has no gdb/lldb workflow in the POSIX sense.
 The nearest neighbours, all first-class:</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>POSIX</th><th>Windows nearest neighbour</th></tr>
+<tr>
+<th>POSIX</th>
+<th>Windows nearest neighbour</th>
+</tr>
 </thead>
 <tbody>
-<tr><td><code>break</code>/<code>next</code>/<code>print</code></td><td><strong>Visual Studio debugger</strong> — breakpoints, DataTip/Watch, Call Stack window, same gestures</td></tr>
-<tr><td>batch <code>gdb -batch</code></td><td><code>cdb.exe</code>/<code>WinDbg</code> command line (<code>-c</code> commands, <code>-o</code> break on entry)</td></tr>
-<tr><td>DWARF <code>.debug_*</code></td><td><strong>PDB</strong> files next to the <code>.exe</code>/<code>.dll</code> (or on a symbol server)</td></tr>
-<tr><td><code>SIGTRAP</code> stop</td><td>breakpoint exception <code>STATUS_BREAKPOINT</code> (<code>0x80000003</code>)</td></tr>
-<tr><td><code>raise(SIGTRAP)</code> analogue</td><td><code>DebugBreak()</code> / <code>__debugbreak()</code> (MSVC)</td></tr>
-<tr><td>core file</td><td><strong>full dump</strong> via Task Manager, <code>procdump</code>, or WER; opened in WinDbg/VS</td></tr>
+<tr>
+<td><code>break</code>/<code>next</code>/<code>print</code></td>
+<td><strong>Visual Studio debugger</strong> — breakpoints, DataTip/Watch, Call Stack window, same gestures</td>
+</tr>
+<tr>
+<td>batch <code>gdb -batch</code></td>
+<td><code>cdb.exe</code>/<code>WinDbg</code> command line (<code>-c</code> commands, <code>-o</code> break on entry)</td>
+</tr>
+<tr>
+<td>DWARF <code>.debug_*</code></td>
+<td><strong>PDB</strong> files next to the <code>.exe</code>/<code>.dll</code> (or on a symbol server)</td>
+</tr>
+<tr>
+<td><code>SIGTRAP</code> stop</td>
+<td>breakpoint exception <code>STATUS_BREAKPOINT</code> (<code>0x80000003</code>)</td>
+</tr>
+<tr>
+<td><code>raise(SIGTRAP)</code> analogue</td>
+<td><code>DebugBreak()</code> / <code>__debugbreak()</code> (MSVC)</td>
+</tr>
+<tr>
+<td>core file</td>
+<td><strong>full dump</strong> via Task Manager, <code>procdump</code>, or WER; opened in WinDbg/VS</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Fact-checked against Microsoft Learn, <code>DebugBreak</code> (debugapi.h):</p>
 <pre><code class="language-c">VOID DebugBreak(void);   /* Kernel32.lib; VS: __debugbreak() intrinsic */
 </code></pre>
 <ul>
 <li><code>DebugBreak()</code> raises a breakpoint exception in the current process.</li>
 <li>If a debugger is attached it stops there; if not, the default
-unhandled-exception path usually terminates the process —
-the exact opposite of “harmless when nobody listens”.</li>
+  unhandled-exception path usually terminates the process —
+  the exact opposite of "harmless when nobody listens".</li>
 <li><code>DebugBreakProcess(hProcess)</code> does the same to <em>another</em> process.</li>
 <li>In VS, the twin of a conditional breakpoint is a breakpoint
-Condition, and watchpoints are Data Breakpoints (x86/x64,
-limited count, famously slow — the same warning as §3).</li>
-<li>Event Tracing for Windows (ETW) is §9.2–9.3’s Windows twin
-for system-level tracing/profiling, not a debugger substitute.</li>
+  Condition, and watchpoints are Data Breakpoints (x86/x64,
+  limited count, famously slow — the same warning as §3).</li>
+<li>Event Tracing for Windows (ETW) is §9.2–9.3's Windows twin
+  for system-level tracing/profiling, not a debugger substitute.</li>
 </ul>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
-<h3 id="card-1--stop-at-entry-and-read-the-arguments"><a class="header" href="#card-1--stop-at-entry-and-read-the-arguments">Card 1 — stop at entry and read the arguments</a></h3>
+<h2 id="function-cards">Function cards</h2>
+<h3 id="card-1-stop-at-entry-and-read-the-arguments">Card 1 — stop at entry and read the arguments</h3>
 <pre><code class="language-text">gdb:  break accumulate        lldb: breakpoint set --name accumulate
       run                           process launch
       print n                       frame variable n
       bt                            thread backtrace
 </code></pre>
-<h3 id="card-2--step-watch-one-variable-change"><a class="header" href="#card-2--step-watch-one-variable-change">Card 2 — step, watch one variable change</a></h3>
+<h3 id="card-2-step-watch-one-variable-change">Card 2 — step, watch one variable change</h3>
 <pre><code class="language-text">gdb:  watch total             lldb: watchpoint set variable total
       continue                      continue
       # stops on each write; print total each time
 </code></pre>
-<h3 id="card-3--batch-regression-session"><a class="header" href="#card-3--batch-regression-session">Card 3 — batch regression session</a></h3>
+<h3 id="card-3-batch-regression-session">Card 3 — batch regression session</h3>
 <pre><code class="language-text">gcc -std=c99 -g -O0 exp9_1.c -o exp9_1
 gdb -batch -ex 'break accumulate' -ex run \
     -ex 'print n' -ex next -ex 'print total' \
     -ex continue ./exp9_1
 # expect: $1 = 10, $2 = 0, then sum1to10=55
 </code></pre>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Debugger</td><td>gdb (Linux/BSD), lldb (macOS/FreeBSD)</td><td>Visual Studio debugger, WinDbg/cdb</td></tr>
-<tr><td>Debug info</td><td>DWARF (<code>.debug_*</code>, <code>.dSYM</code> on macOS)</td><td>PDB</td></tr>
-<tr><td>In-code breakpoint</td><td><code>raise(SIGTRAP)</code> (non-portable)</td><td><code>DebugBreak()</code> / <code>__debugbreak()</code></td></tr>
-<tr><td>Attach rights</td><td>same-uid ptrace; Yama scope on Linux</td><td>SeDebugPrivilege for other users’ processes</td></tr>
-<tr><td>Crash artefact</td><td>core dump</td><td>full dump (<code>.dmp</code>)</td></tr>
-<tr><td>Batch mode</td><td><code>gdb -batch -ex</code></td><td><code>cdb -c</code>, VS automation objects</td></tr>
+<tr>
+<td>Debugger</td>
+<td>gdb (Linux/BSD), lldb (macOS/FreeBSD)</td>
+<td>Visual Studio debugger, WinDbg/cdb</td>
+</tr>
+<tr>
+<td>Debug info</td>
+<td>DWARF (<code>.debug_*</code>, <code>.dSYM</code> on macOS)</td>
+<td>PDB</td>
+</tr>
+<tr>
+<td>In-code breakpoint</td>
+<td><code>raise(SIGTRAP)</code> (non-portable)</td>
+<td><code>DebugBreak()</code> / <code>__debugbreak()</code></td>
+</tr>
+<tr>
+<td>Attach rights</td>
+<td>same-uid ptrace; Yama scope on Linux</td>
+<td>SeDebugPrivilege for other users' processes</td>
+</tr>
+<tr>
+<td>Crash artefact</td>
+<td>core dump</td>
+<td>full dump (<code>.dmp</code>)</td>
+</tr>
+<tr>
+<td>Batch mode</td>
+<td><code>gdb -batch -ex</code></td>
+<td><code>cdb -c</code>, VS automation objects</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+</table></div>
+<h2 id="verified-experiment">Verified experiment</h2>
 <p>A program shaped for the debugger: <code>accumulate(10)</code> is the
 breakpoint target, <code>struct sample</code> and the <code>arr</code> array are the
 <code>print</code> targets, and every printed value is a derived constant
@@ -442,14 +603,14 @@ breakpoint at <code>accumulate</code>, <code>n=10</code>, after one <code>next</
    the printed values are exactly what a breakpoint session shows. */
 #include &lt;stdio.h&gt;
 
-#define VERSION "part9.1 miniature v1"
+#define VERSION &quot;part9.1 miniature v1&quot;
 
 static int g_checks, g_failed;
 static void report(const char *name, int ok)
 {
     g_checks++;
-    if (ok) printf("[x] %s\n", name);
-    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+    if (ok) printf(&quot;[x] %s\n&quot;, name);
+    else { printf(&quot;[ ] %s FAILED\n&quot;, name); g_failed++; }
 }
 
 /* Breakpoint target: locals total,i (parameter n) are the story. */
@@ -488,9 +649,9 @@ int main(void)
     int checksum = 0;
     int i;
 
-    printf("part9.1 %s\n", VERSION);
+    printf(&quot;part9.1 %s\n&quot;, VERSION);
     fflush(stdout);
-    report("version-string", 1);
+    report(&quot;version-string&quot;, 1);
 
     s.x = 17;
     s.y = 25;
@@ -502,21 +663,21 @@ int main(void)
         checksum += arr[i];
     }
 
-    printf("sum1to10=%d\n", sum10);
-    report("accumulate-sum", sum10 == 55);
+    printf(&quot;sum1to10=%d\n&quot;, sum10);
+    report(&quot;accumulate-sum&quot;, sum10 == 55);
 
-    printf("fact6=%d\n", fact6);
-    report("factorial-value", fact6 == 720);
+    printf(&quot;fact6=%d\n&quot;, fact6);
+    report(&quot;factorial-value&quot;, fact6 == 720);
 
-    printf("sample=%d,%d,%d\n", s.x, s.y, s.tag);
-    report("struct-fields", s.x == 17 &amp;&amp; s.y == 25 &amp;&amp; s.tag == 42);
+    printf(&quot;sample=%d,%d,%d\n&quot;, s.x, s.y, s.tag);
+    report(&quot;struct-fields&quot;, s.x == 17 &amp;&amp; s.y == 25 &amp;&amp; s.tag == 42);
 
     /* arr = 17,18,21,26 -&gt; checksum 82 */
-    printf("checksum=%d\n", checksum);
-    report("array-checksum", checksum == 82);
+    printf(&quot;checksum=%d\n&quot;, checksum);
+    report(&quot;array-checksum&quot;, checksum == 82);
 
     /* At a breakpoint in accumulate(10): total ends at 55, i ends at 11. */
-    printf("part9.1 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part9.1 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
 </code></pre>
@@ -534,83 +695,109 @@ checksum=82
 part9.1 checks=5 failed=0
 </code></pre>
 <ul>
-<li><code>sum1to10=55</code>: the loop in §1’s breakpoint target, run to completion.</li>
+<li><code>sum1to10=55</code>: the loop in §1's breakpoint target, run to completion.</li>
 <li><code>fact6=720</code>: a second, independent accumulation the debugger can <code>print</code> mid-call.</li>
 <li><code>sample=17,25,42</code>: struct fields — <code>print s</code> in gdb, <code>frame variable s</code> in LLDB.</li>
 <li><code>checksum=82</code>: <code>17+18+21+26</code>, the array printed with <code>print arr</code> or <code>parray 4 arr</code>.</li>
 </ul>
-<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<h2 id="hand-trace">Hand-trace</h2>
 <p>Entry: <code>total=0, i</code> uninitialised.
 Iteration 1: <code>i=1</code>, <code>total=1</code>. Iteration 2: <code>total=3</code>.
 Iteration 3: <code>total=6</code>. Iteration 10: <code>total=55</code>, loop test fails, <code>i=11</code>, return.
 <code>factorial(6)</code>: <code>r</code> = 1·2·3·4·5·6 = 720.
 <code>arr[i]=i²+17</code> → 17, 18, 21, 26 → checksum 82.
 <code>checks=5 failed=0</code> counts: version, sum, factorial, struct, checksum.</p>
-<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<h2 id="break-it-labs">Break-it labs</h2>
 <ol>
 <li>Rebuild <code>-O2</code> without <code>-g</code>, set <code>break accumulate</code>:
-gdb reports no debug symbols or optimises the call away.
-That silence is the §1 warning, felt directly.</li>
+   gdb reports no debug symbols or optimises the call away.
+   That silence is the §1 warning, felt directly.</li>
 <li><code>print total</code> <em>before</em> the first <code>next</code> at the breakpoint,
-and after: on this <code>-O0</code> build the slot reads <code>0</code> both times,
-but at entry the slot is uninitialised (<code>int total = 0;</code> has
-not run yet), so that first <code>0</code> is observed, not guaranteed.
-Explain the off-by-one.</li>
+   and after: on this <code>-O0</code> build the slot reads <code>0</code> both times,
+   but at entry the slot is uninitialised (<code>int total = 0;</code> has
+   not run yet), so that first <code>0</code> is observed, not guaranteed.
+   Explain the off-by-one.</li>
 <li>Step past the initialisation, then <code>watch total</code> and
-<code>continue</code> from <code>accumulate(10)</code>: ten valued stops,
-<code>total</code> = 1, 3, 6, …, 55. (Watched from the entry stop
-you will also see the initial <code>total = 0</code> write.) Count them.</li>
+   <code>continue</code> from <code>accumulate(10)</code>: ten valued stops,
+   <code>total</code> = 1, 3, 6, …, 55. (Watched from the entry stop
+   you will also see the initial <code>total = 0</code> write.) Count them.</li>
 <li>Change <code>s.tag</code> in the debugger (<code>set variable s.tag = 99</code>)
-and continue: the printed line changes, proving the
-printed program and the debugged program are one process.</li>
+   and continue: the printed line changes, proving the
+   printed program and the debugged program are one process.</li>
 <li>Kill the process in a loop, attach with <code>gdb -p PID</code>
-mid-run, <code>bt</code>, detach — then repeat under Yama scope 1
-for a non-child and read the <code>EPERM</code>, per §4.</li>
+   mid-run, <code>bt</code>, detach — then repeat under Yama scope 1
+   for a non-child and read the <code>EPERM</code>, per §4.</li>
 </ol>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li>Debugging a stripped or <code>-O2</code>-only binary and concluding
-the debugger is broken — it is reporting <code>&lt;optimized out&gt;</code> truthfully.</li>
+  the debugger is broken — it is reporting <code>&lt;optimized out&gt;</code> truthfully.</li>
 <li><code>print</code>-ing in the wrong frame: after <code>continue</code> to exit,
-<code>sum10</code> no longer exists (§1’s session ends that way on purpose).</li>
+  <code>sum10</code> no longer exists (§1's session ends that way on purpose).</li>
 <li>Watchpoint on a hot-loop variable: every write stops the
-process; use a conditional breakpoint with a counter instead.</li>
+  process; use a conditional breakpoint with a counter instead.</li>
 <li>Editing a value in the debugger and shipping the <em>idea</em>
-without fixing the source — the binary you patched dies with the session.</li>
+  without fixing the source — the binary you patched dies with the session.</li>
 <li>Assuming macOS <code>gdb</code> is GNU gdb: it is LLDB; learn <code>lldb</code> spellings there.</li>
 <li>Forgetting <code>ptrace_scope</code>/SIP: an attach failure is a permission
-fact, not a crashed debugger. Read the error before retrying.</li>
+  fact, not a crashed debugger. Read the error before retrying.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<h2 id="production-notes">Production notes</h2>
 <p>Ship <code>-g</code> binaries internally; ship stripped twins externally
 with the PDB/DWARF kept symbol-server-side for crash triage.
 ForgeServe (Part 6) crashes in the field are core/dump-first:
 symbolicate the dump before you ever attach live.
 BuildForge (Part 18) should run the §1 batch session in CI —
 a debugger script that asserts <code>n=10,total=0</code> catches
-“optimised away the function we meant to test” regressions.
-And §9.4’s sanitizers will find most memory bugs before
+"optimised away the function we meant to test" regressions.
+And §9.4's sanitizers will find most memory bugs before
 a breakpoint session is needed; reach for gdb when the
 question is a <em>value</em>, not a corruption.</p>
-<h2 id="production-readiness-checklist--reproducible-debugger-sessions"><a class="header" href="#production-readiness-checklist--reproducible-debugger-sessions">Production readiness checklist — reproducible debugger sessions</a></h2>
+<h2 id="production-readiness-checklist-reproducible-debugger-sessions">Production readiness checklist — reproducible debugger sessions</h2>
 <p>Beyond the shipping advice above (stripped twins, symbol server), the gate
 here is reproducibility: the same binary hash, the same script, and the same
 asserted values must reproduce a session in CI and in an incident.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Symbol identity</td><td>Shipped binary hash/build-id recorded; DWARF/PDB retrievable for that exact hash, proven by re-symbolicating a test binary</td><td>Unknown hash or missing symbols is a no-go for field diagnosis</td></tr>
-<tr><td>Batch regression</td><td><code>gdb --batch</code> script asserting values (the lesson’s <code>n</code>/<code>total</code> shape), not merely “breakpoint hit”, run in CI</td><td>Non-zero exit or a missing asserted value fails the build</td></tr>
-<tr><td>Optimisation honesty</td><td>A <code>-O2</code> without <code>-g</code> build is also run through the batch script</td><td>It must fail explicitly (no symbols / optimised away); a silent green is a no-go</td></tr>
-<tr><td>Attach discipline</td><td>ptrace/Yama scope, PID owner, and a bounded attach policy (capped tries with a timeout, never an infinite attach loop) documented per deployment</td><td>A denied attach (<code>EPERM</code>, section 4) is logged once and counted, not retried forever</td></tr>
-<tr><td>Sanitizer first</td><td>ASan/UBSan lane (9.4) run before manual breakpoint work on corruption-class bugs</td><td>Closing a corruption bug on breakpoint evidence alone, with no sanitizer run, is a no-go</td></tr>
-<tr><td>Idempotent scripts</td><td>CI batch scripts are read-only (no <code>set variable</code> mutation) and rerunnable to identical asserts</td><td>A mutating statement in a CI script, or a rerun that changes asserts, fails review</td></tr>
+<tr>
+<td>Symbol identity</td>
+<td>Shipped binary hash/build-id recorded; DWARF/PDB retrievable for that exact hash, proven by re-symbolicating a test binary</td>
+<td>Unknown hash or missing symbols is a no-go for field diagnosis</td>
+</tr>
+<tr>
+<td>Batch regression</td>
+<td><code>gdb --batch</code> script asserting values (the lesson's <code>n</code>/<code>total</code> shape), not merely "breakpoint hit", run in CI</td>
+<td>Non-zero exit or a missing asserted value fails the build</td>
+</tr>
+<tr>
+<td>Optimisation honesty</td>
+<td>A <code>-O2</code> without <code>-g</code> build is also run through the batch script</td>
+<td>It must fail explicitly (no symbols / optimised away); a silent green is a no-go</td>
+</tr>
+<tr>
+<td>Attach discipline</td>
+<td>ptrace/Yama scope, PID owner, and a bounded attach policy (capped tries with a timeout, never an infinite attach loop) documented per deployment</td>
+<td>A denied attach (<code>EPERM</code>, section 4) is logged once and counted, not retried forever</td>
+</tr>
+<tr>
+<td>Sanitizer first</td>
+<td>ASan/UBSan lane (9.4) run before manual breakpoint work on corruption-class bugs</td>
+<td>Closing a corruption bug on breakpoint evidence alone, with no sanitizer run, is a no-go</td>
+</tr>
+<tr>
+<td>Idempotent scripts</td>
+<td>CI batch scripts are read-only (no <code>set variable</code> mutation) and rerunnable to identical asserts</td>
+<td>A mutating statement in a CI script, or a rerun that changes asserts, fails review</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Observability points:</p>
 <ul>
 <li>Log, per session: binary hash, breakpoint/watchpoint hit counts, attach result and <code>errno</code> on failure (<code>EPERM</code> especially).</li>
@@ -623,7 +810,7 @@ asserted values must reproduce a session in CI and in an incident.</p>
 <li>Attach to a non-child process under Yama scope 1. Expected signal: <code>EPERM</code>, counted/logged, bounded tries, target untouched. Pass = one clean denial record; fail = retry storm or a mutated target.</li>
 </ol>
 <p>Rollback / containment: symbols are versioned by binary hash and never overwritten, so reverting a release means keeping its symbols and rolling the symbol-server mapping back. Never ship a stripped twin without its matched symbol upload — the pair is applied atomically or not at all.</p>
-<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to:
 (1) build a breakpoint-ready binary and say what <code>-O2</code> + no <code>-g</code> does to it;
 (2) drive break/run/next/print/bt in both gdb and lldb spellings;
@@ -631,66 +818,18 @@ asserted values must reproduce a session in CI and in an incident.</p>
 (4) explain attach permission failures on Linux and macOS;
 (5) name the Windows twins: VS debugger, WinDbg/cdb, PDB, <code>DebugBreak()</code>.
 If (2) is fuzzy, lab 3 is mandatory.</p>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 9.1: Debugging with gdb/lldb — stops, steps, prints, and the Windows twins.</li>
+<li class="task"><input type="checkbox" disabled> 9.1: Debugging with gdb/lldb — stops, steps, prints, and the Windows twins.</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="131-abi.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="133-strace-dtruss.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="131-abi.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="133-strace-dtruss.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="131-abi.html"><span class="pn-label">← Previous</span>8.6 ABI &amp; Calling Conventions</a>
+<a class="next" href="133-strace-dtruss.html"><span class="pn-label">Next →</span>9.2 Tracing with strace/dtruss</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

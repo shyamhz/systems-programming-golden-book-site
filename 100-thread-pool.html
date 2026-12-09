@@ -1,208 +1,270 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99) - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <p>Systems Programming Golden Book — 4.11 Thread Pool: Reusable Workers (C99 · Linux/macOS/BSD/Windows)</p>
-<div class="journey-trail">🗺️ Part 4 · Lesson 4.11 · Stop 39 of 169 · <a href="99-tls-cancellation.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="101-pipes.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:23%"></span></div>
-
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — 4.11 Thread Pool: Reusable Workers (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html" class="active">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 4</p>
+<h1>Systems Programming Golden Book — 4.11 Thread Pool: Reusable Workers (C99 · Linux/macOS/BSD/Windows)</h1>
+<h2 id="essence">Essence</h2>
 <p>A thread pool pays the thread-creation cost once and amortises it over every task: a fixed set of workers loops on a shared queue (4.8, generalised to many consumers), claimants execute tasks whose results land in caller-owned slots, and shutdown is a predicate plus a broadcast — no cancellation, no sleeps, no detached threads leaking.</p>
-<p>This lesson assembles Part 4’s primitives into the pool: four workers, a bounded 64-slot task ring, 200 submitted tasks each writing <code>result[i] = i*3</code> to its own slot, then <code>closing</code> set under the lock, all workers broadcast awake, queue drained, joins returning only when every submitted task has run exactly once.</p>
+<p>This lesson assembles Part 4's primitives into the pool: four workers, a bounded 64-slot task ring, 200 submitted tasks each writing <code>result[i] = i*3</code> to its own slot, then <code>closing</code> set under the lock, all workers broadcast awake, queue drained, joins returning only when every submitted task has run exactly once.</p>
 <p>It is the last <em>mechanism</em> lesson of the part and the first <em>system</em> — ForgeServe and BuildForge are both, at core, this pool with better payloads.</p>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 4.8: the bounded queue — the pool is that queue with N consumers and a shutdown predicate added.</li>
 <li>Lesson 4.3: <code>broadcast</code> finally earns its keep — shutdown must wake <em>every</em> waiting worker, not one claimant.</li>
 <li>Lesson 4.10: why shutdown uses predicates, not cancellation (§4 there; the drain guarantee below is the payoff).</li>
 </ul>
-<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<h2 id="new-words">New words</h2>
 <ul>
 <li><strong>Thread pool</strong>: a fixed worker set consuming tasks from a shared queue; creation cost paid once, reused per task.</li>
 <li><strong>Work queue</strong>: the bounded ring of pending tasks; capacity bounds queued-not-yet-running work (backpressure, 4.8 §4).</li>
 <li><strong>Claim</strong>: a worker removing one task under the mutex, then executing it unlocked.</li>
-<li><strong>Drain-on-shutdown</strong>: workers finish every queued task before exiting — the experiment’s guarantee, a policy choice (§2).</li>
+<li><strong>Drain-on-shutdown</strong>: workers finish every queued task before exiting — the experiment's guarantee, a policy choice (§2).</li>
 <li><strong>Closing predicate</strong>: a mutex-guarded <code>shutdown</code> flag; submitters fail after it, workers exit when queue-empty <em>and</em> closing.</li>
 <li><strong>Task slot</strong>: caller-owned result storage indexed by task; the pool writes, the submitter reads after a completion signal (here: after pool joins).</li>
 </ul>
-<h2 id="bridge-from-410"><a class="header" href="#bridge-from-410">Bridge from 4.10</a></h2>
+<h2 id="bridge-from-410">Bridge from 4.10</h2>
 <p>4.10 showed how to stop a thread forcibly-but-orderly. A pool that serves production traffic should almost never need that: its workers wait on a predicate the pool itself controls, so shutdown is just another state change — set <code>closing</code>, broadcast, drain, join.</p>
-<p>This lesson is the composition exam for Part 4: create/join (4.1), mutex (4.2), condition variables (4.3), an optional semaphore conscience (4.4), ordered queues (4.8), and predicate shutdown (4.10’s preferred tool) in one mechanism.</p>
-<h2 id="1-workers-the-claim-loop"><a class="header" href="#1-workers-the-claim-loop">1. Workers: the claim loop</a></h2>
+<p>This lesson is the composition exam for Part 4: create/join (4.1), mutex (4.2), condition variables (4.3), an optional semaphore conscience (4.4), ordered queues (4.8), and predicate shutdown (4.10's preferred tool) in one mechanism.</p>
+<h2 id="1-workers-the-claim-loop">1. Workers: the claim loop</h2>
 <pre><code class="language-c">static void *worker(void *arg)
 {
     for (;;) {
@@ -224,12 +286,12 @@
 }
 </code></pre>
 <ul>
-<li>The wait predicate is two-valued — <code>count == 0 &amp;&amp; !shutdown</code> — the first place in Part 4 where a bare emptiness test is insufficient (4.8’s consumer knew its total; a pool does not).</li>
-<li>Claiming copies the task struct out under the mutex, then runs it unlocked (4.8’s copy-out rule): four workers execute concurrently, coordinated only by the claim.</li>
-<li><code>run_task</code> writes <code>results[idx] = idx*3</code> (per-task slot, no sharing) and bumps the executed-counter under the mutex — the experiment’s exactly-once evidence, 200 after the joins.</li>
+<li>The wait predicate is two-valued — <code>count == 0 &amp;&amp; !shutdown</code> — the first place in Part 4 where a bare emptiness test is insufficient (4.8's consumer knew its total; a pool does not).</li>
+<li>Claiming copies the task struct out under the mutex, then runs it unlocked (4.8's copy-out rule): four workers execute concurrently, coordinated only by the claim.</li>
+<li><code>run_task</code> writes <code>results[idx] = idx*3</code> (per-task slot, no sharing) and bumps the executed-counter under the mutex — the experiment's exactly-once evidence, 200 after the joins.</li>
 <li>Workers are plain joinable threads created once; their whole lifecycle after creation is this loop plus the exit branch.</li>
 </ul>
-<h2 id="2-submission-and-the-drain-contract"><a class="header" href="#2-submission-and-the-drain-contract">2. Submission and the drain contract</a></h2>
+<h2 id="2-submission-and-the-drain-contract">2. Submission and the drain contract</h2>
 <pre><code class="language-c">static int submit(task_t *t)
 {
     pthread_mutex_lock(&amp;g_mu);
@@ -243,12 +305,12 @@
 }
 </code></pre>
 <ul>
-<li>Bounded at <code>QCAP = 64</code>: with 200 submissions against 4 workers and 64 slots, the producer <em>can</em> park on <code>not_full</code> whenever it outruns the workers — backpressure by design (4.8 §4). How often it parks is schedule-dependent and the experiment records no wait counter, so the run evidences the bound’s logic, not a wait count.</li>
+<li>Bounded at <code>QCAP = 64</code>: with 200 submissions against 4 workers and 64 slots, the producer <em>can</em> park on <code>not_full</code> whenever it outruns the workers — backpressure by design (4.8 §4). How often it parks is schedule-dependent and the experiment records no wait counter, so the run evidences the bound's logic, not a wait count.</li>
 <li>After <code>shutdown</code> is set, submission fails cleanly (<code>-1</code> here; production returns a typed error): no task silently enters a dying pool.</li>
-<li><strong>Drain semantics:</strong> workers check <code>count == 0 &amp;&amp; shutdown</code> only <em>after</em> the queue empties, so every task accepted before closing runs to completion. The alternative — drop queued work at close — is a legitimate policy for cancellable jobs, but it must be a <em>named</em> choice with its own accounting; the drain contract is what makes the experiment’s “all 200 ran” an assertion rather than a hope. Join order then certifies completion: when the four joins return, <code>executed == 200</code> and every slot holds <code>i*3</code>.</li>
+<li><strong>Drain semantics:</strong> workers check <code>count == 0 &amp;&amp; shutdown</code> only <em>after</em> the queue empties, so every task accepted before closing runs to completion. The alternative — drop queued work at close — is a legitimate policy for cancellable jobs, but it must be a <em>named</em> choice with its own accounting; the drain contract is what makes the experiment's "all 200 ran" an assertion rather than a hope. Join order then certifies completion: when the four joins return, <code>executed == 200</code> and every slot holds <code>i*3</code>.</li>
 <li><code>submit</code> after every worker has exited also fails via the same predicate — the pool object itself stays valid until the owner destroys the queue/locks after joining (destroy rules from 4.2/4.3).</li>
 </ul>
-<h2 id="3-shutdown-predicate-broadcast-join"><a class="header" href="#3-shutdown-predicate-broadcast-join">3. Shutdown: predicate, broadcast, join</a></h2>
+<h2 id="3-shutdown-predicate-broadcast-join">3. Shutdown: predicate, broadcast, join</h2>
 <pre><code class="language-c">pthread_mutex_lock(&amp;g_mu);
 g_shutdown = 1;
 pthread_cond_broadcast(&amp;g_not_empty);
@@ -256,21 +318,21 @@ pthread_mutex_unlock(&amp;g_mu);
 for (i = 0; i &lt; NWORK; i++) pthread_join(th[i], NULL);
 </code></pre>
 <ul>
-<li><code>signal</code> would wake one worker, which (queue empty, closing) exits — leaving three asleep forever. Shutdown is the canonical broadcast use (4.3 §2): one state change enabling <em>every</em> waiter’s exit path.</li>
+<li><code>signal</code> would wake one worker, which (queue empty, closing) exits — leaving three asleep forever. Shutdown is the canonical broadcast use (4.3 §2): one state change enabling <em>every</em> waiter's exit path.</li>
 <li>Setting the flag under the mutex before broadcasting is Card 2 of 4.3 verbatim: fact first, announcement second, atomicity by the lock.</li>
 <li>Workers busy executing tasks notice <code>shutdown</code> at their next claim loop; workers waiting notice via the broadcast. All four exit paths funnel through the same empty-and-closing test — no worker can strand.</li>
-<li>No <code>pthread_cancel</code> anywhere (4.10 §4): tasks are never interrupted mid-flight, no cleanup handlers to audit, and the drain guarantee is unconditional. Forced topics (cancel a <em>hung task’s</em> thread) are an operational escalation, not the pool’s contract.</li>
+<li>No <code>pthread_cancel</code> anywhere (4.10 §4): tasks are never interrupted mid-flight, no cleanup handlers to audit, and the drain guarantee is unconditional. Forced topics (cancel a <em>hung task's</em> thread) are an operational escalation, not the pool's contract.</li>
 </ul>
-<h2 id="4-sizing-queues-and-what-production-pools-add"><a class="header" href="#4-sizing-queues-and-what-production-pools-add">4. Sizing, queues, and what production pools add</a></h2>
+<h2 id="4-sizing-queues-and-what-production-pools-add">4. Sizing, queues, and what production pools add</h2>
 <ul>
-<li><strong>Worker count</strong> defaults to a small multiple of cores for CPU-bound tasks (4 here is a subset-sized stand-in), <em>more</em> (not fewer) for blocking-I/O tasks, whose workers sit occupied while blocked — unless the I/O is truly async and frees the worker. Part 6 derives ForgeServe’s numbers from measurement (Part 9); the pool’s job is to make the count a parameter, not a constant scattered through creation sites.</li>
+<li><strong>Worker count</strong> defaults to a small multiple of cores for CPU-bound tasks (4 here is a subset-sized stand-in), <em>more</em> (not fewer) for blocking-I/O tasks, whose workers sit occupied while blocked — unless the I/O is truly async and frees the worker. Part 6 derives ForgeServe's numbers from measurement (Part 9); the pool's job is to make the count a parameter, not a constant scattered through creation sites.</li>
 <li><strong>Queue bound</strong> is the overload policy (§2). Sizing guidance in this book: bounded always, sized by latency budget — a queue holding more work than completes per deadline is a delay amplifier, not a buffer.</li>
-<li><strong>Task representation</strong> generalises from this lesson’s <code>{idx, results}</code> struct to function-pointer-plus-context or tagged unions; ownership rules do not change: submitter allocates, pool executes, submitter reclaims after the completion signal (future, callback, or pool-join as here).</li>
-<li><strong>Priorities and fairness</strong> are policy layers over §1’s claim loop (4.8 §4): a heap-backed queue changes claim order, nothing else. State-loss-on-shutdown policies (drain vs drop) are named at pool creation.</li>
+<li><strong>Task representation</strong> generalises from this lesson's <code>{idx, results}</code> struct to function-pointer-plus-context or tagged unions; ownership rules do not change: submitter allocates, pool executes, submitter reclaims after the completion signal (future, callback, or pool-join as here).</li>
+<li><strong>Priorities and fairness</strong> are policy layers over §1's claim loop (4.8 §4): a heap-backed queue changes claim order, nothing else. State-loss-on-shutdown policies (drain vs drop) are named at pool creation.</li>
 <li><strong>Per-worker TLS</strong> (4.10) slots naturally here: scratch buffers keyed once at pool start, destructors at worker exit — the two lessons compose without touching the claim loop.</li>
 </ul>
-<h2 id="5-the-windows-twin-the-built-in-thread-pool"><a class="header" href="#5-the-windows-twin-the-built-in-thread-pool">5. The Windows twin: the built-in thread pool</a></h2>
-<p>Windows ships the pool as an OS service; the manual composition translates directly, and using the service is usually correct. Fact-checked against Microsoft Learn’s thread-pool documentation family:</p>
+<h2 id="5-the-windows-twin-the-built-in-thread-pool">5. The Windows twin: the built-in thread pool</h2>
+<p>Windows ships the pool as an OS service; the manual composition translates directly, and using the service is usually correct. Fact-checked against Microsoft Learn's thread-pool documentation family:</p>
 <pre><code class="language-c">/* Windows: managed pool — work items, callbacks, timers, IO completions */
 PTP_POOL pool = CreateThreadpool(NULL);
 TP_CALLBACK_ENVIRON env;
@@ -282,61 +344,102 @@ SubmitThreadpoolWork(work);
 WaitForThreadpoolWorkCallbacks(work, FALSE);
 CloseThreadpoolWork(work); CloseThreadpool(pool); CleanupThreadpoolCallbackEnviron(&amp;env);
 </code></pre>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>POSIX (this lesson)</th><th>Windows</th></tr>
+<tr>
+<th>POSIX (this lesson)</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>hand-rolled workers + queue</td><td><code>CreateThreadpool</code> (+ <code>TP_CALLBACK_ENVIRON</code>) manages both</td></tr>
-<tr><td><code>submit(task)</code></td><td><code>SubmitThreadpoolWork(work)</code> per submission (the <em>same</em> work object re-posted; its fixed context carries no per-task payload — distinct payloads need synchronised caller state, unlike POSIX <code>{idx, results}</code> slots)</td></tr>
-<tr><td>manual queue bound</td><td>pool-internal, not directly bounded by the caller — a real semantic gap vs §2</td></tr>
-<tr><td><code>closing</code> + broadcast + join</td><td><code>WaitForThreadpoolWorkCallbacks(work, FALSE)</code> (<code>FALSE</code> waits for outstanding callbacks without cancelling pending ones = drain; <code>TRUE</code> <em>cancels</em> queued-but-unstarted callbacks)</td></tr>
-<tr><td>destroy after join</td><td><code>CloseThreadpoolWork</code> / <code>CloseThreadpool</code> after waiting</td></tr>
-<tr><td>SRW + CV manual pool (§4.8 twin)</td><td><code>SleepConditionVariableSRW</code> claim loop — the portable translation if a bounded custom queue is required</td></tr>
+<tr>
+<td>hand-rolled workers + queue</td>
+<td><code>CreateThreadpool</code> (+ <code>TP_CALLBACK_ENVIRON</code>) manages both</td>
+</tr>
+<tr>
+<td><code>submit(task)</code></td>
+<td><code>SubmitThreadpoolWork(work)</code> per submission (the <em>same</em> work object re-posted; its fixed context carries no per-task payload — distinct payloads need synchronised caller state, unlike POSIX <code>{idx, results}</code> slots)</td>
+</tr>
+<tr>
+<td>manual queue bound</td>
+<td>pool-internal, not directly bounded by the caller — a real semantic gap vs §2</td>
+</tr>
+<tr>
+<td><code>closing</code> + broadcast + join</td>
+<td><code>WaitForThreadpoolWorkCallbacks(work, FALSE)</code> (<code>FALSE</code> waits for outstanding callbacks without cancelling pending ones = drain; <code>TRUE</code> <em>cancels</em> queued-but-unstarted callbacks)</td>
+</tr>
+<tr>
+<td>destroy after join</td>
+<td><code>CloseThreadpoolWork</code> / <code>CloseThreadpool</code> after waiting</td>
+</tr>
+<tr>
+<td>SRW + CV manual pool (§4.8 twin)</td>
+<td><code>SleepConditionVariableSRW</code> claim loop — the portable translation if a bounded custom queue is required</td>
+</tr>
 </tbody>
-</table>
-</div>
-<p>Two honest asymmetries. First, the managed pool’s queue is <em>not</em> bounded in the §2 sense: excess work queues inside the OS pool, so backpressure becomes pool-tuning rather than an admission decision — custom pools remain necessary where the bound <em>is</em> the policy (ForgeServe’s accept path, 4.4).</p>
-<p>Second, the callback environment carries TLS-ish context (<code>TP_CALLBACK_ENVIRON</code> with cleanup groups) and the CRT per-thread state story of 4.7 — pool threads are still threads, with all of Part 4’s rules about shared data.</p>
-<p>The drain contract maps exactly: <code>WaitForThreadpoolWorkCallbacks(..., FALSE)</code> waits for outstanding callbacks <em>without</em> cancelling pending ones — §3’s broadcast-and-join wearing a handle. (<code>TRUE</code> would cancel queued-but-unstarted work: lab 3’s drop policy, not drain.)</p>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
-<h3 id="card-1--claim-loop-with-closing-predicate"><a class="header" href="#card-1--claim-loop-with-closing-predicate">Card 1 — claim loop with closing predicate</a></h3>
+</table></div>
+<p>Two honest asymmetries. First, the managed pool's queue is <em>not</em> bounded in the §2 sense: excess work queues inside the OS pool, so backpressure becomes pool-tuning rather than an admission decision — custom pools remain necessary where the bound <em>is</em> the policy (ForgeServe's accept path, 4.4).</p>
+<p>Second, the callback environment carries TLS-ish context (<code>TP_CALLBACK_ENVIRON</code> with cleanup groups) and the CRT per-thread state story of 4.7 — pool threads are still threads, with all of Part 4's rules about shared data.</p>
+<p>The drain contract maps exactly: <code>WaitForThreadpoolWorkCallbacks(..., FALSE)</code> waits for outstanding callbacks <em>without</em> cancelling pending ones — §3's broadcast-and-join wearing a handle. (<code>TRUE</code> would cancel queued-but-unstarted work: lab 3's drop policy, not drain.)</p>
+<h2 id="function-cards">Function cards</h2>
+<h3 id="card-1-claim-loop-with-closing-predicate">Card 1 — claim loop with closing predicate</h3>
 <pre><code class="language-c">while (g_count == 0 &amp;&amp; !g_shutdown)
     pthread_cond_wait(&amp;g_not_empty, &amp;g_mu);
 if (g_count == 0 &amp;&amp; g_shutdown) { unlock; return NULL; }
 t = g_queue[g_head]; /* claim */ run_task(&amp;t);    /* unlocked */
 </code></pre>
-<h3 id="card-2--bounded-submit-fail-after-closing"><a class="header" href="#card-2--bounded-submit-fail-after-closing">Card 2 — bounded submit, fail after closing</a></h3>
+<h3 id="card-2-bounded-submit-fail-after-closing">Card 2 — bounded submit, fail after closing</h3>
 <pre><code class="language-c">while (g_count == QCAP &amp;&amp; !g_shutdown)
     pthread_cond_wait(&amp;g_not_full, &amp;g_mu);
 if (g_shutdown) { pthread_mutex_unlock(&amp;g_mu); return -1; }
 g_queue[g_tail] = *t; g_count++; pthread_cond_signal(&amp;g_not_empty);
 pthread_mutex_unlock(&amp;g_mu);
 </code></pre>
-<h3 id="card-3--shutdown-fact-broadcast-join"><a class="header" href="#card-3--shutdown-fact-broadcast-join">Card 3 — shutdown: fact, broadcast, join</a></h3>
+<h3 id="card-3-shutdown-fact-broadcast-join">Card 3 — shutdown: fact, broadcast, join</h3>
 <pre><code class="language-c">pthread_mutex_lock(&amp;g_mu);
 g_shutdown = 1;
 pthread_cond_broadcast(&amp;g_not_empty);
 pthread_mutex_unlock(&amp;g_mu);
 for (i = 0; i &lt; NWORK; i++) pthread_join(th[i], NULL);
 </code></pre>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>POSIX (this lesson)</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>POSIX (this lesson)</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Pool form</td><td>hand-rolled over <code>pthread_*</code></td><td>managed thread pool service, or SRW+CV twin</td></tr>
-<tr><td>Submit</td><td>bounded queue, backpressure</td><td><code>SubmitThreadpoolWork</code> (OS-queued)</td></tr>
-<tr><td>Shutdown</td><td><code>closing</code> + broadcast + joins (drain)</td><td><code>WaitForThreadpoolWorkCallbacks(FALSE)</code> (wait, do not cancel pending) then close handles</td></tr>
-<tr><td>Worker TLS</td><td>TSD keys (4.10)</td><td>callback environ / <code>__declspec(thread)</code></td></tr>
-<tr><td>Cancellation of tasks</td><td>none by design (predicates only)</td><td>none safe (4.10 §5)</td></tr>
+<tr>
+<td>Pool form</td>
+<td>hand-rolled over <code>pthread_*</code></td>
+<td>managed thread pool service, or SRW+CV twin</td>
+</tr>
+<tr>
+<td>Submit</td>
+<td>bounded queue, backpressure</td>
+<td><code>SubmitThreadpoolWork</code> (OS-queued)</td>
+</tr>
+<tr>
+<td>Shutdown</td>
+<td><code>closing</code> + broadcast + joins (drain)</td>
+<td><code>WaitForThreadpoolWorkCallbacks(FALSE)</code> (wait, do not cancel pending) then close handles</td>
+</tr>
+<tr>
+<td>Worker TLS</td>
+<td>TSD keys (4.10)</td>
+<td>callback environ / <code>__declspec(thread)</code></td>
+</tr>
+<tr>
+<td>Cancellation of tasks</td>
+<td>none by design (predicates only)</td>
+<td>none safe (4.10 §5)</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
+</table></div>
+<h2 id="verified-experiment">Verified experiment</h2>
 <p>Four workers start and loop on the claim predicate. <code>main</code> submits 200 tasks (<code>result[i] = i*3</code> into per-task slots) through the bounded queue, then sets <code>shutdown</code>, broadcasts, and joins all four workers. Afterwards: submitted 200, executed 200, every slot correct.</p>
 <p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
@@ -349,7 +452,7 @@ for (i = 0; i &lt; NWORK; i++) pthread_join(th[i], NULL);
 #include &lt;stdlib.h&gt;
 #include &lt;pthread.h&gt;
 
-#define VERSION "part4.11 miniature v1"
+#define VERSION &quot;part4.11 miniature v1&quot;
 #define NWORK 4
 #define NTASK 200
 #define QCAP 64
@@ -358,8 +461,8 @@ static int g_checks, g_failed;
 static void report(const char *name, int ok)
 {
     g_checks++;
-    if (ok) printf("[x] %s\n", name);
-    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+    if (ok) printf(&quot;[x] %s\n&quot;, name);
+    else { printf(&quot;[ ] %s FAILED\n&quot;, name); g_failed++; }
 }
 
 typedef struct { int idx; int *results; } task_t;
@@ -424,14 +527,14 @@ int main(void)
     pthread_t th[NWORK];
     int i, cok = 1, submitted = 0, all_ok = 1;
 
-    printf("part4.11 %s\n", VERSION);
+    printf(&quot;part4.11 %s\n&quot;, VERSION);
     fflush(stdout);
-    report("version-string", 1);
+    report(&quot;version-string&quot;, 1);
 
     for (i = 0; i &lt; NWORK; i++)
         if (pthread_create(&amp;th[i], NULL, worker, NULL) != 0) cok = 0;
-    printf("workers-started=%d\n", cok);
-    report("pool-workers-started", cok);
+    printf(&quot;workers-started=%d\n&quot;, cok);
+    report(&quot;pool-workers-started&quot;, cok);
 
     for (i = 0; i &lt; NTASK; i++) {
         task_t t;
@@ -439,7 +542,7 @@ int main(void)
         t.results = g_results;
         if (submit(&amp;t) == 0) submitted++;
     }
-    printf("submitted=%d\n", submitted);
+    printf(&quot;submitted=%d\n&quot;, submitted);
 
     pthread_mutex_lock(&amp;g_mu);
     g_shutdown = 1;
@@ -448,13 +551,13 @@ int main(void)
     for (i = 0; i &lt; NWORK; i++)
         pthread_join(th[i], NULL);
 
-    printf("executed=%d\n", g_executed);
+    printf(&quot;executed=%d\n&quot;, g_executed);
     for (i = 0; i &lt; NTASK; i++)
         if (g_results[i] != i * 3) all_ok = 0;
-    report("all-200-tasks-ran-once",
+    report(&quot;all-200-tasks-ran-once&quot;,
            cok &amp;&amp; submitted == NTASK &amp;&amp; g_executed == NTASK &amp;&amp; all_ok);
 
-    printf("part4.11 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part4.11 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
 </code></pre>
@@ -469,74 +572,98 @@ executed=200
 part4.11 checks=3 failed=0
 </code></pre>
 <ul>
-<li><code>workers-started=1</code>: all four <code>pthread_create</code> calls returned 0 (§4.1’s discipline at pool scale).</li>
+<li><code>workers-started=1</code>: all four <code>pthread_create</code> calls returned 0 (§4.1's discipline at pool scale).</li>
 <li><code>submitted=200</code>, <code>executed=200</code>: the bounded queue absorbed 200 submissions against 64 slots (whether <code>not_full</code> waits fired is schedule-dependent and unrecorded), and drain-on-shutdown ran every accepted task exactly once.</li>
 <li>The final check bundles <code>executed</code> with all 200 slot values (<code>result[i] == i*3</code> verified in <code>main</code> after the joins).</li>
 </ul>
-<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Workers spawn and park on <code>not_empty</code> (count 0, not closing). <code>main</code> submits: each push signals <code>not_empty</code>, one worker claims, copies out, signals <code>not_full</code> if needed, runs the task unlocked, bumps <code>executed</code>. With 64 slots and 200 submissions, <code>main</code> parks on <code>not_full</code> whenever it outruns the workers (schedule-dependent; the asserted evidence is submitted==executed==200, not any wait count), so boundedness is enforced from the submitter’s side whether or not a given run parks. After the 200th push, <code>main</code> locks, sets <code>shutdown</code>, broadcasts: waiting workers wake, find count possibly non-zero (drain: claim remaining tasks first) or zero (exit); busy workers exit after their current task via the same test. Joins return only when all workers exited, which by the drain rule implies count 0 and executed 200. <code>checks=3 failed=0</code> counts: version, workers-started, all-200-ran-once (with slot verification).</p>
-<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<h2 id="hand-trace">Hand-trace</h2>
+<p>Workers spawn and park on <code>not_empty</code> (count 0, not closing). <code>main</code> submits: each push signals <code>not_empty</code>, one worker claims, copies out, signals <code>not_full</code> if needed, runs the task unlocked, bumps <code>executed</code>. With 64 slots and 200 submissions, <code>main</code> parks on <code>not_full</code> whenever it outruns the workers (schedule-dependent; the asserted evidence is submitted==executed==200, not any wait count), so boundedness is enforced from the submitter's side whether or not a given run parks. After the 200th push, <code>main</code> locks, sets <code>shutdown</code>, broadcasts: waiting workers wake, find count possibly non-zero (drain: claim remaining tasks first) or zero (exit); busy workers exit after their current task via the same test. Joins return only when all workers exited, which by the drain rule implies count 0 and executed 200. <code>checks=3 failed=0</code> counts: version, workers-started, all-200-ran-once (with slot verification).</p>
+<h2 id="break-it-labs">Break-it labs</h2>
 <ol>
 <li>Replace the shutdown broadcast with <code>signal</code>: three workers remain asleep after their queue-mates exit paths run — the joins hang forever under your timeout. Restore broadcast (§3): the single most instructive one-word diff in Part 4.</li>
-<li>Drop the <code>!g_shutdown</code> half of the workers’ wait predicate: after shutdown with an empty queue, workers sleep again instead of exiting — same hang, busier cause. The two-valued predicate (§1) is load-bearing.</li>
-<li>Make shutdown <em>drop</em> queued tasks (exit whenever closing, count unchecked): <code>executed</code> prints below 200 nondeterministically. Compare the policy’s honesty: §2 names drain for a reason. Then restore drain and watch 200 pin itself.</li>
-<li>Submit a 201st task after shutdown: <code>submit</code> returns -1 and nothing runs. Then submit from a worker <em>during</em> drain (a task that enqueues a follow-up): with this <code>submit</code>, any attempt made at/after <code>g_shutdown</code> is set fails with -1 and the follow-up never runs, whichever thread tries; only a submit <em>before</em> the flag succeeds — order the experiment both ways to feel §2’s window.</li>
+<li>Drop the <code>!g_shutdown</code> half of the workers' wait predicate: after shutdown with an empty queue, workers sleep again instead of exiting — same hang, busier cause. The two-valued predicate (§1) is load-bearing.</li>
+<li>Make shutdown <em>drop</em> queued tasks (exit whenever closing, count unchecked): <code>executed</code> prints below 200 nondeterministically. Compare the policy's honesty: §2 names drain for a reason. Then restore drain and watch 200 pin itself.</li>
+<li>Submit a 201st task after shutdown: <code>submit</code> returns -1 and nothing runs. Then submit from a worker <em>during</em> drain (a task that enqueues a follow-up): with this <code>submit</code>, any attempt made at/after <code>g_shutdown</code> is set fails with -1 and the follow-up never runs, whichever thread tries; only a submit <em>before</em> the flag succeeds — order the experiment both ways to feel §2's window.</li>
 </ol>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li><code>signal</code> instead of <code>broadcast</code> at shutdown: stranded workers, hanging joins (lab 1). The one place Part 4 <em>requires</em> broadcast.</li>
 <li>Executing tasks under the queue mutex: workers serialise, submitters block behind task latency, backpressure becomes deadlock-adjacent under nested submits.</li>
-<li>Unbounded queue “temporarily”: §4 — the bound is the overload policy; removing it removes the policy.</li>
+<li>Unbounded queue "temporarily": §4 — the bound is the overload policy; removing it removes the policy.</li>
 <li>Destroying the queue/mutex/CVs before joining every worker: 4.2/4.3 destroy rules apply at pool teardown exactly as at creation.</li>
 <li>Cancelling workers to stop the pool (4.10): breaks the drain guarantee and strands task slots. Predicates only.</li>
 <li>Reading task results before the completion signal (here: before joins): the slot write is synchronised by the claim/done accounting, not by hope.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>This pool, with payloads swapped, is ForgeServe’s worker core (Part 6) and BuildForge’s job executor (Part 18): bounded queue for backpressure, drain-on-shutdown for clean deploys, per-task slots feeding the completion paths those systems build on top.</p>
-<p>Part 5’s IPC inherits its accept-side admission from §2’s bounded submit; Part 9 measures the sizing choices §4 flags. If you remember one sentence from Part 4, make it this lesson’s: <em>fact under the lock, broadcast the fact, join the consequence.</em></p>
-<h2 id="production-readiness-checklist--thread-pool-drain-contracts-bounded-admission-and-shutdown-proof"><a class="header" href="#production-readiness-checklist--thread-pool-drain-contracts-bounded-admission-and-shutdown-proof">Production readiness checklist — thread pool: drain contracts, bounded admission, and shutdown proof</a></h2>
-<p>The pool is Part 4 assembled (§1 lifecycle, §2–§3 facts and broadcasts, §4 admission thinking, 4.6’s
+<h2 id="production-notes">Production notes</h2>
+<p>This pool, with payloads swapped, is ForgeServe's worker core (Part 6) and BuildForge's job executor (Part 18): bounded queue for backpressure, drain-on-shutdown for clean deploys, per-task slots feeding the completion paths those systems build on top.</p>
+<p>Part 5's IPC inherits its accept-side admission from §2's bounded submit; Part 9 measures the sizing choices §4 flags. If you remember one sentence from Part 4, make it this lesson's: <em>fact under the lock, broadcast the fact, join the consequence.</em></p>
+<h2 id="production-readiness-checklist-thread-pool-drain-contracts-bounded-admission-and-shutdown-proof">Production readiness checklist — thread pool: drain contracts, bounded admission, and shutdown proof</h2>
+<p>The pool is Part 4 assembled (§1 lifecycle, §2–§3 facts and broadcasts, §4 admission thinking, 4.6's
 order law), so its gate re-drills the two one-word bugs that hang it — <code>signal</code> for <code>broadcast</code>, and
 a dropped predicate half — under timeouts, every release.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Shutdown broadcasts, predicate complete</td><td>Lab-1 replay (signal variant strands workers under timeout) and lab-2 replay (dropped <code>!g_shutdown</code> half re-sleeps workers), both throwaway-suite regression tests</td><td>Shipped shutdown sets the fact under the lock, broadcasts, and joins; suite proves exit on both shapes</td></tr>
-<tr><td>Drain guarantee executed == submitted</td><td>Actual replay at multiplied scale (200-task shape): submitted, executed, and per-task results all asserted after joins; lab-3 drop-policy variant shown to fail the same assert</td><td>Executed == submitted after every drain, every run; drop-on-shutdown, if ever chosen, is a named policy with a dropped counter — never silent</td></tr>
-<tr><td>Bounded queue, submit contract</td><td>Lab-4 replay: 201st submit after shutdown returns -1 and runs nothing; submit-from-worker during drain always rejected (-1, never runs) in this shape, semantics ordered and documented both ways</td><td>Full/closed submits fail by contract with a rejection counter; the drain-window submit rule (before the flag: runs; at/after it: rejected) is written in the API header</td></tr>
-<tr><td>Never execute under the queue lock</td><td>Hold-time audit: claim under lock, execute after unlock (§1 claim loop)</td><td>Task latency never stretches submitter lock waits; nested submits (task enqueuing follow-ups) cannot deadlock-adjacent stall</td></tr>
-<tr><td>Workers stop by predicate only</td><td>§Pitfalls audit: no cancellation of pool workers; destroy order = close → broadcast → join all → destroy sync objects</td><td>Teardown order is the only reachable path; <code>EBUSY</code>-class destroy errors are checked, not ignored (4.2/4.3 rules at pool scale)</td></tr>
-<tr><td>Sizing from measurement</td><td>§4 sizing evidence: task latency distribution and queue-delay at the chosen worker count (Part 9 harness)</td><td>Worker count, queue bound, and stack sizes (3.2’s frame budgets) recorded with the measurements that chose them; “4 workers” copied from the miniature is not sizing evidence</td></tr>
+<tr>
+<td>Shutdown broadcasts, predicate complete</td>
+<td>Lab-1 replay (signal variant strands workers under timeout) and lab-2 replay (dropped <code>!g_shutdown</code> half re-sleeps workers), both throwaway-suite regression tests</td>
+<td>Shipped shutdown sets the fact under the lock, broadcasts, and joins; suite proves exit on both shapes</td>
+</tr>
+<tr>
+<td>Drain guarantee executed == submitted</td>
+<td>Actual replay at multiplied scale (200-task shape): submitted, executed, and per-task results all asserted after joins; lab-3 drop-policy variant shown to fail the same assert</td>
+<td>Executed == submitted after every drain, every run; drop-on-shutdown, if ever chosen, is a named policy with a dropped counter — never silent</td>
+</tr>
+<tr>
+<td>Bounded queue, submit contract</td>
+<td>Lab-4 replay: 201st submit after shutdown returns -1 and runs nothing; submit-from-worker during drain always rejected (-1, never runs) in this shape, semantics ordered and documented both ways</td>
+<td>Full/closed submits fail by contract with a rejection counter; the drain-window submit rule (before the flag: runs; at/after it: rejected) is written in the API header</td>
+</tr>
+<tr>
+<td>Never execute under the queue lock</td>
+<td>Hold-time audit: claim under lock, execute after unlock (§1 claim loop)</td>
+<td>Task latency never stretches submitter lock waits; nested submits (task enqueuing follow-ups) cannot deadlock-adjacent stall</td>
+</tr>
+<tr>
+<td>Workers stop by predicate only</td>
+<td>§Pitfalls audit: no cancellation of pool workers; destroy order = close → broadcast → join all → destroy sync objects</td>
+<td>Teardown order is the only reachable path; <code>EBUSY</code>-class destroy errors are checked, not ignored (4.2/4.3 rules at pool scale)</td>
+</tr>
+<tr>
+<td>Sizing from measurement</td>
+<td>§4 sizing evidence: task latency distribution and queue-delay at the chosen worker count (Part 9 harness)</td>
+<td>Worker count, queue bound, and stack sizes (3.2's frame budgets) recorded with the measurements that chose them; "4 workers" copied from the miniature is not sizing evidence</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Observability points.</strong> Emit per pool: queue depth + high-water,
 submitted/executed/dropped/rejected counters (executed-vs-submitted delta after drain is the
 integrity alarm), task latency p50/p95/p99 measured on <code>CLOCK_MONOTONIC</code>, worker busy/idle gauge,
 shutdown duration. Dashboard: queue-delay p99 vs the latency budget, rejection rate (overload),
 drain-time trend. Alert on submitted≠executed after a drain deadline and on rejection slope.</p>
-<p><strong>Failure drills.</strong></p>
-<ol>
-<li><em>Signal-not-broadcast (lab 1):</em> three workers stranded asleep, joins hang under timeout in the
-throwaway. Expected shipped: broadcast path exits all workers. Fail: CI hang instead of a named
-failure.</li>
-<li><em>Drop-policy counterfactual (lab 3):</em> exit-on-closing without draining prints executed &lt; 200
-nondeterministically. Expected shipped drain: exact pin. Fail: policy chosen by whichever is
-easier to code.</li>
-<li><em>Submit-during-drain (lab 4):</em> task enqueuing a follow-up while closing. Expected: before the
-flag the submit succeeds; at/after it, submit is rejected (-1) and never runs — that documented
-order is the tested order. Fail: the window’s behaviour discovered by a user.</li>
-</ol>
+<p><strong>Failure drills.</strong>
+1. <em>Signal-not-broadcast (lab 1):</em> three workers stranded asleep, joins hang under timeout in the
+   throwaway. Expected shipped: broadcast path exits all workers. Fail: CI hang instead of a named
+   failure.
+2. <em>Drop-policy counterfactual (lab 3):</em> exit-on-closing without draining prints executed &lt; 200
+   nondeterministically. Expected shipped drain: exact pin. Fail: policy chosen by whichever is
+   easier to code.
+3. <em>Submit-during-drain (lab 4):</em> task enqueuing a follow-up while closing. Expected: before the
+   flag the submit succeeds; at/after it, submit is rejected (-1) and never runs — that documented
+   order is the tested order. Fail: the window's behaviour discovered by a user.</p>
 <p><strong>Rollback / containment.</strong> Pool size, queue bound, and drain policy are deployment configuration
 behind the pool API: rollback restores previous values and lets the <em>old</em> binary drain its in-flight
 tasks — tasks are never migrated between pool versions mid-flight. The submit-after-close contract
-(-1, runs nothing) is API: changing it is a versioned API change, and callers’ rejection handling
+(-1, runs nothing) is API: changing it is a versioned API change, and callers' rejection handling
 must ship first. A pool that cannot drain within the shutdown deadline degrades by the named drop
 policy with counters, never by hanging the deploy.</p>
-<h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
+<h2 id="part-production-readiness-dossier">Part production readiness dossier</h2>
 <p>Part 4 composes into one production law: <em>fact under the lock, broadcast the fact, join the
 consequence</em> (4.11 §Production notes) — every lesson below is a clause of it, and this dossier is
 the part-level gate assembled from them.</p>
@@ -544,7 +671,7 @@ the part-level gate assembled from them.</p>
 backpressure), argument lifetimes, and join accounting. 4.2 owns the critical section: one invariant
 per mutex, kind chosen deliberately, hold time budgeted. 4.3 owns waiting: predicate mutated under
 the mutex, signalled after, bounded by an absolute deadline on the right clock, broadcast at
-shutdown. 4.4 is the admission variant — anonymous tokens where payloads don’t entangle, with the
+shutdown. 4.4 is the admission variant — anonymous tokens where payloads don't entangle, with the
 <code>errno</code>-vs-return-code seam kept straight. 4.5 scales reads and one-time initialisation, with
 fairness measured as writer-wait, not assumed. 4.6 is the constitution: numbered lock order
 including error paths, TSan as standing evidence, timeouts in every concurrency test. 4.7 fences the
@@ -554,35 +681,33 @@ progress/ordering/ABA proofs, behind a mutex seam. 4.10 handles the edges — TL
 cancellation — while keeping predicate shutdown primary. 4.11 assembles all of it into the pool:
 bounded submit, claim-under-lock/execute-outside, drain-on-shutdown, join-then-destroy.</p>
 <p><strong>SLO and error-budget framing (set the numbers for your deployment; the shape is the gate).</strong> (a)
-Deadlock/lost-wakeup budget: zero — a single field hang with a waits-for cycle burns the part’s
+Deadlock/lost-wakeup budget: zero — a single field hang with a waits-for cycle burns the part's
 whole release budget and freezes lock changes until the cycle is explained by rank. (b) Queue-delay
-budget: p99 time from submit to start-of-execution within the service’s latency SLO at the measured
+budget: p99 time from submit to start-of-execution within the service's latency SLO at the measured
 load; depth high-water vs CAP is the early-warning gauge. (c) Thread-resource budget: <code>EAGAIN</code> rate
 and created-minus-joined delta at zero-trend; creation failure is shed load, counted, never a crash.
 (d) Starvation budget: maximum writer wait (4.5) and maximum CV wait (4.3) bounded per lock id under
 the soak workload. (e) Integrity budget: submitted == executed after every drain; per-producer order
 preserved (4.8). Budget spent on any axis → freeze the corresponding knob (pool size, CAP, fairness
 attribute) until its drill is green again.</p>
-<p><strong>Release checklist for the part.</strong></p>
-<ul>
-<li><input disabled="" type="checkbox"> 4.1: budgets and join accounting green; <code>EAGAIN</code> drill passes by shed, not spin.</li>
-<li><input disabled="" type="checkbox"> 4.2: invariants + ranks documented; checked-kind debug builds in CI; hold budgets measured.</li>
-<li><input disabled="" type="checkbox"> 4.3: no unbounded wait without a shutdown predicate; monotonic-deadline CVs clock-step tested;
-no CV call from a handler.</li>
-<li><input disabled="" type="checkbox"> 4.4: token pairing audited; timed waits’ REALTIME abstime documented; <code>EINTR</code> loops correct.</li>
-<li><input disabled="" type="checkbox"> 4.5: read:write ratios justify rwlocks; writer-wait budget measured; once-routines bounded and
-non-reentrant.</li>
-<li><input disabled="" type="checkbox"> 4.6: lock-order inventory current; TSan zero on repeated stress; every concurrency test under
-a timeout.</li>
-<li><input disabled="" type="checkbox"> 4.7: grep gate zero; startup-only init fenced before threads; <code>errno</code> slot discipline on every handoff.</li>
-<li><input disabled="" type="checkbox"> 4.8: CAP + full policy stated; exactly-once/order soak green; both ring extremes exercised.</li>
-<li><input disabled="" type="checkbox"> 4.9: every lock-free header carries progress/ordering/ABA; ARM evidence where ordering
-matters; mutex seam tested.</li>
-<li><input disabled="" type="checkbox"> 4.10: TLS destructor/exit delta zero; async cancellation unrepresentable; predicate shutdown
-proven alone.</li>
-<li><input disabled="" type="checkbox"> 4.11: broadcast+predicate shutdown regression green under timeout; drain equality asserted;
-submit contract documented.</li>
-</ul>
+<p><strong>Release checklist for the part.</strong>
+- [ ] 4.1: budgets and join accounting green; <code>EAGAIN</code> drill passes by shed, not spin.
+- [ ] 4.2: invariants + ranks documented; checked-kind debug builds in CI; hold budgets measured.
+- [ ] 4.3: no unbounded wait without a shutdown predicate; monotonic-deadline CVs clock-step tested;
+  no CV call from a handler.
+- [ ] 4.4: token pairing audited; timed waits' REALTIME abstime documented; <code>EINTR</code> loops correct.
+- [ ] 4.5: read:write ratios justify rwlocks; writer-wait budget measured; once-routines bounded and
+  non-reentrant.
+- [ ] 4.6: lock-order inventory current; TSan zero on repeated stress; every concurrency test under
+  a timeout.
+- [ ] 4.7: grep gate zero; startup-only init fenced before threads; <code>errno</code> slot discipline on every handoff.
+- [ ] 4.8: CAP + full policy stated; exactly-once/order soak green; both ring extremes exercised.
+- [ ] 4.9: every lock-free header carries progress/ordering/ABA; ARM evidence where ordering
+  matters; mutex seam tested.
+- [ ] 4.10: TLS destructor/exit delta zero; async cancellation unrepresentable; predicate shutdown
+  proven alone.
+- [ ] 4.11: broadcast+predicate shutdown regression green under timeout; drain equality asserted;
+  submit contract documented.</p>
 <p><strong>Rollback plan.</strong> Roll back at the seams this part deliberately built: pool/CAP/budget values are
 configuration; lock-free fast paths fall back to their tested mutex twins; rwlock fairness
 attributes revert per-lock with the rank documentation; cancellation disables to predicate-only
@@ -590,87 +715,37 @@ shutdown. Persisted or cross-version state: thread <code>errno</code>/result slo
 in-memory contracts versioned with their structs — a rollback that changes a payload layout must
 drain or refuse in-flight items, never reinterpret them. Never half-apply a lock-order change: ranks
 change atomically in the inventory and the code, and a mixed-rank binary is a deadlock with a flag.</p>
-<p><strong>On-call runbook outline (symptom → first lesson to open).</strong></p>
-<ul>
-<li>Whole-process hang, CPU idle → 4.6 first: dump every thread, read the waits-for cycle; then 4.3
-lost-wakeup audit (signal order, predicate) and 4.11 shutdown-shape check if draining.</li>
-<li>Hang under load only, works in tests → 4.6 schedule discipline: TSan repro, error-path rank
-exceptions; 4.5 writer starvation if the wait is a writer’s.</li>
-<li>Rising latency with exact results → 4.8 queue depth/high-water and blocked-producer time; 4.2
-hold-time regression (a blocking call under lock); 4.9 CAS-retry slope for lock-free paths.</li>
-<li><code>EAGAIN</code> storms / thread exhaustion → 4.1 budget accounting (created vs joined vs live gauge);
-check for detached-thread leaks before raising limits.</li>
-<li>Corrupted counts that pass single runs → 4.6 TSan line reports; 4.7 <code>_r</code>-with-shared-buffer and
-cross-thread <code>errno</code> reads; 4.2 unguarded-access audit.</li>
-<li>Shutdown hangs during deploys → 4.11 drills: broadcast present? predicate complete? either half
-missing strands workers; then 4.10 predicate-only fallback (never cancel as the first resort).</li>
-<li>Garbled error strings / wrong tokens in logs → 4.7 taxonomy regression: unsuffixed call or shared
-buffer reintroduced; grep gate should have caught it — treat the gate breach as the incident.</li>
-</ul>
-<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p><strong>On-call runbook outline (symptom → first lesson to open).</strong>
+- Whole-process hang, CPU idle → 4.6 first: dump every thread, read the waits-for cycle; then 4.3
+  lost-wakeup audit (signal order, predicate) and 4.11 shutdown-shape check if draining.
+- Hang under load only, works in tests → 4.6 schedule discipline: TSan repro, error-path rank
+  exceptions; 4.5 writer starvation if the wait is a writer's.
+- Rising latency with exact results → 4.8 queue depth/high-water and blocked-producer time; 4.2
+  hold-time regression (a blocking call under lock); 4.9 CAS-retry slope for lock-free paths.
+- <code>EAGAIN</code> storms / thread exhaustion → 4.1 budget accounting (created vs joined vs live gauge);
+  check for detached-thread leaks before raising limits.
+- Corrupted counts that pass single runs → 4.6 TSan line reports; 4.7 <code>_r</code>-with-shared-buffer and
+  cross-thread <code>errno</code> reads; 4.2 unguarded-access audit.
+- Shutdown hangs during deploys → 4.11 drills: broadcast present? predicate complete? either half
+  missing strands workers; then 4.10 predicate-only fallback (never cancel as the first resort).
+- Garbled error strings / wrong tokens in logs → 4.7 taxonomy regression: unsuffixed call or shared
+  buffer reintroduced; grep gate should have caught it — treat the gate breach as the incident.</p>
+<h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to: (1) recite the claim loop including the two-valued wait predicate and the exit test; (2) explain drain-on-shutdown and what assertion it licenses after the joins; (3) justify broadcast-over-signal at shutdown in one sentence; (4) choose worker count and queue bound as parameters with stated policies; (5) map submit/shutdown to the Windows managed pool and name its unbounded-queue caveat.</p>
 <p>If (3) is fuzzy, lab 1 is mandatory.</p>
 <p>Part 4 complete — the primitives are yours: create/join, mutex, condition variable, semaphore, rwlock/once, race and deadlock discipline, the safety taxonomy, queues, lock-free concepts, TLS/cancellation, and now the pool that composes them. Part 5 takes these threads across process boundaries.</p>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 4.11: Thread Pool: Reusable Workers — bounded queue, drain-on-shutdown, predicate+broadcast lifecycle.</li>
+<li class="task"><input type="checkbox" disabled> 4.11: Thread Pool: Reusable Workers — bounded queue, drain-on-shutdown, predicate+broadcast lifecycle.</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="99-tls-cancellation.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="101-pipes.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="99-tls-cancellation.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="101-pipes.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="99-tls-cancellation.html"><span class="pn-label">← Previous</span>Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a>
+<a class="next" href="101-pipes.html"><span class="pn-label">Next →</span>5.1 Pipes</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

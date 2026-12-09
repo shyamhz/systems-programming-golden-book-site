@@ -1,302 +1,442 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>3.2 Stack vs Heap - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <p>Systems Programming Golden Book — 3.2 Stack vs Heap (C99 · Linux/macOS/BSD/Windows)</p>
-<div class="journey-trail">🗺️ Part 3 · Lesson 3.2 · Stop 24 of 169 · <a href="84-memory-malloc-family.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="86-virtual-memory.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:14%"></span></div>
-
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — 3.2 Stack vs Heap (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html" class="active">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 3</p>
+<h1>Systems Programming Golden Book — 3.2 Stack vs Heap (C99 · Linux/macOS/BSD/Windows)</h1>
+<h2 id="essence">Essence</h2>
 <p>3.1 gave you a lifetime you manage by hand: <code>malloc</code> until <code>free</code>. The stack is the opposite bargain — storage tied to <em>execution</em>, not to your discipline.</p>
-<p>Every function’s automatic locals, parameters, and return bookkeeping live in a <strong>stack frame</strong> carved from a per-thread stack region; when the function returns, the whole frame evaporates at once, no questions asked.</p>
-<p>That bargain buys speed (a pointer bump, no allocator lock, no free list) and buys correctness for the common case — temporaries used and finished inside a call — at three prices: the storage is bounded (a limit, felt as <code>SIGSEGV</code> past a guard page), it dies on return (using a pointer to a local after its lifetime ends is undefined behaviour whether or not it “still works”), and its size is chosen by the <em>caller chain’s depth</em>, an input an attacker or a deep recursion can turn into a denial of service.</p>
-<p>This lesson separates the four C storage durations cleanly — automatic (stack), static (process), heap (explicit), and thread-local (deferred to Part 4) — proves each with a relationship experiment (a heap block surviving its allocating frame, a static counter retaining 1→2→3, recursive frames proven distinct, <code>alloca</code> addresses proven monotonic, a VLA proven in-scope, an 8 KiB local proven usable across its span), and then prices the professional knobs: <code>RLIMIT_STACK</code>, thread-stack sizing, guard pages, stack probing, and Windows’ reserve/commit stack with <code>_chkstk</code> overflow handling. Heap questions first; stack questions are what “heap” still means afterwards.</p>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<p>Every function's automatic locals, parameters, and return bookkeeping live in a <strong>stack frame</strong> carved from a per-thread stack region; when the function returns, the whole frame evaporates at once, no questions asked.</p>
+<p>That bargain buys speed (a pointer bump, no allocator lock, no free list) and buys correctness for the common case — temporaries used and finished inside a call — at three prices: the storage is bounded (a limit, felt as <code>SIGSEGV</code> past a guard page), it dies on return (using a pointer to a local after its lifetime ends is undefined behaviour whether or not it "still works"), and its size is chosen by the <em>caller chain's depth</em>, an input an attacker or a deep recursion can turn into a denial of service.</p>
+<p>This lesson separates the four C storage durations cleanly — automatic (stack), static (process), heap (explicit), and thread-local (deferred to Part 4) — proves each with a relationship experiment (a heap block surviving its allocating frame, a static counter retaining 1→2→3, recursive frames proven distinct, <code>alloca</code> addresses proven monotonic, a VLA proven in-scope, an 8 KiB local proven usable across its span), and then prices the professional knobs: <code>RLIMIT_STACK</code>, thread-stack sizing, guard pages, stack probing, and Windows' reserve/commit stack with <code>_chkstk</code> overflow handling. Heap questions first; stack questions are what "heap" still means afterwards.</p>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 3.1: the heap contract — this lesson is the mirror image: compare every lifetime claim below against <code>malloc</code>/<code>free</code>.</li>
 <li>Lesson 0.5: the call stack — frames, return addresses, and why locals have no names at machine level.</li>
 <li>Lesson 2.2: <code>fork</code> — child stacks are copies; <code>execve</code> restarts the main stack with <code>argv</code>/<code>environ</code> placed on it (3.5 revisits that layout).</li>
 </ul>
-<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<h2 id="new-words">New words</h2>
 <ul>
-<li><strong>Stack frame</strong>: one call’s worth of locals, saved registers, and return address, allocated at call and released at return.</li>
+<li><strong>Stack frame</strong>: one call's worth of locals, saved registers, and return address, allocated at call and released at return.</li>
 <li><strong>Automatic storage duration</strong>: locals with block scope; born at block entry, dead at block exit.</li>
-<li><strong>Static storage duration</strong>: objects born before <code>main</code>, dead at process exit (proving it: §2’s counter returning 1, 2, 3).</li>
-<li><strong>Guard page</strong>: an unmapped (or <code>PROT_NONE</code>) page at the stack’s limit edge; touching it is the <code>SIGSEGV</code> that announces overflow.</li>
+<li><strong>Static storage duration</strong>: objects born before <code>main</code>, dead at process exit (proving it: §2's counter returning 1, 2, 3).</li>
+<li><strong>Guard page</strong>: an unmapped (or <code>PROT_NONE</code>) page at the stack's limit edge; touching it is the <code>SIGSEGV</code> that announces overflow.</li>
 <li><strong>Stack probing</strong>: compiler-emitted touches of each page as a large frame is allocated (<code>-fstack-clash-protection</code>, Windows <code>_chkstk</code>), so a huge frame faults one page at a time instead of leaping over the guard.</li>
 <li><strong>Tail call</strong>: a call in return position whose frame the compiler may reuse — recursion depth stops growing, which changes overflow arithmetic.</li>
 <li><strong>Stack clash</strong>: an attacker-controlled allocation size that jumps <em>past</em> the guard page into another mapping.</li>
 </ul>
-<h2 id="bridge-from-31"><a class="header" href="#bridge-from-31">Bridge from 3.1</a></h2>
-<p>3.1’s blocks lived exactly from <code>malloc</code> to <code>free</code>, across any number of returns — Act A’s experiment block is allocated in a helper and verified in its caller, and the helper’s frame is long gone. Everything this lesson allocates dies at the next <code>return</code>.</p>
+<h2 id="bridge-from-31">Bridge from 3.1</h2>
+<p>3.1's blocks lived exactly from <code>malloc</code> to <code>free</code>, across any number of returns — Act A's experiment block is allocated in a helper and verified in its caller, and the helper's frame is long gone. Everything this lesson allocates dies at the next <code>return</code>.</p>
 <p>Hold both pictures at once and most C lifetime bugs — returning <code>&amp;local</code>, storing a <code>char *</code> to a dying buffer, <code>alloca</code> in a loop — classify themselves instantly.</p>
-<h2 id="1-four-lifetimes-one-table"><a class="header" href="#1-four-lifetimes-one-table">1. Four lifetimes, one table</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="1-four-lifetimes-one-table">1. Four lifetimes, one table</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Kind</th><th>Declared as</th><th>Born</th><th>Dies</th><th>Initialised?</th><th>Bounded by</th></tr>
+<tr>
+<th>Kind</th>
+<th>Declared as</th>
+<th>Born</th>
+<th>Dies</th>
+<th>Initialised?</th>
+<th>Bounded by</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>automatic</td><td><code>int x;</code> in a block</td><td>block entry</td><td>block exit / <code>return</code></td><td><strong>no</strong> (indeterminate)</td><td>stack limit</td></tr>
-<tr><td>static</td><td><code>static int x;</code>, file-scope</td><td>before <code>main</code></td><td>process exit</td><td><strong>yes</strong>, to zero</td><td>data segment size</td></tr>
-<tr><td>heap</td><td><code>malloc(n)</code></td><td>the call</td><td><code>free</code> (or exit)</td><td><strong>no</strong> (<code>calloc</code>: yes)</td><td>memory policy (3.1)</td></tr>
-<tr><td>thread-local</td><td><code>_Thread_local</code> (C11) / <code>__thread</code></td><td>thread start</td><td>thread exit</td><td>yes, to zero</td><td>per-thread data</td></tr>
+<tr>
+<td>automatic</td>
+<td><code>int x;</code> in a block</td>
+<td>block entry</td>
+<td>block exit / <code>return</code></td>
+<td><strong>no</strong> (indeterminate)</td>
+<td>stack limit</td>
+</tr>
+<tr>
+<td>static</td>
+<td><code>static int x;</code>, file-scope</td>
+<td>before <code>main</code></td>
+<td>process exit</td>
+<td><strong>yes</strong>, to zero</td>
+<td>data segment size</td>
+</tr>
+<tr>
+<td>heap</td>
+<td><code>malloc(n)</code></td>
+<td>the call</td>
+<td><code>free</code> (or exit)</td>
+<td><strong>no</strong> (<code>calloc</code>: yes)</td>
+<td>memory policy (3.1)</td>
+</tr>
+<tr>
+<td>thread-local</td>
+<td><code>_Thread_local</code> (C11) / <code>__thread</code></td>
+<td>thread start</td>
+<td>thread exit</td>
+<td>yes, to zero</td>
+<td>per-thread data</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>The experiment acts map one-to-one: <code>heap_survivor()</code> proves the heap row (stamp written inside the helper, verified in <code>main</code> after the helper returned); <code>static_counter()</code> proves the static row (<code>++n</code> returns 1, then 2, then 3 — a local automatic would return 1 forever); the recursion probes prove the automatic row (frames distinct, addresses monotonic).</p>
-<p>Nothing here is exotic — it is the C standard’s storage-duration table, made observable without printing a single address.</p>
-<h2 id="2-anatomy-of-a-frame-and-why-recursion-is-a-resource"><a class="header" href="#2-anatomy-of-a-frame-and-why-recursion-is-a-resource">2. Anatomy of a frame, and why recursion is a resource</a></h2>
+<p>Nothing here is exotic — it is the C standard's storage-duration table, made observable without printing a single address.</p>
+<h2 id="2-anatomy-of-a-frame-and-why-recursion-is-a-resource">2. Anatomy of a frame, and why recursion is a resource</h2>
 <p>A frame holds, in compile-time layout order: saved frame pointer / registers, spill slots, locals (including arrays and <code>alloca</code>/<code>VLA</code> space), outgoing argument area, and the return address. Its size is fixed at compile time <em>except</em> for variable-length storage — which is why <code>alloca</code>/VLA frames adjust the stack pointer at run time and why §4 treats them with suspicion.</p>
-<p><strong>Fact-checked against <code>alloca(3)</code> (man-pages 6.19):</strong> <code>alloca</code> space “is automatically freed when the function that called alloca returns”; it is <strong>not</strong> freed by leaving the inner block, but <strong>is</strong> freed early if a <code>longjmp</code> jumps over the return — that freeing is precisely the simplification <code>alloca(3)</code> notes for applications that use <code>longjmp</code>, and “does not query the system for available stack memory” — overflow is a <code>SIGSEGV</code>, not a <code>NULL</code>.</p>
-<p>Recursion multiplies frames: depth × frame size must fit the stack limit. The experiment recurses only 10–12 deep (plenty to prove distinctness and monotonicity) — production code must <em>budget</em>: compiler line info gives frame sizes (<code>-fstack-usage</code> emits <code>.su</code> files per function), and the safe depth is <code>stack_limit / worst_frame</code>, a division Part 11’s hardened parsers perform before trusting wire-driven recursion.</p>
-<p>Tail calls, correctly recognised, reuse the frame and break the multiplication — but only if the call is genuinely last, the callee’s arguments don’t reference the dying frame, and the compiler cooperates (<code>-foptimize-sibling-calls</code>); never design <em>relying</em> on it across compilers.</p>
-<h2 id="3-the-stack-region-limits-guards-and-thread-stacks"><a class="header" href="#3-the-stack-region-limits-guards-and-thread-stacks">3. The stack region: limits, guards, and thread stacks</a></h2>
-<p>The main thread’s stack is a kernel-grown mapping: Linux starts it at a few pages and grows it on fault (downward, on x86/ARM) up to <code>RLIMIT_STACK</code> — typically 8 MiB soft limit, shown positive by the experiment’s <code>getrlimit</code> check — with <strong>argv and environment strings placed at the top</strong> of the initial stack (3.5).</p>
-<p>Each thread (Part 4) gets its own mapping, typically created with <code>mmap(MAP_STACK …)</code> plus a <code>PROT_NONE</code> guard page below it; glibc’s default thread stack size follows <code>RLIMIT_STACK</code> on Linux (8 MiB), while macOS defaults secondary threads to a much smaller 512 KiB.</p>
+<p><strong>Fact-checked against <code>alloca(3)</code> (man-pages 6.19):</strong> <code>alloca</code> space "is automatically freed when the function that called alloca returns"; it is <strong>not</strong> freed by leaving the inner block, but <strong>is</strong> freed early if a <code>longjmp</code> jumps over the return — that freeing is precisely the simplification <code>alloca(3)</code> notes for applications that use <code>longjmp</code>, and "does not query the system for available stack memory" — overflow is a <code>SIGSEGV</code>, not a <code>NULL</code>.</p>
+<p>Recursion multiplies frames: depth × frame size must fit the stack limit. The experiment recurses only 10–12 deep (plenty to prove distinctness and monotonicity) — production code must <em>budget</em>: compiler line info gives frame sizes (<code>-fstack-usage</code> emits <code>.su</code> files per function), and the safe depth is <code>stack_limit / worst_frame</code>, a division Part 11's hardened parsers perform before trusting wire-driven recursion.</p>
+<p>Tail calls, correctly recognised, reuse the frame and break the multiplication — but only if the call is genuinely last, the callee's arguments don't reference the dying frame, and the compiler cooperates (<code>-foptimize-sibling-calls</code>); never design <em>relying</em> on it across compilers.</p>
+<h2 id="3-the-stack-region-limits-guards-and-thread-stacks">3. The stack region: limits, guards, and thread stacks</h2>
+<p>The main thread's stack is a kernel-grown mapping: Linux starts it at a few pages and grows it on fault (downward, on x86/ARM) up to <code>RLIMIT_STACK</code> — typically 8 MiB soft limit, shown positive by the experiment's <code>getrlimit</code> check — with <strong>argv and environment strings placed at the top</strong> of the initial stack (3.5).</p>
+<p>Each thread (Part 4) gets its own mapping, typically created with <code>mmap(MAP_STACK …)</code> plus a <code>PROT_NONE</code> guard page below it; glibc's default thread stack size follows <code>RLIMIT_STACK</code> on Linux (8 MiB), while macOS defaults secondary threads to a much smaller 512 KiB.</p>
 <p>The professional rule that falls out: <strong>never accept a default thread stack size in portable code</strong> — set it explicitly (<code>pthread_attr_setstacksize</code>) from a budget computed as in §2, because the same binary has sixteen times the recursion headroom on Linux as on macOS (8 MiB / 512 KiB).</p>
 <p>Overflow mechanics differ subtly by platform and matter for diagnosis (3.6): Linux delivers <code>SIGSEGV</code> via the guard page.</p>
 <p>Modern gcc/clang emit <strong>stack-clash probing</strong> when asked (<code>-fstack-clash-protection</code>): a frame larger than a page touches each page it spans, so the fault lands on the guard instead of silently corrupting whatever mapping lies beyond.</p>
-<p>Without probing, a single <code>alloca</code>-sized leap can jump the guard entirely — the classic “stack clash” CVE pattern behind several parser hardening efforts.</p>
+<p>Without probing, a single <code>alloca</code>-sized leap can jump the guard entirely — the classic "stack clash" CVE pattern behind several parser hardening efforts.</p>
 <p>Windows takes the exception route (§5): overflow raises <code>STATUS_STACK_OVERFLOW</code> as a structured exception, which <code>_resetstkoflw</code> can partially recover from — treacherous and almost never the right design.</p>
 <p><code>setrlimit(RLIMIT_STACK, …)</code> from inside a program only affects the main stack on Linux (and only upward without privilege; the soft limit is the value the kernel enforces for further main-stack growth). Raising it is a diagnostic, not a fix; the fix is sizing frames or moving the buffer to the heap/3.1 family, in that order of preference for large or attacker-sized objects.</p>
-<h2 id="4-alloca-and-vlas-fast-scoped-unforgiving"><a class="header" href="#4-alloca-and-vlas-fast-scoped-unforgiving">4. <code>alloca</code> and VLAs: fast, scoped, unforgiving</a></h2>
+<h2 id="4-alloca-and-vlas-fast-scoped-unforgiving">4. <code>alloca</code> and VLAs: fast, scoped, unforgiving</h2>
 <p>Both allocate automatic storage of run-time size. The experiment proves the shared contract for each: <code>alloca_sum</code> stamps 128 bytes and sums them to the exact expected total <em>inside</em> the allocating frame, and proves the resulting address distinct from any heap block; <code>vla_sum(300)</code> does the same for a C99 variable-length array. Around that contract, the differences kill:</p>
 <ul>
-<li><strong>No failure channel.</strong> <code>malloc</code> returns <code>NULL</code>; <code>alloca(attacker_size)</code> returns a crash. <code>alloca</code> “cannot indicate an error if the allocation fails” (<code>alloca(3)</code> BUGS) — the guard page is the error return.</li>
+<li><strong>No failure channel.</strong> <code>malloc</code> returns <code>NULL</code>; <code>alloca(attacker_size)</code> returns a crash. <code>alloca</code> "cannot indicate an error if the allocation fails" (<code>alloca(3)</code> BUGS) — the guard page is the error return.</li>
 <li><strong>Freeing is at function return, full stop.</strong> Block scope does <em>not</em> release <code>alloca</code> space (VLAs, by contrast, die at block exit). A loop of <code>alloca</code> calls therefore accumulates until the function returns — a 10,000-iteration loop with 4 KiB per iteration is a 40 MiB stack claim, however small each iteration looks.</li>
 <li><strong>Portability.</strong> <code>alloca</code> is in no ISO C standard (glibc documents STANDARDS: None); it needs <code>&lt;alloca.h&gt;</code> under <code>-std=c99</code>, is a compiler builtin, and MSVC spells it <code>_alloca</code>. VLAs <em>are</em> C99, optional in C11 (most compilers keep them), absent in C++ — and MSVC has historically lacked standard VLAs entirely.</li>
-<li><strong>The one safe pattern.</strong> Small, constant-or-clamped sizes, in leaf-ish helpers, where the lifetime genuinely ends at return: <code>strdupa</code>-style duplication, scratch buffers in parsers (Part 11 budgets them). If the size comes from a header field, a file, or the network — heap, with 3.1’s checked multiply.</li>
+<li><strong>The one safe pattern.</strong> Small, constant-or-clamped sizes, in leaf-ish helpers, where the lifetime genuinely ends at return: <code>strdupa</code>-style duplication, scratch buffers in parsers (Part 11 budgets them). If the size comes from a header field, a file, or the network — heap, with 3.1's checked multiply.</li>
 </ul>
-<h2 id="5-the-windows-twin-reservecommit-stacks-and-_chkstk"><a class="header" href="#5-the-windows-twin-reservecommit-stacks-and-_chkstk">5. The Windows twin: reserve/commit stacks and <code>_chkstk</code></a></h2>
-<p>Windows allocates each thread’s stack by reserve/commit at thread creation (default reserve 1 MiB for the main thread’s initial stack via the linker <code>/STACK</code> option; <code>CreateThread</code>’s <code>dwStackSize</code> for others), growing by committed pages as <code>_chkstk</code>-style probes (emitted by the MSVC compiler and by clang-cl) touch them. The contrasts that matter:</p>
-<div class="table-wrapper">
-<table>
+<h2 id="5-the-windows-twin-reservecommit-stacks-and-_chkstk">5. The Windows twin: reserve/commit stacks and <code>_chkstk</code></h2>
+<p>Windows allocates each thread's stack by reserve/commit at thread creation (default reserve 1 MiB for the main thread's initial stack via the linker <code>/STACK</code> option; <code>CreateThread</code>'s <code>dwStackSize</code> for others), growing by committed pages as <code>_chkstk</code>-style probes (emitted by the MSVC compiler and by clang-cl) touch them. The contrasts that matter:</p>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>main stack grows to <code>RLIMIT_STACK</code> (8 MiB typical); guard page fault = <code>SIGSEGV</code></td><td>thread stack reserve set at link/create time (<code>/STACK</code>, <code>CreateThread</code>); overflow = <code>STATUS_STACK_OVERFLOW</code> structured exception</td></tr>
-<tr><td>stack-clash probing via <code>-fstack-clash-protection</code></td><td>built-in <code>_chkstk</code> probes for large frames (also <code>_chkstk</code> on ARM64)</td></tr>
-<tr><td><code>RLIMIT_STACK</code> tunable at runtime (main thread, Linux)</td><td>no rlimit: relink with <code>/STACK</code> or create threads with explicit <code>dwStackSize</code></td></tr>
-<tr><td><code>alloca</code> (builtin, <code>&lt;alloca.h&gt;</code> under strict std)</td><td><code>_alloca</code> (MSVC, <code>&lt;malloc.h&gt;</code>); after overflow, <code>_resetstkoflw()</code> is the documented partial recovery</td></tr>
-<tr><td>VLA is C99-standard</td><td>no standard VLA in MSVC C (extension at best); <code>_alloca</code> is the idiom (deprecated in favour of the more secure <code>_malloca</code>, per Microsoft Learn)</td></tr>
-<tr><td><code>pthread_attr_setstacksize</code> (Part 4)</td><td><code>CreateThread</code> stack size / fiber stacks (<code>CreateFiber</code> allocates a fiber stack; <code>ConvertThreadToFiber</code> instead reuses the thread’s stack for its first fiber)</td></tr>
+<tr>
+<td>main stack grows to <code>RLIMIT_STACK</code> (8 MiB typical); guard page fault = <code>SIGSEGV</code></td>
+<td>thread stack reserve set at link/create time (<code>/STACK</code>, <code>CreateThread</code>); overflow = <code>STATUS_STACK_OVERFLOW</code> structured exception</td>
+</tr>
+<tr>
+<td>stack-clash probing via <code>-fstack-clash-protection</code></td>
+<td>built-in <code>_chkstk</code> probes for large frames (also <code>_chkstk</code> on ARM64)</td>
+</tr>
+<tr>
+<td><code>RLIMIT_STACK</code> tunable at runtime (main thread, Linux)</td>
+<td>no rlimit: relink with <code>/STACK</code> or create threads with explicit <code>dwStackSize</code></td>
+</tr>
+<tr>
+<td><code>alloca</code> (builtin, <code>&lt;alloca.h&gt;</code> under strict std)</td>
+<td><code>_alloca</code> (MSVC, <code>&lt;malloc.h&gt;</code>); after overflow, <code>_resetstkoflw()</code> is the documented partial recovery</td>
+</tr>
+<tr>
+<td>VLA is C99-standard</td>
+<td>no standard VLA in MSVC C (extension at best); <code>_alloca</code> is the idiom (deprecated in favour of the more secure <code>_malloca</code>, per Microsoft Learn)</td>
+</tr>
+<tr>
+<td><code>pthread_attr_setstacksize</code> (Part 4)</td>
+<td><code>CreateThread</code> stack size / fiber stacks (<code>CreateFiber</code> allocates a fiber stack; <code>ConvertThreadToFiber</code> instead reuses the thread's stack for its first fiber)</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Heap-side, the twin rows from 3.1 apply unchanged: private heaps (<code>HeapCreate</code>) partition <code>VirtualAlloc</code> arenas exactly as glibc arenas partition <code>brk</code>/<code>mmap</code> space, and per-thread heaps are the Windows answer to allocator contention — same fragmentation physics, different spellings.</p>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
-<h3 id="card-1--prove-a-heap-block-outlives-its-frame"><a class="header" href="#card-1--prove-a-heap-block-outlives-its-frame">Card 1 — prove a heap block outlives its frame</a></h3>
+<h2 id="function-cards">Function cards</h2>
+<h3 id="card-1-prove-a-heap-block-outlives-its-frame">Card 1 — prove a heap block outlives its frame</h3>
 <pre><code class="language-c">static unsigned char *heap_survivor(void) { unsigned char *p = malloc(32); /* stamp */ return p; }
 unsigned char *p = heap_survivor();   /* frame dead, block alive: free exactly once */
 if (p) { /* verify stamp here, not in heap_survivor() */ free(p); }
 </code></pre>
-<h3 id="card-2--probe-frame-distinctnessmonotonicity-diagnostic-shape"><a class="header" href="#card-2--probe-frame-distinctnessmonotonicity-diagnostic-shape">Card 2 — probe frame distinctness/monotonicity (diagnostic shape)</a></h3>
+<h3 id="card-2-probe-frame-distinctnessmonotonicity-diagnostic-shape">Card 2 — probe frame distinctness/monotonicity (diagnostic shape)</h3>
 <pre><code class="language-c">static void rec_frames(int depth, uintptr_t caller_addr) {
     unsigned char buf[24]; uintptr_t here = (uintptr_t)buf;
     if (depth &gt; 0 &amp;&amp; here == caller) { /* frame aliasing: must not happen */ }
     if (depth &lt; 12) rec_frames(depth + 1, here);
 }
 </code></pre>
-<h3 id="card-3--alloca-with-an-in-scope-checksum-never-freed"><a class="header" href="#card-3--alloca-with-an-in-scope-checksum-never-freed">Card 3 — alloca with an in-scope checksum, never freed</a></h3>
+<h3 id="card-3-alloca-with-an-in-scope-checksum-never-freed">Card 3 — alloca with an in-scope checksum, never freed</h3>
 <pre><code class="language-c">unsigned char *p = (unsigned char *)alloca(128);  /* dies at THIS return */
 int i;
 for (i = 0; i &lt; 128; i++) p[i] = (unsigned char)i;
 /* sum-check here; do not store p anywhere that outlives the function */
 </code></pre>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Main stack default</td><td><code>RLIMIT_STACK</code> soft 8 MiB (Linux); argv/environ on initial stack</td><td>linker <code>/STACK</code> reserve (1 MiB default), committed on demand</td></tr>
-<tr><td>Thread stack default</td><td>glibc: follows <code>RLIMIT_STACK</code>; macOS secondary: 512 KiB</td><td><code>CreateThread</code> default 1 MiB unless specified</td></tr>
-<tr><td>Overflow signal</td><td><code>SIGSEGV</code> at guard page (probed with <code>-fstack-clash-protection</code>)</td><td><code>STATUS_STACK_OVERFLOW</code> exception; <code>_resetstkoflw</code> recovery</td></tr>
-<tr><td><code>alloca</code> spelling</td><td><code>alloca</code> (<code>&lt;alloca.h&gt;</code>; builtin)</td><td><code>_alloca</code> (<code>&lt;malloc.h&gt;</code>)</td></tr>
-<tr><td>VLA</td><td>C99 standard, C11 optional</td><td>not standard in MSVC</td></tr>
-<tr><td>Growth direction</td><td>down on x86/ARM Linux/macOS; up on historic PA-RISC</td><td>down (all supported Windows ABIs)</td></tr>
+<tr>
+<td>Main stack default</td>
+<td><code>RLIMIT_STACK</code> soft 8 MiB (Linux); argv/environ on initial stack</td>
+<td>linker <code>/STACK</code> reserve (1 MiB default), committed on demand</td>
+</tr>
+<tr>
+<td>Thread stack default</td>
+<td>glibc: follows <code>RLIMIT_STACK</code>; macOS secondary: 512 KiB</td>
+<td><code>CreateThread</code> default 1 MiB unless specified</td>
+</tr>
+<tr>
+<td>Overflow signal</td>
+<td><code>SIGSEGV</code> at guard page (probed with <code>-fstack-clash-protection</code>)</td>
+<td><code>STATUS_STACK_OVERFLOW</code> exception; <code>_resetstkoflw</code> recovery</td>
+</tr>
+<tr>
+<td><code>alloca</code> spelling</td>
+<td><code>alloca</code> (<code>&lt;alloca.h&gt;</code>; builtin)</td>
+<td><code>_alloca</code> (<code>&lt;malloc.h&gt;</code>)</td>
+</tr>
+<tr>
+<td>VLA</td>
+<td>C99 standard, C11 optional</td>
+<td>not standard in MSVC</td>
+</tr>
+<tr>
+<td>Growth direction</td>
+<td>down on x86/ARM Linux/macOS; up on historic PA-RISC</td>
+<td>down (all supported Windows ABIs)</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Eight behaviours across Acts A–E (C and D each split in two): a heap block allocated inside a helper is stamped and verified by its caller after the helper’s frame died; a static counter returns 1, 2, 3 across calls; recursive frames prove pairwise distinct from their caller’s frame; nested <code>alloca</code> addresses move strictly monotonically (downward on this platform, reported as a flag — the <em>monotonicity</em> is the portable assertion, the direction is ABI); an <code>alloca</code> buffer sums exactly inside its frame and is distinct from a live heap block; a 300-byte VLA sums exactly in scope; an 8 KiB local works across its span; <code>RLIMIT_STACK</code> reads back positive. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output plain, sanitised, and on rerun.</p>
+</table></div>
+<h2 id="verified-experiment">Verified experiment</h2>
+<p>Eight behaviours across Acts A–E (C and D each split in two): a heap block allocated inside a helper is stamped and verified by its caller after the helper's frame died; a static counter returns 1, 2, 3 across calls; recursive frames prove pairwise distinct from their caller's frame; nested <code>alloca</code> addresses move strictly monotonically (downward on this platform, reported as a flag — the <em>monotonicity</em> is the portable assertion, the direction is ABI); an <code>alloca</code> buffer sums exactly inside its frame and is distinct from a live heap block; a 300-byte VLA sums exactly in scope; an 8 KiB local works across its span; <code>RLIMIT_STACK</code> reads back positive. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output plain, sanitised, and on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 3.2: stack vs heap miniature.
@@ -317,14 +457,14 @@ for (i = 0; i &lt; 128; i++) p[i] = (unsigned char)i;
 #include &lt;alloca.h&gt;
 #include &lt;sys/resource.h&gt;
 
-#define VERSION "part3.2 miniature v1"
+#define VERSION &quot;part3.2 miniature v1&quot;
 
 static int g_checks, g_failed;
 static void report(const char *name, int ok)
 {
     g_checks++;
-    if (ok) printf("[x] %s\n", name);
-    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+    if (ok) printf(&quot;[x] %s\n&quot;, name);
+    else { printf(&quot;[ ] %s FAILED\n&quot;, name); g_failed++; }
 }
 
 /* A: allocate on the heap, escape the frame, still be valid after. */
@@ -418,59 +558,59 @@ int main(void)
     struct rlimit rl;
     int i, heap_ok, static_ok, mono, grows_down;
 
-    printf("part3.2 %s\n", VERSION);
+    printf(&quot;part3.2 %s\n&quot;, VERSION);
     fflush(stdout);
-    report("version-string", 1);
+    report(&quot;version-string&quot;, 1);
 
     /* A */
     survivor = heap_survivor();
-    if (survivor == NULL) { printf("[ ] heap-survivor FAILED\n"); return 1; }
+    if (survivor == NULL) { printf(&quot;[ ] heap-survivor FAILED\n&quot;); return 1; }
     heap_ok = 1;
     for (i = 0; i &lt; 32; i++)
         if (survivor[i] != (unsigned char)(i * 3 + 1)) heap_ok = 0;
-    printf("heap-survives-return=%d\n", heap_ok);
-    report("heap-block-outlives-allocating-frame", heap_ok);
+    printf(&quot;heap-survives-return=%d\n&quot;, heap_ok);
+    report(&quot;heap-block-outlives-allocating-frame&quot;, heap_ok);
     free(survivor);
 
     /* B */
     static_ok = (static_counter() == 1 &amp;&amp; static_counter() == 2 &amp;&amp;
                  static_counter() == 3);
-    printf("static-retains=%d\n", static_ok);
-    report("static-local-retains-value-across-calls", static_ok);
+    printf(&quot;static-retains=%d\n&quot;, static_ok);
+    report(&quot;static-local-retains-value-across-calls&quot;, static_ok);
 
     /* C1 */
     g_frames_distinct = 1;
     rec_frames(0, (uintptr_t)0);
-    printf("frames-distinct=%d\n", g_frames_distinct);
-    report("recursive-frames-are-distinct-objects", g_frames_distinct);
+    printf(&quot;frames-distinct=%d\n&quot;, g_frames_distinct);
+    report(&quot;recursive-frames-are-distinct-objects&quot;, g_frames_distinct);
 
     /* C2 */
     g_seen = 0; g_down_ok = 1; g_up_ok = 1; g_prev = 0;
     rec_alloca(0);
     mono = (g_down_ok || g_up_ok);
     grows_down = (g_down_ok &amp;&amp; !g_up_ok);
-    printf("stack-monotonic=%d\n", mono);
-    printf("stack-grows-down=%d\n", grows_down);
-    report("alloca-addresses-move-monotonically", mono);
+    printf(&quot;stack-monotonic=%d\n&quot;, mono);
+    printf(&quot;stack-grows-down=%d\n&quot;, grows_down);
+    report(&quot;alloca-addresses-move-monotonically&quot;, mono);
 
     /* D1 + stack/heap distinctness (numeric, never printed) */
     heapmark = (unsigned char *)malloc(16);
-    if (heapmark == NULL) { printf("[ ] heapmark FAILED\n"); return 1; }
+    if (heapmark == NULL) { printf(&quot;[ ] heapmark FAILED\n&quot;); return 1; }
     memset(localmark, 0, sizeof localmark);
     {
         long s = alloca_sum(&amp;alloca_addr);
         long expect = 0;
         int j;
         for (j = 0; j &lt; 128; j++) expect += (unsigned char)j;
-        printf("alloca-sum-ok=%d\n", s == expect);
-        printf("alloca-distinct-from-heap=%d\n",
+        printf(&quot;alloca-sum-ok=%d\n&quot;, s == expect);
+        printf(&quot;alloca-distinct-from-heap=%d\n&quot;,
                alloca_addr != (uintptr_t)heapmark);
-        report("alloca-usable-in-scope-not-heap",
+        report(&quot;alloca-usable-in-scope-not-heap&quot;,
                s == expect &amp;&amp; alloca_addr != (uintptr_t)heapmark);
     }
-    printf("stack-distinct-from-heap=%d\n",
+    printf(&quot;stack-distinct-from-heap=%d\n&quot;,
            (uintptr_t)localmark != (uintptr_t)heapmark);
-    report("stack-and-heap-objects-are-distinct",
+    report(&quot;stack-and-heap-objects-are-distinct&quot;,
            (uintptr_t)localmark != (uintptr_t)heapmark);
     free(heapmark);
 
@@ -480,25 +620,25 @@ int main(void)
         long expect = 0;
         size_t j;
         for (j = 0; j &lt; 300; j++) expect += (unsigned char)(j &amp; 0xFF);
-        printf("vla-sum-ok=%d\n", s == expect);
-        report("vla-usable-in-block-scope", s == expect);
+        printf(&quot;vla-sum-ok=%d\n&quot;, s == expect);
+        report(&quot;vla-usable-in-block-scope&quot;, s == expect);
     }
 
     /* E */
     {
         int ll = large_local_ok();
-        printf("large-local-ok=%d\n", ll);
-        report("multi-page-local-buffer-usable", ll);
+        printf(&quot;large-local-ok=%d\n&quot;, ll);
+        report(&quot;multi-page-local-buffer-usable&quot;, ll);
     }
     if (getrlimit(RLIMIT_STACK, &amp;rl) == 0) {
-        printf("stack-limit-positive=%d\n", rl.rlim_cur &gt; 0);
-        report("rlimit-stack-is-positive", rl.rlim_cur &gt; 0);
+        printf(&quot;stack-limit-positive=%d\n&quot;, rl.rlim_cur &gt; 0);
+        report(&quot;rlimit-stack-is-positive&quot;, rl.rlim_cur &gt; 0);
     } else {
-        printf("stack-limit-query-failed-tolerated=%d\n", 1);
-        report("rlimit-stack-query-tolerated", 1);
+        printf(&quot;stack-limit-query-failed-tolerated=%d\n&quot;, 1);
+        report(&quot;rlimit-stack-query-tolerated&quot;, 1);
     }
 
-    printf("part3.2 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part3.2 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
 </code></pre>
@@ -529,134 +669,110 @@ part3.2 checks=10 failed=0
 </code></pre>
 <ul>
 <li><code>heap-survives-return=1</code>: bytes stamped inside <code>heap_survivor()</code> read back correctly in <code>main</code> — heap lifetime is <code>malloc</code>→<code>free</code>, indifferent to returns.</li>
-<li><code>static-retains=1</code>: <code>++n</code> across three calls yields exactly 1, 2, 3; the counter’s lifetime is the process’s.</li>
+<li><code>static-retains=1</code>: <code>++n</code> across three calls yields exactly 1, 2, 3; the counter's lifetime is the process's.</li>
 <li><code>frames-distinct=1</code>, <code>stack-monotonic=1</code>, <code>stack-grows-down=1</code>: twelve nested frames never alias their caller, and <code>alloca</code> addresses descend strictly — the stack growing by whole frames, measured without printing any address.</li>
 <li><code>alloca-sum-ok=1</code>, <code>vla-sum-ok=1</code>, <code>large-local-ok=1</code>: automatic storage is fully usable <em>in scope</em>, at sizes from 128 B to 8 KiB, and dies exactly where the contract says (this behaviour is verified, the pointers deliberately not retained across any return).</li>
-<li><code>stack-limit-positive=1</code>: there is a finite, queryable budget — the number §2’s depth arithmetic divides by.</li>
+<li><code>stack-limit-positive=1</code>: there is a finite, queryable budget — the number §2's depth arithmetic divides by.</li>
 </ul>
-<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
-<p>Act A: <code>heap_survivor</code> <code>malloc</code>s 32 B, stamps <code>1,4,7,…,94</code>, returns; caller re-derives the same sequence and matches all 32 bytes, then <code>free</code>s. Act B: <code>static_counter</code> returns 1, 2, 3 from one persistent cell. Act C: <code>rec_frames(0…12)</code> — each frame’s 24-byte array address differs from its caller’s; <code>rec_alloca(0…10)</code> — each 48-byte <code>alloca</code> pointer is strictly below its caller’s on this ABI, monotonically. Act D: <code>alloca_sum</code> stamps 0…127, sums to the arithmetic-series total, exports only the sum and the address-as-integer; caller compares the sum to its own recomputation and the address to a live heap block (distinct). <code>vla_sum(300)</code> likewise against its recomputed total. Act E: <code>large_local_ok</code> strides an 8192-byte array (every 1024th byte plus the last), all probes match; <code>getrlimit(RLIMIT_STACK)</code> reads a positive soft limit. <code>checks=10 failed=0</code>.</p>
-<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<h2 id="hand-trace">Hand-trace</h2>
+<p>Act A: <code>heap_survivor</code> <code>malloc</code>s 32 B, stamps <code>1,4,7,…,94</code>, returns; caller re-derives the same sequence and matches all 32 bytes, then <code>free</code>s. Act B: <code>static_counter</code> returns 1, 2, 3 from one persistent cell. Act C: <code>rec_frames(0…12)</code> — each frame's 24-byte array address differs from its caller's; <code>rec_alloca(0…10)</code> — each 48-byte <code>alloca</code> pointer is strictly below its caller's on this ABI, monotonically. Act D: <code>alloca_sum</code> stamps 0…127, sums to the arithmetic-series total, exports only the sum and the address-as-integer; caller compares the sum to its own recomputation and the address to a live heap block (distinct). <code>vla_sum(300)</code> likewise against its recomputed total. Act E: <code>large_local_ok</code> strides an 8192-byte array (every 1024th byte plus the last), all probes match; <code>getrlimit(RLIMIT_STACK)</code> reads a positive soft limit. <code>checks=10 failed=0</code>.</p>
+<h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li><strong>Return the local.</strong> In a throwaway build, make the helper <code>return buf;</code> where <code>buf</code> is a local array, then write through the result — with <code>-Wreturn-local-addr</code> (in <code>-Wall</code>) the compiler already protests; under ASan with <code>detect_stack_use_after_return=1</code> the read reports <code>stack-use-after-return</code>. The plain build will cheerfully “work” — that is the bug’s disguise, and §1’s table is its unmasking.</li>
+<li><strong>Return the local.</strong> In a throwaway build, make the helper <code>return buf;</code> where <code>buf</code> is a local array, then write through the result — with <code>-Wreturn-local-addr</code> (in <code>-Wall</code>) the compiler already protests; under ASan with <code>detect_stack_use_after_return=1</code> the read reports <code>stack-use-after-return</code>. The plain build will cheerfully "work" — that is the bug's disguise, and §1's table is its unmasking.</li>
 <li><strong>Depth budget.</strong> Grow the recursion in <code>rec_frames</code> by ×1000 steps while adding a 1 KiB buffer per frame, watch plain <code>SIGSEGV</code> arrive, then compute <code>8 MiB / 1 KiB</code> and compare with the depth you measured (frame overhead makes the real number smaller — <code>-fstack-usage</code> tells you by how much).</li>
 <li><strong><code>alloca</code> in a loop.</strong> Loop 20,000 times <code>alloca(4096)</code> accumulating a checksum: the process dies although no single allocation exceeds a page. Rewrite with one buffer reused outside the loop (or heap) and watch it pass — the §4 freeing rule, felt.</li>
 <li><strong>Clamp or crash.</strong> Feed <code>vla_sum</code> a wire-supplied length (read from argv in your variant) of 64 MiB: immediate overflow on a default stack. Add the clamp (<code>n &gt; 64 KiB → heap path</code>) 3.1 taught you and rerun.</li>
 </ol>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li><strong>Returning a pointer to an automatic object</strong> — <code>&amp;local</code>, array decay, <code>alloca</code>, VLA: all dead at return, all UB to touch afterwards (lab 1). Return heap, static, or caller-supplied storage instead.</li>
-<li><strong>Reading uninitialised automatics</strong> — indeterminate values, not zeroes; only static/thread-local storage is zero-initialised (§1). <code>calloc</code> (3.1) is the heap’s zeroing answer.</li>
+<li><strong>Reading uninitialised automatics</strong> — indeterminate values, not zeroes; only static/thread-local storage is zero-initialised (§1). <code>calloc</code> (3.1) is the heap's zeroing answer.</li>
 <li><strong>Trusting recursion depth to input</strong> — depth is a resource multiplied by frame size; budget it (§2) or iterate.</li>
 <li><strong><code>alloca</code> size from untrusted input, or in a loop</strong> — no failure channel, frees only at function return (§4).</li>
 <li><strong>Assuming a default thread stack size</strong> — 8 MiB on Linux vs 512 KiB macOS secondary threads (§3); set it explicitly per Part 4.</li>
-<li><strong>Raising <code>RLIMIT_STACK</code> as a “fix”</strong> — it postpones the guard-page fault; frames still multiply. Diagnose with <code>-fstack-usage</code>, then shrink or relocate storage.</li>
+<li><strong>Raising <code>RLIMIT_STACK</code> as a "fix"</strong> — it postpones the guard-page fault; frames still multiply. Diagnose with <code>-fstack-usage</code>, then shrink or relocate storage.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<h2 id="production-notes">Production notes</h2>
 <p>ForgeServe (Part 6) parses untrusted input in a thread pool: every parser there gets a frame budget (worst-case frame from <code>-fstack-usage</code>, depth cap from the wire format), a clamped automatic scratch size with heap fallback, and a thread stack sized from that budget — never the OS default.</p>
-<p>TailForge’s arena allocator (Part 11) is, at heart, the manual simulation of this lesson’s stack bargain on heap storage: bump allocation, wholesale unwind, no per-object free — which is why understanding <em>when</em> stack storage dies is prerequisite to building its replacement.</p>
-<p>When a crash report shows a guard-page <code>SIGSEGV</code>, 3.6 turns §2’s arithmetic into a post-mortem.</p>
-<h2 id="production-readiness-checklist--frame-budgets-depth-caps-and-stack-sizing"><a class="header" href="#production-readiness-checklist--frame-budgets-depth-caps-and-stack-sizing">Production readiness checklist — frame budgets, depth caps, and stack sizing</a></h2>
+<p>TailForge's arena allocator (Part 11) is, at heart, the manual simulation of this lesson's stack bargain on heap storage: bump allocation, wholesale unwind, no per-object free — which is why understanding <em>when</em> stack storage dies is prerequisite to building its replacement.</p>
+<p>When a crash report shows a guard-page <code>SIGSEGV</code>, 3.6 turns §2's arithmetic into a post-mortem.</p>
+<h2 id="production-readiness-checklist-frame-budgets-depth-caps-and-stack-sizing">Production readiness checklist — frame budgets, depth caps, and stack sizing</h2>
 <p>The notes above set the ForgeServe parser policy; this is the gate that proves a new parser or
 thread actually obeys it, instead of inheriting whatever stack the OS defaults to.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Frame budget on record</td><td><code>-fstack-usage</code> output archived per release build; worst frame(s) named</td><td>Worst-case frame × maximum depth fits the configured thread stack with headroom stated in bytes</td></tr>
-<tr><td>Recursion depth is capped input</td><td>Depth counter test at and beyond the cap (lab 2 shape), cap derived from the format, not from the wire</td><td>Cap trip is a clean, logged error with a span/depth value; <code>SIGSEGV</code> never reachable from input depth</td></tr>
-<tr><td>VLA/<code>alloca</code> size clamp</td><td>Lab-4 replay: a 64 MiB wire-supplied length against the clamp</td><td>Oversize falls back to heap (or is refused) by policy; no automatic allocation sized directly by untrusted input</td></tr>
-<tr><td>No <code>alloca</code> in a loop, none returned</td><td>Grep/audit for <code>alloca</code> in loops and for returned automatic addresses; ASan build with <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> (lab 1 shape)</td><td>Zero loop-<code>alloca</code> sites; the returned-local variant is caught in the throwaway build and absent in shipped code</td></tr>
-<tr><td>Thread stacks sized explicitly</td><td><code>pthread_attr_setstacksize</code> (result checked) at every spawn site that needs non-default depth</td><td>No thread relies on the OS default (Linux vs macOS secondary-thread defaults differ — §3); a failed size-set is a spawn failure, not a silent default</td></tr>
-<tr><td>Uninitialised-automatic audit</td><td>ASan/UBSan clean run plus lab-1-style review of scratch buffers</td><td>No read of an automatic object before a write on every path; zero-initialisation is never assumed</td></tr>
+<tr>
+<td>Frame budget on record</td>
+<td><code>-fstack-usage</code> output archived per release build; worst frame(s) named</td>
+<td>Worst-case frame × maximum depth fits the configured thread stack with headroom stated in bytes</td>
+</tr>
+<tr>
+<td>Recursion depth is capped input</td>
+<td>Depth counter test at and beyond the cap (lab 2 shape), cap derived from the format, not from the wire</td>
+<td>Cap trip is a clean, logged error with a span/depth value; <code>SIGSEGV</code> never reachable from input depth</td>
+</tr>
+<tr>
+<td>VLA/<code>alloca</code> size clamp</td>
+<td>Lab-4 replay: a 64 MiB wire-supplied length against the clamp</td>
+<td>Oversize falls back to heap (or is refused) by policy; no automatic allocation sized directly by untrusted input</td>
+</tr>
+<tr>
+<td>No <code>alloca</code> in a loop, none returned</td>
+<td>Grep/audit for <code>alloca</code> in loops and for returned automatic addresses; ASan build with <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> (lab 1 shape)</td>
+<td>Zero loop-<code>alloca</code> sites; the returned-local variant is caught in the throwaway build and absent in shipped code</td>
+</tr>
+<tr>
+<td>Thread stacks sized explicitly</td>
+<td><code>pthread_attr_setstacksize</code> (result checked) at every spawn site that needs non-default depth</td>
+<td>No thread relies on the OS default (Linux vs macOS secondary-thread defaults differ — §3); a failed size-set is a spawn failure, not a silent default</td>
+</tr>
+<tr>
+<td>Uninitialised-automatic audit</td>
+<td>ASan/UBSan clean run plus lab-1-style review of scratch buffers</td>
+<td>No read of an automatic object before a write on every path; zero-initialisation is never assumed</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Observability points.</strong> Count: depth-cap refusals (with attempted depth), <code>alloca</code>/VLA
 clamp-to-heap fallbacks, spawn failures from stack-size setting, and guard-page faults (<code>SIGSEGV</code>
 with stack-growth signature, §3). Record observed maximum depth and estimated worst-case stack bytes
 per thread role. Dashboard: cap-trip rate is a fuzzing/abuse signal — alert on slope, and on any
 guard fault in production.</p>
-<p><strong>Failure drills.</strong></p>
-<ol>
-<li><em>Depth bomb (lab 2, throwaway):</em> grow recursion ×1000 with a 1 KiB buffer per frame under a
-timeout. Expected shipped behaviour: the cap trips long before the guard; the throwaway shows the
-raw fault the cap exists to prevent. Fail: shipped code faults first.</li>
-<li><em>Clamp or crash (lab 4):</em> feed the 64 MiB length. Expected: heap fallback or refusal, process
-healthy. Fail: overflow fault.</li>
-<li><em><code>alloca</code> in a loop (lab 3):</em> 20,000 iterations reproduced in the throwaway build, then the
-shipped rewrite (one reused buffer outside the loop). Expected: shipped version completes within
-budget. Fail: stack growth per iteration in shipped code.</li>
-</ol>
+<p><strong>Failure drills.</strong>
+1. <em>Depth bomb (lab 2, throwaway):</em> grow recursion ×1000 with a 1 KiB buffer per frame under a
+   timeout. Expected shipped behaviour: the cap trips long before the guard; the throwaway shows the
+   raw fault the cap exists to prevent. Fail: shipped code faults first.
+2. <em>Clamp or crash (lab 4):</em> feed the 64 MiB length. Expected: heap fallback or refusal, process
+   healthy. Fail: overflow fault.
+3. <em><code>alloca</code> in a loop (lab 3):</em> 20,000 iterations reproduced in the throwaway build, then the
+   shipped rewrite (one reused buffer outside the loop). Expected: shipped version completes within
+   budget. Fail: stack growth per iteration in shipped code.</p>
 <p><strong>Rollback / containment.</strong> Raising <code>RLIMIT_STACK</code> or a thread stack size is <em>containment</em>, not a
 fix: it postpones the guard fault while frames still multiply (see Pitfalls) — record it as such with
 the depth cap retained. Roll back by restoring the previous cap/clamp values (configuration, no
 format change: nothing here persists). Never vary stack sizes per thread without documenting which
-role’s budget each size came from.</p>
-<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
-<p>Before moving on, you should be able to: (1) recite the four storage durations, their birth/death events, and their initialisation; (2) explain why a returned <code>&amp;local</code> can “work” in a plain build and still be a bug; (3) compute a maximum safe recursion depth from a frame size and a stack limit; (4) state when <code>alloca</code>/VLA free their storage and why size clamping is mandatory; (5) name the Windows stack twin (<code>/STACK</code>, <code>_chkstk</code>, <code>_alloca</code>, <code>STATUS_STACK_OVERFLOW</code>) and the macOS-vs-Linux thread-stack default trap. If (3) is fuzzy, lab 2 is mandatory.</p>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+role's budget each size came from.</p>
+<h2 id="checkpoint">Checkpoint</h2>
+<p>Before moving on, you should be able to: (1) recite the four storage durations, their birth/death events, and their initialisation; (2) explain why a returned <code>&amp;local</code> can "work" in a plain build and still be a bug; (3) compute a maximum safe recursion depth from a frame size and a stack limit; (4) state when <code>alloca</code>/VLA free their storage and why size clamping is mandatory; (5) name the Windows stack twin (<code>/STACK</code>, <code>_chkstk</code>, <code>_alloca</code>, <code>STATUS_STACK_OVERFLOW</code>) and the macOS-vs-Linux thread-stack default trap. If (3) is fuzzy, lab 2 is mandatory.</p>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 3.2: Stack vs heap — four lifetimes, frame budgets, guard pages, and when automatic storage must give way to the heap.</li>
+<li class="task"><input type="checkbox" disabled> 3.2: Stack vs heap — four lifetimes, frame budgets, guard pages, and when automatic storage must give way to the heap.</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="84-memory-malloc-family.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="86-virtual-memory.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="84-memory-malloc-family.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="86-virtual-memory.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="84-memory-malloc-family.html"><span class="pn-label">← Previous</span>3.1 malloc Family</a>
+<a class="next" href="86-virtual-memory.html"><span class="pn-label">Next →</span>3.3 Virtual Memory</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

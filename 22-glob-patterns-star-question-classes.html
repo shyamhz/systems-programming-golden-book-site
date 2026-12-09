@@ -1,253 +1,379 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--176-glob-patterns---character-classes--safe-matching-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--176-glob-patterns---character-classes--safe-matching-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<div class="journey-trail">🗺️ Part 17 · Lesson 17.6 · Stop 129 of 169 · <a href="21-rolling-hash-and-multi-pattern-matching.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:76%"></span></div>
-
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html" class="active">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 17</p>
+<h1>Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching (C99 · Linux/macOS/BSD/Windows)</h1>
 <p><strong>Prerequisites:</strong> 17.2 slices &amp; cursors · 17.4 substring search · 0.4 arrays &amp; strings.</p>
-<p><strong>New words in this lesson</strong> — <em>glob</em> (a pattern with wildcards, named after the Unix shell’s filename expansion) · <em>wildcard</em> (a symbol that matches many possible bytes) · <em>character class</em> (a <code>[...]</code> set meaning ‘one byte from this set’) · <em>escape</em> (a backslash that makes the next symbol literal) · <em>backtracking</em> (trying a choice, and retrying with the next choice when it fails) · <em>star-collapse</em> (treating <code>**</code> as one <code>*</code> — see §5 for when tools disagree).</p>
-<p><strong>Bridge:</strong> 17.4–17.5 matched exact needles. Real questions are families: ‘every <code>.log</code> file’, ‘names like <code>test_???.c</code>’. TailForge’s watch list is exactly such a family (<code>*.log</code>, <code>src/*.c</code>). Glob patterns are pattern matching’s simplest dialect — four symbols, no memory, and a matcher you can write correctly in one sitting.</p>
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
+<p><strong>New words in this lesson</strong> — <em>glob</em> (a pattern with wildcards, named after the Unix shell's filename expansion) · <em>wildcard</em> (a symbol that matches many possible bytes) · <em>character class</em> (a <code>[...]</code> set meaning 'one byte from this set') · <em>escape</em> (a backslash that makes the next symbol literal) · <em>backtracking</em> (trying a choice, and retrying with the next choice when it fails) · <em>star-collapse</em> (treating <code>**</code> as one <code>*</code> — see §5 for when tools disagree).</p>
+<p><strong>Bridge:</strong> 17.4–17.5 matched exact needles. Real questions are families: 'every <code>.log</code> file', 'names like <code>test_???.c</code>'. TailForge's watch list is exactly such a family (<code>*.log</code>, <code>src/*.c</code>). Glob patterns are pattern matching's simplest dialect — four symbols, no memory, and a matcher you can write correctly in one sitting.</p>
+<h2 id="essence">Essence</h2>
 <p><strong>1-line essence:</strong> <code>*</code> matches any run (even empty), <code>?</code> matches exactly one byte, <code>[...]</code> matches one byte from a set, and a backslash makes any symbol literal.</p>
-<h2 id="1-the-four-symbols"><a class="header" href="#1-the-four-symbols">1. The four symbols</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="1-the-four-symbols">1. The four symbols</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Symbol</th><th>Meaning</th><th>Examples</th></tr>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+<th>Examples</th>
+</tr>
 </thead>
 <tbody>
-<tr><td><code>*</code></td><td>any byte sequence, <strong>including empty</strong></td><td><code>*.c</code> matches <code>main.c</code>, <code>.c</code>, <code>a.b.c</code></td></tr>
-<tr><td><code>?</code></td><td><strong>exactly one</strong> byte (any byte)</td><td><code>a?c</code> matches <code>abc</code>, not <code>ac</code> or <code>abbc</code></td></tr>
-<tr><td><code>[...]</code></td><td>exactly one byte from the set/range inside</td><td><code>[abc]x</code> matches <code>ax</code>, <code>bx</code>, <code>cx</code></td></tr>
-<tr><td><code>\x</code></td><td>literal <code>x</code>, whatever <code>x</code> means</td><td><code>\*</code> matches a real <code>*</code></td></tr>
+<tr>
+<td><code>*</code></td>
+<td>any byte sequence, <strong>including empty</strong></td>
+<td><code>*.c</code> matches <code>main.c</code>, <code>.c</code>, <code>a.b.c</code></td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td><strong>exactly one</strong> byte (any byte)</td>
+<td><code>a?c</code> matches <code>abc</code>, not <code>ac</code> or <code>abbc</code></td>
+</tr>
+<tr>
+<td><code>[...]</code></td>
+<td>exactly one byte from the set/range inside</td>
+<td><code>[abc]x</code> matches <code>ax</code>, <code>bx</code>, <code>cx</code></td>
+</tr>
+<tr>
+<td><code>\x</code></td>
+<td>literal <code>x</code>, whatever <code>x</code> means</td>
+<td><code>\*</code> matches a real <code>*</code></td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Everything else matches itself. That is the whole language — which is precisely its power: a glob can be validated, explained, and matched in linear-ish time, unlike the regex dialects of 17.7–17.8.</p>
 <p><strong>Empty-string truths to memorize:</strong> <code>*</code> matches <code>""</code>; <code>?</code> does not; the empty pattern matches only <code>""</code>; <code>a*</code> matches <code>"a"</code>. Half of all glob bugs are these four facts forgotten.</p>
-<h2 id="2-character-classes-one-byte-a-set-of-choices"><a class="header" href="#2-character-classes-one-byte-a-set-of-choices">2. Character classes: one byte, a set of choices</a></h2>
+<h2 id="2-character-classes-one-byte-a-set-of-choices">2. Character classes: one byte, a set of choices</h2>
 <ul>
 <li><code>[abc]</code> — one byte that is <code>a</code>, <code>b</code>, or <code>c</code>.</li>
 <li><code>[a-z]</code> — a <strong>range</strong>: one byte whose value lies between <code>a</code> and <code>z</code> (byte order — ASCII thinking, §5).</li>
-<li><code>[!abc]</code> / <code>[^abc]</code> — <strong>negation</strong>: one byte NOT in the set. POSIX <code>fnmatch</code> uses <code>!</code>; <code>^</code> is a widespread extension, but POSIX declares the effect of <code>[^...]</code> <em>undefined</em> (the regex <code>^</code> negation does not transfer to glob) — portability there is weaker than “extension” suggests. Our matcher accepts both — pick one dialect and document it.</li>
+<li><code>[!abc]</code> / <code>[^abc]</code> — <strong>negation</strong>: one byte NOT in the set. POSIX <code>fnmatch</code> uses <code>!</code>; <code>^</code> is a widespread extension, but POSIX declares the effect of <code>[^...]</code> <em>undefined</em> (the regex <code>^</code> negation does not transfer to glob) — portability there is weaker than "extension" suggests. Our matcher accepts both — pick one dialect and document it.</li>
 <li><code>[]a]</code> — a <code>]</code> in first position is a literal member, not the end. <code>[-a]</code> and <code>[a-]</code> — a <code>-</code> at either end is literal, not a range.</li>
 <li><code>[\]]</code> — backslash escapes inside a class too, in dialects that support it (ours does).</li>
 </ul>
-<p>An <strong>unterminated</strong> class (<code>[a-c</code> with no <code>]</code>) is the classic trap: POSIX leaves it implementation-defined. Our rule, stated once and tested: the <code>[</code> becomes a literal byte. Silent divergence between tools is how ‘works on my machine’ is born — §5.</p>
-<h2 id="3-the-matching-algorithm-remember-the-last-star"><a class="header" href="#3-the-matching-algorithm-remember-the-last-star">3. The matching algorithm: remember the last star</a></h2>
-<p>A <code>*</code> is a choice: ‘consume 0 bytes — or 1 — or 2 …’. Naively trying every choice explodes (§4). The professional trick is to remember <strong>only the most recent star</strong> and its text position. Two pointers walk pattern and text; on mismatch, if a star is remembered, let that star swallow one more byte and retry just after it. If no star is remembered, the match is dead.</p>
+<p>An <strong>unterminated</strong> class (<code>[a-c</code> with no <code>]</code>) is the classic trap: POSIX leaves it implementation-defined. Our rule, stated once and tested: the <code>[</code> becomes a literal byte. Silent divergence between tools is how 'works on my machine' is born — §5.</p>
+<h2 id="3-the-matching-algorithm-remember-the-last-star">3. The matching algorithm: remember the last star</h2>
+<p>A <code>*</code> is a choice: 'consume 0 bytes — or 1 — or 2 …'. Naively trying every choice explodes (§4). The professional trick is to remember <strong>only the most recent star</strong> and its text position. Two pointers walk pattern and text; on mismatch, if a star is remembered, let that star swallow one more byte and retry just after it. If no star is remembered, the match is dead.</p>
 <p><strong>Hand-trace</strong> pattern <code>*.c</code> vs text <code>main.c</code> (star_p = pattern index of last <code>*</code>, star_s = first text byte it still covers):</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Step</th><th>What happens</th><th>pi</th><th>si</th><th>star</th></tr>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>pi</th>
+<th>si</th>
+<th>star</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>1</td><td><code>*</code> seen: remember it, move on</td><td>1</td><td>0</td><td>p0/s0</td></tr>
-<tr><td>2</td><td><code>.</code> vs <code>m</code> mismatch → star swallows <code>m</code>, retry</td><td>1</td><td>1</td><td>p0/s1</td></tr>
-<tr><td>3</td><td><code>.</code> vs <code>a</code> mismatch → swallow <code>a</code></td><td>1</td><td>2</td><td>p0/s2</td></tr>
-<tr><td>4</td><td><code>.</code> vs <code>i</code> mismatch → swallow <code>i</code></td><td>1</td><td>3</td><td>p0/s3</td></tr>
-<tr><td>5</td><td><code>.</code> vs <code>n</code> mismatch → swallow <code>n</code></td><td>1</td><td>4</td><td>p0/s4</td></tr>
-<tr><td>6</td><td><code>.</code> matches <code>.</code>, then <code>c</code> matches <code>c</code></td><td>3</td><td>6</td><td>—</td></tr>
-<tr><td>7</td><td>text exhausted, pattern exhausted → <strong>MATCH</strong></td><td></td><td></td><td></td></tr>
+<tr>
+<td>1</td>
+<td><code>*</code> seen: remember it, move on</td>
+<td>1</td>
+<td>0</td>
+<td>p0/s0</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>.</code> vs <code>m</code> mismatch → star swallows <code>m</code>, retry</td>
+<td>1</td>
+<td>1</td>
+<td>p0/s1</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>.</code> vs <code>a</code> mismatch → swallow <code>a</code></td>
+<td>1</td>
+<td>2</td>
+<td>p0/s2</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>.</code> vs <code>i</code> mismatch → swallow <code>i</code></td>
+<td>1</td>
+<td>3</td>
+<td>p0/s3</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>.</code> vs <code>n</code> mismatch → swallow <code>n</code></td>
+<td>1</td>
+<td>4</td>
+<td>p0/s4</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>.</code> matches <code>.</code>, then <code>c</code> matches <code>c</code></td>
+<td>3</td>
+<td>6</td>
+<td>—</td>
+</tr>
+<tr>
+<td>7</td>
+<td>text exhausted, pattern exhausted → <strong>MATCH</strong></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Second trace</strong> <code>a*b*c</code> vs <code>axbyc</code>: <code>a</code> matches; <code>*</code> remembered (p1/s1); <code>b</code> vs <code>x</code> mismatch → swallow <code>x</code> (s2); <code>b</code> matches (p2/s3); <code>*</code> remembered again (p3/s3, overwriting); <code>c</code> vs <code>y</code> mismatch → swallow <code>y</code> (s4); <code>c</code> matches → <strong>MATCH</strong>. Note the rule: only the <em>latest</em> star is remembered, because any bytes an earlier star could still claim can be re-claimed from here. That one sentence is the whole algorithm.</p>
 <p>Trailing stars match empty, so after the text ends we simply skip any remaining <code>*</code>s and check the pattern is exhausted. Consecutive stars need no special case — each re-remembers itself and works. (Tools that give <code>**</code> a special meaning are a different dialect — §5.)</p>
-<h2 id="4-the-exponential-trap-and-why-we-do-not-fall-into-it"><a class="header" href="#4-the-exponential-trap-and-why-we-do-not-fall-into-it">4. The exponential trap (and why we do not fall into it)</a></h2>
-<p>Write the matcher recursively — ‘on <code>*</code>, try consuming 0, 1, 2 … bytes and recurse’ — and feed it pattern <code>a*a*a*b</code> against thirty <code>a</code>s. Every star branches, and the branches multiply: the program effectively never finishes. This is not a theoretical curiosity; it is a one-line denial of service against any tool that matches user-supplied patterns (Part 10).</p>
+<h2 id="4-the-exponential-trap-and-why-we-do-not-fall-into-it">4. The exponential trap (and why we do not fall into it)</h2>
+<p>Write the matcher recursively — 'on <code>*</code>, try consuming 0, 1, 2 … bytes and recurse' — and feed it pattern <code>a*a*a*b</code> against thirty <code>a</code>s. Every star branches, and the branches multiply: the program effectively never finishes. This is not a theoretical curiosity; it is a one-line denial of service against any tool that matches user-supplied patterns (Part 10).</p>
 <p>The star-memory loop above cannot explode: each failure either advances the text pointer or kills the match, and <code>star_s</code> only moves forward. Worst case is quadratic in the text length for many-star patterns — boring, predictable, and safe to run on untrusted input. <strong>Rule: wildcards from users + recursive branching = hang. Remember the star instead.</strong></p>
-<h2 id="5-paths-the-separator-question-every-platform-answers-differently"><a class="header" href="#5-paths-the-separator-question-every-platform-answers-differently">5. Paths: the separator question every platform answers differently</a></h2>
+<h2 id="5-paths-the-separator-question-every-platform-answers-differently">5. Paths: the separator question every platform answers differently</h2>
 <p>Our matcher is a <strong>byte</strong> matcher: <code>*</code> crosses <code>/</code> happily. Filename tools usually disagree:</p>
 <ul>
 <li><strong>POSIX <code>fnmatch(3)</code></strong> (not C99 — a POSIX library function; absent on Windows): <code>*</code> and <code>?</code> match <code>/</code> too, <em>unless</em> the <code>FNM_PATHNAME</code> flag is given, which makes both stop at <code>/</code> — and under <code>FNM_PATHNAME</code> a bracket expression containing <code>/</code> (e.g. <code>[/]</code>) does not match <code>/</code> either. Shells expand pathnames component by component, so <code>*</code> never crosses <code>/</code> there.</li>
-<li><strong><code>**</code> (globstar)</strong> in zsh, bash-with-globstar, gitignore, and many build tools means ‘any number of directory levels’. Standard glob knows no such thing: <code>**</code> is just two stars. BuildForge (Part 18) will define its dialect explicitly — you now know why it must.</li>
+<li><strong><code>**</code> (globstar)</strong> in zsh, bash-with-globstar, gitignore, and many build tools means 'any number of directory levels'. Standard glob knows no such thing: <code>**</code> is just two stars. BuildForge (Part 18) will define its dialect explicitly — you now know why it must.</li>
 <li><strong>Windows:</strong> the separator is <code>\</code>, paths are usually case-insensitive, and <code>\</code> is also our escape character — a collision. TailForge/BuildForge rule: normalize separators to <code>/</code> before matching, and compare case per your documented dialect.</li>
 <li><strong>Byte ranges:</strong> <code>[a-z]</code> in <em>our byte matcher</em> assumes ASCII byte order, which is safe on Linux/macOS/BSD/Windows ASCII policy. (<code>fnmatch</code>/shell ranges are a different story: POSIX collating sequences under <code>LC_COLLATE</code> can order ranges by locale, not byte value, outside the C locale.) State which rule your matcher uses in your manual page.</li>
 </ul>
-<p><strong>Production rule:</strong> a matcher is only half the contract — the other half is the one-line dialect statement (‘<code>*</code> does not cross <code>/</code>; case-sensitive; <code>\</code> escapes’). Write it next to the function.</p>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
+<p><strong>Production rule:</strong> a matcher is only half the contract — the other half is the one-line dialect statement ('<code>*</code> does not cross <code>/</code>; case-sensitive; <code>\</code> escapes'). Write it next to the function.</p>
+<h2 id="function-cards">Function cards</h2>
 <p><strong><code>int glob_match(const char *pat, size_t plen, const char *str, size_t slen)</code></strong> (ours, §experiment) — Length-bounded slices in (17.2 style), returns 1 = match, 0 = no match. Sets no <code>errno</code>. No allocation, no globals, no recursion. Thread-safe: yes. Reentrant: yes. Async-signal-safe: yes (pure byte loop). Precondition: valid pointers when lengths are non-zero; NULL with length 0 is tolerated by our loop (never dereferenced).</p>
 <p><strong><code>int class_match(...)</code></strong> (internal helper) — Matches one byte against a <code>[...]</code> class and advances the pattern index past <code>]</code>; returns -2 for an unterminated class so the caller can treat <code>[</code> literally. Same safety ratings as <code>glob_match</code>.</p>
 <p><strong><code>int fnmatch(const char *pattern, const char *string, int flags)</code></strong> (<code>&lt;fnmatch.h&gt;</code>, POSIX — on Linux/macOS/BSD; <strong>not C99, not in Windows</strong>). Returns 0 on match (note: opposite polarity to ours!), <code>FNM_NOMATCH</code> on no-match, or another nonzero value on error. Flags such as <code>FNM_PATHNAME</code> change <code>/</code> handling. Production note: owning a ~95-line matcher (<code>class_match</code> + <code>glob_match</code>) beats depending on a function half your platforms lack — which is why this lesson writes one.</p>
-<h2 id="experiment-a-complete-glob-matcher-c99-every-platform"><a class="header" href="#experiment-a-complete-glob-matcher-c99-every-platform">Experiment: a complete glob matcher (C99, every platform)</a></h2>
+<h2 id="experiment-a-complete-glob-matcher-c99-every-platform">Experiment: a complete glob matcher (C99, every platform)</h2>
 <pre><code class="language-c">#include &lt;stdio.h&gt;
 #include &lt;string.h&gt;
 
@@ -360,33 +486,33 @@ static int failed = 0;
 static void show(const char *pat, const char *str)
 {
     int m = glob_match(pat, strlen(pat), str, strlen(str));
-    printf("%-14s vs %-16s = %d\n", pat, str, m);
+    printf(&quot;%-14s vs %-16s = %d\n&quot;, pat, str, m);
 }
 
 int main(void)
 {
-    show("*.c", "main.c");
-    show("*.h", "main.c");
-    show("a?c", "abc");
-    show("a?c", "ac");
-    show("[a-c]x", "bx");
-    show("[a-c]x", "dx");
-    show("[!a-c]x", "dx");
-    show("*.txt", "report.txt.bak");
-    show("a*b*c", "axbyc");
-    show("*", "");
-    show("a**c", "abc");
-    show("\\*", "*");
-    show("\\*", "x");
-    show("src/*.log", "src/app.log");
-    show("[]a]x", "]x");
-    show("[!]a]x", "bx");
-    CHECK(glob_match("[]a]x", 5, "]x", 2) == 1);
-    CHECK(glob_match("[]a]x", 5, "ax", 2) == 1);
-    CHECK(glob_match("[!]a]x", 6, "bx", 2) == 1);
-    CHECK(glob_match("[!]a]x", 6, "]x", 2) == 0);
-    CHECK(glob_match("*.c", 3, "main.c", 6) == 1);
-    printf("part17.6 checks=%d failed=%d\n", checks, failed);
+    show(&quot;*.c&quot;, &quot;main.c&quot;);
+    show(&quot;*.h&quot;, &quot;main.c&quot;);
+    show(&quot;a?c&quot;, &quot;abc&quot;);
+    show(&quot;a?c&quot;, &quot;ac&quot;);
+    show(&quot;[a-c]x&quot;, &quot;bx&quot;);
+    show(&quot;[a-c]x&quot;, &quot;dx&quot;);
+    show(&quot;[!a-c]x&quot;, &quot;dx&quot;);
+    show(&quot;*.txt&quot;, &quot;report.txt.bak&quot;);
+    show(&quot;a*b*c&quot;, &quot;axbyc&quot;);
+    show(&quot;*&quot;, &quot;&quot;);
+    show(&quot;a**c&quot;, &quot;abc&quot;);
+    show(&quot;\\*&quot;, &quot;*&quot;);
+    show(&quot;\\*&quot;, &quot;x&quot;);
+    show(&quot;src/*.log&quot;, &quot;src/app.log&quot;);
+    show(&quot;[]a]x&quot;, &quot;]x&quot;);
+    show(&quot;[!]a]x&quot;, &quot;bx&quot;);
+    CHECK(glob_match(&quot;[]a]x&quot;, 5, &quot;]x&quot;, 2) == 1);
+    CHECK(glob_match(&quot;[]a]x&quot;, 5, &quot;ax&quot;, 2) == 1);
+    CHECK(glob_match(&quot;[!]a]x&quot;, 6, &quot;bx&quot;, 2) == 1);
+    CHECK(glob_match(&quot;[!]a]x&quot;, 6, &quot;]x&quot;, 2) == 0);
+    CHECK(glob_match(&quot;*.c&quot;, 3, &quot;main.c&quot;, 6) == 1);
+    printf(&quot;part17.6 checks=%d failed=%d\n&quot;, checks, failed);
     return failed ? 1 : 0;
 }
 </code></pre>
@@ -410,210 +536,391 @@ src/*.log      vs src/app.log      = 1
 part17.6 checks=5 failed=0
 </code></pre>
 <p><strong>Break it (predict, then run):</strong> (1) Replace the retry line <code>si = ++star_s;</code> with <code>si = star_s;</code> — <code>*.h</code> vs <code>main.c</code> now loops forever (the star never swallows). Predict the hang, run it with a timeout, Ctrl-C. Forward progress is not a detail; it is the termination proof. (2) Write the textbook recursive matcher from §4 and match <code>a*a*a*b</code> against 30 <code>a</code>s under <code>timeout 2</code> — it will not finish in 2 seconds; ours returns 0 instantly. (3) Call <code>show("[a-c", "[a-c")</code> — the unterminated-class rule makes <code>[</code> literal, so the answer is 1. Change the rule carelessly and this case changes too: that is a deliberate, documented dialect choice.</p>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li><strong>Assuming <code>**</code> crosses directories:</strong> standard glob says no. If your tool promises globstar, that is your own documented extension — implement and test it as one.</li>
 <li><strong>Windows separators:</strong> with <code>\</code> as both escape and path separator, <code>src\*.log</code> is ambiguous. Normalize separators to <code>/</code> first (TailForge and BuildForge both do).</li>
 <li><strong>Case:</strong> <code>*.TXT</code> vs <code>report.txt</code> — byte matchers say no; Windows/macOS-default filesystems often say yes in spirit. Decide, document, test.</li>
 <li><strong><code>?</code> matches <code>/</code> in a byte matcher:</strong> path-aware callers must not hand full paths to a byte matcher and expect component semantics.</li>
-<li><strong>Empty pattern:</strong> matches only the empty string — <code>glob_match("", "x")</code> is 0, a fact that surprises people who ‘just wanted it to match everything’. Use <code>"*"</code> for that.</li>
+<li><strong>Empty pattern:</strong> matches only the empty string — <code>glob_match("", "x")</code> is 0, a fact that surprises people who 'just wanted it to match everything'. Use <code>"*"</code> for that.</li>
 <li><strong>Unterminated <code>[</code>:</strong> decide the rule (ours: literal <code>[</code>) and write the test that pins it down.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<h2 id="production-notes">Production notes</h2>
 <ul>
 <li>TailForge runs watch patterns (<code>*.log</code>, <code>src/*.c</code>) against every file event from potentially thousands of paths a minute. A pure, allocation-free, thread-safe matcher (Part 4 watcher threads call it concurrently) is exactly the right shape.</li>
 <li>Validate user patterns once at startup (classes terminated, lengths sane) — malformed patterns should be config errors, not mid-run surprises.</li>
-<li><code>fnmatch</code> exists on Linux/macOS/BSD but not Windows and not in C99. Owning the matcher keeps one dialect on all four platforms — the book’s standing portability rule (Part 15).</li>
+<li><code>fnmatch</code> exists on Linux/macOS/BSD but not Windows and not in C99. Owning the matcher keeps one dialect on all four platforms — the book's standing portability rule (Part 15).</li>
 <li>Keep the dialect statement beside the function: separators, case, escapes, <code>**</code>. Future-you will thank present-you.</li>
 </ul>
-<h2 id="verbatim-detail-the-star-memory-invariant-and-class-parsing-edge-cases-traced"><a class="header" href="#verbatim-detail-the-star-memory-invariant-and-class-parsing-edge-cases-traced">Verbatim detail: the star-memory invariant and class-parsing edge cases, traced</a></h2>
+<h2 id="verbatim-detail-the-star-memory-invariant-and-class-parsing-edge-cases-traced">Verbatim detail: the star-memory invariant and class-parsing edge cases, traced</h2>
 <p>§3–§4 described the algorithm and its enemy. This section traces the exact
 bookkeeping on inputs chosen to break naive implementations, and pins down
-every class-parsing corner the experiment’s rules decide.</p>
-<h3 id="star-memory-invariant-stressed"><a class="header" href="#star-memory-invariant-stressed">Star-memory invariant, stressed</a></h3>
+every class-parsing corner the experiment's rules decide.</p>
+<h3 id="star-memory-invariant-stressed">Star-memory invariant, stressed</h3>
 <p>Invariant: <code>star_p</code>/<code>star_s</code> always name the <em>most recent</em> <code>*</code> and the first
 text byte it has not yet been forced to swallow. Every mismatch either moves
 <code>star_s</code> exactly one byte forward (progress) or returns no-match (dead).
 Trace pattern <code>*a*b</code> against <code>aaab</code>:</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Step</th><th>pi (pattern)</th><th>si (text)</th><th>star (p/s)</th><th>Event</th></tr>
+<tr>
+<th>Step</th>
+<th>pi (pattern)</th>
+<th>si (text)</th>
+<th>star (p/s)</th>
+<th>Event</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>1</td><td>1</td><td>0</td><td>0/0</td><td><code>*</code> seen: remember star, pi advances past it</td></tr>
-<tr><td>2</td><td>2</td><td>1</td><td>0/0</td><td><code>a</code> matches (first <code>a</code> consumed)</td></tr>
-<tr><td>3</td><td>3</td><td>1</td><td>2/1</td><td><code>*</code> (second) seen: latest star overwrites, pi advances</td></tr>
-<tr><td>4</td><td>3</td><td>2</td><td>2/2</td><td><code>b</code> vs <code>a</code> mismatch: star swallows one <code>a</code>, retry after star (pi 3)</td></tr>
-<tr><td>5</td><td>3</td><td>3</td><td>2/3</td><td><code>b</code> vs <code>a</code> mismatch: swallow again</td></tr>
-<tr><td>6</td><td>4</td><td>4</td><td>—</td><td><code>b</code> matches, text and pattern exhausted: <strong>MATCH</strong></td></tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+<td>0/0</td>
+<td><code>*</code> seen: remember star, pi advances past it</td>
+</tr>
+<tr>
+<td>2</td>
+<td>2</td>
+<td>1</td>
+<td>0/0</td>
+<td><code>a</code> matches (first <code>a</code> consumed)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>3</td>
+<td>1</td>
+<td>2/1</td>
+<td><code>*</code> (second) seen: latest star overwrites, pi advances</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3</td>
+<td>2</td>
+<td>2/2</td>
+<td><code>b</code> vs <code>a</code> mismatch: star swallows one <code>a</code>, retry after star (pi 3)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3</td>
+<td>3</td>
+<td>2/3</td>
+<td><code>b</code> vs <code>a</code> mismatch: swallow again</td>
+</tr>
+<tr>
+<td>6</td>
+<td>4</td>
+<td>4</td>
+<td>—</td>
+<td><code>b</code> matches, text and pattern exhausted: <strong>MATCH</strong></td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>The earlier star is forgotten at step 3 — deliberately. Any split of the
 <code>a</code> run that the first star could still claim can be re-claimed by letting
 the second star swallow more, because everything between the stars is itself
-matchable by the second star’s run. Forgetting is not a heuristic; it is the
+matchable by the second star's run. Forgetting is not a heuristic; it is the
 correctness argument, and it caps memory at two integers.</p>
-<h3 id="every-corner-of-class-parsing-decided"><a class="header" href="#every-corner-of-class-parsing-decided">Every corner of class parsing, decided</a></h3>
-<p>Rules from §2, executed on tricky patterns (result via the experiment’s
+<h3 id="every-corner-of-class-parsing-decided">Every corner of class parsing, decided</h3>
+<p>Rules from §2, executed on tricky patterns (result via the experiment's
 <code>class_match</code> + literal-<code>[</code> fallback):</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Pattern</th><th>Text</th><th>Result</th><th>Deciding rule</th></tr>
+<tr>
+<th>Pattern</th>
+<th>Text</th>
+<th>Result</th>
+<th>Deciding rule</th>
+</tr>
 </thead>
 <tbody>
-<tr><td><code>[abc]x</code></td><td><code>bx</code></td><td>match</td><td>plain set membership</td></tr>
-<tr><td><code>[!abc]x</code></td><td><code>bx</code></td><td>no match</td><td><code>!</code> negates; <code>b</code> is in the set</td></tr>
-<tr><td><code>[]a]x</code></td><td><code>]x</code></td><td>match</td><td><code>]</code> first is a literal member, not the close</td></tr>
-<tr><td><code>[a-]x</code></td><td><code>-x</code></td><td>match</td><td>trailing <code>-</code> is literal, not a range</td></tr>
-<tr><td><code>[-a]x</code></td><td><code>-x</code></td><td>match</td><td>leading <code>-</code> is literal</td></tr>
-<tr><td><code>[a-c]x</code></td><td><code>bx</code></td><td>match</td><td>range by byte order</td></tr>
-<tr><td><code>[c-a]x</code></td><td><code>bx</code></td><td>no match</td><td>reversed range is empty (<code>lo &lt;= c &lt;= hi</code> never true)</td></tr>
-<tr><td><code>[a-c</code> (unterminated)</td><td><code>[a-c</code></td><td>match</td><td>no <code>]</code> → <code>[</code> literal, rest literal</td></tr>
-<tr><td><code>[\]]x</code></td><td><code>]x</code></td><td>match</td><td><code>\</code> escapes inside a class in this dialect</td></tr>
-<tr><td><code>a\</code> (trailing backslash)</td><td><code>a\</code></td><td>match</td><td><code>\</code> with nothing after it matches a literal <code>\</code> (escape branch needs a following byte)</td></tr>
+<tr>
+<td><code>[abc]x</code></td>
+<td><code>bx</code></td>
+<td>match</td>
+<td>plain set membership</td>
+</tr>
+<tr>
+<td><code>[!abc]x</code></td>
+<td><code>bx</code></td>
+<td>no match</td>
+<td><code>!</code> negates; <code>b</code> is in the set</td>
+</tr>
+<tr>
+<td><code>[]a]x</code></td>
+<td><code>]x</code></td>
+<td>match</td>
+<td><code>]</code> first is a literal member, not the close</td>
+</tr>
+<tr>
+<td><code>[a-]x</code></td>
+<td><code>-x</code></td>
+<td>match</td>
+<td>trailing <code>-</code> is literal, not a range</td>
+</tr>
+<tr>
+<td><code>[-a]x</code></td>
+<td><code>-x</code></td>
+<td>match</td>
+<td>leading <code>-</code> is literal</td>
+</tr>
+<tr>
+<td><code>[a-c]x</code></td>
+<td><code>bx</code></td>
+<td>match</td>
+<td>range by byte order</td>
+</tr>
+<tr>
+<td><code>[c-a]x</code></td>
+<td><code>bx</code></td>
+<td>no match</td>
+<td>reversed range is empty (<code>lo &lt;= c &lt;= hi</code> never true)</td>
+</tr>
+<tr>
+<td><code>[a-c</code> (unterminated)</td>
+<td><code>[a-c</code></td>
+<td>match</td>
+<td>no <code>]</code> → <code>[</code> literal, rest literal</td>
+</tr>
+<tr>
+<td><code>[\]]x</code></td>
+<td><code>]x</code></td>
+<td>match</td>
+<td><code>\</code> escapes inside a class in this dialect</td>
+</tr>
+<tr>
+<td><code>a\</code> (trailing backslash)</td>
+<td><code>a\</code></td>
+<td>match</td>
+<td><code>\</code> with nothing after it matches a literal <code>\</code> (escape branch needs a following byte)</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Each row is a <em>dialect decision</em>, not a law of nature: POSIX <code>fnmatch</code> leaves
 the unterminated case implementation-defined, <code>^</code>-negation is an extension,
 and some matchers refuse a reversed range at validation time instead of
 matching nothing. The production rule (§5) is to write the one-line dialect
 statement <em>and</em> pin every row above with a test — a matcher whose corners are
 undocumented is a matcher that changes behaviour with every refactor.</p>
-<h3 id="why-the-recursive-matcher-explodes-counted"><a class="header" href="#why-the-recursive-matcher-explodes-counted">Why the recursive matcher explodes, counted</a></h3>
+<h3 id="why-the-recursive-matcher-explodes-counted">Why the recursive matcher explodes, counted</h3>
 <p>Pattern <code>a*a*a*b</code> against thirty <code>a</code>s (no <code>b</code>): a recursive matcher that, at
-each <code>*</code>, tries “consume 0, then recurse”; “consume 1, …” re-derives the
+each <code>*</code>, tries "consume 0, then recurse"; "consume 1, ..." re-derives the
 same (pattern-suffix, text-suffix) pairs through exponentially many star
 assignments — every way of distributing 30 <code>a</code>s among 3 stars is a separate
 path, and all of them fail at the missing <code>b</code>. The star-memory loop visits
 each text position a bounded number of times (worst case quadratic in text
 length for many-star patterns) because the step/event table above always advances
 <code>si</code> or kills the match. Same input, same answer (<code>0</code>), one finishes, one
-does not — §4’s denial-of-service warning in arithmetic form.</p>
-<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+does not — §4's denial-of-service warning in arithmetic form.</p>
+<h2 id="the-windows-twin-in-depth">The Windows twin in depth</h2>
 <p>Windows offers three different glob doors, none of them <code>fnmatch</code> (fact-checked
 against Microsoft Learn, <code>FindFirstFileW</code> and <code>PathMatchSpecW</code>):</p>
 <ul>
-<li><strong><code>FindFirstFileW</code> / <code>FindNextFileW</code> — the shell’s door.</strong> You pass a
-directory plus a wildcard name (<code>*</code> and <code>?</code> are wildcard characters), and
-it enumerates matches one at a time into <code>WIN32_FIND_DATAW</code>. Failure to
-find anything returns <code>INVALID_HANDLE_VALUE</code> with <code>GetLastError()</code> giving
-the symbolic <code>ERROR_FILE_NOT_FOUND</code>. Microsoft documents three behaviours
-that surprise POSIX eyes: results are <strong>not sorted</strong> (enumeration order is
-the filesystem’s), both long and short (8.3) names are searched, and paths
-are limited to <code>MAX_PATH</code> characters unless the <code>\\?\</code> prefix (or the
-Windows 10 long-path opt-in) is used. Microsoft documents <code>*</code>/<code>?</code> wildcards for this door and does not document <code>[...]</code> character classes — treat <code>[a-c]</code> as literal text to this door unless your Windows version documents otherwise (static documentation check; no Windows execution here).</li>
+<li><strong><code>FindFirstFileW</code> / <code>FindNextFileW</code> — the shell's door.</strong> You pass a
+  directory plus a wildcard name (<code>*</code> and <code>?</code> are wildcard characters), and
+  it enumerates matches one at a time into <code>WIN32_FIND_DATAW</code>. Failure to
+  find anything returns <code>INVALID_HANDLE_VALUE</code> with <code>GetLastError()</code> giving
+  the symbolic <code>ERROR_FILE_NOT_FOUND</code>. Microsoft documents three behaviours
+  that surprise POSIX eyes: results are <strong>not sorted</strong> (enumeration order is
+  the filesystem's), both long and short (8.3) names are searched, and paths
+  are limited to <code>MAX_PATH</code> characters unless the <code>\\?\</code> prefix (or the
+  Windows 10 long-path opt-in) is used. Microsoft documents <code>*</code>/<code>?</code> wildcards for this door and does not document <code>[...]</code> character classes — treat <code>[a-c]</code> as literal text to this door unless your Windows version documents otherwise (static documentation check; no Windows execution here).</li>
 <li><strong><code>PathMatchSpecW</code> — the predicate door.</strong> <code>BOOL PathMatchSpecW(file, spec)</code>
-tests one string against an MS-DOS-style wildcard spec (<code>*.doc</code> is
-Microsoft’s own example). Returns <code>TRUE</code>/<code>FALSE</code>. It is the nearest
-built-in equivalent of this lesson’s <code>glob_match</code>, but its documented
-dialect is MS-DOS wildcards — <code>*</code> and <code>?</code> only, with no documented <code>[...]</code> sets, ranges, negation or backslash escapes (the Learn pages do not explicitly enumerate <code>[]</code> either way, so treat classes as unsupported/literal — static documentation check, not executed here); patterns needing those must
-run through your own matcher (the experiment’s, identical on every
-platform).</li>
+  tests one string against an MS-DOS-style wildcard spec (<code>*.doc</code> is
+  Microsoft's own example). Returns <code>TRUE</code>/<code>FALSE</code>. It is the nearest
+  built-in equivalent of this lesson's <code>glob_match</code>, but its documented
+  dialect is MS-DOS wildcards — <code>*</code> and <code>?</code> only, with no documented <code>[...]</code> sets, ranges, negation or backslash escapes (the Learn pages do not explicitly enumerate <code>[]</code> either way, so treat classes as unsupported/literal — static documentation check, not executed here); patterns needing those must
+  run through your own matcher (the experiment's, identical on every
+  platform).</li>
 <li><strong>The shell does not expand for you.</strong> On POSIX the shell expands globs
-before <code>exec</code>; Windows command shells generally hand the literal pattern
-to native programs, which must enumerate with <code>FindFirstFileW</code> themselves.
-A TailForge-style watcher therefore owns expansion on Windows in a way a
-POSIX tool can delegate to its caller.</li>
+  before <code>exec</code>; Windows command shells generally hand the literal pattern
+  to native programs, which must enumerate with <code>FindFirstFileW</code> themselves.
+  A TailForge-style watcher therefore owns expansion on Windows in a way a
+  POSIX tool can delegate to its caller.</li>
 <li><strong>Separators and case need your dialect statement even more.</strong> The CRT and
-Win32 accept <code>/</code> in many path positions (<code>CreateFileW</code> documents both
-separators), but <code>\</code> is both the conventional separator <em>and</em> this dialect’s
-escape byte — <code>src\*.log</code> is genuinely ambiguous until you normalise
-separators to <code>/</code> first (§5). Case: NTFS lookups are normally
-case-insensitive while the bytes you store preserve case, so <code>*.TXT</code>
-matching <code>report.txt</code> depends on which door (filesystem enumeration vs
-your byte matcher) answered. Decide, document, test — §5’s rule, with
-Windows teeth.</li>
+  Win32 accept <code>/</code> in many path positions (<code>CreateFileW</code> documents both
+  separators), but <code>\</code> is both the conventional separator <em>and</em> this dialect's
+  escape byte — <code>src\*.log</code> is genuinely ambiguous until you normalise
+  separators to <code>/</code> first (§5). Case: NTFS lookups are normally
+  case-insensitive while the bytes you store preserve case, so <code>*.TXT</code>
+  matching <code>report.txt</code> depends on which door (filesystem enumeration vs
+  your byte matcher) answered. Decide, document, test — §5's rule, with
+  Windows teeth.</li>
 </ul>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>Linux / macOS / BSD</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>Linux / macOS / BSD</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>POSIX <code>fnmatch</code></td><td>present (<code>&lt;fnmatch.h&gt;</code>), <code>FNM_PATHNAME</code> flag</td><td>absent from MSVC</td></tr>
-<tr><td>Character classes <code>[...]</code></td><td><code>fnmatch</code> supports</td><td>not in <code>FindFirstFileW</code>/<code>PathMatchSpecW</code></td></tr>
-<tr><td>Built-in matcher</td><td>shell expansion + <code>fnmatch</code></td><td><code>PathMatchSpecW</code> (<code>*</code>/<code>?</code> only)</td></tr>
-<tr><td>Directory enumeration by pattern</td><td><code>readdir</code> + own filter / shell</td><td><code>FindFirstFileW</code> + <code>FindNextFileW</code> (unsorted)</td></tr>
-<tr><td><code>*</code> crossing <code>/</code></td><td>shell: never; <code>fnmatch</code> without flag: yes</td><td>name-part only in enumeration; <code>\</code> doubles as escape</td></tr>
-<tr><td>Case sensitivity</td><td>byte-exact on Linux; often insensitive FS on macOS</td><td>usually case-insensitive NTFS lookup, case-preserving storage</td></tr>
-<tr><td>Path length limits</td><td><code>PATH_MAX</code> conventions</td><td><code>MAX_PATH</code> unless <code>\\?\</code> prefix / long-path opt-in</td></tr>
+<tr>
+<td>POSIX <code>fnmatch</code></td>
+<td>present (<code>&lt;fnmatch.h&gt;</code>), <code>FNM_PATHNAME</code> flag</td>
+<td>absent from MSVC</td>
+</tr>
+<tr>
+<td>Character classes <code>[...]</code></td>
+<td><code>fnmatch</code> supports</td>
+<td>not in <code>FindFirstFileW</code>/<code>PathMatchSpecW</code></td>
+</tr>
+<tr>
+<td>Built-in matcher</td>
+<td>shell expansion + <code>fnmatch</code></td>
+<td><code>PathMatchSpecW</code> (<code>*</code>/<code>?</code> only)</td>
+</tr>
+<tr>
+<td>Directory enumeration by pattern</td>
+<td><code>readdir</code> + own filter / shell</td>
+<td><code>FindFirstFileW</code> + <code>FindNextFileW</code> (unsorted)</td>
+</tr>
+<tr>
+<td><code>*</code> crossing <code>/</code></td>
+<td>shell: never; <code>fnmatch</code> without flag: yes</td>
+<td>name-part only in enumeration; <code>\</code> doubles as escape</td>
+</tr>
+<tr>
+<td>Case sensitivity</td>
+<td>byte-exact on Linux; often insensitive FS on macOS</td>
+<td>usually case-insensitive NTFS lookup, case-preserving storage</td>
+</tr>
+<tr>
+<td>Path length limits</td>
+<td><code>PATH_MAX</code> conventions</td>
+<td><code>MAX_PATH</code> unless <code>\\?\</code> prefix / long-path opt-in</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
-<div class="table-wrapper">
-<table>
+</table></div>
+<h2 id="error-edge-case-table">Error &amp; edge-case table</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Situation</th><th>Symbolic result</th><th>Safe response</th></tr>
+<tr>
+<th>Situation</th>
+<th>Symbolic result</th>
+<th>Safe response</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>No files match (<code>FindFirstFileW</code>)</td><td><code>INVALID_HANDLE_VALUE</code>, <code>ERROR_FILE_NOT_FOUND</code></td><td>normal empty result, not a crash</td></tr>
-<tr><td><code>fnmatch</code> mismatch (POSIX)</td><td><code>FNM_NOMATCH</code> (nonzero)</td><td>note polarity differs from <code>glob_match</code></td></tr>
-<tr><td><code>PathMatchSpecW</code> mismatch</td><td><code>FALSE</code></td><td>predicate semantics; no error channel</td></tr>
-<tr><td>Unterminated <code>[</code> class (ours)</td><td>internal <code>-2</code>, <code>[</code> treated literal</td><td>test pins the rule; document it</td></tr>
-<tr><td>Reversed range <code>[c-a]</code></td><td>empty range, matches nothing</td><td>validate ranges at pattern load if you want an error</td></tr>
-<tr><td>Trailing <code>\</code> in pattern</td><td>literal backslash match</td><td>decide in dialect statement</td></tr>
-<tr><td>Pattern from untrusted config</td><td>malformed classes mid-run</td><td>validate all patterns once at startup (Production notes)</td></tr>
-<tr><td><code>**</code> expected to cross directories</td><td>two ordinary stars in this dialect</td><td>implement globstar as a documented extension or not at all</td></tr>
+<tr>
+<td>No files match (<code>FindFirstFileW</code>)</td>
+<td><code>INVALID_HANDLE_VALUE</code>, <code>ERROR_FILE_NOT_FOUND</code></td>
+<td>normal empty result, not a crash</td>
+</tr>
+<tr>
+<td><code>fnmatch</code> mismatch (POSIX)</td>
+<td><code>FNM_NOMATCH</code> (nonzero)</td>
+<td>note polarity differs from <code>glob_match</code></td>
+</tr>
+<tr>
+<td><code>PathMatchSpecW</code> mismatch</td>
+<td><code>FALSE</code></td>
+<td>predicate semantics; no error channel</td>
+</tr>
+<tr>
+<td>Unterminated <code>[</code> class (ours)</td>
+<td>internal <code>-2</code>, <code>[</code> treated literal</td>
+<td>test pins the rule; document it</td>
+</tr>
+<tr>
+<td>Reversed range <code>[c-a]</code></td>
+<td>empty range, matches nothing</td>
+<td>validate ranges at pattern load if you want an error</td>
+</tr>
+<tr>
+<td>Trailing <code>\</code> in pattern</td>
+<td>literal backslash match</td>
+<td>decide in dialect statement</td>
+</tr>
+<tr>
+<td>Pattern from untrusted config</td>
+<td>malformed classes mid-run</td>
+<td>validate all patterns once at startup (Production notes)</td>
+</tr>
+<tr>
+<td><code>**</code> expected to cross directories</td>
+<td>two ordinary stars in this dialect</td>
+<td>implement globstar as a documented extension or not at all</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="break-it-labs-extra-rounds"><a class="header" href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a></h2>
+</table></div>
+<h2 id="break-it-labs-extra-rounds">Break-it labs (extra rounds)</h2>
 <ol>
 <li><strong>Class corners by prediction.</strong> Before running anything, predict the
-Verbatim table’s ten rows under the experiment’s matcher — especially
-<code>[]a]x</code> vs <code>]x</code>, <code>[a-c</code> vs <code>[a-c</code>, and the trailing-backslash row. Then
-run a <code>show()</code> per row. Every miss is a dialect sentence you had not
-actually internalised; write those sentences into your dialect statement.</li>
+   Verbatim table's ten rows under the experiment's matcher — especially
+   <code>[]a]x</code> vs <code>]x</code>, <code>[a-c</code> vs <code>[a-c</code>, and the trailing-backslash row. Then
+   run a <code>show()</code> per row. Every miss is a dialect sentence you had not
+   actually internalised; write those sentences into your dialect statement.</li>
 <li><strong>Validate like a config file.</strong> Write a small validator that walks a
-pattern once and rejects (a) unterminated classes, (b) reversed ranges,
-(c) a trailing escape — returning the byte offset of each offence. Feed
-it valid and hostile patterns; the matcher itself must stay unchanged.
-The point: malformed user patterns become startup errors with addresses,
-not mid-run surprises (17.12’s diagnostics preview).</li>
+   pattern once and rejects (a) unterminated classes, (b) reversed ranges,
+   (c) a trailing escape — returning the byte offset of each offence. Feed
+   it valid and hostile patterns; the matcher itself must stay unchanged.
+   The point: malformed user patterns become startup errors with addresses,
+   not mid-run surprises (17.12's diagnostics preview).</li>
 <li><strong>Two doors, one pattern (Windows).</strong> On a Windows machine, predict what
-<code>FindFirstFileW</code> returns for pattern <code>[ab]*.txt</code> in a directory
-containing <code>a1.txt</code> and a file literally named <code>[ab]2.txt</code>, and what
-<code>PathMatchSpecW</code> says about <code>a1.txt</code> against the same spec. Neither door <em>documents</em> classes — confirm on your Windows version, then state which door your tool uses for
-class patterns and why it must be your own matcher.</li>
+   <code>FindFirstFileW</code> returns for pattern <code>[ab]*.txt</code> in a directory
+   containing <code>a1.txt</code> and a file literally named <code>[ab]2.txt</code>, and what
+   <code>PathMatchSpecW</code> says about <code>a1.txt</code> against the same spec. Neither door <em>documents</em> classes — confirm on your Windows version, then state which door your tool uses for
+   class patterns and why it must be your own matcher.</li>
 </ol>
-<h2 id="production-readiness-checklist--validated-glob-dialects-and-bounded-star-memory-matching"><a class="header" href="#production-readiness-checklist--validated-glob-dialects-and-bounded-star-memory-matching">Production readiness checklist — validated glob dialects and bounded star-memory matching</a></h2>
+<h2 id="production-readiness-checklist-validated-glob-dialects-and-bounded-star-memory-matching">Production readiness checklist — validated glob dialects and bounded star-memory matching</h2>
 <p>Production notes demanded validated patterns and a written dialect. These gates turn both
 into startup evidence and timed proof.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Startup pattern validation</td><td>Validator walks each user pattern once, rejects unterminated <code>[</code>, reversed ranges, trailing escape — with byte offset (lesson Break-it 2)</td><td>Malformed patterns fail at config load with offsets; the matcher itself is never asked to guess</td></tr>
-<tr><td>Dialect statement</td><td>One line beside the matcher: separators, case sensitivity, <code>\</code> handling, <code>**</code> non-crossing</td><td>Statement exists, is versioned with the pattern set, and golden tests cover each clause</td></tr>
-<tr><td>Bounded-time proof</td><td>Adversarial <code>*a*a*...b</code> inputs timed against the star-memory matcher (worst case quadratic in text length for many-star patterns, §4 — set budgets accordingly; no blanket linear claim)</td><td>Completes within the stated budget for the shipped pattern shapes; the recursive matcher’s exponential count (Verbatim detail) is the documented counter-example, never shipped</td></tr>
-<tr><td>Path-component semantics</td><td><code>*</code>/<code>?</code>/<code>[...]</code> vs <code>/</code> tests at component level; Windows separator normalisation (<code>/</code> first)</td><td>No <code>?</code>-matches-<code>/</code> surprises in path-aware callers; ambiguous <code>src\*.log</code> never reaches a byte matcher unnormalised</td></tr>
-<tr><td>Length caps</td><td>Pattern and path length caps exercised at and over the limit</td><td>Over-cap = explicit error, not truncation (mind the platform <code>MAX_PATH</code>/<code>PATH_MAX</code> reality the lesson lists)</td></tr>
-<tr><td>Fuzz gate</td><td>LibFuzzer target over (pattern, string) pairs, <code>clang -g -O1 -fsanitize=fuzzer,address</code>, bounded <code>-runs=</code>/<code>-max_total_time=</code></td><td>Clean run; every crash/timeout artefact is a blocker</td></tr>
+<tr>
+<td>Startup pattern validation</td>
+<td>Validator walks each user pattern once, rejects unterminated <code>[</code>, reversed ranges, trailing escape — with byte offset (lesson Break-it 2)</td>
+<td>Malformed patterns fail at config load with offsets; the matcher itself is never asked to guess</td>
+</tr>
+<tr>
+<td>Dialect statement</td>
+<td>One line beside the matcher: separators, case sensitivity, <code>\</code> handling, <code>**</code> non-crossing</td>
+<td>Statement exists, is versioned with the pattern set, and golden tests cover each clause</td>
+</tr>
+<tr>
+<td>Bounded-time proof</td>
+<td>Adversarial <code>*a*a*...b</code> inputs timed against the star-memory matcher (worst case quadratic in text length for many-star patterns, §4 — set budgets accordingly; no blanket linear claim)</td>
+<td>Completes within the stated budget for the shipped pattern shapes; the recursive matcher's exponential count (Verbatim detail) is the documented counter-example, never shipped</td>
+</tr>
+<tr>
+<td>Path-component semantics</td>
+<td><code>*</code>/<code>?</code>/<code>[...]</code> vs <code>/</code> tests at component level; Windows separator normalisation (<code>/</code> first)</td>
+<td>No <code>?</code>-matches-<code>/</code> surprises in path-aware callers; ambiguous <code>src\*.log</code> never reaches a byte matcher unnormalised</td>
+</tr>
+<tr>
+<td>Length caps</td>
+<td>Pattern and path length caps exercised at and over the limit</td>
+<td>Over-cap = explicit error, not truncation (mind the platform <code>MAX_PATH</code>/<code>PATH_MAX</code> reality the lesson lists)</td>
+</tr>
+<tr>
+<td>Fuzz gate</td>
+<td>LibFuzzer target over (pattern, string) pairs, <code>clang -g -O1 -fsanitize=fuzzer,address</code>, bounded <code>-runs=</code>/<code>-max_total_time=</code></td>
+<td>Clean run; every crash/timeout artefact is a blocker</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Observability:</strong> invalid-pattern rejects with offset, matches/s per pattern, longest
 pattern/path seen, and matcher time on the longest input. Alert on validation failures at
 startup (config regression) and on matcher-time spikes (hostile pattern or path).</p>
-<p><strong>Failure drills (pre-release):</strong></p>
-<ol>
-<li>Hostile-pattern battery from the Verbatim-detail class corners (<code>[]a]x</code>, <code>[a-c</code>, trailing
-backslash) through the validator. Expected signal: each bad pattern rejected with its
-offset before any matching. <strong>Fail:</strong> a malformed pattern accepted and interpreted
-mid-run.</li>
-<li>Exponential-trap drill: time the naive recursive matcher versus star-memory on the
-counted blow-up input. Expected signal: recursive version explodes as counted,
-star-memory finishes in budget. <strong>Pass:</strong> only the bounded matcher is reachable from
-production paths.</li>
-</ol>
+<p><strong>Failure drills (pre-release):</strong>
+1. Hostile-pattern battery from the Verbatim-detail class corners (<code>[]a]x</code>, <code>[a-c</code>, trailing
+   backslash) through the validator. Expected signal: each bad pattern rejected with its
+   offset before any matching. <strong>Fail:</strong> a malformed pattern accepted and interpreted
+   mid-run.
+2. Exponential-trap drill: time the naive recursive matcher versus star-memory on the
+   counted blow-up input. Expected signal: recursive version explodes as counted,
+   star-memory finishes in budget. <strong>Pass:</strong> only the bounded matcher is reachable from
+   production paths.</p>
 <p><strong>Rollback / containment:</strong> treat pattern sets as versioned config: validate the new set
 fully, then swap atomically; the previous validated set stays one config step away. A
 dialect change (case, separators, <code>**</code>) is a release-note event with golden tests — never a
@@ -621,7 +928,7 @@ silent match-semantics edit under live patterns. Note the seam honestly: POSIX <
 (man-pages 6.19 <code>fnmatch(3)</code>: 0 = match, <code>FNM_NOMATCH</code>/other nonzero = no match or error,
 <code>FNM_PATHNAME</code> stops <code>*</code>/<code>?</code> at <code>/</code>) does not exist in MSVC, so the owned matcher is the
 portable path.</p>
-<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<h2 id="checkpoint-answer-before-moving-on">Checkpoint — answer before moving on</h2>
 <ol>
 <li>Why does <code>*.txt</code> NOT match <code>report.txt.bak</code>? (Which byte kills it?)</li>
 <li>Name two strings <code>*</code> matches (one of them empty). What does <code>?</code> match, and what property does it guarantee that <code>*</code> does not? (Hint: exactly length 1 — every 1-byte string, and nothing else.)</li>
@@ -629,64 +936,16 @@ portable path.</p>
 <li><em>Your turn:</em> predict <code>a**c</code> vs <code>abc</code> and <code>[!a-c]x</code> vs <code>bx</code> <strong>before</strong> running the experiment, then check. Bonus: add <code>show("*.log", "src/app.log")</code> — what does our byte matcher answer, and which §5 rule says a path-aware tool might answer differently?</li>
 </ol>
 <ul>
-<li><input disabled="" type="checkbox"> 17.6 done — I can match <code>*</code>, <code>?</code> and <code>[...]</code> by hand, explain the star-memory loop, and state my dialect in one line</li>
+<li class="task"><input type="checkbox" disabled> 17.6 done — I can match <code>*</code>, <code>?</code> and <code>[...]</code> by hand, explain the star-memory loop, and state my dialect in one line</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="21-rolling-hash-and-multi-pattern-matching.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="21-rolling-hash-and-multi-pattern-matching.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="21-rolling-hash-and-multi-pattern-matching.html"><span class="pn-label">← Previous</span>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a>
+<a class="next" href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html"><span class="pn-label">Next →</span>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

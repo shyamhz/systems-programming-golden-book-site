@@ -1,190 +1,252 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <h1 id="systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1711-asts--arenas-trees-bump-allocation--tree-walks-c99--linuxmacosbsdwindows"><a class="header" href="#systems-programming-golden-book--part-17--text-processing--pattern-identification-primer--1711-asts--arenas-trees-bump-allocation--tree-walks-c99--linuxmacosbsdwindows">Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks (C99 · Linux/macOS/BSD/Windows)</a></h1>
-<div class="journey-trail">🗺️ Part 17 · Lesson 17.11 · Stop 134 of 169 · <a href="26-grammars-recursive-descent-ebnf.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="28-diagnostics-and-error-recovery.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:79%"></span></div>
-
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html" class="active">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 17</p>
+<h1>Systems Programming Golden Book — Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks (C99 · Linux/macOS/BSD/Windows)</h1>
 <p><strong>Prerequisites:</strong> 17.10 Grammars &amp; recursive descent · 17.9 tokens with spans · Part 3 malloc basics.</p>
 <p><strong>New words in this lesson</strong> — <em>AST</em> (abstract syntax tree: the shape of an expression as nested nodes, no parentheses left) · <em>node</em> (one AST box: kind + children + span) · <em>arena</em> (one big block of memory you hand out in slices and free all at once) · <em>bump allocation</em> (allocating by moving a single cursor) · <em>walker</em> (a function that visits a tree and does a job: evaluate, print, check).</p>
-<p><strong>Bridge:</strong> 17.10’s parser computed the answer while it walked the tokens — elegant, but the answer vanished the moment parsing ended. This lesson splits the jobs: the parser now <strong>builds a tree</strong>, and separate walkers evaluate it, print it, or check it — as many times as you like. TailForge will compile a filter once and run it against ten thousand log lines; that only works with a tree.</p>
+<p><strong>Bridge:</strong> 17.10's parser computed the answer while it walked the tokens — elegant, but the answer vanished the moment parsing ended. This lesson splits the jobs: the parser now <strong>builds a tree</strong>, and separate walkers evaluate it, print it, or check it — as many times as you like. TailForge will compile a filter once and run it against ten thousand log lines; that only works with a tree.</p>
 <p><strong>1-line essence:</strong> Parse once into a tree of nodes carved from one arena; then walk that tree whenever you need a value.</p>
-<h2 id="1-the-ast-structure-without-parentheses"><a class="header" href="#1-the-ast-structure-without-parentheses">1. The AST: structure without parentheses</a></h2>
+<h2 id="1-the-ast-structure-without-parentheses">1. The AST: structure without parentheses</h2>
 <p>An AST node says <em>what kind of thing I am</em> and <em>who my children are</em>. Parentheses never appear — tree shape carries their meaning:</p>
 <pre><code>2+3*4 reads as (2+(3*4)):      (2+3)*4 reads as ((2+3)*4):
 
@@ -204,24 +266,42 @@ typedef struct ast_s {
     size_t start;          /* byte span start, from the token */
 } ast_t;
 </code></pre>
-<p>Read the struct as three labelled slots: a leaf INT holds <code>value</code>, a leaf IDENT holds <code>name</code> (a 17.2 slice — still zero-copy), and an interior BINOP holds <code>op</code> plus two children. <code>start</code> rides along so every later error can still point at the source (17.10’s spans, preserved).</p>
-<h2 id="2-the-parser-stops-computing-and-starts-building"><a class="header" href="#2-the-parser-stops-computing-and-starts-building">2. The parser stops computing and starts building</a></h2>
+<p>Read the struct as three labelled slots: a leaf INT holds <code>value</code>, a leaf IDENT holds <code>name</code> (a 17.2 slice — still zero-copy), and an interior BINOP holds <code>op</code> plus two children. <code>start</code> rides along so every later error can still point at the source (17.10's spans, preserved).</p>
+<h2 id="2-the-parser-stops-computing-and-starts-building">2. The parser stops computing and starts building</h2>
 <p>Same grammar, same lexer, same layered functions — one change: where 17.10 did <code>left = left + right</code>, the constructors now wrap operands in a node:</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Input piece</th><th>17.10 (evaluate now)</th><th>17.11 (build a node)</th></tr>
+<tr>
+<th>Input piece</th>
+<th>17.10 (evaluate now)</th>
+<th>17.11 (build a node)</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>INT token</td><td>return its value</td><td>node{INT, value, start}</td></tr>
-<tr><td>IDENT token</td><td>(unused)</td><td>node{IDENT, name slice, start}</td></tr>
-<tr><td><code>a + b</code> step</td><td><code>left = a + b</code></td><td>node{BINOP, ‘+’, l=a, r=b, start=op pos}</td></tr>
-<tr><td><code>a * b</code> step</td><td><code>left = a * b</code></td><td>node{BINOP, ‘*’, l=a, r=b, start=op pos}</td></tr>
+<tr>
+<td>INT token</td>
+<td>return its value</td>
+<td>node{INT, value, start}</td>
+</tr>
+<tr>
+<td>IDENT token</td>
+<td>(unused)</td>
+<td>node{IDENT, name slice, start}</td>
+</tr>
+<tr>
+<td><code>a + b</code> step</td>
+<td><code>left = a + b</code></td>
+<td>node{BINOP, '+', l=a, r=b, start=op pos}</td>
+</tr>
+<tr>
+<td><code>a * b</code> step</td>
+<td><code>left = a * b</code></td>
+<td>node{BINOP, '*', l=a, r=b, start=op pos}</td>
+</tr>
 </tbody>
-</table>
-</div>
-<p>Precedence and associativity are unchanged — layering still decides the tree shape (17.10 §2). What changes is <em>when</em> arithmetic happens, and every node keeps its operator’s position so walkers can report <code>x / 0</code> at the exact <code>/</code>.</p>
-<h2 id="3-the-arena-one-lot-many-slices-one-cleanup"><a class="header" href="#3-the-arena-one-lot-many-slices-one-cleanup">3. The arena: one lot, many slices, one cleanup</a></h2>
+</table></div>
+<p>Precedence and associativity are unchanged — layering still decides the tree shape (17.10 §2). What changes is <em>when</em> arithmetic happens, and every node keeps its operator's position so walkers can report <code>x / 0</code> at the exact <code>/</code>.</p>
+<h2 id="3-the-arena-one-lot-many-slices-one-cleanup">3. The arena: one lot, many slices, one cleanup</h2>
 <p>A tree is born all at once and dies all at once. <code>malloc</code> per node fights that shape: hundreds of tiny allocations, hundreds of frees, leaks when one path forgets. An <strong>arena</strong> flips it: reserve big blocks, bump a cursor through the current block, and free every block at once when the whole tree is done.</p>
 <pre><code>arena: [#### node ][## node  ][### node   ]        &lt;- bump cursor moves right
        block 1 (4096 bytes)      block 2          &lt;- overflow: chain a new block
@@ -233,20 +313,20 @@ free:  walk block list, free each block once.     &lt;- nodes are NEVER freed si
     unsigned char data[4096];          /* the lot itself */
 } ablock_t;
 </code></pre>
-<p>Three rules make the arena safe: (1) <strong>align up</strong> every request to 8 bytes — enough for this lesson’s <code>ast_t</code> (8-byte alignment on the lesson’s targets), so a node never straddles an alignment boundary its type forbids; a type needing more than 8-byte alignment needs <code>_Alignof</code>-based rounding instead, not round-to-8 alone; (2) <strong>zero the slice</strong> (<code>memset</code>) so every fresh node starts blank — reading an uninitialised slot becomes a visible wrong value, not random garbage; (3) <strong>never <code>free</code> a node</strong> — the cursor invariant is append-only. When the block fills, chain a fresh block on the list; nodes already carved never move, so every <code>ast_t *</code> you handed out stays valid.</p>
-<h2 id="4-walkers-evaluate-and-print-are-just-recursive-visits"><a class="header" href="#4-walkers-evaluate-and-print-are-just-recursive-visits">4. Walkers: evaluate and print are just recursive visits</a></h2>
+<p>Three rules make the arena safe: (1) <strong>align up</strong> every request to 8 bytes — enough for this lesson's <code>ast_t</code> (8-byte alignment on the lesson's targets), so a node never straddles an alignment boundary its type forbids; a type needing more than 8-byte alignment needs <code>_Alignof</code>-based rounding instead, not round-to-8 alone; (2) <strong>zero the slice</strong> (<code>memset</code>) so every fresh node starts blank — reading an uninitialised slot becomes a visible wrong value, not random garbage; (3) <strong>never <code>free</code> a node</strong> — the cursor invariant is append-only. When the block fills, chain a fresh block on the list; nodes already carved never move, so every <code>ast_t *</code> you handed out stays valid.</p>
+<h2 id="4-walkers-evaluate-and-print-are-just-recursive-visits">4. Walkers: evaluate and print are just recursive visits</h2>
 <p>Evaluation of a BINOP node is: evaluate left, evaluate right, combine with <code>op</code>. Leaves answer directly. Errors (divide by zero, unknown identifier) travel back through an <code>int *err</code> out-param — the same flag discipline as 17.10, now in the walker:</p>
 <pre><code>walk(eval, node):                walk(print, node, indent):
-  INT    -&gt; value                   INT    -&gt; "value @start"
-  IDENT  -&gt; err (no variable yet)   IDENT  -&gt; "spelling @start"
-  BINOP  -&gt; op(walk(l), walk(r))    BINOP  -&gt; "(op @start", children+1, ")"
+  INT    -&gt; value                   INT    -&gt; &quot;value @start&quot;
+  IDENT  -&gt; err (no variable yet)   IDENT  -&gt; &quot;spelling @start&quot;
+  BINOP  -&gt; op(walk(l), walk(r))    BINOP  -&gt; &quot;(op @start&quot;, children+1, &quot;)&quot;
 </code></pre>
 <p>Notice the payoff: <code>(2+3)*4</code> and <code>2+(3*4)</code> are different trees, so the <em>same</em> walker gives 20 vs 14 with no special cases. Parentheses were compiled away at parse time. And because evaluation is separate, you can evaluate a tree a million times (TailForge filters, 17.16 interpreters) for the cost of one parse.</p>
-<h2 id="function-cards-this-lessons-three-contracts"><a class="header" href="#function-cards-this-lessons-three-contracts">Function cards (this lesson’s three contracts)</a></h2>
+<h2 id="function-cards-this-lessons-three-contracts">Function cards (this lesson's three contracts)</h2>
 <p><strong><code>void *arena_alloc(arena_t *a, size_t n)</code></strong> (own code) — Bumps <code>n</code> bytes (rounded up to 8) out of the head block, zeroed, or chains a new 4096-byte block first. Returns <code>NULL</code> on allocation failure <em>or</em> on a request larger than one block (<code>n &gt; 4096</code> after rounding) — oversize is rejected, never memset past the block. Thread-safety: an arena belongs to one thread (Part 11 returns to thread-confined arenas).</p>
 <p><strong><code>ast_t *parse_factor(parser_t *p)</code></strong> — Same grammar duties as 17.10, but <em>returns a node</em> instead of a value: consumes exactly one factor or sets <code>p-&gt;error</code> and returns <code>NULL</code>. <code>(</code> re-enters <code>parse_expr</code> and still demands the matching <code>)</code>.</p>
 <p><strong><code>int eval_ast(const ast_t *n, int *err)</code></strong> — INT→value; IDENT→<code>*err=1</code> (no variables until 17.13); BINOP→combine children in <code>long long</code> and range-check back to <code>int</code>, <code>/</code> and <code>%</code> by zero (and <code>INT_MIN / -1</code>, <code>INT_MIN % -1</code>) set <code>*err=1</code>, as does any <code>+</code>/<code>-</code>/<code>*</code> result outside <code>int</code> range. Return value is meaningless when <code>*err</code> is set. Pure function of the tree: thread-safe, reentrant.</p>
-<h2 id="experiment-parse-to-a-tree-then-walk-it--verified-experiment"><a class="header" href="#experiment-parse-to-a-tree-then-walk-it--verified-experiment">Experiment: parse to a tree, then walk it — Verified experiment</a></h2>
+<h2 id="experiment-parse-to-a-tree-then-walk-it-verified-experiment">Experiment: parse to a tree, then walk it — Verified experiment</h2>
 <pre><code class="language-c">#include &lt;ctype.h&gt;
 #include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;
@@ -471,18 +551,18 @@ static void print_tree(const ast_t *n, int indent)
     int i;
     for (i = 0; i &lt; indent * 2; i++) putchar(' ');
     if (n-&gt;kind == ND_INT) {
-        printf("%d @%zu\n", n-&gt;value, n-&gt;start);
+        printf(&quot;%d @%zu\n&quot;, n-&gt;value, n-&gt;start);
         return;
     }
     if (n-&gt;kind == ND_IDENT) {
-        printf("%.*s @%zu\n", (int)n-&gt;name.len, n-&gt;name.data, n-&gt;start);
+        printf(&quot;%.*s @%zu\n&quot;, (int)n-&gt;name.len, n-&gt;name.data, n-&gt;start);
         return;
     }
-    printf("(%c @%zu\n", n-&gt;op, n-&gt;start);
+    printf(&quot;(%c @%zu\n&quot;, n-&gt;op, n-&gt;start);
     print_tree(n-&gt;l, indent + 1);
     print_tree(n-&gt;r, indent + 1);
     for (i = 0; i &lt; indent * 2; i++) putchar(' ');
-    printf(")\n");
+    printf(&quot;)\n&quot;);
 }
 
 static void run_one(arena_t *ar, const char *text)
@@ -499,15 +579,15 @@ static void run_one(arena_t *ar, const char *text)
     tree = parse_expr(&amp;p);
     if (!p.error &amp;&amp; p.cur.kind != TK_EOF) p.error = 1;
     if (p.error || !tree) {
-        printf("%s -&gt; ERROR at @%zu..%zu\n", text,
+        printf(&quot;%s -&gt; ERROR at @%zu..%zu\n&quot;, text,
                p.cur.start, p.cur.start + p.cur.s.len);
         return;
     }
-    printf("%s tree:\n", text);
+    printf(&quot;%s tree:\n&quot;, text);
     print_tree(tree, 0);
     v = eval_ast(tree, &amp;err);
-    if (err) printf("%s eval -&gt; ERROR\n", text);
-    else printf("%s eval = %d\n", text, v);
+    if (err) printf(&quot;%s eval -&gt; ERROR\n&quot;, text);
+    else printf(&quot;%s eval = %d\n&quot;, text, v);
 }
 
 static int eval_ok(arena_t *ar, const char *text, int *value)
@@ -540,21 +620,21 @@ int main(void)
     int v = 0;
     unsigned char *q;
     ar.head = NULL;
-    run_one(&amp;ar, "2+3*4");
-    run_one(&amp;ar, "(2+3)*4");
-    run_one(&amp;ar, "2+");
-    report_check(eval_ok(&amp;ar, "2+3*4", &amp;v) &amp;&amp; v == 14);
-    report_check(eval_ok(&amp;ar, "(2+3)*4", &amp;v) &amp;&amp; v == 20);
-    report_check(eval_ok(&amp;ar, "10-3-2", &amp;v) &amp;&amp; v == 5);
-    report_check(!eval_ok(&amp;ar, "9999999999", &amp;v));
-    report_check(!eval_ok(&amp;ar, "2147483647+1", &amp;v));
-    report_check(!eval_ok(&amp;ar, "(0-2147483647-1)/(0-1)", &amp;v));
-    report_check(!eval_ok(&amp;ar, "1/0", &amp;v));
+    run_one(&amp;ar, &quot;2+3*4&quot;);
+    run_one(&amp;ar, &quot;(2+3)*4&quot;);
+    run_one(&amp;ar, &quot;2+&quot;);
+    report_check(eval_ok(&amp;ar, &quot;2+3*4&quot;, &amp;v) &amp;&amp; v == 14);
+    report_check(eval_ok(&amp;ar, &quot;(2+3)*4&quot;, &amp;v) &amp;&amp; v == 20);
+    report_check(eval_ok(&amp;ar, &quot;10-3-2&quot;, &amp;v) &amp;&amp; v == 5);
+    report_check(!eval_ok(&amp;ar, &quot;9999999999&quot;, &amp;v));
+    report_check(!eval_ok(&amp;ar, &quot;2147483647+1&quot;, &amp;v));
+    report_check(!eval_ok(&amp;ar, &quot;(0-2147483647-1)/(0-1)&quot;, &amp;v));
+    report_check(!eval_ok(&amp;ar, &quot;1/0&quot;, &amp;v));
     report_check(arena_alloc(&amp;ar, 8192) == NULL);
     q = (unsigned char *)arena_alloc(&amp;ar, 1);
     report_check(q != NULL &amp;&amp; q[0] == 0 &amp;&amp;
                  ((size_t)(q - ar.head-&gt;data) % 8) == 0);
-    printf("part17.11 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part17.11 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     arena_destroy(&amp;ar);
     return g_failed ? 1 : 0;
 }
@@ -582,166 +662,223 @@ int main(void)
 part17.11 checks=9 failed=0
 </code></pre>
 <p><strong>Hand-trace:</strong> read the trees as paragraphs: the root <code>+</code> at byte 1 splits <code>2</code> (byte 0) from <code>3*4</code>; parentheses in <code>(2+3)*4</code> left no trace except tree shape. The <code>@n</code> after each node is its token start — the span every future diagnostic will point with.</p>
-<p><strong>Break it (predict, then run):</strong> (1) Add <code>free(node-&gt;l);</code> inside <code>arena_destroy</code>’s loop or call <code>free()</code> on any node before destroying the arena — AddressSanitizer reports a bad free / corrupted bump state, because the arena owns blocks, never individual nodes. (2) Drop the 8-byte alignment rounding in <code>arena_alloc</code> and allocate a <code>slice_t</code> after a 3-byte carve on a strict-alignment target — the design note is the bug: on x86 it <em>appears</em> to work, on some ARM/embedded targets it faults. Alignment is a contract, not a suggestion. (3) Call <code>arena_destroy</code> then keep using the old tree pointer to print — a use-after-free; the arena’s lifetime <em>is</em> the tree’s lifetime.</p>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<p><strong>Break it (predict, then run):</strong> (1) Add <code>free(node-&gt;l);</code> inside <code>arena_destroy</code>'s loop or call <code>free()</code> on any node before destroying the arena — AddressSanitizer reports a bad free / corrupted bump state, because the arena owns blocks, never individual nodes. (2) Drop the 8-byte alignment rounding in <code>arena_alloc</code> and allocate a <code>slice_t</code> after a 3-byte carve on a strict-alignment target — the design note is the bug: on x86 it <em>appears</em> to work, on some ARM/embedded targets it faults. Alignment is a contract, not a suggestion. (3) Call <code>arena_destroy</code> then keep using the old tree pointer to print — a use-after-free; the arena's lifetime <em>is</em> the tree's lifetime.</p>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li><strong>Lifetime = whole tree:</strong> if any node is still reachable, no arena block may be freed or reset. Resetting an arena invalidates every tree carved from it, all at once.</li>
-<li><strong>Mixing allocators:</strong> a <code>malloc</code>’d node linked into an arena tree survives <code>arena_destroy</code> as a leak, and its children may dangle. One tree, one arena — no exceptions.</li>
+<li><strong>Mixing allocators:</strong> a <code>malloc</code>'d node linked into an arena tree survives <code>arena_destroy</code> as a leak, and its children may dangle. One tree, one arena — no exceptions.</li>
 <li><strong>Forgetting the error flag:</strong> walkers must check <code>*err</code> after each recursive call; <code>eval_ast</code> returning 0 is indistinguishable from a real 0 without it.</li>
 <li><strong>Deep trees, deep recursion:</strong> <code>((((...))))</code> thousands deep recurses in parse <em>and</em> eval. Production parsers cap nesting depth (Part 10; note 17.12 caps diagnostic <em>count</em>, not nesting depth); this teaching version does not.</li>
 <li><strong>Integer overflow is UB, not wrap:</strong> literal reading (<code>slice_to_int</code>) and <code>eval_ast</code> folding (<code>+</code>/<code>-</code>/<code>*</code>, plus <code>INT_MIN / -1</code>) are range-checked here and report errors — an unchecked <code>int</code> accumulation or fold (<code>9999999999</code>, <code>2147483647+1</code>) is undefined behaviour in C99 and must never ship.</li>
 <li><strong>Node reuse across parses:</strong> <code>run_one</code> shares one arena safely only because trees never move. If you reset between parses, print/evaluate the old tree first.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
+<h2 id="production-notes">Production notes</h2>
 <ul>
-<li><strong>Compile once, evaluate many:</strong> TailForge’s filter expressions and TailScript programs (17.16) are parsed into ASTs once, then walked per log line / per statement. Parse cost is paid once; the arena makes teardown one walk of the block list.</li>
+<li><strong>Compile once, evaluate many:</strong> TailForge's filter expressions and TailScript programs (17.16) are parsed into ASTs once, then walked per log line / per statement. Parse cost is paid once; the arena makes teardown one walk of the block list.</li>
 <li><strong>Reset instead of free loops:</strong> per-query arenas (Part 11) turn leak-hunting into construction: create arena, build tree, discard arena. Whole-program lifetimes use <code>arena_destroy</code> at shutdown.</li>
 <li><strong>Measure before optimising:</strong> bump allocation is already near-optimal for short-lived trees; the win is predictability (no fragmentation, no per-node headers), not raw speed.</li>
 </ul>
-<h2 id="the-windows-twin-in-depth"><a class="header" href="#the-windows-twin-in-depth">The Windows twin in depth</a></h2>
+<h2 id="the-windows-twin-in-depth">The Windows twin in depth</h2>
 <p>The arena walker is the same C99 on every platform — but two resource limits that are generous on Linux are tight on Windows, and both bite exactly the code this lesson is proudest of: recursion.</p>
-<p><strong>Stack size is a build setting on Windows, a system default elsewhere.</strong> Linux/macOS give a process a multi-megabyte default stack (commonly 8 MiB on Linux); MSVC links a <strong>1 MB stack by default</strong> — settable only via the <code>/F&lt;number&gt;</code> compiler option or the linker’s <code>/STACK</code> option (Microsoft, “/F (Set Stack Size)”: “Without this option, the stack size defaults to 1 MB”). <code>parse_expr → parse_term → parse_factor</code> and the recursive <code>eval_ast</code>/<code>print_tree</code> each spend one frame per nesting level, and a frame in a debug (<code>/Od</code>) build is far larger than in an optimised build. The expression <code>((((…1…))))</code> with a few thousand parentheses — a pathologically deep tree a fuzzer writes trivially — parses fine under <code>gcc</code> on Linux and dies with a stack-overflow exception under default MSVC. The fix is not a bigger <code>/STACK</code> as first resort; it is the depth cap §Pitfalls already demands for production, <em>plus</em> knowing the budget differs by platform. If you raise the Windows stack, do it consciously (<code>cl /F8388608</code> or <code>/STACK:8388608</code>), document it next to the build command, and remember the number now means something different from the Linux run.</p>
-<p><strong>Alignment is a contract the allocator must keep, on every platform.</strong> <code>malloc</code> returns storage aligned for any object (<code>max_align_t</code>), but the bump cursor immediately spends that alignment: carve a 3-byte token span, then carve a <code>ast_t</code> whose <code>kind</code>, children and span fields need 8-byte alignment on a 64-bit target. On x86/x64 the hardware forgives misaligned loads, so the bug “works” in the demo and corrupts nothing — until the same binary logic runs on a strict-alignment target (ARM64 Windows, embedded ARM) and faults. The lesson’s <code>arena_alloc</code> rounds each carve up to an alignment boundary; the Windows twin of that rule is identical, but the <em>test</em> is easier to pass accidentally, so test by construction: allocate odd sizes deliberately in a lab and assert <code>(uintptr_t)ptr % _Alignof(ast_t) == 0</code> (or <code>% sizeof(void*)</code> in C99 teaching code) after every carve. MSVC note: <code>/std:c11</code> is accepted by modern MSVC (Microsoft’s <code>/std</code> reference lists <code>/std:c11</code> alongside <code>/std:c++17</code> and <code>clatest</code>), but C11 library coverage in MSVC has historically lagged GCC/Clang — keep the experiment to C99 surface (<code>stdint.h</code>, <code>stddef.h</code>) and it compiles unchanged with <code>cl /std:c11 exp1711.c</code>, as the lesson’s build line shows.</p>
-<p><strong>Memory behaviour you will not notice — until it matters.</strong> A 4 KiB arena block is one <code>malloc</code>; on Windows each block is a committed region with guard-page overhead under pageheap/VERIFIER tooling, so block count, not byte count, is the cost knob when churn is high. Allocation failure handling is also spelled differently: POSIX code checks <code>NULL</code> from <code>malloc</code> and may keep going; long-running Windows services under memory pressure get <code>NULL</code> from <code>malloc</code> (Microsoft Learn <code>malloc</code>: returns <code>NULL</code> and sets <code>errno</code> to <code>ENOMEM</code> on failure) — <code>ERROR_COMMITMENT_LIMIT</code> is a Win32 commit-layer code surfaced via <code>GetLastError</code> at the <code>VirtualAlloc</code> layer, not what C heap callers check — and a much less forgiving environment. The portable rule is the one the experiment already teaches in miniature: check the block allocation, fail the parse loudly (<code>ERROR at @…</code> discipline applies to allocation failure too), and free the whole arena on every exit path — the arena’s all-or-nothing lifetime is what makes “fail loudly, leak nothing” achievable in one function.</p>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<p><strong>Stack size is a build setting on Windows, a system default elsewhere.</strong> Linux/macOS give a process a multi-megabyte default stack (commonly 8 MiB on Linux); MSVC links a <strong>1 MB stack by default</strong> — settable only via the <code>/F&lt;number&gt;</code> compiler option or the linker's <code>/STACK</code> option (Microsoft, "/F (Set Stack Size)": "Without this option, the stack size defaults to 1 MB"). <code>parse_expr → parse_term → parse_factor</code> and the recursive <code>eval_ast</code>/<code>print_tree</code> each spend one frame per nesting level, and a frame in a debug (<code>/Od</code>) build is far larger than in an optimised build. The expression <code>((((…1…))))</code> with a few thousand parentheses — a pathologically deep tree a fuzzer writes trivially — parses fine under <code>gcc</code> on Linux and dies with a stack-overflow exception under default MSVC. The fix is not a bigger <code>/STACK</code> as first resort; it is the depth cap §Pitfalls already demands for production, <em>plus</em> knowing the budget differs by platform. If you raise the Windows stack, do it consciously (<code>cl /F8388608</code> or <code>/STACK:8388608</code>), document it next to the build command, and remember the number now means something different from the Linux run.</p>
+<p><strong>Alignment is a contract the allocator must keep, on every platform.</strong> <code>malloc</code> returns storage aligned for any object (<code>max_align_t</code>), but the bump cursor immediately spends that alignment: carve a 3-byte token span, then carve a <code>ast_t</code> whose <code>kind</code>, children and span fields need 8-byte alignment on a 64-bit target. On x86/x64 the hardware forgives misaligned loads, so the bug "works" in the demo and corrupts nothing — until the same binary logic runs on a strict-alignment target (ARM64 Windows, embedded ARM) and faults. The lesson's <code>arena_alloc</code> rounds each carve up to an alignment boundary; the Windows twin of that rule is identical, but the <em>test</em> is easier to pass accidentally, so test by construction: allocate odd sizes deliberately in a lab and assert <code>(uintptr_t)ptr % _Alignof(ast_t) == 0</code> (or <code>% sizeof(void*)</code> in C99 teaching code) after every carve. MSVC note: <code>/std:c11</code> is accepted by modern MSVC (Microsoft's <code>/std</code> reference lists <code>/std:c11</code> alongside <code>/std:c++17</code> and <code>clatest</code>), but C11 library coverage in MSVC has historically lagged GCC/Clang — keep the experiment to C99 surface (<code>stdint.h</code>, <code>stddef.h</code>) and it compiles unchanged with <code>cl /std:c11 exp1711.c</code>, as the lesson's build line shows.</p>
+<p><strong>Memory behaviour you will not notice — until it matters.</strong> A 4 KiB arena block is one <code>malloc</code>; on Windows each block is a committed region with guard-page overhead under pageheap/VERIFIER tooling, so block count, not byte count, is the cost knob when churn is high. Allocation failure handling is also spelled differently: POSIX code checks <code>NULL</code> from <code>malloc</code> and may keep going; long-running Windows services under memory pressure get <code>NULL</code> from <code>malloc</code> (Microsoft Learn <code>malloc</code>: returns <code>NULL</code> and sets <code>errno</code> to <code>ENOMEM</code> on failure) — <code>ERROR_COMMITMENT_LIMIT</code> is a Win32 commit-layer code surfaced via <code>GetLastError</code> at the <code>VirtualAlloc</code> layer, not what C heap callers check — and a much less forgiving environment. The portable rule is the one the experiment already teaches in miniature: check the block allocation, fail the parse loudly (<code>ERROR at @…</code> discipline applies to allocation failure too), and free the whole arena on every exit path — the arena's all-or-nothing lifetime is what makes "fail loudly, leak nothing" achievable in one function.</p>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>Linux/macOS/BSD</th><th>Windows</th><th>Rule for this lesson</th></tr>
+<tr>
+<th>Topic</th>
+<th>Linux/macOS/BSD</th>
+<th>Windows</th>
+<th>Rule for this lesson</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Default stack</td><td>multi-MB (e.g. 8 MiB typical Linux <code>ulimit -s</code>)</td><td>1 MB by default (MSVC; set via <code>/F&lt;size&gt;</code> or <code>/STACK</code>)</td><td>cap parse/eval depth in code; treat stack size as a build decision</td></tr>
-<tr><td>Recursion cost</td><td>debug frames larger; still deep headroom</td><td>debug (<code>/Od</code>) frames much larger relative to 1 MB</td><td>test depth limits in Debug builds, not only Release</td></tr>
-<tr><td>Misaligned access</td><td>x86 forgives; some ARM faults</td><td>x86/x64 forgives; ARM64 faults</td><td>round every bump carve; assert alignment in labs</td></tr>
-<tr><td><code>malloc</code> alignment promise</td><td><code>max_align_t</code>-aligned</td><td>same guarantee from CRT heap</td><td>promise covers the <em>first</em> carve only; cursor discipline is yours</td></tr>
-<tr><td>Standard flag</td><td><code>-std=c99</code> (GCC/Clang)</td><td><code>/std:c11</code> (MSVC, VS2019 16.8+)</td><td>keep to C99 surface so both spellings build it</td></tr>
-<tr><td>Allocation failure</td><td><code>NULL</code> return, caller checks</td><td><code>NULL</code> return (<code>ENOMEM</code>), commitment-limit pressure sooner under tooling</td><td>check every block allocation; fail the parse, free the arena</td></tr>
-<tr><td>Path/line endings</td><td>LF source, <code>/</code> paths</td><td>CRLF in editors; <code>\</code> or <code>/</code> in APIs</td><td>irrelevant to the walker; relevant only to where you run it from</td></tr>
+<tr>
+<td>Default stack</td>
+<td>multi-MB (e.g. 8 MiB typical Linux <code>ulimit -s</code>)</td>
+<td>1 MB by default (MSVC; set via <code>/F&lt;size&gt;</code> or <code>/STACK</code>)</td>
+<td>cap parse/eval depth in code; treat stack size as a build decision</td>
+</tr>
+<tr>
+<td>Recursion cost</td>
+<td>debug frames larger; still deep headroom</td>
+<td>debug (<code>/Od</code>) frames much larger relative to 1 MB</td>
+<td>test depth limits in Debug builds, not only Release</td>
+</tr>
+<tr>
+<td>Misaligned access</td>
+<td>x86 forgives; some ARM faults</td>
+<td>x86/x64 forgives; ARM64 faults</td>
+<td>round every bump carve; assert alignment in labs</td>
+</tr>
+<tr>
+<td><code>malloc</code> alignment promise</td>
+<td><code>max_align_t</code>-aligned</td>
+<td>same guarantee from CRT heap</td>
+<td>promise covers the <em>first</em> carve only; cursor discipline is yours</td>
+</tr>
+<tr>
+<td>Standard flag</td>
+<td><code>-std=c99</code> (GCC/Clang)</td>
+<td><code>/std:c11</code> (MSVC, VS2019 16.8+)</td>
+<td>keep to C99 surface so both spellings build it</td>
+</tr>
+<tr>
+<td>Allocation failure</td>
+<td><code>NULL</code> return, caller checks</td>
+<td><code>NULL</code> return (<code>ENOMEM</code>), commitment-limit pressure sooner under tooling</td>
+<td>check every block allocation; fail the parse, free the arena</td>
+</tr>
+<tr>
+<td>Path/line endings</td>
+<td>LF source, <code>/</code> paths</td>
+<td>CRLF in editors; <code>\</code> or <code>/</code> in APIs</td>
+<td>irrelevant to the walker; relevant only to where you run it from</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="error--edge-case-table"><a class="header" href="#error--edge-case-table">Error &amp; edge-case table</a></h2>
-<div class="table-wrapper">
-<table>
+</table></div>
+<h2 id="error-edge-case-table">Error &amp; edge-case table</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Case</th><th>Symptom</th><th>Root cause</th><th>Correct response</th></tr>
+<tr>
+<th>Case</th>
+<th>Symptom</th>
+<th>Root cause</th>
+<th>Correct response</th>
+</tr>
 </thead>
 <tbody>
-<tr><td><code>((((…))))</code> thousands deep</td><td>stack overflow (fast on Windows’ 1 MB default)</td><td>unbounded recursion in parser <em>and</em> walkers</td><td>depth counter in <code>parse_factor</code>; error at the cap, span attached</td></tr>
-<tr><td>Odd-size carve then <code>ast_t</code></td><td>works on x86, faults on strict-alignment targets</td><td>cursor not rounded to carve alignment</td><td>round up in <code>arena_alloc</code>; lab-assert pointer alignment</td></tr>
-<tr><td><code>free()</code> on a single node</td><td>heap corruption / ASan bad-free report</td><td>arena owns blocks, never nodes (Break-it lab 1)</td><td>never free nodes; <code>arena_destroy</code> frees blocks only</td></tr>
-<tr><td>Use tree after <code>arena_destroy</code></td><td>use-after-free reads</td><td>arena lifetime <em>is</em> tree lifetime</td><td>evaluate/print before destroy; reset only between whole parses</td></tr>
-<tr><td>Walk error node / check <code>*err</code> forgotten</td><td>returns 0, indistinguishable from a real zero answer</td><td>sentinel value collides with valid result</td><td>propagate <code>*err</code> after every recursive call before using a value</td></tr>
-<tr><td>Arena block allocation fails mid-parse</td><td>NULL deref in <code>arena_alloc</code> if unchecked</td><td>memory exhaustion</td><td>check, set parse error with span, unwind freeing arena once</td></tr>
-<tr><td>Mixed <code>malloc</code> node linked into arena tree</td><td>leak + dangling children after destroy</td><td>two owners, one tree</td><td>one allocator per tree, enforced by construction (pass arena, not <code>malloc</code>)</td></tr>
-<tr><td>Right-nested <code>10-3-2</code> expected left-nested</td><td>wrong value (9 vs 5) with no error</td><td>associativity loop shape wrong</td><td>left-associativity by iterating in <code>parse_expr</code>, confirmed by tree print</td></tr>
+<tr>
+<td><code>((((…))))</code> thousands deep</td>
+<td>stack overflow (fast on Windows' 1 MB default)</td>
+<td>unbounded recursion in parser <em>and</em> walkers</td>
+<td>depth counter in <code>parse_factor</code>; error at the cap, span attached</td>
+</tr>
+<tr>
+<td>Odd-size carve then <code>ast_t</code></td>
+<td>works on x86, faults on strict-alignment targets</td>
+<td>cursor not rounded to carve alignment</td>
+<td>round up in <code>arena_alloc</code>; lab-assert pointer alignment</td>
+</tr>
+<tr>
+<td><code>free()</code> on a single node</td>
+<td>heap corruption / ASan bad-free report</td>
+<td>arena owns blocks, never nodes (Break-it lab 1)</td>
+<td>never free nodes; <code>arena_destroy</code> frees blocks only</td>
+</tr>
+<tr>
+<td>Use tree after <code>arena_destroy</code></td>
+<td>use-after-free reads</td>
+<td>arena lifetime <em>is</em> tree lifetime</td>
+<td>evaluate/print before destroy; reset only between whole parses</td>
+</tr>
+<tr>
+<td>Walk error node / check <code>*err</code> forgotten</td>
+<td>returns 0, indistinguishable from a real zero answer</td>
+<td>sentinel value collides with valid result</td>
+<td>propagate <code>*err</code> after every recursive call before using a value</td>
+</tr>
+<tr>
+<td>Arena block allocation fails mid-parse</td>
+<td>NULL deref in <code>arena_alloc</code> if unchecked</td>
+<td>memory exhaustion</td>
+<td>check, set parse error with span, unwind freeing arena once</td>
+</tr>
+<tr>
+<td>Mixed <code>malloc</code> node linked into arena tree</td>
+<td>leak + dangling children after destroy</td>
+<td>two owners, one tree</td>
+<td>one allocator per tree, enforced by construction (pass arena, not <code>malloc</code>)</td>
+</tr>
+<tr>
+<td>Right-nested <code>10-3-2</code> expected left-nested</td>
+<td>wrong value (9 vs 5) with no error</td>
+<td>associativity loop shape wrong</td>
+<td>left-associativity by iterating in <code>parse_expr</code>, confirmed by tree print</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="production-readiness-checklist--arena-failure-paths-node-caps-and-tree-lifetime"><a class="header" href="#production-readiness-checklist--arena-failure-paths-node-caps-and-tree-lifetime">Production readiness checklist — arena failure paths, node caps, and tree lifetime</a></h2>
+</table></div>
+<h2 id="production-readiness-checklist-arena-failure-paths-node-caps-and-tree-lifetime">Production readiness checklist — arena failure paths, node caps, and tree lifetime</h2>
 <p>Arenas make teardown trivial and lifetime absolute. The gates prove every allocation failure
 unwinds, every tree is capped, and no node outlives its arena.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Allocation-failure paths</td><td>Fault injection at each <code>arena_alloc</code> block <code>malloc</code> and each node carve (lesson error table: NULL → parse error with span); oversize request (<code>arena_alloc(a, 8192)</code>)</td><td>Failure (or an oversize request, rejected with <code>NULL</code>) aborts that parse, destroys the arena once, leaks nothing (LSan clean), and never dereferences NULL or memsets past a block</td></tr>
-<tr><td>Node/depth caps</td><td>Node-count-per-parse and parse/eval/print depth caps exercised with <code>((((...))))</code> bombs and wide flat trees</td><td>Over-cap = diagnostic with span; no unbounded recursion in parse <em>or</em> either walker; caps hold in Debug builds (larger frames) and on 1 MB-stack Windows builds</td></tr>
-<tr><td>Alignment evidence</td><td>Odd-size carves followed by <code>ast_t</code> carves; pointer-alignment assertions in tests</td><td>Every <code>ast_t</code> carve aligned for its type on x86 and strict-alignment targets; types needing &gt;8-byte alignment require <code>_Alignof</code>-based rounding — round-to-8 alone is asserted only for this lesson’s 8-byte-aligned nodes</td></tr>
-<tr><td>Lifetime/ownership</td><td>One arena per tree by construction (pass arena, never <code>malloc</code>); reset only after the tree is unreachable</td><td>LSan/ASan clean across parse→walk→destroy cycles; mixed-allocator trees impossible in review</td></tr>
-<tr><td>Leak gate in CI</td><td>Repeated parse/destroy loop under LeakSanitizer (the forgotten-<code>arena_destroy</code> lab, automated)</td><td>Zero leaked blocks per iteration; RSS flat over the loop</td></tr>
-<tr><td>Range gate + fuzz gate</td><td>Overflow fixtures (<code>9999999999</code>, <code>2147483647+1</code>, <code>INT_MIN/-1</code>) plus LibFuzzer target over arbitrary expression text, <code>clang -g -O1 -fsanitize=fuzzer,address,undefined</code>, bounded run</td><td>Overflow is diagnosed (<code>*err</code>/parse error), never UB, under UBSan as well as ASan; allocation-failure and cap paths exercised without crash</td></tr>
+<tr>
+<td>Allocation-failure paths</td>
+<td>Fault injection at each <code>arena_alloc</code> block <code>malloc</code> and each node carve (lesson error table: NULL → parse error with span); oversize request (<code>arena_alloc(a, 8192)</code>)</td>
+<td>Failure (or an oversize request, rejected with <code>NULL</code>) aborts that parse, destroys the arena once, leaks nothing (LSan clean), and never dereferences NULL or memsets past a block</td>
+</tr>
+<tr>
+<td>Node/depth caps</td>
+<td>Node-count-per-parse and parse/eval/print depth caps exercised with <code>((((...))))</code> bombs and wide flat trees</td>
+<td>Over-cap = diagnostic with span; no unbounded recursion in parse <em>or</em> either walker; caps hold in Debug builds (larger frames) and on 1 MB-stack Windows builds</td>
+</tr>
+<tr>
+<td>Alignment evidence</td>
+<td>Odd-size carves followed by <code>ast_t</code> carves; pointer-alignment assertions in tests</td>
+<td>Every <code>ast_t</code> carve aligned for its type on x86 and strict-alignment targets; types needing &gt;8-byte alignment require <code>_Alignof</code>-based rounding — round-to-8 alone is asserted only for this lesson's 8-byte-aligned nodes</td>
+</tr>
+<tr>
+<td>Lifetime/ownership</td>
+<td>One arena per tree by construction (pass arena, never <code>malloc</code>); reset only after the tree is unreachable</td>
+<td>LSan/ASan clean across parse→walk→destroy cycles; mixed-allocator trees impossible in review</td>
+</tr>
+<tr>
+<td>Leak gate in CI</td>
+<td>Repeated parse/destroy loop under LeakSanitizer (the forgotten-<code>arena_destroy</code> lab, automated)</td>
+<td>Zero leaked blocks per iteration; RSS flat over the loop</td>
+</tr>
+<tr>
+<td>Range gate + fuzz gate</td>
+<td>Overflow fixtures (<code>9999999999</code>, <code>2147483647+1</code>, <code>INT_MIN/-1</code>) plus LibFuzzer target over arbitrary expression text, <code>clang -g -O1 -fsanitize=fuzzer,address,undefined</code>, bounded run</td>
+<td>Overflow is diagnosed (<code>*err</code>/parse error), never UB, under UBSan as well as ASan; allocation-failure and cap paths exercised without crash</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Observability:</strong> nodes allocated per parse, arena blocks/bytes high-water,
 allocation-failure count, depth high-water, and parses aborted by cap. Alert on block-count
 growth per parse (node-cap pressure) — block count, not bytes, is the
 Windows/pageheap-sensitive metric the lesson flags.</p>
-<p><strong>Failure drills (pre-release):</strong></p>
-<ol>
-<li>Depth-bomb drill through parse <em>and</em> eval/print. Expected signal: depth diagnostic at the
-cap in all three walks; no stack exhaustion in Debug or Release. <strong>Fail:</strong> a walker that
-recurses past the cap the parser enforced.</li>
-<li>Lifetime drill: reset/destroy the arena, then walk the kept tree in a test build under
-ASan. Expected signal: use-after-free report in the drill build proving the rule;
-production path copies or keeps the arena alive. <strong>Pass:</strong> zero ASan reports on the
-production path and a review note naming who owns each tree’s lifetime.</li>
-</ol>
+<p><strong>Failure drills (pre-release):</strong>
+1. Depth-bomb drill through parse <em>and</em> eval/print. Expected signal: depth diagnostic at the
+   cap in all three walks; no stack exhaustion in Debug or Release. <strong>Fail:</strong> a walker that
+   recurses past the cap the parser enforced.
+2. Lifetime drill: reset/destroy the arena, then walk the kept tree in a test build under
+   ASan. Expected signal: use-after-free report in the drill build proving the rule;
+   production path copies or keeps the arena alive. <strong>Pass:</strong> zero ASan reports on the
+   production path and a review note naming who owns each tree's lifetime.</p>
 <p><strong>Rollback / containment:</strong> per-query arenas are the containment unit: create, build, walk,
-discard — rollback or failure discards one query’s arena without touching shared state.
-Never reset a shared arena under live trees to “save memory”; lifetime is whole-tree, and
+discard — rollback or failure discards one query's arena without touching shared state.
+Never reset a shared arena under live trees to "save memory"; lifetime is whole-tree, and
 half-torn-down arenas are the failure mode. Arena block size and caps are versioned build
 constants.</p>
-<h2 id="checkpoint--answer-before-moving-on"><a class="header" href="#checkpoint--answer-before-moving-on">Checkpoint — answer before moving on</a></h2>
+<h2 id="checkpoint-answer-before-moving-on">Checkpoint — answer before moving on</h2>
 <ol>
 <li>In the <code>2+3*4</code> tree, which single field records that <code>*</code> binds tighter than <code>+</code>? (Hint: it is not a number.)</li>
 <li>Trace the <em>tree shape</em> (not the value) of <code>10-3-2</code>: nested left or right? What loop produces it?</li>
 <li>Why is <code>free(left_child)</code> inside a tree teardown always a bug with arenas?</li>
-<li><em>Your turn:</em> draw the tree for <code>2*(3+4)</code> and predict <code>eval_ast</code>’s call sequence (node kinds in visiting order) before running the experiment on it.</li>
+<li><em>Your turn:</em> draw the tree for <code>2*(3+4)</code> and predict <code>eval_ast</code>'s call sequence (node kinds in visiting order) before running the experiment on it.</li>
 </ol>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 17.11 done — I can build an AST in an arena and walk it twice (print + eval)</li>
+<li class="task"><input type="checkbox" disabled> 17.11 done — I can build an AST in an arena and walk it twice (print + eval)</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="26-grammars-recursive-descent-ebnf.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="28-diagnostics-and-error-recovery.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="26-grammars-recursive-descent-ebnf.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="28-diagnostics-and-error-recovery.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="26-grammars-recursive-descent-ebnf.html"><span class="pn-label">← Previous</span>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a>
+<a class="next" href="28-diagnostics-and-error-recovery.html"><span class="pn-label">Next →</span>Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>

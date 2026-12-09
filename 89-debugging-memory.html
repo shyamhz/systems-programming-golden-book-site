@@ -1,274 +1,383 @@
-<!DOCTYPE HTML>
-<html lang="en" class="light sidebar-visible" dir="ltr">
-    <head>
-        <!-- Book generated using mdBook -->
-        <meta charset="UTF-8">
-        <title>3.6 Debugging Memory - Systems Programming Golden Book</title>
-
-
-        <!-- Custom HTML head -->
-
-        <meta name="description" content="">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#ffffff">
-
-        <link rel="icon" href="favicon-de23e50b.svg">
-        <link rel="shortcut icon" href="favicon-8114d1fc.png">
-        <link rel="stylesheet" href="css/variables-8adf115d.css">
-        <link rel="stylesheet" href="css/general-e96d0476.css">
-        <link rel="stylesheet" href="css/chrome-d279d366.css">
-        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
-
-        <!-- Fonts -->
-        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
-
-        <!-- Highlight.js Stylesheets -->
-        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
-        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
-        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
-
-        <!-- Custom theme stylesheets -->
-        <link rel="stylesheet" href="css/journey-d1f1f3ba.css">
-
-
-        <!-- Provide site root and default themes to javascript -->
-        <script>
-            const path_to_root = "";
-            const default_light_theme = "light";
-            const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-41124967.js";
-        </script>
-        <!-- Start loading toc.js asap -->
-        <script src="toc-4f120bff.js"></script>
-    </head>
-    <body>
-    <div id="mdbook-help-container">
-        <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
-            <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
-            </div>
-        </div>
-    </div>
-    <div id="mdbook-body-container">
-        <!-- Work around some values being stored in localStorage wrapped in quotes -->
-        <script>
-            try {
-                let theme = localStorage.getItem('mdbook-theme');
-                let sidebar = localStorage.getItem('mdbook-sidebar');
-
-                if (theme.startsWith('"') && theme.endsWith('"')) {
-                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
-                }
-
-                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
-                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
-                }
-            } catch (e) { }
-        </script>
-
-        <!-- Set the theme before any content is loaded, prevents flash -->
-        <script>
-            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            let theme;
-            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
-            const html = document.documentElement;
-            html.classList.remove('light')
-            html.classList.add(theme);
-            html.classList.add("js");
-        </script>
-
-        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
-
-        <!-- Hide / unhide sidebar before it is displayed -->
-        <script>
-            let sidebar = null;
-            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
-            if (document.body.clientWidth >= 1080) {
-                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
-                sidebar = sidebar || 'visible';
-            } else {
-                sidebar = 'hidden';
-                sidebar_toggle.checked = false;
-            }
-            if (sidebar === 'visible') {
-                sidebar_toggle.checked = true;
-            } else {
-                html.classList.remove('sidebar-visible');
-            }
-        </script>
-
-        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
-            <!-- populated by js -->
-            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
-            <noscript>
-                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
-            </noscript>
-            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
-                <div class="sidebar-resize-indicator"></div>
-            </div>
-        </nav>
-
-        <div id="mdbook-page-wrapper" class="page-wrapper">
-
-            <div class="page">
-                <div id="mdbook-menu-bar-hover-placeholder"></div>
-                <div id="mdbook-menu-bar" class="menu-bar sticky">
-                    <div class="left-buttons">
-                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
-                        </label>
-                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
-                        </button>
-                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
-                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
-                        </ul>
-                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
-                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
-                        </button>
-                    </div>
-
-                    <h1 class="menu-title">Systems Programming Golden Book</h1>
-
-                    <div class="right-buttons">
-                        <a href="print.html" title="Print this book" aria-label="Print this book">
-                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
-                        </a>
-
-                    </div>
-                </div>
-
-                <div id="mdbook-search-wrapper" class="hidden">
-                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
-                        <div class="search-wrapper">
-                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
-                            <div class="spinner-wrapper">
-                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
-                            </div>
-                        </div>
-                    </form>
-                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
-                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
-                        <ul id="mdbook-searchresults">
-                        </ul>
-                    </div>
-                </div>
-
-                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
-                <script>
-                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
-                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
-                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
-                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
-                    });
-                </script>
-
-                <div id="mdbook-content" class="content">
-                    <main>
-                        <p>Systems Programming Golden Book — 3.6 Debugging Memory (C99 · Linux/macOS/BSD/Windows)</p>
-<div class="journey-trail">🗺️ Part 3 · Lesson 3.6 · Stop 28 of 169 · <a href="88-inspecting-memory.html">← Previous stop</a> · <a href="preface.html">Book Index</a> · <a href="90-threads-create-join.html">Next stop →</a></div>
-
-<div class="journey-meter"><span style="width:17%"></span></div>
-
-<h2 id="essence"><a class="header" href="#essence">Essence</a></h2>
-<p>3.1–3.5 built memory correctly and learned to look at it. This lesson is for when it breaks anyway — and memory bugs break <em>loudly but dishonestly</em>: the overflow writes silently for a thousand instructions, then an innocent allocation aborts with “heap corrupted”, or a use-after-free reads plausible stale bytes until the worst possible moment.</p>
-<p>Debugging memory is therefore never “attach and stare”; it is layering detectors that convert silent corruption into a named, located failure: compiler warnings and stack canaries at build time, guard/canary/poison bookkeeping in your own allocator, and — the professional default — AddressSanitizer (ASan) plus UndefinedBehaviorSanitizer (UBSan) binaries in CI, with Valgrind, glibc’s <code>MALLOC_PERTURB_</code> fill patterns, Electric Fence-style page-per-allocation allocators, and Windows PageHeap as the heavy artillery.</p>
-<p>The experiment demonstrates the <em>ideas</em> of every homemade detector without committing any actual undefined behaviour (so the sanitised build stays clean): a registry allocator that counts live blocks 3→2→0, poisons freed bytes with <code>0xDD</code> and verifies the poison, refuses a double free by lookup, and answers “is this pointer still live?” without touching the dead pointee; head/tail canaries that detect a one-byte overflow and underflow we inflict <em>inside our own backing allocation</em> and then repair; a nibble-exact hex formatter — the primitive inside every hex dump you will ever read in a debugger; and a forked child whose <code>SIGSEGV</code> death the parent harvests with Part 2’s <code>wait</code> macros, the exact shape of a crash handler. The labs then remove the training wheels: real overflows, real double frees, real cores — in throwaway builds, where they belong.</p>
-<h2 id="prerequisites"><a class="header" href="#prerequisites">Prerequisites</a></h2>
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systems Programming Golden Book — 3.6 Debugging Memory (C99 · Linux/macOS/BSD/Windows) — Systems Programming Golden Book</title>
+<meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
+<link rel="stylesheet" href="assets/site.css">
+<script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+</head>
+<body>
+<header class="topbar">
+<button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar">☰ Contents</button>
+<a class="brand" href="index.html">Systems Programming Golden Book</a>
+<div class="searchbox">
+<input type="search" id="site-search" placeholder="Search the book…" aria-label="Search the book" autocomplete="off">
+<div class="search-results" id="search-results" hidden></div>
+</div>
+<button type="button" id="theme-toggle" aria-label="Toggle colour theme">☾ Dark</button>
+</header>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+<div class="toc-controls"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<nav class="toc" aria-label="Table of contents">
+<div class="toc-preface">
+<a href="preface.html">0.0 Index &amp; Book Cover</a>
+</div>
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0">Part 0</button><ul class="toc-items" id="toc-part-0">
+<li><a href="01-how-a-program-runs.html">Part 0 · Foundations · 0.1 How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
+<li><a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></li>
+<li><a href="64-memory-map-and-pointers.html">0.3 Memory Map &amp; Pointers</a></li>
+<li><a href="65-arrays-and-strings.html">0.4 Arrays &amp; Strings</a></li>
+<li><a href="66-call-stack.html">0.5 The Call Stack</a></li>
+<li><a href="67-structs-and-alignment.html">0.6 Structs &amp; Alignment</a></li>
+<li><a href="68-errors-and-errno.html">0.7 Errors &amp; errno</a></li>
+<li><a href="69-separate-compilation.html">0.8 Separate Compilation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1">Part 1</button><ul class="toc-items" id="toc-part-1">
+<li><a href="70-open-read-write.html">1.1 Open, Read &amp; Write</a></li>
+<li><a href="71-partial-io.html">1.2 Partial I/O</a></li>
+<li><a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></li>
+<li><a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></li>
+<li><a href="74-directories-and-links.html">1.5 Directories &amp; Links</a></li>
+<li><a href="75-permissions.html">1.6 Permissions</a></li>
+<li><a href="76-portable-cp.html">1.7 Portable cp</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2">Part 2</button><ul class="toc-items" id="toc-part-2">
+<li><a href="77-process-identity.html">2.1 Process Identity</a></li>
+<li><a href="78-fork.html">2.2 fork: Duplicating a Process</a></li>
+<li><a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></li>
+<li><a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></li>
+<li><a href="81-signals.html">2.5 Signals &amp; Handlers</a></li>
+<li><a href="82-process-groups-and-jobs.html">2.6 Process Groups &amp; Job Control</a></li>
+<li><a href="83-mini-shell.html">2.7 Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
+</ul></div>
+<div class="toc-group has-active" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3">Part 3</button><ul class="toc-items" id="toc-part-3">
+<li><a href="84-memory-malloc-family.html">3.1 malloc Family</a></li>
+<li><a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></li>
+<li><a href="86-virtual-memory.html">3.3 Virtual Memory</a></li>
+<li><a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></li>
+<li><a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></li>
+<li><a href="89-debugging-memory.html" class="active">3.6 Debugging Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4">Part 4</button><ul class="toc-items" id="toc-part-4">
+<li><a href="90-threads-create-join.html">Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a></li>
+<li><a href="91-mutexes.html">Systems Programming Golden Book - 4.2 Mutexes: Mutual Exclusion (C99)</a></li>
+<li><a href="92-condition-variables.html">Systems Programming Golden Book - 4.3 Condition Variables: Waiting Without Spinning (C99)</a></li>
+<li><a href="93-semaphores.html">Systems Programming Golden Book - 4.4 Semaphores: Counting Tokens (C99)</a></li>
+<li><a href="94-rwlocks-once.html">Systems Programming Golden Book - 4.5 RW-Locks &amp; Once: Shared Reads, One-Time Init (C99)</a></li>
+<li><a href="95-races-deadlock.html">Systems Programming Golden Book - 4.6 Races &amp; Deadlock: Anatomy and Prevention (C99)</a></li>
+<li><a href="96-thread-safety-taxonomy.html">Systems Programming Golden Book - 4.7 Thread-Safety Taxonomy: What You May Call Where (C99)</a></li>
+<li><a href="97-producer-consumer.html">Systems Programming Golden Book - 4.8 Producer-Consumer Queues: Bounded Handoff (C99)</a></li>
+<li><a href="98-lockfree.html">Systems Programming Golden Book - 4.9 Lock-Free Concepts: Atomics Without Locks (C99)</a></li>
+<li><a href="99-tls-cancellation.html">Systems Programming Golden Book - 4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads (C99)</a></li>
+<li><a href="100-thread-pool.html">Systems Programming Golden Book - 4.11 Thread Pool: Reusable Workers (C99)</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5">Part 5</button><ul class="toc-items" id="toc-part-5">
+<li><a href="101-pipes.html">5.1 Pipes</a></li>
+<li><a href="102-fifos-named-pipes.html">5.2 FIFOs &amp; Named Pipes</a></li>
+<li><a href="103-sysv-ipc.html">5.3 SysV IPC</a></li>
+<li><a href="104-posix-ipc.html">5.4 POSIX IPC</a></li>
+<li><a href="105-file-locking.html">5.5 File Locking</a></li>
+<li><a href="106-shared-memory.html">5.6 Shared Memory</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6">Part 6</button><ul class="toc-items" id="toc-part-6">
+<li><a href="107-tcpip-byte-order.html">6.1 TCP/IP &amp; Byte Order</a></li>
+<li><a href="108-socket-lifecycle-winsock.html">6.2 Socket Lifecycle &amp; Winsock</a></li>
+<li><a href="109-tcp.html">6.3 TCP</a></li>
+<li><a href="110-udp.html">6.4 UDP</a></li>
+<li><a href="111-getaddrinfo.html">6.5 getaddrinfo</a></li>
+<li><a href="112-server-patterns.html">6.6 Server Patterns</a></li>
+<li><a href="113-epoll-kqueue-iocp.html">6.7 epoll/kqueue/IOCP</a></li>
+<li><a href="114-unix-sockets.html">6.8 Unix Domain Sockets</a></li>
+<li><a href="115-timeouts-nonblocking.html">6.9 Timeouts &amp; Nonblocking (extra)</a></li>
+<li><a href="116-http-client.html">6.10 HTTP/1.1 Client</a></li>
+<li><a href="117-forgeserve-arch.html">6.11 ForgeServe Architecture</a></li>
+<li><a href="118-forgeserve-core.html">6.12 ForgeServe Server Core</a></li>
+<li><a href="119-forgeserve-hardening.html">6.13 ForgeServe Hardening &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7">Part 7</button><ul class="toc-items" id="toc-part-7">
+<li><a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></li>
+<li><a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></li>
+<li><a href="122-file-events.html">7.3 File Events</a></li>
+<li><a href="123-xattr-acls.html">7.4 Xattrs &amp; ACLs</a></li>
+<li><a href="124-terminals.html">7.5 Terminals</a></li>
+<li><a href="125-system-info-paths.html">7.6 System Info &amp; Paths</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8">Part 8</button><ul class="toc-items" id="toc-part-8">
+<li><a href="126-static-libs.html">8.1 Static Libraries</a></li>
+<li><a href="127-shared-libs-dlls.html">8.2 Shared Libraries &amp; DLLs</a></li>
+<li><a href="128-dlopen-loadlibrary.html">8.3 dlopen &amp; LoadLibrary</a></li>
+<li><a href="129-feature-macros.html">8.4 Feature-Test Macros</a></li>
+<li><a href="130-make-cmake.html">8.5 Make &amp; CMake</a></li>
+<li><a href="131-abi.html">8.6 ABI &amp; Calling Conventions</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9">Part 9</button><ul class="toc-items" id="toc-part-9">
+<li><a href="132-gdb-lldb.html">9.1 Debugging with gdb/lldb</a></li>
+<li><a href="133-strace-dtruss.html">9.2 Tracing with strace/dtruss</a></li>
+<li><a href="134-profiling.html">9.3 Profiling with perf and gprof</a></li>
+<li><a href="135-sanitizers.html">9.4 Sanitizers: ASan, UBSan and TSan</a></li>
+<li><a href="136-logging.html">9.5 Logging that survives production</a></li>
+<li><a href="137-benchmarking.html">9.6 Benchmarking without fooling yourself</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10">Part 10</button><ul class="toc-items" id="toc-part-10">
+<li><a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></li>
+<li><a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></li>
+<li><a href="140-capabilities.html">10.3 Capabilities</a></li>
+<li><a href="141-scheduling.html">10.4 Scheduling</a></li>
+<li><a href="142-durability.html">10.5 Durability</a></li>
+<li><a href="143-kernels-distributed.html">10.6 Kernels &amp; Distributed</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11">Part 11</button><ul class="toc-items" id="toc-part-11">
+<li><a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></li>
+<li><a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></li>
+<li><a href="146-memory-safety.html">11.3 Memory Safety: Canaries and Poison</a></li>
+<li><a href="147-zeroing-alignment.html">11.4 Zeroing and Alignment</a></li>
+<li><a href="148-performance-fragmentation.html">11.5 Performance and Fragmentation</a></li>
+<li><a href="149-debug-allocators.html">11.6 Debug Allocators</a></li>
+<li><a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></li>
+<li><a href="151-mmap-allocator-creator.html">11.8 Build a Custom mmap Allocator (Creator)</a></li>
+<li><a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></li>
+<li><a href="153-virtualalloc-allocator.html">11.10 Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12">Part 12</button><ul class="toc-items" id="toc-part-12">
+<li><a href="155-robust-io.html">12.1 Robust I/O</a></li>
+<li><a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></li>
+<li><a href="157-zero-copy.html">12.3 Zero-Copy Transfers</a></li>
+<li><a href="158-openat-race-safe.html">12.4 Race-Safe `openat`</a></li>
+<li><a href="159-checkpointing.html">12.5 State Checkpointing</a></li>
+<li><a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13">Part 13</button><ul class="toc-items" id="toc-part-13">
+<li><a href="161-termios-raw.html">13.1 Raw Mode with termios</a></li>
+<li><a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></li>
+<li><a href="163-ansi-resize.html">13.3 ANSI Escape Sequences and Resize</a></li>
+<li><a href="164-guaranteed-restore.html">13.4 Guaranteed Terminal Restore</a></li>
+<li><a href="165-portable-backend.html">13.5 A Portable Terminal Backend</a></li>
+<li><a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14">Part 14</button><ul class="toc-items" id="toc-part-14">
+<li><a href="167-reactor-proactor.html">14.1 Reactor vs Proactor</a></li>
+<li><a href="168-loop-anatomy.html">14.2 Loop Anatomy</a></li>
+<li><a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></li>
+<li><a href="170-timers.html">14.4 Timers</a></li>
+<li><a href="171-backpressure.html">14.5 Backpressure</a></li>
+<li><a href="172-state-machines.html">14.6 State Machines</a></li>
+<li><a href="173-tailforge-event-core.html">14.7 TailForge Event Core</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15">Part 15</button><ul class="toc-items" id="toc-part-15">
+<li><a href="174-api-design.html">15.1 API Design in C</a></li>
+<li><a href="175-error-logging.html">15.2 Error Handling and Logging Discipline in C</a></li>
+<li><a href="176-cert-c.html">15.3 CERT C Coding in C</a></li>
+<li><a href="177-cli-daemon-hardening.html">15.4 CLI and Daemon Hardening in C</a></li>
+<li><a href="178-toolchain-discipline.html">15.5 Toolchain Discipline in C</a></li>
+<li><a href="179-portability-patterns.html">15.6 Portability Patterns in C</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16">Part 16</button><ul class="toc-items" id="toc-part-16">
+<li><a href="180-test-harness.html">16.1 A Test Harness from Scratch</a></li>
+<li><a href="181-fixtures-isolation.html">16.2 Fixtures and Isolation</a></li>
+<li><a href="182-test-doubles.html">16.3 Test Doubles: Fakes, Stubs and Spies</a></li>
+<li><a href="183-fuzz-golden.html">16.4 Fuzz-Lite and Golden Files</a></li>
+<li><a href="184-sanitizers-coverage-ci.html">16.5 Sanitizers, Coverage and CI</a></li>
+<li><a href="185-tailforge-tests.html">16.6 The TailForge Test Suite</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17">Part 17</button><ul class="toc-items" id="toc-part-17">
+<li><a href="17-text-bytes-encodings-newlines.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.1 Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
+<li><a href="18-slices-cursors-and-streaming-buffers.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.2 Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
+<li><a href="19-essential-c-string-functions-and-danger-cards.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.3 Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
+<li><a href="20-substring-search-naive-kmp-boyer-moore-horspool.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.4 Substring Search: Naive, KMP &amp; Boyer-Moore-Horspool, Hand-Traced</a></li>
+<li><a href="21-rolling-hash-and-multi-pattern-matching.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.5 Rolling Hash &amp; Multi-Pattern Matching: Rabin-Karp and Aho-Corasick</a></li>
+<li><a href="22-glob-patterns-star-question-classes.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.6 Glob Patterns: *, ?, Character Classes &amp; Safe Matching</a></li>
+<li><a href="23-regular-expressions-1-atoms-repetition-greedy-lazy-nfa.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.7 Regular Expressions I: Atoms, Repetition, Greedy vs Lazy &amp; NFA Thinking</a></li>
+<li><a href="24-regular-expressions-2-posix-ere-safe-engines-redos-defense.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.8 Regular Expressions II: POSIX ERE/BRE, Safe Tiny Engines &amp; ReDoS Defense</a></li>
+<li><a href="25-lexing-tokenizers-maximal-munch.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.9 Lexing &amp; Tokenizers: Tokens, Maximal Munch &amp; Hand-Rolled Scanners</a></li>
+<li><a href="26-grammars-recursive-descent-ebnf.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</a></li>
+<li><a href="27-asts-and-arenas.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.11 ASTs &amp; Arenas: Trees, Bump Allocation &amp; Tree Walks</a></li>
+<li><a href="28-diagnostics-and-error-recovery.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.12 Diagnostics &amp; Error Recovery: Spans, Carets &amp; Synchronized Panic Modes</a></li>
+<li><a href="29-symbol-tables-and-interpreters.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.13 Symbol Tables &amp; Interpreters: Hash Tables, Environments &amp; Tree Walks</a></li>
+<li><a href="30-bytecode-vms-and-sandboxed-embedding.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.14 Bytecode VMs &amp; Sandboxed Embedding: Stack Machines, Compilers to Bytecode &amp; Sandboxed Execution</a></li>
+<li><a href="31-production-text-formats.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.15 Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
+<li><a href="32-tailscript-a-minilang-for-tailforge.html">Part 17 · Text Processing &amp; Pattern Identification Primer · 17.16 TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18">Part 18</button><ul class="toc-items" id="toc-part-18">
+<li><a href="33-project-manifest-and-templates.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.1 Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
+<li><a href="34-project-manager-cli.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.2 Project Manager CLI: init/add/clean/doctor</a></li>
+<li><a href="35-library-manager.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.3 Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
+<li><a href="36-safe-unpacking.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.4 Safe Unpacking &amp; Archive Boundaries</a></li>
+<li><a href="37-native-incremental-parallel-engine.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.5 Native Incremental Parallel Build Engine</a></li>
+<li><a href="38-export-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.6 Export to CMake &amp; Makefile</a></li>
+<li><a href="39-import-cmake-makefile.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.7 Import: Reading CMake &amp; Makefile Subsets</a></li>
+<li><a href="40-hybrid-mode.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.8 Hybrid Mode: Delegating to CMake &amp; Make</a></li>
+<li><a href="41-roundtrip-golden-tests.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.9 Round-Trip Golden Tests</a></li>
+<li><a href="42-buildforge-v1-integration-release.html">Part 18 · BuildForge: C Project Manager, Library Manager &amp; Build System · 18.10 BuildForge v1.0: Integration &amp; Release</a></li>
+</ul></div>
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19">Part 19</button><ul class="toc-items" id="toc-part-19">
+<li><a href="43-tailforge-architecture-poll-watcher.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.1 TailForge Architecture &amp; the Poll Watcher Core</a></li>
+<li><a href="44-platform-event-backends.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.2 Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
+<li><a href="45-live-differ.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.3 Live Differ: Line Diffs &amp; Change Rendering</a></li>
+<li><a href="46-time-snapshots-ring-store.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.4 Time Snapshots &amp; the Ring Store</a></li>
+<li><a href="47-following-a-growing-log.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.5 Following a Growing Log: Offsets, Partial Lines, Truncation &amp; Rotation</a></li>
+<li><a href="48-tailscript-rules.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.6 TailScript Rules on Events &amp; Diffs</a></li>
+<li><a href="51-terminal-dashboard.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.7 Terminal Dashboard: The Live TailForge Screen</a></li>
+<li><a href="50-robustness-debounce-rotation-backpressure.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.8 Robustness: Debounce, Rotation &amp; Backpressure</a></li>
+<li><a href="51-tailforge-v1-integration.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.9 TailForge v1.0: Integration</a></li>
+<li><a href="52-packaging-release-graduation.html">Part 19 · TailForge: Live File Monitor, Differ &amp; Time-Snapshot Recorder · 19.10 Packaging, Release &amp; Graduation</a></li>
+</ul></div>
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices">Appendices</button><ul class="toc-items" id="toc-appendices">
+<li><a href="53-appendix-a-posix-win32-map.html">Appendix A · POSIX–Win32 Map</a></li>
+<li><a href="54-function-index.html">Appendix B · Function Index</a></li>
+<li><a href="55-error-tables.html">Appendix C · Error Tables</a></li>
+<li><a href="56-cheat-tables.html">Appendix D · Cheat Tables</a></li>
+<li><a href="57-glossary.html">Appendix E · Glossary</a></li>
+<li><a href="58-production-checklists.html">Appendix F · Production Checklists</a></li>
+<li><a href="59-tailforge-api-manual.html">Appendix G · TailForge API Manual</a></li>
+<li><a href="60-buildforge-api-manual.html">Appendix H · BuildForge API Manual</a></li>
+<li><a href="61-tailscript-cheatsheet.html">Appendix I · TailScript Cheatsheet</a></li>
+<li><a href="62-grammar-template.html">Appendix J · Grammar Template</a></li>
+</ul></div>
+</nav>
+</aside>
+<main class="main">
+<article class="article">
+<p class="crumbs"><a href="index.html">Contents</a> · Part 3</p>
+<h1>Systems Programming Golden Book — 3.6 Debugging Memory (C99 · Linux/macOS/BSD/Windows)</h1>
+<h2 id="essence">Essence</h2>
+<p>3.1–3.5 built memory correctly and learned to look at it. This lesson is for when it breaks anyway — and memory bugs break <em>loudly but dishonestly</em>: the overflow writes silently for a thousand instructions, then an innocent allocation aborts with "heap corrupted", or a use-after-free reads plausible stale bytes until the worst possible moment.</p>
+<p>Debugging memory is therefore never "attach and stare"; it is layering detectors that convert silent corruption into a named, located failure: compiler warnings and stack canaries at build time, guard/canary/poison bookkeeping in your own allocator, and — the professional default — AddressSanitizer (ASan) plus UndefinedBehaviorSanitizer (UBSan) binaries in CI, with Valgrind, glibc's <code>MALLOC_PERTURB_</code> fill patterns, Electric Fence-style page-per-allocation allocators, and Windows PageHeap as the heavy artillery.</p>
+<p>The experiment demonstrates the <em>ideas</em> of every homemade detector without committing any actual undefined behaviour (so the sanitised build stays clean): a registry allocator that counts live blocks 3→2→0, poisons freed bytes with <code>0xDD</code> and verifies the poison, refuses a double free by lookup, and answers "is this pointer still live?" without touching the dead pointee; head/tail canaries that detect a one-byte overflow and underflow we inflict <em>inside our own backing allocation</em> and then repair; a nibble-exact hex formatter — the primitive inside every hex dump you will ever read in a debugger; and a forked child whose <code>SIGSEGV</code> death the parent harvests with Part 2's <code>wait</code> macros, the exact shape of a crash handler. The labs then remove the training wheels: real overflows, real double frees, real cores — in throwaway builds, where they belong.</p>
+<h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lessons 3.1–3.5: the contracts being violated (overflow past a 3.1 block, stack death at 3.2 return, protection faults at 3.3, truncation <code>SIGBUS</code> at 3.4) and the maps/counters of 3.5 for reading the wreckage.</li>
 <li>Lesson 2.4–2.5: <code>waitpid</code> status macros and signal dispositions — Act F is those rows, used as a crash harvester.</li>
 <li>Lesson 0.7: <code>errno</code> and failure channels — detectors are failure channels for the failures C cannot return.</li>
 </ul>
-<h2 id="new-words"><a class="header" href="#new-words">New words</a></h2>
+<h2 id="new-words">New words</h2>
 <ul>
-<li><strong>Redzone</strong>: untouchable padding around an allocation that detectors poison and check (ASan-poisoned shadow marking the padding unaddressable; your wrapper’s canaries).</li>
+<li><strong>Redzone</strong>: untouchable padding around an allocation that detectors poison and check (ASan-poisoned shadow marking the padding unaddressable; your wrapper's canaries).</li>
 <li><strong>Canary</strong>: a magic value placed beside data (stack canary before the saved return address; heap canaries at block edges) whose corruption proves an overflow.</li>
 <li><strong>Poison</strong>: a fill byte written into dead storage (<code>0xDD</code> freed heap in a homemade/CRT wrapper; ASan instead poisons the shadow encoding and quarantines the chunk, with no fill byte in user storage by default) so stale reads become recognisable.</li>
-<li><strong>Quarantine</strong>: ASan’s holding pen for freed blocks — memory stays poisoned, reusable bytes are not recycled instantly, so use-after-free still trips.</li>
+<li><strong>Quarantine</strong>: ASan's holding pen for freed blocks — memory stays poisoned, reusable bytes are not recycled instantly, so use-after-free still trips.</li>
 <li><strong>Use-after-free / double free</strong>: touching freed storage / freeing it twice — UB whose <em>detection</em> is an allocator service.</li>
-<li><strong>Shadow memory</strong>: ASan’s byte-per-8-bytes map of addressability — the lookup that makes redzones fast.</li>
-<li><strong>Core dump</strong>: the kernel-written image of a dead process (registers, maps, memory) — 3.5’s inspection, post-mortem.</li>
-<li><strong>PageHeap</strong>: Windows Verifier’s page-per-allocation allocator — in full-page mode every heap block lands at a page end before a no-access guard page.</li>
+<li><strong>Shadow memory</strong>: ASan's byte-per-8-bytes map of addressability — the lookup that makes redzones fast.</li>
+<li><strong>Core dump</strong>: the kernel-written image of a dead process (registers, maps, memory) — 3.5's inspection, post-mortem.</li>
+<li><strong>PageHeap</strong>: Windows Verifier's page-per-allocation allocator — in full-page mode every heap block lands at a page end before a no-access guard page.</li>
 </ul>
-<h2 id="bridge-from-35"><a class="header" href="#bridge-from-35">Bridge from 3.5</a></h2>
+<h2 id="bridge-from-35">Bridge from 3.5</h2>
 <p>3.5 taught you to read your own process while it is alive: maps, counters, <code>/proc/self/mem</code>. Debugging is the same reading under adversarial conditions — the process is lying about its objects (freed but referenced, overflowed but plausible), and the reader may be a debugger after death rather than the process itself.</p>
 <p>Everything in 3.5 (maps grammar, <code>VmRSS</code>, self-memory) reappears here as post-mortem evidence; everything detected here is a violation of a 3.1–3.4 contract. Part 9 turns these one-off skills into <code>gdb</code>/<code>lldb</code>/<code>strace</code> workflows; this lesson is the memory-specific core they stand on.</p>
-<h2 id="1-the-homemade-layer-registry-canaries-poison"><a class="header" href="#1-the-homemade-layer-registry-canaries-poison">1. The homemade layer: registry, canaries, poison</a></h2>
-<p>The experiment’s <code>dbg_alloc</code> wraps every block as <code>[16B head canary][user][16B tail canary]</code> inside one <code>malloc</code>, registers <code>{user,size,live,seq}</code> in a fixed table, and returns the user pointer. Four detectors fall out:</p>
+<h2 id="1-the-homemade-layer-registry-canaries-poison">1. The homemade layer: registry, canaries, poison</h2>
+<p>The experiment's <code>dbg_alloc</code> wraps every block as <code>[16B head canary][user][16B tail canary]</code> inside one <code>malloc</code>, registers <code>{user,size,live,seq}</code> in a fixed table, and returns the user pointer. Four detectors fall out:</p>
 <ul>
-<li><strong>Leak accounting.</strong> <code>dbg_live_count()</code> walks the table: 3 after three allocations, 2 after one free, 0 at exit. Production versions (Part 11 §11.6) log the allocation-site stack per slot so “live at exit” prints <em>who</em> leaked. ASan’s LeakSanitizer automates leak detection at process exit by a root-reachability scan, not by this registry count (on Linux, on by default — the experiment must reach zero or the sanitised build fails underneath its own clean output).</li>
-<li><strong>Canaries.</strong> <code>canary_ok()</code> re-reads both magic bands. Act C writes one byte past <code>b</code>’s 48 user bytes — still inside our backing allocation, so no UB, but the tail canary’s first byte is now <code>0x00</code> and the check fails; writing <code>c[-1]</code> fails the head check; repairing both restores <code>1</code>. Real heap canaries (glibc’s chunk headers are a cousin; hardened allocators are exact) catch the same byte — the difference is only <em>where the redzone lives</em> (inside a bigger allocation vs the allocator’s own metadata), and ASan’s shadow-poisoned redzones make the check per-access instead of per-free.</li>
-<li><strong>Poison on free.</strong> <code>dbg_free</code> memsets the user region to <code>0xDD</code> and <em>verifies</em> the fill before releasing the block (<code>poison-verified=1</code>). glibc’s <code>MALLOC_PERTURB_=0xDD</code>-style env fill and ASan’s freed-shadow do the same job: stale bytes become a recognisable pattern instead of plausible data. (Pick a pattern that cannot occur in valid data for your workload; <code>0xDD</code> is the classic freed-block fill of homemade/CRT debug heaps.)</li>
-<li><strong>Registry answers.</strong> A second <code>dbg_free(a)</code> returns <code>−2</code> (refused) without touching memory: double-free detection is a lookup, not a crash — if the wrapper owns <em>all</em> frees. Likewise <code>dbg_is_live(a)</code> answers “dead” by table lookup, never by dereferencing <code>a</code>: the only safe question to ask about a dangling pointer is one that does not touch the pointee. (Comparing the dangling <em>value</em> is what the registry does; dereferencing it is the bug.)</li>
+<li><strong>Leak accounting.</strong> <code>dbg_live_count()</code> walks the table: 3 after three allocations, 2 after one free, 0 at exit. Production versions (Part 11 §11.6) log the allocation-site stack per slot so "live at exit" prints <em>who</em> leaked. ASan's LeakSanitizer automates leak detection at process exit by a root-reachability scan, not by this registry count (on Linux, on by default — the experiment must reach zero or the sanitised build fails underneath its own clean output).</li>
+<li><strong>Canaries.</strong> <code>canary_ok()</code> re-reads both magic bands. Act C writes one byte past <code>b</code>'s 48 user bytes — still inside our backing allocation, so no UB, but the tail canary's first byte is now <code>0x00</code> and the check fails; writing <code>c[-1]</code> fails the head check; repairing both restores <code>1</code>. Real heap canaries (glibc's chunk headers are a cousin; hardened allocators are exact) catch the same byte — the difference is only <em>where the redzone lives</em> (inside a bigger allocation vs the allocator's own metadata), and ASan's shadow-poisoned redzones make the check per-access instead of per-free.</li>
+<li><strong>Poison on free.</strong> <code>dbg_free</code> memsets the user region to <code>0xDD</code> and <em>verifies</em> the fill before releasing the block (<code>poison-verified=1</code>). glibc's <code>MALLOC_PERTURB_=0xDD</code>-style env fill and ASan's freed-shadow do the same job: stale bytes become a recognisable pattern instead of plausible data. (Pick a pattern that cannot occur in valid data for your workload; <code>0xDD</code> is the classic freed-block fill of homemade/CRT debug heaps.)</li>
+<li><strong>Registry answers.</strong> A second <code>dbg_free(a)</code> returns <code>−2</code> (refused) without touching memory: double-free detection is a lookup, not a crash — if the wrapper owns <em>all</em> frees. Likewise <code>dbg_is_live(a)</code> answers "dead" by table lookup, never by dereferencing <code>a</code>: the only safe question to ask about a dangling pointer is one that does not touch the pointee. (Comparing the dangling <em>value</em> is what the registry does; dereferencing it is the bug.)</li>
 </ul>
-<h2 id="2-the-sanitiser-layer-asan-and-ubsan-as-ci-defaults"><a class="header" href="#2-the-sanitiser-layer-asan-and-ubsan-as-ci-defaults">2. The sanitiser layer: ASan and UBSan as CI defaults</a></h2>
+<h2 id="2-the-sanitiser-layer-asan-and-ubsan-as-ci-defaults">2. The sanitiser layer: ASan and UBSan as CI defaults</h2>
 <p>Fact-checked behaviour (compiler-runtime docs; mechanisms standard across gcc/clang):</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Detector</th><th>Catches</th><th>Mechanism</th><th>Cost if always-on</th></tr>
+<tr>
+<th>Detector</th>
+<th>Catches</th>
+<th>Mechanism</th>
+<th>Cost if always-on</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>ASan (AddressSanitizer)</td><td>heap/stack/global overflow, UAF, double-free, use-after-return (option), leaks (LSan)</td><td>shadow memory + redzones + quarantine; intercepts <code>malloc</code>/<code>free</code>/<code>memcpy</code>…</td><td>~2× time, notable RAM — CI/test builds, not production</td></tr>
-<tr><td>UBSan (UndefinedBehaviorSanitizer)</td><td>null deref, misaligned/aliasing violations, signed overflow, bad shifts, <code>object-size</code> overruns</td><td>inserted checks at UB sites; <code>-fsanitize-trap</code> vs recover modes</td><td>small; often paired with ASan (<code>address,undefined</code> as in this book’s experiments)</td></tr>
-<tr><td>MSan (MemorySanitizer, clang)</td><td>reads of uninitialised memory</td><td>shadow init-tracking; libc must be MSan-instrumented</td><td>large; niche</td></tr>
-<tr><td><code>-fstack-protector-strong</code></td><td>buffer overflow clobbering saved return address</td><td>per-function canary word checked at return → <code>__stack_chk_fail</code></td><td>tiny; <strong>on by default in distros</strong> — keep it</td></tr>
-<tr><td>Valgrind Memcheck</td><td>same family as ASan, no recompile</td><td>DBI instrumentation of the binary</td><td>10–50× slowdown; for already-built release binaries</td></tr>
+<tr>
+<td>ASan (AddressSanitizer)</td>
+<td>heap/stack/global overflow, UAF, double-free, use-after-return (option), leaks (LSan)</td>
+<td>shadow memory + redzones + quarantine; intercepts <code>malloc</code>/<code>free</code>/<code>memcpy</code>…</td>
+<td>~2× time, notable RAM — CI/test builds, not production</td>
+</tr>
+<tr>
+<td>UBSan (UndefinedBehaviorSanitizer)</td>
+<td>null deref, misaligned/aliasing violations, signed overflow, bad shifts, <code>object-size</code> overruns</td>
+<td>inserted checks at UB sites; <code>-fsanitize-trap</code> vs recover modes</td>
+<td>small; often paired with ASan (<code>address,undefined</code> as in this book's experiments)</td>
+</tr>
+<tr>
+<td>MSan (MemorySanitizer, clang)</td>
+<td>reads of uninitialised memory</td>
+<td>shadow init-tracking; libc must be MSan-instrumented</td>
+<td>large; niche</td>
+</tr>
+<tr>
+<td><code>-fstack-protector-strong</code></td>
+<td>buffer overflow clobbering saved return address</td>
+<td>per-function canary word checked at return → <code>__stack_chk_fail</code></td>
+<td>tiny; <strong>on by default in distros</strong> — keep it</td>
+</tr>
+<tr>
+<td>Valgrind Memcheck</td>
+<td>same family as ASan, no recompile</td>
+<td>DBI instrumentation of the binary</td>
+<td>10–50× slowdown; for already-built release binaries</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Workflow rules that make these tools earn their keep: build a <em>separate</em> sanitised binary (<code>-fsanitize=address,undefined -fno-omit-frame-pointer -g</code>), run the whole test suite under it in CI with <code>halt_on_error</code> semantics and a symboliser (<code>llvm-symbolizer</code>/<code>addr2line</code>), and never ship it — quarantine alone can multiply resident memory.</p>
-<p>The book’s experiments compile under both flag sets precisely so that <em>correct</em> code is proven clean; §Break-it is where you point the same flags at code you <em>know</em> is wrong, in a throwaway tree.</p>
-<h2 id="3-the-crash-layer-signals-cores-and-harvested-deaths"><a class="header" href="#3-the-crash-layer-signals-cores-and-harvested-deaths">3. The crash layer: signals, cores, and harvested deaths</a></h2>
+<p>The book's experiments compile under both flag sets precisely so that <em>correct</em> code is proven clean; §Break-it is where you point the same flags at code you <em>know</em> is wrong, in a throwaway tree.</p>
+<h2 id="3-the-crash-layer-signals-cores-and-harvested-deaths">3. The crash layer: signals, cores, and harvested deaths</h2>
 <p>Act F forks a child, restores <code>SIG_DFL</code> for <code>SIGSEGV</code>, raises it, and the parent proves <code>WIFSIGNALED &amp;&amp; WTERMSIG == SIGSEGV</code> — the 2.4/2.5 macros as a <em>detector</em>. In production the roles invert: your process dies, and the harvesters are the kernel core handler, a supervisor, or a crash-reporting library. The professional kit:</p>
 <ul>
-<li><strong>Cores</strong>: <code>ulimit -c</code>, <code>core_pattern</code>; read with <code>gdb ./prog core</code> / <code>lldb</code>, <code>bt</code> + <code>info registers</code> + <code>info proc mappings</code> (3.5’s map, frozen).</li>
-<li><strong>Signal handlers that diagnose</strong>: <code>sigaction(SIGSEGV, SA_SIGINFO)</code> gives <code>si_addr</code> (the faulting address — compare against your maps: guard page? redzone? unmapped tail past EOF (3.4’s <code>SIGBUS</code>) is half the diagnosis). <code>backtrace()</code>/<code>backtrace_symbols_fd()</code> (glibc <code>&lt;execinfo.h&gt;</code>; BSD/macOS have their own unwinders) are <strong>not</strong> async-signal-safe (first use may load libgcc/<code>malloc</code>; <code>backtrace_symbols</code> allocates), so they do not belong in a signal handler proper (see the handler gate below): capture the fault context in the handler and unwind offline, or accept a merely-diagnostic unwind to preallocated buffers/<code>_fd</code> output to a pipe and treat it as a hint. macOS routes crashes through Mach exception ports to the crash reporter; the <code>EXC_BAD_ACCESS</code> fault address is the same <code>si_addr</code> idea.</li>
+<li><strong>Cores</strong>: <code>ulimit -c</code>, <code>core_pattern</code>; read with <code>gdb ./prog core</code> / <code>lldb</code>, <code>bt</code> + <code>info registers</code> + <code>info proc mappings</code> (3.5's map, frozen).</li>
+<li><strong>Signal handlers that diagnose</strong>: <code>sigaction(SIGSEGV, SA_SIGINFO)</code> gives <code>si_addr</code> (the faulting address — compare against your maps: guard page? redzone? unmapped tail past EOF (3.4's <code>SIGBUS</code>) is half the diagnosis). <code>backtrace()</code>/<code>backtrace_symbols_fd()</code> (glibc <code>&lt;execinfo.h&gt;</code>; BSD/macOS have their own unwinders) are <strong>not</strong> async-signal-safe (first use may load libgcc/<code>malloc</code>; <code>backtrace_symbols</code> allocates), so they do not belong in a signal handler proper (see the handler gate below): capture the fault context in the handler and unwind offline, or accept a merely-diagnostic unwind to preallocated buffers/<code>_fd</code> output to a pipe and treat it as a hint. macOS routes crashes through Mach exception ports to the crash reporter; the <code>EXC_BAD_ACCESS</code> fault address is the same <code>si_addr</code> idea.</li>
 <li><strong>The faulting-site discipline</strong>: a crash report without (a) signal/exception code, (b) fault address, (c) map classification of that address, and (d) the top frames with symbols is not a report — it is a rumour. Symbolisation needs the exact binary build-id + unstripped companion; keep both.</li>
 </ul>
 <p>Deliberate-fault hygiene from the experiment: the child <em>raises</em> rather than dereferences null, because UBSan would (correctly) report the dereference as UB in the parent build and pollute a clean run. Real fault sites belong in lab builds (§Break-it), where the report is the point.</p>
-<h2 id="4-hex-dumps-reading-raw-bytes-like-a-profiler"><a class="header" href="#4-hex-dumps-reading-raw-bytes-like-a-profiler">4. Hex dumps: reading raw bytes like a profiler</a></h2>
-<p>Every debugger’s memory window is Act D industrialised: bytes → two hex chars per byte, grouped, with an ASCII column. The primitive is <code>format_byte_hex</code> (nibble split, lowercase table — exact for <code>00/ab/ff/5a</code>).</p>
+<h2 id="4-hex-dumps-reading-raw-bytes-like-a-profiler">4. Hex dumps: reading raw bytes like a profiler</h2>
+<p>Every debugger's memory window is Act D industrialised: bytes → two hex chars per byte, grouped, with an ASCII column. The primitive is <code>format_byte_hex</code> (nibble split, lowercase table — exact for <code>00/ab/ff/5a</code>).</p>
 <p>Reading skill built on it: recognise magic/sentinels (<code>0xDD</code> poison, <code>0xDEADBEEF</code> test pattern, glibc chunk size-fields in the low bits), spot the overflow <em>direction</em> (valid data continuing past your logical end into the canary is an overflow; garbage <em>before</em> your buffer is an underflow), and compare expected-vs-actual at an <em>offset</em> (<code>offsetof</code>, 3.5) rather than eyeballing dumps. <code>xxd</code>, <code>od -Ax -tx1z</code>, <code>gdb: x/16xb</code>, <code>lldb: memory read</code> are the same formatter with different furniture.</p>
-<h2 id="5-the-windows-twin-pageheap-debug-heaps-and-structured-exceptions"><a class="header" href="#5-the-windows-twin-pageheap-debug-heaps-and-structured-exceptions">5. The Windows twin: PageHeap, debug heaps, and structured exceptions</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="5-the-windows-twin-pageheap-debug-heaps-and-structured-exceptions">5. The Windows twin: PageHeap, debug heaps, and structured exceptions</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>POSIX (this lesson)</th><th>Windows twin</th></tr>
+<tr>
+<th>POSIX (this lesson)</th>
+<th>Windows twin</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>ASan/UBSan CI builds (gcc/clang)</td><td>ASan via MSVC/clang-cl (<code>/fsanitize=address</code>); <code>/RTC</code> runtime checks (stack/unaligned/enum) for debug builds</td></tr>
-<tr><td>glibc <code>MALLOC_CHECK_</code>, <code>MALLOC_PERTURB_</code></td><td>Debug CRT heap (<code>_CRTDBG_MAP_ALLOC</code>, <code>_CrtDumpMemoryLeaks</code>, no-man’s-land guard bytes <code>0xFD</code> around blocks, freed-block fill <code>0xDD</code> when <code>_CRTDBG_DELAY_FREE_MEM_DF</code> is set)</td></tr>
-<tr><td>Electric Fence (page per allocation)</td><td><strong>PageHeap</strong> (Application Verifier full-page verification, e.g. <code>gflags /p /enable &lt;exe&gt; /full</code> or <code>gflags /i &lt;exe&gt; +hpa</code>): each allocation ends flush against a <code>PAGE_NOACCESS</code> guard page — the first overflowing byte faults <em>at the site</em></td></tr>
-<tr><td><code>SIGSEGV</code> + core + <code>sigaction</code> <code>si_addr</code></td><td>Access violation exception (<code>0xC0000005</code>) / <code>STATUS_STACK_OVERFLOW</code>; Vectored Exception Handler receives <code>EXCEPTION_POINTERS</code> (faulting data address for an access violation in <code>ExceptionRecord.ExceptionInformation[1]</code>; <code>ExceptionAddress</code> is the instruction address); minidump via <code>MiniDumpWriteDump</code></td></tr>
-<tr><td><code>backtrace()</code> in handler</td><td><code>StackWalk64</code>/<code>RtlCaptureStackBackTrace</code> + DbgHelp (<code>SymInitialize</code>, <code>SymFromAddr</code>) — capture frames in the VEH, symbolise offline</td></tr>
-<tr><td>registry/canary wrapper (Act A)</td><td><code>HeapAlloc</code> with <code>HEAP_GENERATE_EXCEPTIONS</code> + <code>HeapValidate</code> walks; custom debug heap (Part 11 §11.10)</td></tr>
+<tr>
+<td>ASan/UBSan CI builds (gcc/clang)</td>
+<td>ASan via MSVC/clang-cl (<code>/fsanitize=address</code>); <code>/RTC</code> runtime checks (stack/unaligned/enum) for debug builds</td>
+</tr>
+<tr>
+<td>glibc <code>MALLOC_CHECK_</code>, <code>MALLOC_PERTURB_</code></td>
+<td>Debug CRT heap (<code>_CRTDBG_MAP_ALLOC</code>, <code>_CrtDumpMemoryLeaks</code>, no-man's-land guard bytes <code>0xFD</code> around blocks, freed-block fill <code>0xDD</code> when <code>_CRTDBG_DELAY_FREE_MEM_DF</code> is set)</td>
+</tr>
+<tr>
+<td>Electric Fence (page per allocation)</td>
+<td><strong>PageHeap</strong> (Application Verifier full-page verification, e.g. <code>gflags /p /enable &lt;exe&gt; /full</code> or <code>gflags /i &lt;exe&gt; +hpa</code>): each allocation ends flush against a <code>PAGE_NOACCESS</code> guard page — the first overflowing byte faults <em>at the site</em></td>
+</tr>
+<tr>
+<td><code>SIGSEGV</code> + core + <code>sigaction</code> <code>si_addr</code></td>
+<td>Access violation exception (<code>0xC0000005</code>) / <code>STATUS_STACK_OVERFLOW</code>; Vectored Exception Handler receives <code>EXCEPTION_POINTERS</code> (faulting data address for an access violation in <code>ExceptionRecord.ExceptionInformation[1]</code>; <code>ExceptionAddress</code> is the instruction address); minidump via <code>MiniDumpWriteDump</code></td>
+</tr>
+<tr>
+<td><code>backtrace()</code> in handler</td>
+<td><code>StackWalk64</code>/<code>RtlCaptureStackBackTrace</code> + DbgHelp (<code>SymInitialize</code>, <code>SymFromAddr</code>) — capture frames in the VEH, symbolise offline</td>
+</tr>
+<tr>
+<td>registry/canary wrapper (Act A)</td>
+<td><code>HeapAlloc</code> with <code>HEAP_GENERATE_EXCEPTIONS</code> + <code>HeapValidate</code> walks; custom debug heap (Part 11 §11.10)</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>PageHeap deserves the emphasis: in <em>full-page</em> verification it converts a forward heap overflow into the guard page into an immediate access violation at the exact store instruction — the debugger lands on the offending line with locals intact (standard verification instead writes fill patterns checked at free time, and strides jumping the guard page, or stack/global overflows, are outside it).</p>
-<p>It is slow (page per block) and is therefore a <em>diagnostic configuration</em> (<code>gflags /p /enable &lt;exe&gt; /full</code> for full-page mode; plain <code>gflags /p /enable &lt;exe&gt;</code> is standard mode only), the Windows twin of “run the test suite under ASan”, not a shipping mode.</p>
-<p>The WinDbg extensions (<code>!heap</code>, <code>!address</code>, <code>!analyze -v</code>) are 3.5’s maps walk with symbols attached.</p>
-<h2 id="function-cards"><a class="header" href="#function-cards">Function cards</a></h2>
-<h3 id="card-1--canary-bracketed-allocation-homemade-detector-shape"><a class="header" href="#card-1--canary-bracketed-allocation-homemade-detector-shape">Card 1 — canary-bracketed allocation (homemade detector shape)</a></h3>
+<p>It is slow (page per block) and is therefore a <em>diagnostic configuration</em> (<code>gflags /p /enable &lt;exe&gt; /full</code> for full-page mode; plain <code>gflags /p /enable &lt;exe&gt;</code> is standard mode only), the Windows twin of "run the test suite under ASan", not a shipping mode.</p>
+<p>The WinDbg extensions (<code>!heap</code>, <code>!address</code>, <code>!analyze -v</code>) are 3.5's maps walk with symbols attached.</p>
+<h2 id="function-cards">Function cards</h2>
+<h3 id="card-1-canary-bracketed-allocation-homemade-detector-shape">Card 1 — canary-bracketed allocation (homemade detector shape)</h3>
 <pre><code class="language-c">unsigned char *raw = malloc(size + 2*16);
 memset(raw, HEAD_BYTE, 16);
 memset(raw + 16 + size, TAIL_BYTE, 16);
 user = raw + 16;                 /* register {user,size,live} here */
 /* canary_ok(user): re-read both bands; free: check, poison, release */
 </code></pre>
-<h3 id="card-2--refuse-by-registry-never-by-dereference"><a class="header" href="#card-2--refuse-by-registry-never-by-dereference">Card 2 — refuse by registry, never by dereference</a></h3>
+<h3 id="card-2-refuse-by-registry-never-by-dereference">Card 2 — refuse by registry, never by dereference</h3>
 <pre><code class="language-c">static int dbg_free(void *user) {
     DbgSlot *s = find_slot(user);        /* pointer-value lookup only */
     if (!s) return -1;                   /* unknown pointer */
@@ -277,30 +386,52 @@ user = raw + 16;                 /* register {user,size,live} here */
     s-&gt;live = 0; free((unsigned char *)user - 16); return 0;
 }
 </code></pre>
-<h3 id="card-3--harvest-a-childs-crash-death-parent-side"><a class="header" href="#card-3--harvest-a-childs-crash-death-parent-side">Card 3 — harvest a child’s crash death (parent side)</a></h3>
+<h3 id="card-3-harvest-a-childs-crash-death-parent-side">Card 3 — harvest a child's crash death (parent side)</h3>
 <pre><code class="language-c">pid_t pid = fork();
 if (pid == 0) { signal(SIGSEGV, SIG_DFL); raise(SIGSEGV); _exit(42); }
 int st = 0;
 int died = waitpid(pid, &amp;st, 0) == pid &amp;&amp; WIFSIGNALED(st) &amp;&amp;
            WTERMSIG(st) == SIGSEGV;
 </code></pre>
-<h2 id="platform-nuances"><a class="header" href="#platform-nuances">Platform nuances</a></h2>
-<div class="table-wrapper">
-<table>
+<h2 id="platform-nuances">Platform nuances</h2>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Topic</th><th>POSIX</th><th>Windows</th></tr>
+<tr>
+<th>Topic</th>
+<th>POSIX</th>
+<th>Windows</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>Flagship detector</td><td>ASan+UBSan (gcc/clang), Valgrind for shipped binaries</td><td>ASan (MSVC/clang-cl), PageHeap, debug CRT heap</td></tr>
-<tr><td>Fill/perturb knobs</td><td><code>MALLOC_PERTURB_</code>, <code>MALLOC_CHECK_</code> (glibc); <code>ASAN_OPTIONS=detect_leaks=1</code>, <code>detect_stack_use_after_return=1</code></td><td><code>_CRTDBG</code> guard bytes/fills; PageHeap guard pages</td></tr>
-<tr><td>Crash capture</td><td>core dumps; <code>sigaction</code>+<code>SA_SIGINFO</code> (<code>si_addr</code>); <code>backtrace</code>/<code>_fd</code></td><td>VEH/SEH (<code>EXCEPTION_POINTERS</code>); minidumps; <code>StackWalk64</code></td></tr>
-<tr><td>Stack protection</td><td><code>-fstack-protector-strong</code> canary → <code>__stack_chk_fail</code></td><td><code>/GS</code> cookie → <code>__security_check_cookie</code> failure (fast-fail)</td></tr>
-<tr><td>Symbols for post-mortem</td><td>build-id + debuginfo (<code>addr2line</code>, <code>eu-stack</code>)</td><td>PDBs matched by signature/age (<code>symchk</code>, symbol server)</td></tr>
+<tr>
+<td>Flagship detector</td>
+<td>ASan+UBSan (gcc/clang), Valgrind for shipped binaries</td>
+<td>ASan (MSVC/clang-cl), PageHeap, debug CRT heap</td>
+</tr>
+<tr>
+<td>Fill/perturb knobs</td>
+<td><code>MALLOC_PERTURB_</code>, <code>MALLOC_CHECK_</code> (glibc); <code>ASAN_OPTIONS=detect_leaks=1</code>, <code>detect_stack_use_after_return=1</code></td>
+<td><code>_CRTDBG</code> guard bytes/fills; PageHeap guard pages</td>
+</tr>
+<tr>
+<td>Crash capture</td>
+<td>core dumps; <code>sigaction</code>+<code>SA_SIGINFO</code> (<code>si_addr</code>); <code>backtrace</code>/<code>_fd</code></td>
+<td>VEH/SEH (<code>EXCEPTION_POINTERS</code>); minidumps; <code>StackWalk64</code></td>
+</tr>
+<tr>
+<td>Stack protection</td>
+<td><code>-fstack-protector-strong</code> canary → <code>__stack_chk_fail</code></td>
+<td><code>/GS</code> cookie → <code>__security_check_cookie</code> failure (fast-fail)</td>
+</tr>
+<tr>
+<td>Symbols for post-mortem</td>
+<td>build-id + debuginfo (<code>addr2line</code>, <code>eu-stack</code>)</td>
+<td>PDBs matched by signature/age (<code>symchk</code>, symbol server)</td>
+</tr>
 </tbody>
-</table>
-</div>
-<h2 id="verified-experiment"><a class="header" href="#verified-experiment">Verified experiment</a></h2>
-<p>Acts A–F (seven behaviours) in one process, no undefined behaviour committed: a registry allocator brackets three blocks with head/tail canaries and tracks live count (3→2→0 on the way to a leak-free exit); freeing the first block poisons its bytes with <code>0xDD</code> and verifies the fill; a second free of the same pointer is refused by registry lookup (<code>−2</code>) and a liveness query answers “dead” without dereferencing the dangling pointer; a one-byte overflow into the second block’s tail canary and a one-byte underflow into the third’s head canary are each detected, then repaired and re-verified; a four-byte hex formatter matches <code>00/ab/ff/5a</code> exactly; the remaining blocks free clean so the registry reaches zero (LeakSanitizer-silent); a forked child dies by a raised <code>SIGSEGV</code> with default disposition restored and is harvested by the parent’s <code>WIFSIGNALED</code>/<code>WTERMSIG</code> macros. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan — detectors armed, nothing for them to find — identical output on rerun.</p>
+</table></div>
+<h2 id="verified-experiment">Verified experiment</h2>
+<p>Acts A–F (seven behaviours) in one process, no undefined behaviour committed: a registry allocator brackets three blocks with head/tail canaries and tracks live count (3→2→0 on the way to a leak-free exit); freeing the first block poisons its bytes with <code>0xDD</code> and verifies the fill; a second free of the same pointer is refused by registry lookup (<code>−2</code>) and a liveness query answers "dead" without dereferencing the dangling pointer; a one-byte overflow into the second block's tail canary and a one-byte underflow into the third's head canary are each detected, then repaired and re-verified; a four-byte hex formatter matches <code>00/ab/ff/5a</code> exactly; the remaining blocks free clean so the registry reaches zero (LeakSanitizer-silent); a forked child dies by a raised <code>SIGSEGV</code> with default disposition restored and is harvested by the parent's <code>WIFSIGNALED</code>/<code>WTERMSIG</code> macros. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan — detectors armed, nothing for them to find — identical output on rerun.</p>
 <pre><code class="language-c">#define _POSIX_C_SOURCE 200809L
 #define _XOPEN_SOURCE 700
 /* Lesson 3.6: debugging memory miniature.
@@ -331,7 +462,7 @@ int died = waitpid(pid, &amp;st, 0) == pid &amp;&amp; WIFSIGNALED(st) &amp;&amp;
 #include &lt;signal.h&gt;
 #include &lt;sys/wait.h&gt;
 
-#define VERSION "part3.6 miniature v1"
+#define VERSION &quot;part3.6 miniature v1&quot;
 
 #define CANARY_LEN 16
 #define HEAD_BYTE 0xC1
@@ -343,8 +474,8 @@ static int g_checks, g_failed;
 static void report(const char *name, int ok)
 {
     g_checks++;
-    if (ok) printf("[x] %s\n", name);
-    else { printf("[ ] %s FAILED\n", name); g_failed++; }
+    if (ok) printf(&quot;[x] %s\n&quot;, name);
+    else { printf(&quot;[ ] %s FAILED\n&quot;, name); g_failed++; }
 }
 
 typedef struct {
@@ -433,7 +564,7 @@ static int dbg_is_live(void *user)
 /* xxd primitive: one byte -&gt; two lowercase hex chars + NUL. */
 static void format_byte_hex(unsigned char b, char out[3])
 {
-    static const char digs[] = "0123456789abcdef";
+    static const char digs[] = &quot;0123456789abcdef&quot;;
     out[0] = digs[(b &gt;&gt; 4) &amp; 0xF];
     out[1] = digs[b &amp; 0xF];
     out[2] = '\0';
@@ -445,34 +576,34 @@ int main(void)
     int live3, live2, live0, dbl, dead, poison;
     int tail_detected, tail_repaired, head_detected, head_repaired;
 
-    printf("part3.6 %s\n", VERSION);
+    printf(&quot;part3.6 %s\n&quot;, VERSION);
     fflush(stdout);
-    report("version-string", 1);
+    report(&quot;version-string&quot;, 1);
 
     /* A/B: registry accounting + poison + double-free refusal */
     a = (unsigned char *)dbg_alloc(32);
     b = (unsigned char *)dbg_alloc(48);
     c = (unsigned char *)dbg_alloc(16);
-    if (a == NULL || b == NULL || c == NULL) { printf("[ ] dbg-alloc FAILED\n"); return 1; }
+    if (a == NULL || b == NULL || c == NULL) { printf(&quot;[ ] dbg-alloc FAILED\n&quot;); return 1; }
     memset(a, 0x41, 32); memset(b, 0x42, 48); memset(c, 0x43, 16);
     live3 = (dbg_live_count() == 3 &amp;&amp; canary_ok(a) &amp;&amp; canary_ok(b) &amp;&amp; canary_ok(c));
-    printf("registry-live-3=%d\n", live3);
+    printf(&quot;registry-live-3=%d\n&quot;, live3);
 
     /* free a properly: poison verified inside dbg_free */
-    if (dbg_free(a) != 0) { printf("[ ] dbg-free-a FAILED\n"); return 1; }
+    if (dbg_free(a) != 0) { printf(&quot;[ ] dbg-free-a FAILED\n&quot;); return 1; }
     poison = g_last_poison_ok;
     live2 = (dbg_live_count() == 2);
-    printf("poison-verified=%d\n", poison);
-    printf("registry-live-2=%d\n", live2);
+    printf(&quot;poison-verified=%d\n&quot;, poison);
+    printf(&quot;registry-live-2=%d\n&quot;, live2);
 
     /* double free: refused by registry, memory never touched twice */
     dbl = (dbg_free(a) == -2);
     dead = !dbg_is_live(a);         /* liveness without dereferencing a */
-    printf("double-free-refused=%d\n", dbl);
-    printf("freed-block-registry-dead=%d\n", dead);
-    report("registry-double-free-and-dead-pointer",
+    printf(&quot;double-free-refused=%d\n&quot;, dbl);
+    printf(&quot;freed-block-registry-dead=%d\n&quot;, dead);
+    report(&quot;registry-double-free-and-dead-pointer&quot;,
            live3 &amp;&amp; live2 &amp;&amp; dbl &amp;&amp; dead);
-    report("poison-on-free-verified", poison);
+    report(&quot;poison-on-free-verified&quot;, poison);
 
     /* C: one-byte overflow into b's own tail canary, then repair.
        The write stays inside the backing allocation: detection
@@ -486,10 +617,10 @@ int main(void)
     head_detected = !canary_ok(c);
     c[-1] = HEAD_BYTE;
     head_repaired = canary_ok(c);
-    printf("tail-overflow-detected=%d\n", tail_detected);
-    printf("head-underflow-detected=%d\n", head_detected);
-    printf("canary-repair-restores=%d\n", tail_repaired &amp;&amp; head_repaired);
-    report("canary-detects-overflow-and-underflow",
+    printf(&quot;tail-overflow-detected=%d\n&quot;, tail_detected);
+    printf(&quot;head-underflow-detected=%d\n&quot;, head_detected);
+    printf(&quot;canary-repair-restores=%d\n&quot;, tail_repaired &amp;&amp; head_repaired);
+    report(&quot;canary-detects-overflow-and-underflow&quot;,
            tail_detected &amp;&amp; head_detected &amp;&amp; tail_repaired &amp;&amp; head_repaired);
 
     /* D: hex formatter over representative bytes */
@@ -500,17 +631,17 @@ int main(void)
         format_byte_hex(0xAB, hab);
         format_byte_hex(0xFF, hff);
         format_byte_hex(0x5A, h5a);
-        ok = (strcmp(h0, "00") == 0 &amp;&amp; strcmp(hab, "ab") == 0 &amp;&amp;
-              strcmp(hff, "ff") == 0 &amp;&amp; strcmp(h5a, "5a") == 0);
-        printf("hex-format-exact=%d\n", ok);
-        report("hex-byte-formatting-exact", ok);
+        ok = (strcmp(h0, &quot;00&quot;) == 0 &amp;&amp; strcmp(hab, &quot;ab&quot;) == 0 &amp;&amp;
+              strcmp(hff, &quot;ff&quot;) == 0 &amp;&amp; strcmp(h5a, &quot;5a&quot;) == 0);
+        printf(&quot;hex-format-exact=%d\n&quot;, ok);
+        report(&quot;hex-byte-formatting-exact&quot;, ok);
     }
 
     /* E: free the rest; the registry must reach zero (no leaks) */
-    if (dbg_free(b) != 0 || dbg_free(c) != 0) { printf("[ ] dbg-free-rest FAILED\n"); return 1; }
+    if (dbg_free(b) != 0 || dbg_free(c) != 0) { printf(&quot;[ ] dbg-free-rest FAILED\n&quot;); return 1; }
     live0 = (dbg_live_count() == 0);
-    printf("registry-live-0-at-exit=%d\n", live0);
-    report("leak-accounting-returns-to-zero", live3 &amp;&amp; live2 &amp;&amp; live0);
+    printf(&quot;registry-live-0-at-exit=%d\n&quot;, live0);
+    report(&quot;leak-accounting-returns-to-zero&quot;, live3 &amp;&amp; live2 &amp;&amp; live0);
 
     /* F: crash harvest pattern: child dies by SIGSEGV, parent
        proves signal + signal number via wait macros (2.4/2.5). */
@@ -524,11 +655,11 @@ int main(void)
         }
         if (pid &gt; 0 &amp;&amp; waitpid(pid, &amp;st, 0) == pid)
             died = WIFSIGNALED(st) &amp;&amp; WTERMSIG(st) == SIGSEGV;
-        printf("child-segv-harvested=%d\n", died);
-        report("child-crash-harvested-by-parent", died);
+        printf(&quot;child-segv-harvested=%d\n&quot;, died);
+        report(&quot;child-crash-harvested-by-parent&quot;, died);
     }
 
-    printf("part3.6 checks=%d failed=%d\n", g_checks, g_failed);
+    printf(&quot;part3.6 checks=%d failed=%d\n&quot;, g_checks, g_failed);
     return g_failed ? 1 : 0;
 }
 </code></pre>
@@ -560,82 +691,106 @@ part3.6 checks=7 failed=0
 <li><code>double-free-refused=1</code>, <code>freed-block-registry-dead=1</code>: the wrapper refuses the second free and answers liveness <em>without touching the dead pointee</em> — the only safe question (§1).</li>
 <li><code>tail-overflow-detected=1</code>, <code>head-underflow-detected=1</code>, <code>canary-repair-restores=1</code>: both directions of boundary violation are caught by re-reading magic bands, and the repair step proves the check reads state, not history.</li>
 <li><code>hex-format-exact=1</code>: the <code>xxd</code> primitive, nibble-exact (§4).</li>
-<li><code>child-segv-harvested=1</code>: crash death proven by signal macros in the parent — §3’s harvest pattern, minus the crash report’s paperwork.</li>
+<li><code>child-segv-harvested=1</code>: crash death proven by signal macros in the parent — §3's harvest pattern, minus the crash report's paperwork.</li>
 </ul>
-<h2 id="hand-trace"><a class="header" href="#hand-trace">Hand-trace</a></h2>
+<h2 id="hand-trace">Hand-trace</h2>
 <p>Setup: slots <code>a(32)</code>, <code>b(48)</code>, <code>c(16)</code> allocated with 16-byte <code>0xC1</code>/<code>0xC7</code> bands, stamped <code>0x41/0x42/0x43</code>; live count 3, all canaries intact. Free <code>a</code>: bands intact → memset user <code>0xDD</code>, verify all 32 bytes, mark dead, release backing; live 2; <code>poison-verified</code> from the internal re-scan. Free <code>a</code> again: lookup finds slot, <code>live==0</code> → <code>−2</code>, no memory touched; liveness query on <code>a</code> → dead (table only). Corrupt <code>b[48]</code> (first tail byte, inside backing): <code>canary_ok(b)</code> fails; restore <code>TAIL_BYTE</code> → passes. Corrupt <code>c[-1]</code> (last head byte): fails; restore <code>HEAD_BYTE</code> → passes. Format <code>0x00/0xAB/0xFF/0x5A</code> → <code>00/ab/ff/5a</code>. Free <code>b</code>, <code>c</code> clean; live 0. Fork: child restores <code>SIG_DFL</code>, <code>raise(SIGSEGV)</code>; parent <code>waitpid</code> harvests signalled+<code>SIGSEGV</code>. <code>checks=7 failed=0</code> counts behaviours: version, registry/double-free, poison, canary pair, hex, leak-zero, child harvest.</p>
-<h2 id="break-it-labs"><a class="header" href="#break-it-labs">Break-it labs</a></h2>
+<h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li><strong>Real overflow, ASan’s voice.</strong> In a throwaway copy, drop the wrapper: <code>malloc(48)</code>, write byte 48, read byte 49. Plain build: silent. ASan build: <code>heap-buffer-overflow … WRITE of size 1 … 0 bytes to the right of 48-byte region</code>, with allocation and overflow stacks. That report — not the segfault it prevents — is the product.</li>
-<li><strong>Real double-free + UAF.</strong> <code>free(p); free(p);</code> and separately <code>free(p); use p[0];</code>: glibc may abort (<code>double free or corruption</code>) or stay silent by luck; ASan reports <code>attempting double-free</code> / <code>heap-use-after-free</code> deterministically, stack traces included. Flip <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> and repeat 3.2 lab 1’s returned-local for the stack twin.</li>
-<li><strong>Core on demand.</strong> In the throwaway build, <code>raise(SIGSEGV)</code> (or a real null deref, unsanitised only): check <code>coredumpctl info</code> / <code>gdb ./prog core*</code> — <code>bt</code>, <code>info proc mappings</code>, <code>x/16xb $pc</code> (Act D’s bytes, post-mortem). On Windows: enable PageHeap for the exe, trigger the same overflow, and watch WinDbg stop <em>on the storing instruction</em> (§5).</li>
+<li><strong>Real overflow, ASan's voice.</strong> In a throwaway copy, drop the wrapper: <code>malloc(48)</code>, write byte 48, read byte 49. Plain build: silent. ASan build: <code>heap-buffer-overflow … WRITE of size 1 … 0 bytes to the right of 48-byte region</code>, with allocation and overflow stacks. That report — not the segfault it prevents — is the product.</li>
+<li><strong>Real double-free + UAF.</strong> <code>free(p); free(p);</code> and separately <code>free(p); use p[0];</code>: glibc may abort (<code>double free or corruption</code>) or stay silent by luck; ASan reports <code>attempting double-free</code> / <code>heap-use-after-free</code> deterministically, stack traces included. Flip <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> and repeat 3.2 lab 1's returned-local for the stack twin.</li>
+<li><strong>Core on demand.</strong> In the throwaway build, <code>raise(SIGSEGV)</code> (or a real null deref, unsanitised only): check <code>coredumpctl info</code> / <code>gdb ./prog core*</code> — <code>bt</code>, <code>info proc mappings</code>, <code>x/16xb $pc</code> (Act D's bytes, post-mortem). On Windows: enable PageHeap for the exe, trigger the same overflow, and watch WinDbg stop <em>on the storing instruction</em> (§5).</li>
 <li><strong>Canary pattern hunt.</strong> Fill via <code>MALLOC_PERTURB_=165</code> (decimal <code>0xA5</code>): run a variant that forgets <code>memset</code> after <code>malloc</code> and prints a checksum — garbage bytes now wear a recognisable fill. Compare with <code>=0</code> (glibc default, attacker-friendly zeroed fresh pages). Then set <code>MALLOC_CHECK_=3</code> and overflow a chunk header: abort at the <em>next</em> allocation — detection latency, measured.</li>
 </ol>
-<h2 id="pitfalls"><a class="header" href="#pitfalls">Pitfalls</a></h2>
+<h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li><strong>Debugging the sanitised binary as if it were production.</strong> ASan quarantine, redzones, and poisoned fills change addresses, timing, and visible bytes (3.5’s vanishing <code>[heap]</code>); reproduce in <em>both</em> builds and trust the sanitised report for location, the plain build for existence.</li>
-<li><strong>Dereferencing to “check” a dangling pointer.</strong> The only safe liveness question is the registry lookup (§1); printing <code>p[0]</code> after <code>free</code> to “see if it’s still there” is the bug demonstrating itself.</li>
+<li><strong>Debugging the sanitised binary as if it were production.</strong> ASan quarantine, redzones, and poisoned fills change addresses, timing, and visible bytes (3.5's vanishing <code>[heap]</code>); reproduce in <em>both</em> builds and trust the sanitised report for location, the plain build for existence.</li>
+<li><strong>Dereferencing to "check" a dangling pointer.</strong> The only safe liveness question is the registry lookup (§1); printing <code>p[0]</code> after <code>free</code> to "see if it's still there" is the bug demonstrating itself.</li>
 <li><strong>Handler theatre.</strong> <code>printf</code>/<code>malloc</code> inside a <code>SIGSEGV</code> handler (non-async-signal-safe) can re-fault or corrupt the very state you are reporting (§3); preallocate, use <code>_fd</code> writers, or capture-and-defer.</li>
-<li><strong>Stripped binaries + no symbol archive.</strong> A core without its exact build’s symbols is 3.5’s map with no labels; retain unstripped companions per build-id/PDB (§3/§5).</li>
-<li><strong>Canary confidence.</strong> Canaries detect <em>adjacent</em> corruption that reaches the band with a <em>wrong</em> value; an overflow that overwrites band+data consistently, or lands elsewhere entirely, passes. They are tripwires, not proofs — which is why §2’s per-access shadow exists.</li>
-<li><strong>Shipping the detectors.</strong> ASan/PageHeap/debug-CRT fills cost multiples in time and memory and change failure modes (lab 2’s deterministic aborts become production outages); CI and QA configs yes, production no — production gets <code>-fstack-protector-strong</code>/<code>/GS</code>, hardened allocators (Part 11), and crash reporting.</li>
+<li><strong>Stripped binaries + no symbol archive.</strong> A core without its exact build's symbols is 3.5's map with no labels; retain unstripped companions per build-id/PDB (§3/§5).</li>
+<li><strong>Canary confidence.</strong> Canaries detect <em>adjacent</em> corruption that reaches the band with a <em>wrong</em> value; an overflow that overwrites band+data consistently, or lands elsewhere entirely, passes. They are tripwires, not proofs — which is why §2's per-access shadow exists.</li>
+<li><strong>Shipping the detectors.</strong> ASan/PageHeap/debug-CRT fills cost multiples in time and memory and change failure modes (lab 2's deterministic aborts become production outages); CI and QA configs yes, production no — production gets <code>-fstack-protector-strong</code>/<code>/GS</code>, hardened allocators (Part 11), and crash reporting.</li>
 </ul>
-<h2 id="production-notes"><a class="header" href="#production-notes">Production notes</a></h2>
-<p>ForgeServe (Part 6) runs the full §2 battery in CI (ASan+UBSan+LSan on the suite, <code>detect_stack_use_after_return=1</code> on parser tests, MSan nightly where the libc allows) and ships only <code>-fstack-protector-strong</code> + Part 11’s hardened allocator with canary options off by default.</p>
+<h2 id="production-notes">Production notes</h2>
+<p>ForgeServe (Part 6) runs the full §2 battery in CI (ASan+UBSan+LSan on the suite, <code>detect_stack_use_after_return=1</code> on parser tests, MSan nightly where the libc allows) and ships only <code>-fstack-protector-strong</code> + Part 11's hardened allocator with canary options off by default.</p>
 <p>Its crash pipeline is §3 industrialised: <code>sigaction</code> capture (<code>si_addr</code>, map classification per 3.5, <code>backtrace_symbols_fd</code> to a preallocated pipe), core/minidump upload matched to build-id/PDB, automated re-symbolisation.</p>
-<p>TailForge’s allocator work (11.6) subsumes §1: debug builds get registry+canary+poison in <em>every</em> allocation, release builds keep canaries only around arena metadata — the homemade layer, productionised, with ASan as the independent witness in tests.</p>
-<h2 id="production-readiness-checklist--the-sanitiser-battery-cores-and-handler-safety-as-release-gates"><a class="header" href="#production-readiness-checklist--the-sanitiser-battery-cores-and-handler-safety-as-release-gates">Production readiness checklist — the sanitiser battery, cores, and handler safety as release gates</a></h2>
+<p>TailForge's allocator work (11.6) subsumes §1: debug builds get registry+canary+poison in <em>every</em> allocation, release builds keep canaries only around arena metadata — the homemade layer, productionised, with ASan as the independent witness in tests.</p>
+<h2 id="production-readiness-checklist-the-sanitiser-battery-cores-and-handler-safety-as-release-gates">Production readiness checklist — the sanitiser battery, cores, and handler safety as release gates</h2>
 <p>§1–§3 built the detectors; this gate is the standing requirement that they run, that their reports
-are reproducible, and that the crash path itself obeys 2.5’s rule: handlers may only do
+are reproducible, and that the crash path itself obeys 2.5's rule: handlers may only do
 async-signal-safe work.</p>
-<div class="table-wrapper">
-<table>
+<div class="table-wrapper"><table>
 <thead>
-<tr><th>Gate</th><th>Evidence required</th><th>Pass criterion</th></tr>
+<tr>
+<th>Gate</th>
+<th>Evidence required</th>
+<th>Pass criterion</th>
+</tr>
 </thead>
 <tbody>
-<tr><td>ASan+UBSan on every commit</td><td>CI build of the full suite with <code>-fsanitize=address,undefined</code>; LSan via <code>ASAN_OPTIONS=detect_leaks=1</code> at exit (flag verified against the runtime’s <code>help=1</code> listing)</td><td>Zero reports on the full suite; the §1 registry’s 3→2→0 live-count exit is corroborated by LSan, not merely asserted</td></tr>
-<tr><td>Stack-use-after-return coverage</td><td>Parser/deep-recursion tests under <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> (lab 2 twin of 3.2 lab 1)</td><td>Returned-local and use-after-return shapes are caught in CI; shipped code contains none</td></tr>
-<tr><td>Homemade layer stays debug-only</td><td>Registry/canary/poison build exercised on the suite (Act A–F shapes); release config audited</td><td>Canaries/poison present in debug, absent (or metadata-only per §Production notes) in release; detectors are never the production failure mode</td></tr>
-<tr><td>Handler safety audit</td><td><code>SIGSEGV</code> handler reviewed against <code>signal-safety(7)</code>: only async-signal-safe calls (<code>write(2)</code>, <code>_exit(2)</code> class; <code>printf</code>/<code>malloc</code> banned), preallocated buffer or pipe (§3)</td><td>No stdio, no allocation, no locking call reachable from the handler; a drill fault produces the captured report, not a re-fault</td></tr>
-<tr><td>Core-to-symbol pipeline proven</td><td>Lab-3 replay: forced fault in the throwaway build, <code>coredumpctl</code>/<code>gdb</code> batch <code>bt</code> + mappings, matched by build-id/PDB to the retained unstripped companion</td><td>Every shipped binary has its symbol companion archived; a core from last release re-symbolises in the drill environment</td></tr>
-<tr><td>Poison/fill sensitivity</td><td>Lab-4 replay: <code>MALLOC_PERTURB_=165</code> run exposes a forgotten <code>memset</code> variant; <code>MALLOC_CHECK_=3</code> detection latency noted</td><td>Uninitialised-read class is demonstrably detectable in QA config; the latency caveat is written in the runbook, not discovered in an incident</td></tr>
+<tr>
+<td>ASan+UBSan on every commit</td>
+<td>CI build of the full suite with <code>-fsanitize=address,undefined</code>; LSan via <code>ASAN_OPTIONS=detect_leaks=1</code> at exit (flag verified against the runtime's <code>help=1</code> listing)</td>
+<td>Zero reports on the full suite; the §1 registry's 3→2→0 live-count exit is corroborated by LSan, not merely asserted</td>
+</tr>
+<tr>
+<td>Stack-use-after-return coverage</td>
+<td>Parser/deep-recursion tests under <code>ASAN_OPTIONS=detect_stack_use_after_return=1</code> (lab 2 twin of 3.2 lab 1)</td>
+<td>Returned-local and use-after-return shapes are caught in CI; shipped code contains none</td>
+</tr>
+<tr>
+<td>Homemade layer stays debug-only</td>
+<td>Registry/canary/poison build exercised on the suite (Act A–F shapes); release config audited</td>
+<td>Canaries/poison present in debug, absent (or metadata-only per §Production notes) in release; detectors are never the production failure mode</td>
+</tr>
+<tr>
+<td>Handler safety audit</td>
+<td><code>SIGSEGV</code> handler reviewed against <code>signal-safety(7)</code>: only async-signal-safe calls (<code>write(2)</code>, <code>_exit(2)</code> class; <code>printf</code>/<code>malloc</code> banned), preallocated buffer or pipe (§3)</td>
+<td>No stdio, no allocation, no locking call reachable from the handler; a drill fault produces the captured report, not a re-fault</td>
+</tr>
+<tr>
+<td>Core-to-symbol pipeline proven</td>
+<td>Lab-3 replay: forced fault in the throwaway build, <code>coredumpctl</code>/<code>gdb</code> batch <code>bt</code> + mappings, matched by build-id/PDB to the retained unstripped companion</td>
+<td>Every shipped binary has its symbol companion archived; a core from last release re-symbolises in the drill environment</td>
+</tr>
+<tr>
+<td>Poison/fill sensitivity</td>
+<td>Lab-4 replay: <code>MALLOC_PERTURB_=165</code> run exposes a forgotten <code>memset</code> variant; <code>MALLOC_CHECK_=3</code> detection latency noted</td>
+<td>Uninitialised-read class is demonstrably detectable in QA config; the latency caveat is written in the runbook, not discovered in an incident</td>
+</tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p><strong>Observability points.</strong> Emit build-id on every crash report; record sanitiser findings as CI
 artefacts with the exact option set (a report without its <code>ASAN_OPTIONS</code> is not reproducible).
 Production-side: crash rate by build-id, handler-capture success rate (report written before exit),
 and symbol-archive misses. Dashboard: crashes per 1k process-hours per build-id; alert on a new
 signature, not on total volume alone.</p>
-<p><strong>Failure drills.</strong></p>
-<ol>
-<li><em>Real overflow (lab 1) / double-free + UAF (lab 2):</em> throwaway ASan builds must produce the
-textbook reports at the exact byte/line. Expected: report names allocation and fault stacks.
-Fail: plain-build silence is quoted as evidence of correctness anywhere.</li>
-<li><em>Core on demand (lab 3):</em> unsanitised throwaway fault → core → batch symbolisation. Expected:
-<code>bt</code> and mappings readable against the archived companion. Fail: stripped-without-symbols, the
-§Pitfalls trap.</li>
-<li><em>Handler-theatre trap:</em> a variant handler calling <code>printf</code> must be caught by review or drill
-(re-fault/hang), never shipped. Expected: the <code>write</code>-to-preallocated-pipe design survives the
-same fault. Fail: any non-async-signal-safe call in the shipped handler.</li>
-</ol>
+<p><strong>Failure drills.</strong>
+1. <em>Real overflow (lab 1) / double-free + UAF (lab 2):</em> throwaway ASan builds must produce the
+   textbook reports at the exact byte/line. Expected: report names allocation and fault stacks.
+   Fail: plain-build silence is quoted as evidence of correctness anywhere.
+2. <em>Core on demand (lab 3):</em> unsanitised throwaway fault → core → batch symbolisation. Expected:
+   <code>bt</code> and mappings readable against the archived companion. Fail: stripped-without-symbols, the
+   §Pitfalls trap.
+3. <em>Handler-theatre trap:</em> a variant handler calling <code>printf</code> must be caught by review or drill
+   (re-fault/hang), never shipped. Expected: the <code>write</code>-to-preallocated-pipe design survives the
+   same fault. Fail: any non-async-signal-safe call in the shipped handler.</p>
 <p><strong>Rollback / containment.</strong> Sanitiser and debug-heap builds are QA/CI artefacts only (§Pitfalls:
 shipping the detectors changes failure modes) — rollback means redeploying the previous <em>release</em>
 build-id whose symbols are archived, never promoting a sanitiser build. The crash pipeline rolls
 back independently: a broken symboliser degrades reporting, it must not block the fix release.
 Canary/poison policy changes are build-configuration changes, versioned with the build, never
 runtime toggles on a live heap.</p>
-<h2 id="part-production-readiness-dossier"><a class="header" href="#part-production-readiness-dossier">Part production readiness dossier</a></h2>
-<p>Part 3’s six lessons compose into one production story: <em>memory is a budget you allocate, commit,
+<h2 id="part-production-readiness-dossier">Part production readiness dossier</h2>
+<p>Part 3's six lessons compose into one production story: <em>memory is a budget you allocate, commit,
 touch, inspect, and debug — in that order, with evidence at each step.</em> This dossier is the
 part-level gate; the per-lesson checklists above are its evidence list.</p>
-<p><strong>How the pieces compose in production.</strong> 3.1’s contract (checked sizes, one owner, one free) is the
-allocator’s public face. 3.2 places a hard ceiling under it: frames, VLAs, and recursion depths are
-sized before threads exist, because a stack fault bypasses every heap check. 3.3 states the kernel’s
+<p><strong>How the pieces compose in production.</strong> 3.1's contract (checked sizes, one owner, one free) is the
+allocator's public face. 3.2 places a hard ceiling under it: frames, VLAs, and recursion depths are
+sized before threads exist, because a stack fault bypasses every heap check. 3.3 states the kernel's
 side of the bargain — reserve is cheap, commit is the budget, first touch is the bill — which is why
 capacity plans quote commit and COW potential, not RSS. 3.4 turns mappings into the region
-allocator’s substrate: size first, align per family, witness persistence independently, and (the
+allocator's substrate: size first, align per family, witness persistence independently, and (the
 allocator gate) meter reserved bytes and degrade cleanly when mapping fails. 3.5 is the
 instrumentation that makes all of the above observable with units and touch-order honesty. 3.6 is
 the enforcement battery that keeps the other five honest under CI: sanitiser-clean, leak-clean,
@@ -644,114 +799,62 @@ core-symbolisable, handler-safe.</p>
 memory health as a service-level objective with measurable budgets: (a) allocation-failure rate —
 clean refusals are expected under pressure, crashes are not; budget: zero fault-terminations
 attributable to allocation paths per release window. (b) Peak resident budget — <code>VmHWM</code>/<code>ru_maxrss</code>
-within the capacity plan’s envelope on the soak workload; budget: no monotone HWM growth across a
+within the capacity plan's envelope on the soak workload; budget: no monotone HWM growth across a
 long soak (growth slope is the leak alarm, cf. 3.5). (c) Leak budget at exit — LSan-clean on the
 suite and an <code>ipcs</code>-clean/<code>maps</code>-clean shutdown in integration. (d) Crash-evidence budget — every
 production crash symbolisable by build-id within the incident window; an unsymbolisable core
 consumes the whole budget for that release. Error budget spent → allocator changes freeze until the
 failing gate is green again.</p>
-<p><strong>Release checklist for the part.</strong></p>
-<ul>
-<li><input disabled="" type="checkbox"> 3.1: every input-fed size multiply checked; OOM-injection drill green; ownership table
-current.</li>
-<li><input disabled="" type="checkbox"> 3.2: <code>-fstack-usage</code> artefact archived; depth caps and VLA clamps tested at the boundary;
-thread stacks explicit.</li>
-<li><input disabled="" type="checkbox"> 3.3: page size queried everywhere; commit budget stated against the deployment limit; fork COW
-forecast in place where fork is used.</li>
-<li><input disabled="" type="checkbox"> 3.4: size-before-map enforced; beyond-EOF bytes never depended on; <code>msync</code> checked; mapping
-metrics emitted; exhaustion fallback drilled.</li>
-<li><input disabled="" type="checkbox"> 3.5: memory report unit-labelled and touch-order-honest; fair-share (<code>Pss</code>) accounting for
-capacity sums.</li>
-<li><input disabled="" type="checkbox"> 3.6: ASan+UBSan+LSan green; <code>detect_stack_use_after_return=1</code> on stack-sensitive tests;
-handler audit signed; core drill re-symbolised.</li>
-<li><input disabled="" type="checkbox"> Cross-cutting: peak-RSS and commit numbers from the soak match the capacity doc; no
-sanitiser/debug build is the release artefact.</li>
-</ul>
+<p><strong>Release checklist for the part.</strong>
+- [ ] 3.1: every input-fed size multiply checked; OOM-injection drill green; ownership table
+  current.
+- [ ] 3.2: <code>-fstack-usage</code> artefact archived; depth caps and VLA clamps tested at the boundary;
+  thread stacks explicit.
+- [ ] 3.3: page size queried everywhere; commit budget stated against the deployment limit; fork COW
+  forecast in place where fork is used.
+- [ ] 3.4: size-before-map enforced; beyond-EOF bytes never depended on; <code>msync</code> checked; mapping
+  metrics emitted; exhaustion fallback drilled.
+- [ ] 3.5: memory report unit-labelled and touch-order-honest; fair-share (<code>Pss</code>) accounting for
+  capacity sums.
+- [ ] 3.6: ASan+UBSan+LSan green; <code>detect_stack_use_after_return=1</code> on stack-sensitive tests;
+  handler audit signed; core drill re-symbolised.
+- [ ] Cross-cutting: peak-RSS and commit numbers from the soak match the capacity doc; no
+  sanitiser/debug build is the release artefact.</p>
 <p><strong>Rollback plan.</strong> Roll back at the seam, not by habit: allocator family swaps (Part 11) stay
-flag-selectable behind 3.1’s contract until production metrics clear; mapping-vs-heap paths (3.4)
+flag-selectable behind 3.1's contract until production metrics clear; mapping-vs-heap paths (3.4)
 roll back by flag with the heap path retained; stack-size raises (3.2) are containment with the
 depth cap kept, never the rollback itself. Persisted state that must be versioned together: on-disk
 layouts store offsets and sizes (never pointers or raw addresses), so a layout change is a format
 version bump with explicit old-reader refusal. Never half-apply an ownership change: a live object
 is freed by the family that allocated it, for its whole lifetime, across the rollback boundary.</p>
-<p><strong>On-call runbook outline (symptom → first lesson to open).</strong></p>
-<ul>
-<li>Process OOM-killed / <code>ENOMEM</code> storm → 3.5 report first (<code>VmSize</code> vs <code>VmRSS</code> vs <code>VmHWM</code>), then 3.3
-commit-vs-touch accounting, then 3.1 fragmentation/arena evidence.</li>
-<li>Monotone RSS growth on a long-running process → 3.5 HWM slope + VMA trend; leak hunt under 3.6’s
-LSan/registry; fragmentation check via 3.1 lab 4 before blaming a leak.</li>
-<li><code>SIGBUS</code> in production → 3.4 sizing (truncation under mapping, beyond-EOF touch) before touching
-allocator code; reproduce child-confined per 3.3’s discipline.</li>
-<li>Guard-page <code>SIGSEGV</code> / stack overflow → 3.2 frame arithmetic against <code>-fstack-usage</code>; check for
-untrusted depth and loop-<code>alloca</code> before raising any limit.</li>
-<li>Corruption reports that pass CI → 3.6 battery: reproduce under ASan (overflow/UAF/double-free
-labs), <code>MALLOC_PERTURB_</code> for uninitialised reads; never debug the sanitised binary as if it were
-production.</li>
-<li>Crash with no usable report → 3.6 pipeline: build-id → archived symbols → core batch (<code>bt</code>,
-mappings); handler-safety audit if the capture itself re-faulted.</li>
-</ul>
-<h2 id="checkpoint"><a class="header" href="#checkpoint">Checkpoint</a></h2>
+<p><strong>On-call runbook outline (symptom → first lesson to open).</strong>
+- Process OOM-killed / <code>ENOMEM</code> storm → 3.5 report first (<code>VmSize</code> vs <code>VmRSS</code> vs <code>VmHWM</code>), then 3.3
+  commit-vs-touch accounting, then 3.1 fragmentation/arena evidence.
+- Monotone RSS growth on a long-running process → 3.5 HWM slope + VMA trend; leak hunt under 3.6's
+  LSan/registry; fragmentation check via 3.1 lab 4 before blaming a leak.
+- <code>SIGBUS</code> in production → 3.4 sizing (truncation under mapping, beyond-EOF touch) before touching
+  allocator code; reproduce child-confined per 3.3's discipline.
+- Guard-page <code>SIGSEGV</code> / stack overflow → 3.2 frame arithmetic against <code>-fstack-usage</code>; check for
+  untrusted depth and loop-<code>alloca</code> before raising any limit.
+- Corruption reports that pass CI → 3.6 battery: reproduce under ASan (overflow/UAF/double-free
+  labs), <code>MALLOC_PERTURB_</code> for uninitialised reads; never debug the sanitised binary as if it were
+  production.
+- Crash with no usable report → 3.6 pipeline: build-id → archived symbols → core batch (<code>bt</code>,
+  mappings); handler-safety audit if the capture itself re-faulted.</p>
+<h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to: (1) build and run an ASan/UBSan binary and read its overflow/UAF/double-free reports (allocation stack vs access stack); (2) implement the registry+canary+poison wrapper shapes from Acts A–C unaided; (3) explain quarantine and why detection latency differs between canaries (at free) and ASan (at access); (4) harvest a crash (signal, fault address, map class, frames) via core/minidump and name the Windows VEH/PageHeap twins; (5) read a hex dump for sentinel patterns and overflow direction. If (1) is fuzzy, lab 1 is mandatory — point the sanitiser at a bug on purpose, once, where it is safe.</p>
-<h2 id="your-progress"><a class="header" href="#your-progress">Your progress</a></h2>
+<h2 id="your-progress">Your progress</h2>
 <ul>
-<li><input disabled="" type="checkbox"> 3.6: Debugging memory — canaries, poison, registries, sanitizers, cores, and the crash-report discipline.</li>
+<li class="task"><input type="checkbox" disabled> 3.6: Debugging memory — canaries, poison, registries, sanitizers, cores, and the crash-report discipline.</li>
 </ul>
-
-                    </main>
-
-                    <nav class="nav-wrapper" aria-label="Page navigation">
-                        <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="88-inspecting-memory.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                            </a>
-
-                            <a rel="next prefetch" href="90-threads-create-join.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                            </a>
-
-                        <div style="clear: both"></div>
-                    </nav>
-                </div>
-            </div>
-
-            <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="88-inspecting-memory.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
-                    </a>
-
-                    <a rel="next prefetch" href="90-threads-create-join.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
-                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
-                    </a>
-            </nav>
-
-        </div>
-
-        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
-        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
-        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
-        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
-        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
-
-
-
-        <script>
-            window.playground_copyable = true;
-        </script>
-
-
-        <script src="elasticlunr-ef4e11c1.min.js"></script>
-        <script src="mark-09e88c2c.min.js"></script>
-        <script src="searcher-09f2665d.js"></script>
-
-        <script src="clipboard-1626706a.min.js"></script>
-        <script src="highlight-abc7f01d.js"></script>
-        <script src="book-609e4cb8.js"></script>
-
-        <!-- Custom JS scripts -->
-        <script src="js/journey-1b67e200.js"></script>
-
-
-
-    </div>
-    </body>
+<nav class="prev-next" aria-label="Previous and next chapters">
+<a class="prev" href="88-inspecting-memory.html"><span class="pn-label">← Previous</span>3.5 Inspecting Memory</a>
+<a class="next" href="90-threads-create-join.html"><span class="pn-label">Next →</span>Systems Programming Golden Book - 4.1 Threads: Create &amp; Join (C99)</a>
+</nav>
+<footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
+</article>
+</main>
+</div>
+<script src="assets/site.js" defer></script>
+</body>
 </html>
