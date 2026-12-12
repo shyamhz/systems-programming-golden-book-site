@@ -249,11 +249,34 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-11">Bridge from 1.1</a><a href="#1-decide-what-the-result-means">1. Decide what the result means</a><a href="#2-the-write-all-loop">2. The write-all loop</a><a href="#3-the-read-loop-quota-vs-eof">3. The read loop: quota vs EOF</a><a href="#4-the-windows-twin">4. The Windows twin</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#lab-distinguish-a-short-read-an-empty-pipe-and-eof">Lab: distinguish a short read, an empty pipe and EOF</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-totals-proved-interruptions-retried-zero-progress-fatal">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-11">Bridge from 1.1</a><a href="#1-decide-what-the-result-means">1. Decide what the result means</a><a href="#2-the-write-all-loop">2. The write-all loop</a><a href="#3-the-read-loop-quota-vs-eof">3. The read loop: quota vs EOF</a><a href="#4-the-windows-twin">4. The Windows twin</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#lab-distinguish-a-short-read-an-empty-pipe-and-eof">Lab: distinguish a short read, an empty pipe and EOF</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-totals-proved-interruptions-retried-zero-progress-fatal">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 1 · File I/O</p>
 <h1>1.2 Partial I/O</h1>
+<h2 id="first-steps">First steps</h2>
+<p><strong>Predict.</strong> You ask for eight bytes and get <code>cat</code>. How many bytes are still missing?</p>
+<p><em>Hint:</em> Measure what arrived, not what you asked for.</p>
+<p><strong>Reason it out.</strong> <code>[c a t _ _ _ _ _]</code> has three filled places. Continue at position 3, asking for five more. A short read alone says nothing about whether more will arrive.</p>
+<p><strong>Run it (C99).</strong> Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buffer</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">received</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">received</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buffer</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;%zu received, %zu left</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">received</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buffer</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">received</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Expected output:</p>
+<div class="highlight output"><pre><span></span><code>3 received, 5 left
+</code></pre></div>
+
+<p>This is a counting exercise, not an OS read. <code>sizeof</code> gives the capacity. Subtract only after checking that the received count fits.</p>
+<p><strong>Try a change.</strong> Add <code>hi</code> on the next read. Five bytes are now filled; asking for eight into the remaining three slots would be unsafe.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>A byte count is a receipt for work already done. A read can return fewer bytes than you requested, and a write may accept only a prefix. The next action depends on the transport and on whether you need one record, a fixed quota or the entire stream.</p>
 <h2 id="prerequisites">Prerequisites</h2>

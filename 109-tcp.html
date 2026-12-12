@@ -249,11 +249,36 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-62">Bridge from 6.2</a><a href="#1-connection-establishment-connect-and-accept">1. Connection establishment: connect and accept</a><a href="#2-stream-semantics-short-io-is-the-normal-case">2. Stream semantics: short I/O is the normal case</a><a href="#3-half-close-close-and-the-sigpipe-trap">3. Half-close, close, and the SIGPIPE trap</a><a href="#4-failure-vocabulary-worth-memorising">4. Failure vocabulary worth memorising</a><a href="#5-the-windows-twin-same-stream-different-signal-story">5. The Windows twin: same stream, different signal story</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-tcp-stream-half-close-and-sigpipe">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-62">Bridge from 6.2</a><a href="#1-connection-establishment-connect-and-accept">1. Connection establishment: connect and accept</a><a href="#2-stream-semantics-short-io-is-the-normal-case">2. Stream semantics: short I/O is the normal case</a><a href="#3-half-close-close-and-the-sigpipe-trap">3. Half-close, close, and the SIGPIPE trap</a><a href="#4-failure-vocabulary-worth-memorising">4. Failure vocabulary worth memorising</a><a href="#5-the-windows-twin-same-stream-different-signal-story">5. The Windows twin: same stream, different signal story</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-tcp-stream-half-close-and-sigpipe">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 6 · Networking</p>
 <h1>6.3 TCP</h1>
+<h2 id="first-steps">First steps</h2>
+<p><strong>Predict.</strong> A sender writes <code>cat</code> and then <code>dog</code>. Must the receiver get two three-byte reads?</p>
+<p><em>Hint:</em> Imagine six letters on a continuous strip of paper.</p>
+<p><strong>Reason it out.</strong> TCP preserves byte order, not write boundaries. <code>ca</code> then <code>tdog</code> is just as valid as <code>catdog</code> in one read. Define where each record ends.</p>
+<p><strong>Run it (C99).</strong> Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">chunks</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s">&quot;ca&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;t</span><span class="se">\n</span><span class="s">dog</span><span class="se">\n</span><span class="s">&quot;</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">chunks</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">&#39;\0&#39;</span><span class="p">;</span><span class="w"> </span><span class="o">++</span><span class="n">j</span><span class="p">)</span>
+<span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="n">chunks</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">j</span><span class="p">]);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Expected output:</p>
+<div class="highlight output"><pre><span></span><code>cat
+dog
+</code></pre></div>
+
+<p>These strings stand in for two reads. The loop stops at each string’s zero byte. <code>putchar</code> prints one character at a time; only the sender’s newline bytes end the lines.</p>
+<p><strong>Try a change.</strong> Send <code>cat</code> and <code>dog</code> each followed by a newline. Keep partial lines across reads and split at each newline.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>TCP gives you a <strong>byte stream</strong>: an ordered, reliable, two-way pipe between two endpoints, with <em>no</em> record boundaries. Bytes you <code>send</code> in two calls may arrive in one <code>recv</code>; bytes you <code>send</code> in one call may arrive in three.</p>
 <p>The order and the total content are guaranteed; the chunking is not — chunking belongs to the network, the kernel buffers, and the scheduler.</p>

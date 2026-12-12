@@ -249,11 +249,33 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-the-last-lessons">Bridge from the last lessons</a><a href="#1-frame-anatomy">1. Frame anatomy</a><a href="#2-lifo-watch-the-trace">2. LIFO: watch the trace</a><a href="#3-recursion-base-case-progress">3. Recursion = base case + progress</a><a href="#4-guarding-depth">4. Guarding depth</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a><a href="#platform-nuances_1">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-recursion-with-a-reachable-depth-budget">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-the-last-lessons">Bridge from the last lessons</a><a href="#1-frame-anatomy">1. Frame anatomy</a><a href="#2-lifo-watch-the-trace">2. LIFO: watch the trace</a><a href="#3-recursion-base-case-progress">3. Recursion = base case + progress</a><a href="#4-guarding-depth">4. Guarding depth</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a><a href="#platform-nuances_1">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-recursion-with-a-reachable-depth-budget">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 0 · Foundations</p>
 <h1>0.5 The Call Stack</h1>
+<h2 id="first-steps">First steps</h2>
+<p><strong>Predict.</strong> A function calls a helper, which calls a second helper. Who gets the second helper’s answer first?</p>
+<p><em>Hint:</em> Write down which call is waiting for which result.</p>
+<p><strong>Reason it out.</strong> <code>main → double_it → add</code> on the way in; <code>add → double_it → main</code> on return. Each unfinished call has its own place to resume.</p>
+<p><strong>Run it (C99).</strong> Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">double_it</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">add</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;%d</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">double_it</span><span class="p">(</span><span class="mi">4</span><span class="p">));</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Expected output:</p>
+<div class="highlight output"><pre><span></span><code>8
+</code></pre></div>
+
+<p>Follow the arguments: <code>4 → add(4, 4) → 8</code>. Each <code>return</code> passes one result back to the waiting caller.</p>
+<p><strong>Try a change.</strong> Call <code>double_it</code> twice in succession. The first call finishes before the next begins, so the maximum nesting stays the same.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>A function call pushes a <em>frame</em>; returning pops it. That single LIFO rule explains three production facts: recursion unwinds in exact reverse order, a function must never return a pointer to its own locals, and unbounded recursion is a crash, not a slowdown.</p>
 <p>The verified experiment makes the invisible visible: it prints every enter and exit so you can watch the stack itself work, then proves the same numbers with a loop and stops a runaway with a depth guard.</p>

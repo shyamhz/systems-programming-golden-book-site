@@ -249,11 +249,43 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-part-3">Bridge from Part 3</a><a href="#1-creating-a-thread-pthread_create">1. Creating a thread: pthread_create</a><a href="#2-joining-pthread_join-and-the-return-value">2. Joining: pthread_join and the return value</a><a href="#3-detaching-fire-and-forget-with-a-side-channel">3. Detaching: fire-and-forget with a side channel</a><a href="#4-termination-paths-and-lifetime-rules">4. Termination paths and lifetime rules</a><a href="#5-the-windows-twin-_beginthreadex-and-createthread">5. The Windows twin: _beginthreadex and CreateThread</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-thread-lifecycle-budgets-joins-and-deliberate-detachment">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-part-3">Bridge from Part 3</a><a href="#1-creating-a-thread-pthread_create">1. Creating a thread: pthread_create</a><a href="#2-joining-pthread_join-and-the-return-value">2. Joining: pthread_join and the return value</a><a href="#3-detaching-fire-and-forget-with-a-side-channel">3. Detaching: fire-and-forget with a side channel</a><a href="#4-termination-paths-and-lifetime-rules">4. Termination paths and lifetime rules</a><a href="#5-the-windows-twin-_beginthreadex-and-createthread">5. The Windows twin: _beginthreadex and CreateThread</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-thread-lifecycle-budgets-joins-and-deliberate-detachment">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 4 · Threads</p>
 <h1>4.1 Threads: Create &amp; Join</h1>
+<h2 id="first-steps">First steps</h2>
+<p><strong>Predict.</strong> A worker writes an answer. When can the creator safely read it without racing the worker?</p>
+<p><em>Hint:</em> Find the point where you know the worker has finished.</p>
+<p><strong>Reason it out.</strong> <code>creator: start → wait → read</code>; <code>worker: write → finish</code>. A successful join waits for completion and makes the worker’s writes visible. Starting a thread alone gives no such order.</p>
+<p><strong>Run it (POSIX).</strong> Add <code>-pthread</code> to the build command. Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pthread.h&gt;</span>
+<span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">work</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arg</span><span class="p">;</span>
+<span class="w">    </span><span class="o">*</span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">pthread_t</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">answer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pthread_create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">work</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">answer</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pthread_join</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;%d</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">answer</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Expected output:</p>
+<div class="highlight output"><pre><span></span><code>42
+</code></pre></div>
+
+<p><code>void *</code> carries an address without naming its type. The worker knows we passed an integer address. <code>&amp;id</code> receives the thread identifier. <code>NULL</code> selects default settings in create and discards the worker’s return pointer in join. If thread symbols are missing when linking, include <code>-pthread</code>.</p>
+<p><strong>Try a change.</strong> Move the read before the join on paper. Either thread might go first; concurrent unsynchronized access with a write is a data race. Keep the join before the read.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>A thread is a second instruction stream inside the <em>same</em> process: same memory, same file descriptors, same signal mask inherited at birth, but its own stack and its own program counter.</p>
 <p>That sharing is the whole point — workers can hand results through ordinary memory with no pipes, no serialisation, no kernel copy — and it is also the whole danger, because every shared byte is now a place two streams can collide.</p>

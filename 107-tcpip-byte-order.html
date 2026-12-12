@@ -249,11 +249,33 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-part-5">Bridge from Part 5</a><a href="#1-the-conversion-functions-order-is-a-property-of-the-wire">1. The conversion functions: order is a property of the wire</a><a href="#2-detecting-host-order-from-memory">2. Detecting host order from memory</a><a href="#3-addresses-are-byte-strings-inet_pton-inet_ntop">3. Addresses are byte strings: inet_pton / inet_ntop</a><a href="#4-ports-and-the-loopback-constants">4. Ports and the loopback constants</a><a href="#5-the-windows-twin-same-conversions-different-headers-socket-handles">5. The Windows twin: same conversions, different headers, SOCKET handles</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-byte-order-conversions-at-every-wire-boundary">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-part-5">Bridge from Part 5</a><a href="#1-the-conversion-functions-order-is-a-property-of-the-wire">1. The conversion functions: order is a property of the wire</a><a href="#2-detecting-host-order-from-memory">2. Detecting host order from memory</a><a href="#3-addresses-are-byte-strings-inet_pton-inet_ntop">3. Addresses are byte strings: inet_pton / inet_ntop</a><a href="#4-ports-and-the-loopback-constants">4. Ports and the loopback constants</a><a href="#5-the-windows-twin-same-conversions-different-headers-socket-handles">5. The Windows twin: same conversions, different headers, SOCKET handles</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-byte-order-conversions-at-every-wire-boundary">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 6 · Networking</p>
 <h1>6.1 TCP/IP &amp; Byte Order</h1>
+<h2 id="first-steps">First steps</h2>
+<p><strong>Predict.</strong> Two bytes arrive in the order <code>01 02</code>, most significant first. What number do they represent?</p>
+<p><em>Hint:</em> The first byte counts groups of 256.</p>
+<p><strong>Reason it out.</strong> <code>1 × 256 + 2 = 258</code>. Network byte order is a convention that tells both ends which byte counts the larger units.</p>
+<p><strong>Run it (C99).</strong> Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">bytes</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">number</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bytes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">256u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bytes</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;%u</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">number</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Expected output:</p>
+<div class="highlight output"><pre><span></span><code>258
+</code></pre></div>
+
+<p>No network is needed. The first byte counts groups of 256. Swap the two initializers and predict the new result before running.</p>
+<p><strong>Try a change.</strong> Swap them. <code>2 × 256 + 1 = 513</code>. The same pair of bytes can mean a different number when the order changes.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>Part 5's IPC stopped at one machine. Sockets are the same idea — endpoints that exchange bytes — with one addition that breaks naïve code instantly: the peer may have the opposite byte order. The internet standardises this away with <strong>network byte order</strong>, which is big-endian: the most significant byte travels first.</p>
 <p>Your host may be little-endian (almost every x86/arm laptop is), so any multi-byte field that crosses the wire — a port in <code>sin_port</code>, an address in <code>s_addr</code> — must be converted with <code>htons</code>/<code>htonl</code> on the way out and <code>ntohs</code>/<code>ntohl</code> on the way in.</p>

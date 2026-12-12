@@ -249,16 +249,37 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#the-4-stages-memorize-this-picture">The 4 stages (memorize this picture)</a><a href="#run-time-who-calls-main">Run time: who calls main?</a><a href="#function-cards-this-lessons-two-functions">Function cards (this lesson’s two functions)</a><a href="#experiment-your-first-system-program-tailforge-v01-seed">Experiment: your first system program (TailForge v0.1 seed!)</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#deep-dive-from-source-to-running-process">Deep dive: from source to running process</a><a href="#6-the-windows-twin-in-depth">6. The Windows twin in depth</a><a href="#platform-nuances">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#verified-experiment-2-crash-signals-preview">Verified experiment 2 (crash &amp; signals preview)</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-reproducible-stages-recorded-flags-honest-exit-codes">Production readiness checklist</a><a href="#checkpoint-answer-before-moving-on">Checkpoint</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps-change-the-greeting">First steps: change the greeting</a><a href="#follow-the-four-stages-of-a-build">Follow the four stages of a build</a><a href="#run-time-who-calls-main">Run time: who calls main?</a><a href="#function-cards-this-lessons-two-functions">Function cards (this lesson’s two functions)</a><a href="#experiment-find-the-stage-that-failed">Experiment: find the stage that failed</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#deep-dive-from-source-to-running-process">Deep dive: from source to running process</a><a href="#6-the-windows-twin-in-depth">6. The Windows twin in depth</a><a href="#platform-nuances">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#verified-experiment-2-crash-signals-preview">Verified experiment 2 (crash &amp; signals preview)</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-reproducible-stages-recorded-flags-honest-exit-codes">Production readiness checklist</a><a href="#checkpoint-answer-before-moving-on">Checkpoint</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 0 · Foundations</p>
 <h1>0.1 How a Program Runs: Source → Compile → Link → Load → Execute</h1>
+<h2 id="first-steps-change-the-greeting">First steps: change the greeting</h2>
+<p>Save this as <code>hello.c</code> in an empty folder. <code>main</code> is where your code begins. <code>puts</code> prints the quoted text and a newline. <code>return 0</code> reports success separately from the text.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">&quot;Hello from inside the machine.&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>In a terminal in that folder, build with <code>gcc -std=c99 hello.c -o hello</code>. If it succeeds, run <code>./hello</code>. See the <a href="preface.html#start-with-a-prediction">setup notes</a> if either command fails.</p>
+<div class="highlight output"><pre><span></span><code>Hello from inside the machine.
+</code></pre></div>
+
+<p><strong>Follow the files:</strong> <code>hello.c</code> (editable text) → build → <code>hello</code> (runnable file) → run → greeting.</p>
+<p><strong>Predict.</strong> You edit the greeting, save and run <code>./hello</code> without rebuilding. Which greeting appears?</p>
+<p><em>Hint:</em> Which file did you change, and which did you run?</p>
+<p><strong>Reason it out.</strong> You changed <code>hello.c</code>. The old <code>hello</code> still prints the original greeting.</p>
+<p><strong>Try a change.</strong> Rebuild and run again. If the greeting stays the same, check that the build succeeded and that you ran the file you just built.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <p><strong>Prerequisites:</strong> 0.0 Index only, plus basic C (variables, if, loops, functions).</p>
 <p><strong>New words in this lesson</strong> — <em>source file</em> (.c, the text you write) · <em>compiler</em> (turns C into machine-level instructions, via assembly) · <em>assembler</em> (assembly → object) · <em>linker</em> (joins objects + startup code + libraries into an executable) · <em>executable</em> (the runnable file) · <em>process</em> (a running program — one instance of an executable) · <em>startup/runtime code</em> (hidden code that runs before main) · <em>exit status</em> (the number your program hands back when it finishes).</p>
 <p><strong>Bridge:</strong> in 0.0 we promised to open the black box. You type a compile command and a program appears — this lesson shows the four hidden steps inside that one command, so every later error message will tell you <em>which step failed</em>.</p>
 <p><strong>1-line essence:</strong> Writing code is only step 1 of 4 — your text is preprocessed, compiled, assembled, and linked, then the OS loads it and startup code calls your main.</p>
-<h2 id="the-4-stages-memorize-this-picture">The 4 stages (memorize this picture)</h2>
+<h2 id="follow-the-four-stages-of-a-build">Follow the four stages of a build</h2>
 <div class="highlight output"><pre><span></span><code>hello.c ──(1 preprocess)──▶ hello.i ──(2 compile)──▶ hello.s ──(3 assemble)──▶ hello.o ──┐
                                                                                           ├─(4 link)─▶ hello (executable)
 startup code + libc (printf/puts lives here) ─────────────────────────────────────┘
@@ -311,21 +332,12 @@ gcc<span class="w"> </span>hello.o<span class="w"> </span>-o<span class="w"> </s
 
 <p>Windows (MSVC): cl /std:c11 hello.c · Windows shell after running: echo %ERRORLEVEL%. <em>Nuance:</em> Linux/macOS/BSD need ./hello (current folder is not searched by default); Windows runs hello / hello.exe directly.</p>
 <h2 id="run-time-who-calls-main">Run time: who calls main?</h2>
-<p>You never call main — the OS loads your executable, <strong>startup code</strong> initializes the C library, builds argc/argv, calls main, and when main returns it flushes output, runs atexit handlers, and passes your return value to the OS as the <strong>exit status</strong> (Linux/macOS/BSD: shell sees 0–255; Windows: full process exit code).</p>
+<p>You don’t need to call <code>main</code> yourself. The OS loads the executable and <strong>startup code</strong> prepares the C environment and calls <code>main</code>. On normal return, registered exit functions run, buffered output is flushed and the system receives the <strong>exit status</strong>. That number tells the caller how the program ended.</p>
 <h2 id="function-cards-this-lessons-two-functions">Function cards (this lesson’s two functions)</h2>
 <p><strong>int main(void) / int main(int argc, char *argv[])</strong> (<code>&lt;stdio.h&gt;</code> not needed — main is special) — Returns: int exit status (0 = success by convention; reaching the closing brace in main returns 0 automatically in C99). argc = argument count <strong>including program name</strong>; argv[argc] is always NULL. Thread-safety: <em>n/a — runs once per process</em>; Async-signal-safe: <em>no</em>.</p>
-<p><strong>int puts(const char *s)</strong> (<code>&lt;stdio.h&gt;</code>) — Writes s plus a newline. Returns: non-negative on success, EOF (-1) on error. Errors: sets errno (you will meet errno properly in 0.7). Thread-safe: <em>yes (stdio locks per call)</em>; Async-signal-safe: <em>no</em>.</p>
-<h2 id="experiment-your-first-system-program-tailforge-v01-seed">Experiment: your first system program (TailForge v0.1 seed!)</h2>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
-
-<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
-<span class="p">{</span>
-<span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">&quot;Hello from inside the machine.&quot;</span><span class="p">);</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="p">}</span>
-</code></pre></div>
-
-<p>Save as <code>hello.c</code>. Run stages 3 and 4 above to create <code>hello.o</code> and link <code>hello</code>, then run <code>./hello</code> on Unix. You should see <code>Hello from inside the machine.</code> Now <strong>break it on purpose</strong> and name the stage that catches it:</p>
+<p><strong><code>int puts(const char *s)</code></strong> (<code>&lt;stdio.h&gt;</code>) — Writes the string plus a newline. Returns a nonnegative value on success or <code>EOF</code> on error. Use the name <code>EOF</code> rather than assuming its numeric value is −1. On POSIX, check <code>errno</code> after failure (0.7). POSIX thread-safe: yes; async-signal-safe: no.</p>
+<h2 id="experiment-find-the-stage-that-failed">Experiment: find the stage that failed</h2>
+<p>Use <code>hello.c</code> from the opening exercise. Run stages 3 and 4 above to create <code>hello.o</code> and link <code>hello</code>, then run <code>./hello</code> on Unix. You should see <code>Hello from inside the machine.</code> Make one change at a time, rebuilding after each change. Restore the original before trying the next one:</p>
 <ol>
 <li>Delete a semicolon → <em>compile</em> error (stage 2 tells you file + line).</li>
 <li>Rename main to maim → <em>link</em> error: undefined reference to main (the linker cannot find the promised entry point).</li>
@@ -373,7 +385,7 @@ head<span class="w"> </span>-20<span class="w"> </span>hello.i<span class="w">  
 <p>Running <code>./hello</code> is a request to the kernel (<code>execve</code>), not a jump into your file. The kernel reads the executable header, maps its loadable segments into a fresh virtual address space with the right permissions (code read+execute, data read+write, literals read-only), sets up the initial stack holding <code>argc</code>/<code>argv</code>/environment strings, and — for a dynamically linked program — maps the shared libraries named in the file and hands control to the dynamic loader (<code>ld.so</code> on Linux), which finishes symbol resolution and then transfers control to the program's entry point. A process and a program are different things: the <em>file</em> <code>hello</code> is a program; each time you run it, the kernel creates a new <em>process</em> with its own memory, its own copy of <code>argc</code>/<code>argv</code>, and its own exit status.</p>
 <h3 id="stage-6-startup-who-calls-main">Stage 6 — Startup: who calls main?</h3>
 <p>Your <code>main</code> is never the first code that runs. The entry point symbol (<code>_start</code> on Linux/macOS/BSD, the CRT startup stub on Windows) runs first: it initialises the C library, prepares <code>argc</code>/<code>argv</code>/<code>envp</code>, arranges for <code>atexit</code> handlers, and only then calls your <code>main</code>.</p>
-<p>When <code>main</code> returns — or falls off its closing brace, which C99 defines as returning 0 — control goes back to that startup code, which flushes and closes open streams in order, runs the <code>atexit</code> handlers, and hands your return value to the kernel as the <strong>exit status</strong> via the <code>exit_group</code> system call.</p>
+<p>Returning from the initial call to <code>main</code> has the effect of calling <code>exit</code> with the returned value. Reaching the closing brace of <code>main</code> in C99 returns 0. Normal exit runs <code>atexit</code> handlers in reverse registration order, then flushes and closes open streams. That order matters: an exit handler can still write to a stream that is open.</p>
 <p>So "who calls main?" has a complete answer: <em>startup code calls main, and startup code (not your code) turns its return value into the status the shell prints</em>.</p>
 <div class="table-wrapper"><table>
 <thead>
@@ -687,8 +699,8 @@ child-signal-is-sigterm=1
 <li><code>child-died-by-signal=1</code>, <code>child-signal-is-sigterm=1</code>: <code>raise(SIGTERM)</code> ends the child without it running any more code; <code>WIFSIGNALED</code>/<code>WTERMSIG</code> name the killer. A voluntary exit and a signal death are different facts, and <code>waitpid</code> reports which one happened — the preview of Part 2's crash handling.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p>Trace the first experiment line by line. <code>gcc -E hello.c</code> produces <code>hello.i</code> (Stage 1: <code>&lt;stdio.h&gt;</code> expanded, nothing of <code>main</code> understood yet). <code>gcc -S</code> produces <code>hello.s</code> (Stage 2: a <code>main:</code> label, a call sequence for <code>puts</code>, a return of 0). <code>gcc -c</code> produces <code>hello.o</code> (Stage 3: <code>nm</code> shows <code>T main</code>, <code>U puts</code>, a <code>.rodata</code> literal). <code>gcc hello.o -o hello</code> runs Stage 4: the linker adds startup code and libc, resolves <code>puts</code>, and writes the ELF executable. <code>./hello</code> runs Stage 5: the kernel maps the segments and starts <code>_start</code>. Stage 6: startup code builds <code>argc</code>/<code>argv</code>, calls your <code>main</code>, <code>puts</code> writes <code>Hello from inside the machine.</code> plus a newline to stdout, <code>return 0</code> hands <code>0</code> back to startup code, which flushes stdio, runs <code>atexit</code> handlers, and the kernel records exit status 0 — the shell's <code>$?</code> is <code>0</code>.</p>
-<p>Now trace experiment 2. Startup code runs first on both fork children (they inherit the parent's image — no Stage 5 re-load happens at <code>fork</code>). Child 1 calls <code>_exit(7)</code>: no stdio flush, no <code>atexit</code> handlers, the kernel simply records status 7; the parent's <code>waitpid</code> harvests it as <code>WIFEXITED</code> with <code>WEXITSTATUS == 7</code>.</p>
+<p>Trace the first experiment on Linux. <code>gcc -E hello.c &gt; hello.i</code> saves the expanded text; the <code>&gt;</code> sends output to a file. <code>gcc -S hello.c</code> produces <code>hello.s</code>. <code>gcc -c hello.c</code> produces <code>hello.o</code>. In that object, <code>nm</code> typically shows <code>T main</code> (defined here) and <code>U puts</code> (needed from elsewhere). <code>gcc hello.o -o hello</code> links the executable. When you run <code>./hello</code>, startup code calls <code>main</code>, <code>puts</code> writes the greeting and <code>return 0</code> starts normal exit. The shell’s <code>$?</code> is now <code>0</code>.</p>
+<p>Now trace experiment 2. Each child resumes at the return from <code>fork</code>, not at the beginning of <code>main</code>. Child 1 calls <code>_exit(7)</code>: no stdio flush, no <code>atexit</code> handlers. The parent collects its status with <code>waitpid</code>, checks <code>WIFEXITED(status)</code> and then reads <code>WEXITSTATUS(status)</code> as 7.</p>
 <p>Child 2 calls <code>raise(SIGTERM)</code>: the default disposition terminates it <em>during</em> the call — <code>_exit(99)</code> on the next line is never reached, and the parent harvests <code>WIFSIGNALED</code> with <code>WTERMSIG == SIGTERM</code> instead. Same parent, same <code>waitpid</code> loop, two distinguishable endings: that distinction is the whole of the preview.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <p>Three extra labs, continuing the numbered breaks in the first experiment (1: deleted semicolon, 2: renamed <code>main</code>, 3: <code>return 300</code>):</p>

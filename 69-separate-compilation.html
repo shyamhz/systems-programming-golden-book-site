@@ -249,11 +249,33 @@
 <main class="main" id="reading" tabindex="-1">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
-<nav class="outline" aria-label="On this page"><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-07">Bridge from 0.7</a><a href="#1-compile-then-link-two-separate-steps">1. Compile, then link: two separate steps</a><a href="#2-headers-are-contracts-c-files-are-implementations">2. Headers are contracts; .c files are implementations</a><a href="#3-include-guards">3. Include guards</a><a href="#4-linkage-rules-in-one-table">4. Linkage rules in one table</a><a href="#5-the-one-definition-rule-enforced-by-the-linker">5. The one-definition rule, enforced by the linker</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a><a href="#platform-nuances_1">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-headers-as-contracts-clean-builds-as-proof">Production readiness checklist</a><a href="#part-production-readiness-dossier">Part production readiness dossier</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
+<nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-07">Bridge from 0.7</a><a href="#1-compile-then-link-two-separate-steps">1. Compile, then link: two separate steps</a><a href="#2-headers-are-contracts-c-files-are-implementations">2. Headers are contracts; .c files are implementations</a><a href="#3-include-guards">3. Include guards</a><a href="#4-linkage-rules-in-one-table">4. Linkage rules in one table</a><a href="#5-the-one-definition-rule-enforced-by-the-linker">5. The one-definition rule, enforced by the linker</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a><a href="#platform-nuances_1">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-headers-as-contracts-clean-builds-as-proof">Production readiness checklist</a><a href="#part-production-readiness-dossier">Part production readiness dossier</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 0 · Foundations</p>
 <h1>0.8 Separate Compilation</h1>
+<h2 id="first-steps">First steps</h2>
+<p><strong>Predict.</strong> You have a recipe card naming a function and another file containing its body. Which one makes the call run?</p>
+<p><em>Hint:</em> A declaration describes how to call the function. A definition supplies the work.</p>
+<p><strong>Reason it out.</strong> <code>main.c → main.o</code> leaves a request for the function. <code>helper.c → helper.o</code> supplies it. The linker joins both objects to make one program.</p>
+<p><strong>Run it (C99).</strong> Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">twice</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;%d</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">twice</span><span class="p">(</span><span class="mi">3</span><span class="p">));</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">twice</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>Expected output:</p>
+<div class="highlight output"><pre><span></span><code>6
+</code></pre></div>
+
+<p>The first line after the include declares the function. The last line defines it. Next, move only the definition into <code>twice.c</code>. Build with <code>gcc -std=c99 first.c twice.c -o first</code>. If you omit <code>twice.c</code>, the definition is missing at link time.</p>
+<p><strong>Try a change.</strong> Leave out <code>helper.o</code> at link time. The compiler could check the call, but the linker still needs the missing definition.</p>
+<p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>Every <code>.c</code> file is compiled entirely on its own into an object file; the linker then stitches the objects together at <em>linkage</em> boundaries.</p>
 <p>Once you see that, three rules organise all real C projects: headers hold <strong>declarations</strong> (promises), exactly one <code>.c</code> holds each <strong>definition</strong> (the thing itself), and <code>static</code> at file scope makes a name private to its translation unit while <code>extern</code> shares one definition program-wide.</p>
