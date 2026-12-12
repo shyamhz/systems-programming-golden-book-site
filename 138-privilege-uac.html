@@ -567,6 +567,10 @@ access-root-x=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe (Part 6) should start as root only to bind its socket and open its log, then drop to a dedicated service user before accepting a single request — Card 2 at startup, once, checked. BuildForge workers (Part 18) should run <em>builds</em> as the invoking user with a tight <code>umask</code> and no setuid helpers at all.</p>
 <p>The lab discipline of this lesson — read identity, drop, verify, print — belongs in every daemon's startup log line: twenty years of incident reports begin with "the process was still running as root and we didn't notice."</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A service opens a log and then drops privileges. Does the privilege change revoke the open descriptor?</strong></p>
+<p>On ordinary Unix files, an existing writable descriptor generally remains writable. Test both a write through the old descriptor and a fresh open. Explicitly close unneeded handles at the transition; checking the new identity alone misses retained authority.</p>
+<p>Related: <a href="120-users-groups-sids.html">7.1 Users, Groups &amp; SIDs</a></p>
 <h2 id="production-readiness-checklist-least-privilege-startup">Production readiness checklist — least-privilege startup</h2>
 <p>The notes above place the drop at startup. The gate here is proving the
 drop happened, in the right order, before any untrusted work starts.

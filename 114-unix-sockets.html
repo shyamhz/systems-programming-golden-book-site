@@ -575,6 +575,10 @@ path-unlinked=1
 <h2 id="production-notes">Production notes</h2>
 <p>Local control channels are where Unix sockets earn their keep: a daemon's admin/status socket, a supervisor↔worker channel, a per-user agent.</p>
 <p>The pattern is Card 2 plus 6.13's hardening — short path in a permissioned directory, <code>chmod</code> after bind, timeouts on accept/read, <code>unlink</code> on graceful exit, credential checks (§4) where identity matters. ForgeServe's public face stays TCP (6.12); its hypothetical admin port is this lesson, unmodified.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A local server restarts and finds its socket pathname already present. Does that prove the previous server died?</strong></p>
+<p>The name might belong to a live listener. Removing it can disconnect future clients from that listener. Establish exclusive ownership of the service instance before cleaning up a stale path.</p>
+<p>Related: <a href="105-file-locking.html">5.5 File Locking</a></p>
 <h2 id="production-readiness-checklist-unix-domain-socket-path-stale-files-and-peer-identity">Production readiness checklist — Unix-domain socket path, stale files, and peer identity</h2>
 <p>The <code>## Production notes</code> above sketch the admin-socket pattern; this adds gates for the three ways a pathname socket fails in production: stale file, overlong path, and unauthenticated peer.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

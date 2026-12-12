@@ -597,6 +597,10 @@ nonblock-open=1 nonblock-read=0
 <h2 id="production-notes">Production notes</h2>
 <p>FIFOs earn their keep as local, zero-setup rendezvous points: a daemon's control FIFO (<code>echo reload &gt; ctl</code>), <code>tail -f</code> log ingestion, Makefile-style producer→consumer plumbing without a supervisor. Their limits are the lesson's limits: one shared stream, local filesystem only, naming security is yours to arrange.</p>
 <p>ForgeServe-era designs (Part 6) reach for Unix sockets instead when they need credentials, <code>poll</code> readiness, or bidirectional streams — but the rendezvous intuition (a name both sides open, kernel buffer behind it, EOF per generation) transfers intact, and Windows services typically land on named pipes with instances from the start.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A FIFO reader opens its own spare writer to avoid startup blocking. What does that do to disconnect detection?</strong></p>
+<p>The spare writer counts like any other. External writers can all disappear without producing EOF. Close the spare after the handshake or add an explicit session boundary.</p>
+<p>Related: <a href="101-pipes.html">5.1 Pipes</a></p>
 <h2 id="production-readiness-checklist-fifos-rendezvous-ownership-path-security-and-generation-lifecycles">Production readiness checklist — FIFOs: rendezvous ownership, path security, and generation lifecycles</h2>
 <p>A FIFO's name is its trust boundary and its lifetime: the production failures are a pre-planted
 path, a blocked <code>open</code> with nobody coming, and a stale name outliving its generation. Each gate
@@ -636,9 +640,9 @@ closes one.</p>
 <td>Single-consumer design stated, or one FIFO per consumer / a broker; "broadcast by FIFO" does not exist in shipped design</td>
 </tr>
 <tr>
-<td>Competing-writer framing</td>
-<td>≤<code>PIPE_BUF</code> single-record atomicity or framed records as in 5.1</td>
-<td>Multi-writer interleaves are framed away, not hoped away</td>
+<td>Competing writers</td>
+<td>Count header and payload toward <code>PIPE_BUF</code> in one write or serialize the entire record</td>
+<td>No producer can insert bytes inside another record; the reader tolerates splits</td>
 </tr>
 </tbody>
 </table></div>

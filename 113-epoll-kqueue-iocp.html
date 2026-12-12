@@ -262,7 +262,7 @@
 <li><strong>Reactor</strong>: readiness model — kernel reports "this fd can proceed", user code performs the I/O (epoll/kqueue/poll).</li>
 <li><strong>Proactor</strong>: completion model — user code posts I/O intentions, kernel reports "done, here are the bytes" (IOCP).</li>
 <li><strong>Level-triggered (LT)</strong>: readiness is re-reported on every wait while data remains (epoll default).</li>
-<li><strong>Edge-triggered (ET)</strong>: readiness reported only on the empty→non-empty transition; the handler must drain to <code>EAGAIN</code> or it stalls (<code>EPOLLET</code>).</li>
+<li><strong>Edge-triggered (ET)</strong>: a readiness notification need not repeat just because work remains. Drain a nonblocking descriptor to <code>EAGAIN</code> or explicitly schedule the rest (<code>EPOLLET</code>).</li>
 <li><strong><code>epoll_ctl</code> interest set</strong>: the kernel-side set of (fd, events, userdata) triples one epoll instance watches.</li>
 <li><strong><code>kevent</code> changelist/eventlist</strong>: <code>kqueue</code>'s single-call batch of registrations and returned events.</li>
 <li><strong>Completion port</strong>: an IOCP queue of finished overlapped operations, drained by worker threads.</li>
@@ -281,9 +281,9 @@
 
 <ul>
 <li><code>epoll_ctl(EPOLL_CTL_ADD, fd, {events = EPOLLIN, data.fd = fd})</code> registers interest; <code>epoll_wait</code> returns the ready subset. An <em>instance</em> is a kernel object holding the whole interest set — production code creates <strong>one</strong> instance per loop and reuses it (the experiment's per-call instance is a teaching miniature, §4's caveat).</li>
-<li><strong>Level-triggered</strong> is the default: while a socket holds unread data, every <code>epoll_wait</code> reports it. Writing LT code is like writing blocking code with a permission slip: when told readable, <code>recv</code> once (or loop until you choose to stop) — you will be told again next round if data remains.</li>
-<li><strong>Edge-triggered</strong> (<code>EPOLLIN | EPOLLET</code>) reports only the transition. Correct ET handlers must loop <code>accept</code>/<code>recv</code> until <code>EAGAIN</code>, because no second wakeup is coming for data already present. ET is faster in theory (fewer wakeups) and a favourite source of stalls in practice; choose LT unless measurements say otherwise.</li>
-<li>Readable listener ⟺ at least one completed connection is queued (6.2's backlog). That equivalence is the experiment's first assertion: after <code>connect</code>, <code>wait_readable(listener)</code> fires without any <code>accept</code> having run.</li>
+<li><strong>Level-triggered</strong> is the default. A descriptor that stays ready remains eligible for later batches. The event array can fill before you see every ready descriptor. Limit work per turn so that a busy connection cannot monopolise the loop.</li>
+<li><strong>Edge-triggered</strong> (<code>EPOLLIN | EPOLLET</code>) transfers more bookkeeping to you. If you stop before <code>EAGAIN</code> to respect a work budget, put the descriptor on your own ready queue before waiting again. See <a href="https://man7.org/linux/man-pages/man7/epoll.7.html">epoll(7), “Possible pitfalls”</a>.</li>
+<li>Readiness reserves nothing. In the experiment the only client connects and the only listener becomes readable. In a server, another worker may accept first, or the client may disconnect. Use a nonblocking listener and handle <code>EAGAIN</code> or <code>EWOULDBLOCK</code> even immediately after notification.</li>
 </ul>
 <h2 id="2-kqueue-the-bsdmacos-twin-same-reactor">2. kqueue: the BSD/macOS twin (same reactor)</h2>
 <p>Fact-checked against the BSD <code>kqueue(2)</code> manual family:</p>
@@ -304,7 +304,7 @@
 <h2 id="3-iocp-the-proactor-outlier-windows">3. IOCP: the proactor outlier (Windows)</h2>
 <p>Windows' I/O Completion Port inverts the question: instead of asking "what can I read?", you <em>post</em> reads/writes (overlapped operations associated with a socket via <code>CreateIoCompletionPort</code>) and worker threads block in <code>GetQueuedCompletionStatus</code> collecting <em>finished</em> operations with their byte counts. <code>AcceptEx</code>/<code>WSARecv</code> are the socket spellings.</p>
 <ul>
-<li>No readiness race exists: the kernel completes the operation and guarantees the buffer contents are valid when the completion is dequeued — the ET-style "drain until <code>EAGAIN</code>" hazard (§1) has no analogue.</li>
+<li>A completion describes an operation already submitted. Check its status and transferred count before interpreting the buffer: failed and cancelled requests can also produce completion packets. Keep each request and buffer alive until you have accounted for its completion.</li>
 <li>The cost moves elsewhere: every in-flight operation owns its buffer lifetime (a completion, not a <code>recv</code> return, ends it), and partial-transfer framing (6.3) becomes completion-count bookkeeping. Proactor code is a state machine from the first line (Part 14).</li>
 <li>Threading shape: a small fixed set of workers drains the port — 6.6's pool pattern with kernel-supplied jobs, which is why IOCP servers and ForgeServe's hand-rolled pool rhyme.</li>
 </ul>
@@ -615,8 +615,8 @@ mechanism=epoll
 <p><code>bind</code>/<code>listen</code> ephemeral. <code>connect</code> in-process → kernel completes handshake into backlog → <code>epoll_wait(listener)</code> returns 1 (<code>listener-ready=1</code>). <code>accept</code> → conn. <code>wait_readable(conn, 20)</code> → no data → <code>0</code> (<code>empty-times-out=1</code>). <code>send(client,"ready-data",10)</code> → <code>wait_readable(conn,500)</code> → <code>1</code>. <code>recv(conn)</code> → 10 bytes, memcmp passes. <code>checks=5 failed=0</code> counts: version, listener readiness, empty timeout, data readiness, mechanism available.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Switch the Linux branch to <code>EPOLLET</code> and, after sending 10 bytes, <code>recv</code> only 4 of them, then wait again with a short timeout: no second wakeup arrives (edge already fired) — the remaining 6 bytes sit until more data comes. That stall is §1's ET hazard; fix it by draining to <code>EAGAIN</code> and re-run.</li>
-<li>Accept <em>two</em> connections after one readiness report on a level-triggered listener: the second <code>accept</code> on a blocking listener blocks forever (only one was queued). LT readiness says "≥1 pending", never "exactly 1" — loop <code>accept</code> with a nonblocking listener (6.9) or accept once per wakeup knowing LT will re-report.</li>
+<li>Keep <strong>one epoll instance and registration</strong> across both waits. Recreating them in <code>wait_readable</code> can report existing data again and hide the bug. Register a nonblocking pipe for <code>EPOLLIN | EPOLLET</code>, write 10 bytes once, wait, then read just 4. Keep the writer open and idle. A bounded second wait can time out; read the remaining 6 bytes to prove that a timeout did not imply an empty pipe. Repeat with a drain loop.</li>
+<li>Connect one client to a nonblocking listener. After a readiness report, accept it, then try again with no new clients. Expect <code>EAGAIN</code> or <code>EWOULDBLOCK</code>. A blocking second call could stall every other client.</li>
 <li>Replace the epoll branch with <code>poll</code> on this Linux box (<code>#else</code> forced): outputs are identical except the <code>mechanism=</code> line (<code>poll-fallback</code> vs <code>epoll</code>). Then ask what breaks at 10,000 watched fds that epoll survives — <code>poll</code> rebuilds its fd list per call, epoll keeps kernel state (§4 caveat 1).</li>
 <li>Register the <em>client</em> fd and send from the server side instead: readiness is per-socket, directionless — the symmetric experiment always works. This is why one event loop can watch both ends of a proxy (Part 14).</li>
 </ol>
@@ -631,6 +631,10 @@ mechanism=epoll
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe's core (6.12) deliberately stays with accept-loop + thread pool — simpler lifecycle, bounded envelope, and 6.13's timeouts make blocking workers safe.</p>
 <p>This lesson is the map for scaling beyond it: Part 14 rebuilds the same server shape on epoll/kqueue (and the IOCP proactor on Windows), reusing 6.3 framing, 6.6 pool reasoning and 6.13 limits wholesale. The readiness call changes; the discipline does not.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>An edge-triggered socket still has 6 KiB buffered when the handler spends its CPU budget. Can the loop sleep?</strong></p>
+<p>Keep the socket on a local ready list and rotate to other work. Waiting only for a new kernel edge can strand those bytes. Resume until would-block, EOF or a terminal error.</p>
+<p>Related: <a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></p>
 <h2 id="production-readiness-checklist-event-loop-readiness-discipline-epollkqueueiocp">Production readiness checklist — event-loop readiness discipline (epoll/kqueue/IOCP)</h2>
 <p>The <code>## Production notes</code> above defer ForgeServe's core to threads and point here for scale-out; this adds the gates without which a reactor stalls silently: edge discipline, fairness caps, and hangup handling.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

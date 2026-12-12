@@ -612,6 +612,10 @@ sem-after-post=1 sem-after-wait=0 sem-removed=1
 <p>SysV IPC is legacy you must be able to <em>read, operate, and retire</em>: vast deployed systems still use it (PostgreSQL's shared memory and semaphores are SysV-flavoured on some platforms), and <code>ipcs</code> literacy is a genuine operations skill.</p>
 <p>New designs pick 5.4's POSIX objects (fds where you want <code>poll</code>, explicit initial values) or sockets/shm from 5.6 — but when inheriting a SysV design, wrap it immediately: one <code>*_open</code> that creates-or-initialises exactly once, one <code>*_close</code> that <code>IPC_RMID</code>s, and an <code>ipcs</code>-clean shutdown test in CI.</p>
 <p>The experiment's double-<code>IPC_RMID</code> check is the shape of that test in miniature.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A process exits without removing a System V queue. Does restarting the process create a fresh queue?</strong></p>
+<p>The kernel object can outlive its creator. Opening by the same key may expose old messages. Define who creates and removes the queue and include a session generation when stale data matters.</p>
+<p>Related: <a href="104-posix-ipc.html">5.4 POSIX IPC</a></p>
 <h2 id="production-readiness-checklist-sysv-ipc-initialisation-races-leak-proof-teardown-and-message-contracts">Production readiness checklist — SysV IPC: initialisation races, leak-proof teardown, and message contracts</h2>
 <p>SysV objects outlive their creators in kernel memory, so every SysV bug class is permanent until
 removed: an uninitialised semaphore, a leaked queue, a collided key. The gates are all about

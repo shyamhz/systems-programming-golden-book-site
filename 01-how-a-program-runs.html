@@ -319,11 +319,11 @@ gcc<span class="w"> </span>hello.o<span class="w"> </span>-o<span class="w"> </s
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Save as hello.c, compile with the stage-4 command above, run it. Then <strong>break it on purpose</strong> and name the stage that catches it:</p>
+<p>Save as <code>hello.c</code>. Run stages 3 and 4 above to create <code>hello.o</code> and link <code>hello</code>, then run <code>./hello</code> on Unix. You should see <code>Hello from inside the machine.</code> Now <strong>break it on purpose</strong> and name the stage that catches it:</p>
 <ol>
 <li>Delete a semicolon → <em>compile</em> error (stage 2 tells you file + line).</li>
 <li>Rename main to maim → <em>link</em> error: undefined reference to main (the linker cannot find the promised entry point).</li>
-<li>return 300; → Linux/macOS/BSD shell prints 44 (300 mod 256); Windows %ERRORLEVEL% shows 300. Exit statuses get their full treatment in Part 2.</li>
+<li>Replace <code>return 0;</code> with <code>return 300;</code> and rebuild. After running the program, <code>echo "$?"</code> in a POSIX shell prints 44 (300 modulo 256). The exit status is separate from the greeting on standard output. In Windows Command Prompt, check <code>echo %ERRORLEVEL%</code> on the next line.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
@@ -691,6 +691,10 @@ child-signal-is-sigterm=1
 <li><strong>Break the link order (static-library preview).</strong> Create <code>helper.c</code> defining <code>int helper(void) { return 1; }</code> and a <code>main</code> that calls it. Compile both to <code>.o</code> files and bundle the helper into an archive (<code>ar rcs libhelper.a helper.o</code>). Now link with the archive <em>before</em> the object that needs it — <code>gcc -L. -lhelper main.o -o broken</code> — and observe <code>undefined reference to 'helper'</code>. Swap the order — <code>gcc main.o -L. -lhelper -o fixed</code> — and it links. (Plain <code>.o</code> files given directly on the link line are not order-sensitive this way; it is archive extraction that goes left to right and does not go back.) Named now, explained fully in Lesson 0.8.</li>
 <li><strong>Make <code>main</code> return a lie, then watch the shell.</strong> Change the first experiment to <code>return 7;</code> and predict <code>$?</code> on POSIX (7, shown whole because it fits in 8 bits) and <code>%ERRORLEVEL%</code> on Windows (also 7). Then <code>return 300;</code> again: POSIX still shows 44, Windows shows 300. If your build script branches on <code>$?</code> with values above 255 on POSIX, it branches on a truncated fiction — keep POSIX exit codes in 0–255 (and reserve 126/127-style codes for spawn failures, as shells do).</li>
 </ol>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A translation unit calls a declared function. Why does the object build but the executable fail?</strong></p>
+<p>The declaration gives the compiler a type to check. The call leaves a reference for the linker. Supply the object defining that exact external symbol; including the header twice supplies no definition.</p>
+<p>Related: <a href="69-separate-compilation.html">0.8 Separate Compilation</a></p>
 <h2 id="production-readiness-checklist-reproducible-stages-recorded-flags-honest-exit-codes">Production readiness checklist — reproducible stages, recorded flags, honest exit codes</h2>
 <p>The existing <code>## Production notes</code> above covers per-file compilation and recording flags. This section adds only the missing release gates: which stage failed, which flags produced the binary, and what the exit code is allowed to mean.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

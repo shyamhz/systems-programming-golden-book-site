@@ -694,6 +694,10 @@ anon-control-zero-writable=1
 <p>TailForge's snapshot journal (Part 12) is this lesson at production scale: <code>ftruncate</code>-sized file, <code>MAP_SHARED</code> windows, <code>msync</code>ed commits, offsets (never pointers) in the on-disk records.</p>
 <p>ForgeServe (Part 6) meets mapping as a read path for static assets and memory-mapped log indexes, where the close-the-fd-immediately rule and demand paging (§3.3) are the performance story. Part 11's arena allocator is §4 with a free-list on top; Part 13's terminal renderer will page its scrollback through windows exactly like Card 3.</p>
 <p>Everywhere the pattern repeats: size first, align the offset, witness persistence independently.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>With 4096-byte pages, how would you map 100 bytes starting at file offset 4100 on POSIX?</strong></p>
+<p>Map from aligned offset 4096 with length 104 and use bytes 4 through 103. Validate the file extent and keep the mapping base for unmapping. Concurrent truncation needs separate coordination.</p>
+<p>Related: <a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></p>
 <h2 id="production-readiness-checklist-mapped-regions-in-production-sizing-fallback-and-commit-discipline">Production readiness checklist — mapped regions in production: sizing, fallback, and commit discipline</h2>
 <p>This is the lesson the allocator parts build on (§4 anonymous <code>mmap</code> is Part 11's region allocator
 in embryo), so its gates are written for production use of mappings as <em>allocation</em>: exhaustion must

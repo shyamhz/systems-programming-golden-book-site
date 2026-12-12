@@ -659,6 +659,10 @@ proactor-data=hiZ
 <h2 id="production-notes">Production notes</h2>
 <p>TailForge's event core (§14.7) is written as a reactor because its sources — files, pipes, sockets, signals — must behave identically on every POSIX target. When a Windows build needs the proactor shape, the same core sits behind an IOCP backend whose completion handler translates packets back into the reactor's read/callback vocabulary.</p>
 <p>Keep the translation at the backend boundary: mixing "buffer already filled" bugs into portable code is how double-reads are born.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A readiness callback and a completion callback both mention a socket. Which one lets you account for bytes immediately?</strong></p>
+<p>A completion with a valid transferred count describes a particular submitted operation. A readiness event is a reason to attempt nonblocking I/O. Advance the cursor from the operation result, never from the number of notifications.</p>
+<p>Related: <a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></p>
 <h2 id="production-readiness-checklist-reactorproactor-contract-chosen-by-measurement-not-by-fashion">Production readiness checklist — reactor/proactor contract chosen by measurement, not by fashion</h2>
 <p>Beyond the Production notes above, the contract choice is a capacity decision: readiness-without-read livelocks and double-reads after completions are both budget failures that show up as latency, not as errors.</p>
 <div class="table-wrapper"><table>

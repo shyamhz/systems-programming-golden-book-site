@@ -583,6 +583,10 @@ spsc-expected=4950
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe's hot counters (bytes served, requests in flight) use §1's fetch-add behind a replacement seam (Part 8 maps it to <code>InterlockedIncrement</code> on Windows); its accept-to-worker handoff is §3's SPSC pattern generalised to MPSC with a CAS head. BuildForge's progress counters (Part 18) are §2's CAS loop.</p>
 <p>Every lock-free component in this book ships with the three §4 annotations in its header comment: progress class, ordering pairs, ABA answer ("none needed: monotonic counter"). If a component cannot fill those in, it does not ship lock-free — it ships with a mutex (4.2), which is not a defeat but a design.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A head pointer changes from A to B and back to A. Why can a comparison still miss a change?</strong></p>
+<p>Equal addresses hide the intervening history. The original node may have been removed and reused. A version can expose some changes, but safe reclamation is still needed before dereferencing a node.</p>
+<p>Related: <a href="146-memory-safety.html">11.3 Memory Safety</a></p>
 <h2 id="production-readiness-checklist-lock-free-components-progress-ordering-and-aba-proofs">Production readiness checklist — lock-free components: progress, ordering, and ABA proofs</h2>
 <p>Lock-free is a claim about progress under contention, and this book's rule (§Production notes) is
 blunt: a component that cannot fill in progress class, ordering pairs, and the ABA answer does not

@@ -290,10 +290,39 @@
 <li><strong>Alignment.</strong> On success the pointer is suitably aligned for any type no larger than the request. On this platform that means at least <code>sizeof(void *)</code>; the experiment asserts exactly that relationship, and §4 shows how to demand more (64 bytes for cache-line or SIMD work) with <code>posix_memalign</code>.</li>
 <li><strong>Failure.</strong> All five <code>malloc</code>-style allocators (<code>malloc</code>/<code>calloc</code>/<code>realloc</code>/<code>reallocarray</code>/<code>aligned_alloc</code>) return <code>NULL</code> on failure; <code>posix_memalign</code> instead returns the errno number (<code>free</code> returns nothing and preserves <code>errno</code> on glibc since 2.33). POSIX promises <code>errno == ENOMEM</code>; requesting more than <code>PTRDIFF_MAX</code> bytes is an error by definition. Every call site must test for <code>NULL</code> — the experiment's <code>checked_calloc</code> wrapper shows the pattern once, so every later lesson can reuse it.</li>
 <li><strong>Overflow.</strong> <code>malloc(n * size)</code> can wrap to a small allocation and then overflow the heap — a classic exploitable bug (CERT MEM04-C). <code>calloc</code> and <code>reallocarray</code> compute the product with overflow checking and fail instead. When you hand-roll the multiplication, guard it yourself (§3).</li>
-<li><strong>Zero size is nonportable.</strong> <code>malloc(0)</code> may return a unique freeable pointer (glibc, MSVC CRT) or <code>NULL</code> (other libcs) without setting <code>errno</code>. Portable code tolerates both: free only if non-NULL, never dereference, never compare two zero-size results for equality.</li>
-<li><strong><code>realloc(p, 0)</code> is a trap.</strong> C99-era wording was ambiguous, glibc frees <code>p</code> and (historically) returned a unique pointer, C23 makes the call undefined, the BSDs/musl return <code>NULL</code> after freeing. The only portable idiom is to branch on size yourself, or call <code>realloc(p, size ? size : 1)</code> when you truly need the free-plus-allocate dance. The experiment deliberately never calls it.</li>
-<li><strong>Thread safety.</strong> <code>malloc(3)</code>'s ATTRIBUTES table: <strong>MT-Safe</strong>. Internally glibc serialises arena metadata with mutexes and, on contention, spawns extra arenas (each 64 MiB of <code>mmap</code>/<code>brk</code> space) so threads stop fighting over one lock. MT-Safe means the <em>functions</em> are safe under concurrency — it says nothing about your data in the block, which remains yours to synchronise (Part 4).</li>
+<li><strong>Zero size:</strong> <code>malloc(0)</code> can return <code>NULL</code> or a pointer you may free but must not use to access an object. Do not count on <code>errno</code> to distinguish these outcomes.</li>
+<li><strong>Separate deletion from resizing.</strong> With a live allocation, the meaning of <code>realloc(p, 0)</code> varies across C99-era implementations. A null result alone cannot tell you whether you still own the block. For an empty result, explicitly free the allocation and reset the owner, length and capacity. See the <a href="https://man7.org/linux/man-pages/man3/malloc.3.html">portability notes for realloc</a>.</li>
 </ul>
+<h3 id="which-references-survive-a-resize">Which references survive a resize?</h3>
+<p>Suppose a parser owns 32 bytes, with a token beginning at offset 12. It wants 80 bytes. Check any size arithmetic first, then store the result of the <strong>nonzero</strong> resize in a temporary pointer.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Owner</th>
+<th>Token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Allocation fails</td>
+<td>The original block is still live; keep the old capacity</td>
+<td>The old token still refers into that block</td>
+</tr>
+<tr>
+<td>Allocation succeeds</td>
+<td>Commit the returned pointer and new capacity</td>
+<td>Rebuild from offset 12, even if the address appears unchanged</td>
+</tr>
+<tr>
+<td>Shrink succeeds to 8 bytes</td>
+<td>Only the first 8 bytes survive</td>
+<td>Discard the token; offset 12 lies outside the result</td>
+</tr>
+</tbody>
+</table></div>
+<p>Store the offset <strong>before</strong> resizing. After success, even subtracting the old pointers to recover an offset is too late. For a token of length <code>n</code> at offset <code>i</code>, check <code>i &lt;= used</code> and then <code>n &lt;= used - i</code> against the retained data, not the uninitialized spare capacity.
+- <strong>Thread safety.</strong> <code>malloc(3)</code>'s ATTRIBUTES table: <strong>MT-Safe</strong>. Internally glibc serialises arena metadata with mutexes and, on contention, spawns extra arenas (each 64 MiB of <code>mmap</code>/<code>brk</code> space) so threads stop fighting over one lock. MT-Safe means the <em>functions</em> are safe under concurrency — it says nothing about your data in the block, which remains yours to synchronise (Part 4).</p>
 <h2 id="2-rounding-thresholds-and-where-large-blocks-really-come-from">2. Rounding, thresholds, and where large blocks really come from</h2>
 <p>Ask for 100 bytes and the allocator rounds up: chunk header (typically 16 bytes on 64-bit glibc) plus the request rounded to a 16-byte size class, carved from a free list or the arena top.</p>
 <p>Ask for 200 KiB and, above the default <code>MMAP_THRESHOLD</code> of 128 KiB, glibc silently switches strategy: the block becomes a page-aligned private anonymous <code>mmap</code> (rounded up to whole pages, 4096 bytes typically), and <code>free</code> becomes <code>munmap</code>. Three consequences worth internalising now:</p>
@@ -607,7 +636,7 @@ malloc-zero-handled=1
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
 <li><strong>The wrap.</strong> Remove the guard and call <code>checked_calloc</code>-style <code>malloc(count * size)</code> with <code>count = SIZE_MAX/2 + 1, size = 2</code> in a <em>separate throwaway build</em> (plain, no sanitizer): it returns a tiny block, and writing <code>count*size</code> logical bytes walks off the end — under ASan this is a textbook heap-buffer-overflow report (3.6) instead of silent corruption. That contrast is the whole lesson.</li>
-<li><strong><code>realloc(p, 0)</code> roulette.</strong> Compile a probe that prints whether <code>realloc(p, 0)</code> returns <code>NULL</code> on this libc, run it on glibc, musl, and macOS if you have them. Three different answers to one C99 call — now write the portable branch yourself.</li>
+<li><strong>Empty an owned buffer.</strong> Test a resize wrapper with requests 32 → 80 → 0. Force the 80-byte allocation to fail. Verify that the original bytes and capacity survive, then that the zero request frees exactly once and clears the owner.</li>
 <li><strong>Threshold hunting.</strong> Allocate 120 KiB, then 136 KiB, and watch <code>/proc/self/maps</code> (Linux, 3.5) or <code>vmmap</code> (macOS): the small block lives on the heap line, the large one becomes an anonymous mapping of its own. Then set <code>MALLOC_MMAP_THRESHOLD_=1048576</code> and watch the small one stay in the arena.</li>
 <li><strong>Fragmentation, felt.</strong> Allocate 100 blocks of 4 KiB, free every other one, then request 64 KiB at the <em>default</em> mmap threshold (128 KiB): the 64 KiB request searches the arena's holes (none is 64 KiB) while ~200 KiB sits free in fragments — external fragmentation, measured. (Lowering <code>MALLOC_MMAP_THRESHOLD_</code> below 64 KiB would instead serve the request by fresh <code>mmap</code>, hiding the arena effect.)</li>
 </ol>
@@ -624,6 +653,10 @@ malloc-zero-handled=1
 <p>ForgeServe (Part 6) will allocate per connection under a thread pool where glibc arena contention becomes visible above ~8 busy threads — measure with <code>mallinfo2</code>/arena statistics (3.5) before reaching for jemalloc.</p>
 <p>TailForge (Part 11) replaces this family twice over: first with an arena that bump-allocates from one <code>mmap</code> region and frees wholesale, then with a segregated free-list allocator — both still obeying §1's contract toward their callers.</p>
 <p>The discipline that survives every replacement: checked multiplies at trust boundaries (<code>count</code> from the wire is attacker input), <code>NULL</code> checks with <code>errno</code> logged, temporary-pointer <code>realloc</code>, and exactly-one-<code>free</code> ownership documented per type.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A resize from 16 to 64 bytes succeeds. Can you immediately inspect the final 48 bytes as initialized records?</strong></p>
+<p>Only the old 16-byte prefix is preserved. Capacity is now 64 but the initialized length is still 16. Initialize each added record before increasing the length exposed to readers.</p>
+<p>Related: <a href="144-allocator-contracts.html">11.1 Allocator Contracts</a></p>
 <h2 id="production-readiness-checklist-malloc-ownership-checked-sizes-and-the-oom-path">Production readiness checklist — malloc ownership, checked sizes, and the OOM path</h2>
 <p>The paragraph above names where this family ends up in ForgeServe and TailForge; this gate is the
 evidence required before <em>your</em> allocation sites ship behind it. No site ships on the experiment's
@@ -668,9 +701,9 @@ say-so alone.</p>
 <td>Peak RSS within the stated budget for the deployment; a fragmentation refusal degrades to a clean error, never an abort</td>
 </tr>
 <tr>
-<td>Portability branch documented</td>
-<td><code>realloc(p, 0)</code> probe result recorded per libc shipped (lab 2)</td>
-<td>The chosen branch is explicit in code; no behaviour relies on one libc's answer</td>
+<td>Zero-size policy</td>
+<td>Trace the empty-buffer case and inject a nonzero resize failure</td>
+<td>Deletion clears the owner; failure preserves it; neither path relies on <code>realloc(p, 0)</code></td>
 </tr>
 </tbody>
 </table></div>

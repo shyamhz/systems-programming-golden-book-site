@@ -633,6 +633,10 @@ store snapshots=4 pruned=1 deduped=1
 <li>Snapshot content comes from the watched file read through a <strong>bounded</strong> reader (cap bytes per snapshot; a multi-gigabyte watched file needs chunked hashing + streaming write, not a memory buffer — 17.x streaming patterns apply).</li>
 <li>Store directory creation is <code>mkdir</code> with existence tolerated (18.2 <code>pm_init</code> pattern); permissions <code>0700</code> POSIX / ACL-default Windows, because snapshots may contain secrets the watched file contains.</li>
 </ul>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A ring holds three snapshots. After storing generations 1 through 5, which generations must still be retrievable?</strong></p>
+<p>Keep 3, 4 and 5. A physical slot has been reused, so a lookup by slot alone can return a newer snapshot for a stale request. Check the stored generation as well as the slot and report generation 2 as expired.</p>
+<p>Related: <a href="160-snapshot-journal.html">12.6 Crash-Safe Snapshot Journal</a></p>
 <h2 id="production-readiness-checklist-snapshot-store-integrity-and-bounded-retention">Production readiness checklist — snapshot store integrity and bounded retention</h2>
 <div class="table-wrapper"><table>
 <thead>

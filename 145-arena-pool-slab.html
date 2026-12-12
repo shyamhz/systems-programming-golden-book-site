@@ -587,6 +587,10 @@ slab-arena-used=96
 <h2 id="production-notes">Production notes</h2>
 <p>TailForge (§11.7) is this lesson with a job: one arena per tailed file, a temp mark per line. ForgeServe's connection pools and BuildForge's node pools are §2 at scale.</p>
 <p>The rule to carry forward: pick the shape by lifetime in code review, and make the allocator's counters (<code>used</code>/<code>live</code>/<code>fails</code>) part of the service's health output — a pool silently at <code>live == capacity</code> is an outage forming.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>An arena has a 64-byte budget, a cursor at 17 and an eight-byte alignment requirement. Will a 41-byte request fit?</strong></p>
+<p>Assuming an aligned base, the next start is 24. Only 40 bytes remain, so reject the request without advancing the cursor. Checking just <code>64 - 17</code> forgets the seven bytes lost to alignment.</p>
+<p>Related: <a href="150-tailforge-arenas.html">11.7 TailForge Arenas</a></p>
 <h2 id="production-readiness-checklist-choosing-arena-pool-or-slab-by-lifetime">Production readiness checklist — choosing arena, pool or slab by lifetime</h2>
 <p>The notes above give the selection rule (lifetime first, section 4). The
 gate here is per-shape evidence: exhaustion must fail visibly at the

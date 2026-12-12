@@ -707,6 +707,10 @@ robust raw=10 dropped=2 pend_dropped=0 emitted=6 coalesced=8 truncated=0 pending
 <p>Expose the counters this experiment's final line now reports — raw events, emitted events, queue-dropped and pending-dropped events, coalesced-total, pending-max, plus rotated/truncated counts — in your status output (19.9 CLI <code>status</code> command carries the contract onward; its <code>dropped</code> field is the queue counter, extended here with the separate pending count).</p>
 <p>Choose drop-oldest for dashboards (freshness beats completeness) and drop-newest/blocking for audit trails; write the choice down. Per-name debounce with a global tick is the right default; per-name quiet windows only when files have wildly different write patterns.</p>
 <p>Rename-over rotation is atomic against readers that open by path each step (our follower stats the path every step); if you hold an open fd instead, you keep reading the deleted inode — pick one model consciously.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Edits arrive at 0, 40 and 90 ms with a 100 ms trailing debounce. When does one update become eligible?</strong></p>
+<p>At 190 ms, measured from the last edit. A timer that fires at 100 is anchored to the first edit instead. For continuous input, add a maximum delay if the dashboard must eventually refresh even without a quiet interval.</p>
+<p>Related: <a href="170-timers.html">14.4 Timers</a></p>
 <h2 id="production-readiness-checklist-debounce-rotation-and-backpressure-under-burst">Production readiness checklist — debounce, rotation, and backpressure under burst</h2>
 <div class="table-wrapper"><table>
 <thead>

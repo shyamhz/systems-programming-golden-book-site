@@ -262,9 +262,9 @@
 <li><strong>Condition variable</strong>: a synchronisation object paired with a mutex; threads wait on it until signalled, always testing a predicate in shared data.</li>
 <li><strong>Predicate</strong>: the boolean condition over mutex-guarded data that waiters test — never a bare flag the waiter fails to re-test.</li>
 <li><strong>Atomic release-and-sleep</strong>: <code>pthread_cond_wait</code> unlocks the mutex and suspends as one indivisible step, so signallers cannot slip a wakeup into the gap.</li>
-<li><strong><code>signal</code></strong>: wake one waiter (unspecified which). <strong><code>broadcast</code></strong>: wake all waiters; each re-tests the predicate and all but the winners sleep again.</li>
-<li><strong>Spurious wakeup</strong>: a wait may return without any signal; only the <code>while</code> loop makes that harmless. Treat it as guaranteed eventually, on every implementation that reserves the right.</li>
-<li><strong>Absolute deadline</strong>: <code>timedwait</code> takes a <code>timespec</code> wall-clock (or monotonic-clock, with attributes) target, not an interval — recompute it in the loop.</li>
+<li><strong><code>signal</code></strong>: unblock at least one current waiter, if any. <strong><code>broadcast</code></strong>: unblock all current waiters. Neither reserves work.</li>
+<li><strong>Spurious wakeup</strong>: the wait may return without a signal. Test the predicate again, even if you have never observed a spurious wakeup.</li>
+<li><strong>Absolute deadline</strong>: an instant on the condition variable’s clock. Compute it once for a total time budget and reuse it through the loop.</li>
 </ul>
 <h2 id="bridge-from-42">Bridge from 4.2</h2>
 <p>4.2's mutex can make a thread wait for <em>ownership</em>; it cannot express "wait until the counter reaches 3" without burning CPU in a spin loop or polling with sleeps — both forbidden by this book's discipline (no timing proves correctness). The condition variable is the missing verb: block on a <em>fact about shared data</em>, woken by whoever makes the fact true.</p>
@@ -284,15 +284,15 @@
 <ul>
 <li>The caller must hold the associated mutex on entry. <code>wait</code> atomically unlocks it, suspends, and — when woken — reacquires it before returning. The atomicity is what closes the lost-wakeup race: a signaller must take the mutex to change the predicate, and cannot change it between your test and your sleep, because you hold the mutex until the sleep begins.</li>
 <li>The predicate is re-tested after <em>every</em> wakeup, spurious or stolen. <code>if</code> instead of <code>while</code> is the single most common condition-variable bug. (Act A below does not by itself prove the loop: its producer holds the mutex from 1 through 3, so the waiter can only reacquire at 3 and observes the final predicate either way — the loop is what a variable producer, spurious wakeups, or stolen wakeups require.)</li>
-<li>Signalling without holding the mutex is legal but racy in effect: the waiter may not yet be asleep, the signal is lost, and the waiter then sleeps until the <em>next</em> signal — possibly forever. The experiment always signals under the mutex, which makes the lose-nothing argument trivial.</li>
+<li>Guard every test and update of the predicate with the same mutex. Signalling under the lock is a simple convention. Updating under lock, unlocking, then signalling can also be correct if the condition variable remains alive. A late waiter sees the updated state; an earlier waiter atomically released the mutex and began waiting. The dangerous gap is between an <strong>unprotected test</strong> and going to sleep.</li>
 </ul>
-<h2 id="2-signal-one-broadcast-all">2. Signal one, broadcast all</h2>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">pthread_cond_signal</span><span class="p">(</span><span class="n">pthread_cond_t</span><span class="w"> </span><span class="o">*</span><span class="n">cv</span><span class="p">);</span><span class="w">     </span><span class="cm">/* one waiter       */</span>
+<h2 id="2-which-waiters-can-make-progress">2. Which waiters can make progress?</h2>
+<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">pthread_cond_signal</span><span class="p">(</span><span class="n">pthread_cond_t</span><span class="w"> </span><span class="o">*</span><span class="n">cv</span><span class="p">);</span><span class="w">     </span><span class="cm">/* at least one, if waiting */</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">pthread_cond_broadcast</span><span class="p">(</span><span class="n">pthread_cond_t</span><span class="w"> </span><span class="o">*</span><span class="n">cv</span><span class="p">);</span><span class="w">  </span><span class="cm">/* every waiter     */</span>
 </code></pre></div>
 
 <ul>
-<li><code>signal</code> restarts exactly one waiter if any are waiting; which one is unspecified. It is the right choice when exactly one thread can proceed — one consumer per item (4.8).</li>
+<li>With one new job and ten interchangeable consumers, <a href="https://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_broadcast.html">POSIX signal</a> is enough. Any consumer can take the job. More than one may wake, so each must recheck under the mutex. If several jobs arrive, consider how many workers should run.</li>
 <li><code>broadcast</code> restarts all waiters. Each re-tests its predicate under the mutex; those whose predicate is still false sleep again. Broadcast is correct whenever one state change can enable several different waiters (shutdown, §4.11) or when you cannot prove one wakeup suffices. The experiment's second act sets the predicate and broadcasts to two waiters (or before they wait); either way both later observe the predicate and proceed — the output proves the predicate outcome, not that the broadcast itself woke already-parked threads.</li>
 <li>Neither call <em>transfers</em> the mutex: a woken waiter still competes for it and may lose to a newcomer. Hence, again, the loop rather than an assumption.</li>
 <li>Signalling on a condition with no waiters is a no-op — the predicate in shared data, not the signal itself, is the memory of the event. A waiter arriving later tests the predicate and never sleeps. This is why condition variables are not counting semaphores (4.4): they remember nothing.</li>
@@ -304,16 +304,23 @@
 
 <ul>
 <li><code>timedwait</code> behaves like <code>wait</code> but returns <code>ETIMEDOUT</code> if the deadline passes first. The deadline is <em>absolute</em> — seconds/nanoseconds since the epoch for the default clock (attributes can select <code>CLOCK_MONOTONIC</code> via <code>pthread_condattr_setclock</code>) — so for a <em>total</em> bound fix one abstime before the loop and reuse it each round; recomputing "now + 5s" every iteration is a sliding per-wait idle timeout that frequent spurious/stolen wakeups can postpone forever, and adding 5 seconds per iteration drifts the other way.</li>
-<li>The experiment uses the degenerate, fully deterministic deadline: the epoch itself (<code>{0, 0}</code>), already in the past, so <code>timedwait</code> must return <code>ETIMEDOUT</code> immediately with the mutex held by the caller afterwards. A timeout makes the predicate <em>not yet true</em> — the loop structure is unchanged: test, wait (maybe timed), re-test, and only then decide.</li>
-<li>Timeout returns are normal control flow, not errors: <code>pthread_cond_timedwait</code> is the rare pthread function whose non-zero return (<code>ETIMEDOUT</code>) you handle in the loop condition, exactly as the manual's example does.</li>
+<li>A timed wait releases and reacquires the mutex even when the deadline has already passed. <code>ETIMEDOUT</code> describes the wait. It does <strong>not</strong> tell you what the protected data looks like after reacquisition.</li>
 </ul>
+<h3 id="trace-a-race-at-the-deadline">Trace a race at the deadline</h3>
+<ol>
+<li>The consumer finds the queue empty and waits until time D.</li>
+<li>At D the timeout expires. The consumer needs the mutex back before it can return.</li>
+<li>A producer owns that mutex, adds a job and releases it.</li>
+<li>The consumer can now return <code>ETIMEDOUT</code> <strong>with a job available</strong>.</li>
+</ol>
+<p>For a “take work if available” contract, recheck the queue under the mutex and report timeout only if it is still empty. A stricter “only jobs admitted by D” contract needs an admission timestamp or sequence boundary. The wait result cannot reconstruct that history. See <a href="https://pubs.opengroup.org/onlinepubs/9699919799/functions/pthread_cond_timedwait.html">pthread_cond_timedwait</a>.</p>
 <h2 id="4-cancellation-destruction-and-misuse">4. Cancellation, destruction, and misuse</h2>
 <p>Fact-checked against the same manual family:</p>
 <ul>
 <li><code>wait</code> and <code>timedwait</code> <em>are</em> cancellation points (mutex functions are not — 4.2 §1). A thread cancelled while waiting resumes, reacquires the mutex, and only then runs cancellation handlers — so a cleanup handler may assume the mutex is held and unlock it (4.10 builds its experiment on exactly this guarantee).</li>
-<li>Destroy a condition variable only when no thread is waiting on it (<code>EBUSY</code> otherwise), and never destroy one still associated with live waiters or signallers.</li>
+<li>Stop new users, wake existing waiters and join the threads before destroying the condition variable. Destroying it with blocked waiters is undefined; do not rely on an <code>EBUSY</code> diagnosis.</li>
 <li>Condition functions are not async-signal-safe: do not signal from a handler; handlers set <code>volatile sig_atomic_t</code> flags (2.5) and threads do the signalling (§2.5's discipline, threading edition).</li>
-<li>One mutex may guard several condition variables (the 4.8 queue uses two: <code>not_empty</code>, <code>not_full</code>); one condition variable must be used with exactly one mutex — mixing mutexes on one CV dissolves the atomicity argument of §1.</li>
+<li>Several condition variables can share one mutex. While waiters are blocked on a condition variable, waiting on it with a different mutex is undefined.</li>
 <li>Spurious wakeups are permitted everywhere and required to be handled by the loop; an implementation may also wake a waiter whose signal was "stolen" by a state change. Design for both from day one.</li>
 </ul>
 <h2 id="5-the-windows-twin-condition_variable">5. The Windows twin: <code>CONDITION_VARIABLE</code></h2>
@@ -548,21 +555,21 @@ timedwait-is-etimedout=1
 <ul>
 <li><code>seen-ready=3</code>: the producer held the mutex while signalling at 1 and 2, so the waiter could only reacquire after the unlock at 3 and proceeded on the final predicate — the <code>while</code> loop (Card 1) is the required shape for variable producers and spurious/stolen wakeups, even though Act A alone cannot distinguish loop from <code>if</code>.</li>
 <li><code>broadcast-woke=11</code>: both waiters observed the predicate after the set-and-broadcast (a waiter arriving after the broadcast tests the predicate first and never sleeps); each confirmed it under the mutex.</li>
-<li><code>timedwait-past-rc=110</code>: <code>ETIMEDOUT</code>, returned deterministically because the deadline is in the past by construction, not by anyone's scheduling luck.</li>
+<li><code>timedwait-is-etimedout=1</code>: the return code compared equal to <code>ETIMEDOUT</code>. Comparing against the symbolic constant keeps platform-specific error numbers out of the transcript.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
 <p>Act A: producer locks and holds <code>g_mu</code> while setting/signalling 1, then 2, then 3, then unlocks — the waiter, which needs <code>g_mu</code> to test, cannot reacquire at 1 or 2, so it observes the final predicate 3 at its first successful test after the unlock and records <code>g_seen_ready = 3</code>. Act B: main sets 3 and broadcasts under the lock; waiters already parked are woken, waiters not yet parked test the predicate first — both paths record the predicate and set their flags. Act C: main locks, <code>timedwait</code> with <code>{0,0}</code> times out instantly, unlocks. <code>checks=4 failed=0</code> counts: version, predicate-seen, broadcast-pair, timeout.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Replace <code>while</code> with <code>if</code> in act A: nothing changes in this miniature — the producer holds the mutex from 1 to 3, so even the <code>if</code> variant reacquires only at 3 and prints <code>seen-ready=3</code> (verified 10/10). To feel the bug, make the producer unlock between signals (or inject a spurious wakeup): the <code>if</code> waiter then proceeds at <code>ready=1</code> — the bug the loop exists to prevent.</li>
-<li>Signal <em>before</em> setting the predicate <em>without holding the mutex</em> (signal, then lock, set <code>g_ready = 3</code>, unlock): run it repeatedly — if the waiter has not yet parked, the signal is lost and it sleeps until the next signal, possibly forever (hang under timeout). That hang is §1's lost-wakeup race; the fix is Card 2's order. (Signal-then-set <em>while still holding</em> the mutex cannot hang: the waiter either is woken and blocks reacquiring, or has not waited and then sees 3.)</li>
-<li>Change act C's deadline to "now plus one hour" and broadcast nothing: the program now hangs for an hour — proof the timeout is the only thing bounding this wait, and a reminder to always pair unbounded waits with a shutdown predicate (4.11).</li>
-<li>Broadcast in act A instead of signalling at 1 and 2: output is unchanged. Then add a second waiter with a <em>different</em> predicate on the same CV (say <code>ready &gt;= 2</code>): broadcast is now mandatory at 2 — one CV, one predicate family (§1's predicate discipline, distinct from §4's one-CV-one-mutex association rule).</li>
+<li>Replace <code>while</code> with <code>if</code> on paper. Let two consumers wake for one job. The first takes it and unlocks. The second reacquires the mutex. Which line permits it to consume from an empty queue? Act A alone cannot expose that schedule reliably.</li>
+<li>Announce work before locking and publishing it. Place a consumer between those actions: it sees an empty queue and sleeps after the notification has passed. Restore the guarded update followed by the notification.</li>
+<li>Give a waiter a five-second budget. Wake it after four seconds without adding work. A fresh five-second timeout could now wait until second nine. Reuse the original deadline instead.</li>
+<li>Give two waiters different predicates, <code>ready &gt;= 2</code> and <code>ready &gt;= 3</code>. Advance to 2 and signal once. If only the second wakes, it sleeps again and the first may remain blocked. Broadcast or give each predicate a separate condition variable.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li><code>if</code> instead of <code>while</code>: breaks on spurious wakeups, stolen wakeups, and multi-waiter broadcasts — i.e., eventually, everywhere.</li>
-<li>Signalling without changing guarded data, or changing data without signalling: the first loses wakeups, the second sleeps forever.</li>
+<li>Forgetting to notify after a change that enables a blocked waiter. A redundant notification wastes work; a missing one can prevent progress.</li>
 <li>Waiting without holding the mutex: undefined, and the atomicity argument collapses.</li>
 <li>Treating the signal as the state ("I was signalled, so the work exists"): signals are not remembered; predicates are.</li>
 <li>Confusing timedwait bound kinds: per-iteration <code>deadline += interval</code> drifts, and recomputing now+interval each round is a sliding per-wait timeout that may never reach a total bound. Fix one abstime for a total bound (§3).</li>
@@ -572,6 +579,10 @@ timedwait-is-etimedout=1
 <p>Condition variables are the load-bearing primitive of 4.8's queue and 4.11's pool, and of ForgeServe's work distributor (Part 6): <code>not_empty</code> for consumers, <code>not_full</code> for producers, one mutex beneath both.</p>
 <p>The shutdown pattern — set a <code>closing</code> predicate, broadcast, join — appears verbatim in 4.11 and again in every server this book builds. When a wait must be interruptible by shutdown, the predicate is <code>done || closing</code>; the broadcast is the shutdown signal.</p>
 <p>There is no other correct way to stop a waiting thread quietly (4.10's cancellation is the louder alternative, with cleanup obligations).</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>One job arrives and two consumers wake. How many may remove it?</strong></p>
+<p>Only the first to acquire the mutex and find the queue nonempty. It removes the job while holding the lock. The second must recheck and wait again unless shutdown changes its next action.</p>
+<p>Related: <a href="97-producer-consumer.html">4.8 Producer-Consumer Queues</a></p>
 <h2 id="production-readiness-checklist-condition-variables-predicates-deadlines-and-monotonic-clocks">Production readiness checklist — condition variables: predicates, deadlines, and monotonic clocks</h2>
 <p>A CV ships only when its predicate, its signal discipline, and its deadline are all three written
 down and drilled. The two classic failures — lost wakeup and deadline drift — are both invisible in
@@ -586,19 +597,19 @@ a single happy run.</p>
 </thead>
 <tbody>
 <tr>
-<td>Predicate + <code>while</code> loop only</td>
-<td>Lab-1 replay (per-signal-unlock <code>if</code> variant proceeds at 1 in the throwaway; Act A's held-mutex variant prints 3 either way); shipped waits re-test the predicate in a loop (Card 1)</td>
-<td>No <code>if</code>-guarded wait ships; spurious and stolen wakeups are re-checked by construction</td>
+<td>Predicate loop</td>
+<td>Replay two consumers competing for one item</td>
+<td>Only one consumes it; the other rechecks before acting</td>
 </tr>
 <tr>
-<td>Signal after state, under the discipline</td>
-<td>Lab-2 replay: <em>unlocked</em> signal-before-predicate hangs under a timeout in the throwaway (the under-lock signal-then-set variant cannot); shipped order is change-state → then signal/broadcast</td>
-<td>Lost-wakeup shape unrepresentable in shipped code; the ordering is stated in the CV's header comment</td>
+<td>Publication order</td>
+<td>Trace a waiter arriving before and after publication</td>
+<td>Both see the guarded state or receive a wakeup; object lifetime covers notification</td>
 </tr>
 <tr>
-<td>Every wait bounded</td>
-<td>Lab-3 replay (one-hour deadline, no broadcast: hang) converted into a shipped rule: timed wait or a shutdown predicate on every CV</td>
-<td>No unbounded wait exists without a <code>closing</code>/<code>done</code> predicate a shutdown path can set and broadcast (4.11 pattern)</td>
+<td>Shutdown</td>
+<td>Close an empty queue with waiters</td>
+<td>All waiters can exit via a guarded shutdown predicate and broadcast</td>
 </tr>
 <tr>
 <td>Deadline clock is the right clock</td>
@@ -611,9 +622,9 @@ a single happy run.</p>
 <td>A total bound reuses one fixed abstime computed once from the CV's clock (no <code>deadline += interval</code>); a recomputed now+interval ships only as an explicitly named per-wait idle timeout</td>
 </tr>
 <tr>
-<td>Signal-vs-broadcast rule per CV</td>
-<td>Waiter/predicate inventory (lab 4: second waiter, second predicate ⇒ broadcast mandatory)</td>
-<td><code>signal</code> only with at most one waiter per predicate proven; otherwise <code>broadcast</code>; shutdown always broadcasts</td>
+<td>Notification choice</td>
+<td>List the predicates and number of newly enabled workers</td>
+<td>A single wake suffices only if any selected waiter can make the required progress</td>
 </tr>
 <tr>
 <td>Handler boundary respected</td>
@@ -628,21 +639,12 @@ a single happy run.</p>
 ratio (thundering-herd check). Alert on timeouts clustering after a deploy — usually a lost signal
 path.</p>
 <p><strong>Failure drills.</strong>
-1. <em><code>if</code> for <code>while</code> (lab 1):</em> in the per-signal-unlock throwaway the <code>if</code> waiter proceeds at
-   <code>ready=1</code>; Act A as shipped (mutex held 1→3) prints 3 for both variants and proves only the
-   final predicate. Expected shipped: <code>while</code> re-test everywhere. Fail: early proceed in shipped code.
-2. <em>Lost wakeup (lab 2):</em> unlocked signal-then-set under repeated runs hangs under timeout in the
-   throwaway (the under-lock variant cannot). Expected shipped order (change under lock, then
-   signal) passes the same loop N times. Fail: any hang, or any fix applied only "most of the time".
+1. <strong>Stolen work:</strong> arrange for a competing worker to take the item before the awakened worker reacquires the mutex. Check that the latter returns to waiting or observes shutdown.
+2. <strong>Late arrival:</strong> enqueue before starting the waiter. The waiter must find work without needing a second signal. Bound the test with a watchdog; a passing schedule alone cannot rule out races.
 3. <em>Clock-step drill:</em> with a monotonic-clock CV, step the wall clock (test host/VM) during a timed
    wait. Expected: wait duration unchanged. Fail: wait jumps or collapses — that CV was REALTIME by
    accident.</p>
-<p><strong>Rollback / containment.</strong> Adding a timeout or shutdown predicate is a safe, flag-gated hardening
-step that does not change predicate semantics — prefer it as the rollback for a hung-wait incident.
-Optimising <code>broadcast</code> → <code>signal</code> rolls back instantly but requires the waiter-inventory proof
-again. CV clock choice (REALTIME vs MONOTONIC) is part of the CV's contract: flipping it changes
-abstime values other code computes, so it is versioned with the predicate documentation, never
-toggled per-call-site.</p>
+<p><strong>Containment.</strong> When a worker stalls, record the predicate, queue count and shutdown state under the lock. Check which update should have enabled it. A timeout can expose a missed notification but does not fix the publication protocol. Coordinate any clock change with every caller that constructs a deadline.</p>
 <h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to: (1) recite the canonical wait shape and say which line prevents lost wakeups and which prevents spurious-wakeup bugs; (2) choose signal vs broadcast for one-consumer and shutdown cases; (3) explain why signals are not remembered but predicates are; (4) convert a POSIX absolute deadline to a Windows relative timeout correctly; (5) state the cancellation guarantee a handler may rely on inside a wait.</p>
 <p>If (1) is fuzzy, lab 2 is mandatory.</p>

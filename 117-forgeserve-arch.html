@@ -613,6 +613,10 @@ queue-full-rejected=1
 <h2 id="production-notes">Production notes</h2>
 <p>6.12 instantiates the acceptor loop, heap-job handoff and routes <code>/</code> and <code>/health</code> — but its miniature spawns one worker thread per connection rather than pre-spawning the pool behind the bounded queue, so the pool/queue above remains the production design a real wiring instantiates, not what 6.12's code literally does.</p>
 <p>6.13 then hangs policy on the seams — header cap → <code>431</code>, malformed → <code>400</code>, queue-full → <code>503</code>, timeouts → close, <code>SIGTERM</code> → drain-and-exit. If a future feature does not fit a seam, the architecture lesson's answer is to widen a seam deliberately, never to smuggle a cross-cutting hack past it.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Where should a server notice that accepting another connection would exceed its memory budget?</strong></p>
+<p>Before allocating unbounded per-client state. Budget connections, queued jobs and buffered responses together. A worker limit alone leaves idle clients and waiting responses free to consume memory.</p>
+<p>Related: <a href="171-backpressure.html">14.5 Backpressure</a></p>
 <h2 id="production-readiness-checklist-forgeserve-architecture-seams-config-queue-routes">Production readiness checklist — ForgeServe architecture seams: config, queue, routes</h2>
 <p>The <code>## Production notes</code> above map the seams to 6.12/6.13; this adds the pre-<code>bind</code> evidence that the architecture's promises (validated config, bounded queue, honest taxonomy) are testable at miniature scale before any socket exists.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

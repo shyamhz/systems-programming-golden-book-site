@@ -579,6 +579,10 @@ per-producer-order=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe's distributor is this queue with connection structs as payloads and 4.11's pool as its consumers; BuildForge's job queue (Part 18) is this queue with priorities (§4) and rejection at the trust boundary.</p>
 <p>Both inherit §3's verification style in their test suites: tag every item with producer+sequence, assert exactly-once and per-producer order after drain. The capacity number is a tuning decision made with Part 9 measurements — start small (this lesson's 4 found every bug the labs exhibit).</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A queue contains two jobs when shutdown begins. What should a draining consumer do?</strong></p>
+<p>Wait only while empty and still open. Take existing jobs even after closure. Exit when closed <strong>and</strong> empty. Wake producers too, so those blocked on a full queue can reject new work.</p>
+<p>Related: <a href="100-thread-pool.html">4.11 Thread Pool</a></p>
 <h2 id="production-readiness-checklist-bounded-queues-capacity-as-policy-exactly-once-as-evidence">Production readiness checklist — bounded queues: capacity as policy, exactly-once as evidence</h2>
 <p>An unbounded queue is "a memory leak with good PR" (§Pitfalls); this gate makes the bound, the
 full-policy, and the drain semantics explicit, testable numbers instead of emergent behaviour under

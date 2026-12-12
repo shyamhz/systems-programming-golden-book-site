@@ -565,6 +565,10 @@ alloc112-reuses-b=1 holes=2 free=640
 <h2 id="production-notes">Production notes</h2>
 <p>Every allocator in this book ships with the three numbers this lesson defines — peak live bytes, largest-hole/free accounting where a heap exists, and op/fail counters — exported on the health endpoint.</p>
 <p>ForgeServe alerting watches fail counters (alloc600 events), not just RSS: RSS rises <em>after</em> fragmentation has already started refusing service. The permille metric is the SLO-shaped one: "largest hole &gt;= 2x our biggest request" is a guarantee you can alert on.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>An allocator has three nonadjacent free spans of 40 bytes. Why does a 64-byte request fail with 120 bytes free?</strong></p>
+<p>The largest usable span is 40 bytes. Combining counters does not create contiguous storage. Track the largest available span alongside the total; coalescing only helps if physical neighbors become free.</p>
+<p>Related: <a href="152-freelist-segregated-allocator.html">11.9 Build a Free-List and Segregated Allocator (Creator)</a></p>
 <h2 id="production-readiness-checklist-fragmentation-and-rss-budgets">Production readiness checklist — fragmentation and RSS budgets</h2>
 <p>The notes above export the three numbers and warn that RSS lags
 fragmentation. The gate here is budget evidence: largest-hole and waste

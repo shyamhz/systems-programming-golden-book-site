@@ -652,6 +652,10 @@ realloc-ok=1 cap=64 content=abc
 <h2 id="production-notes">Production notes</h2>
 <p>Adopt the kit, not the superstition: <code>safe_copy</code>-style bounded copies, checked arithmetic at input boundaries, byte-count gates before every size multiplication, temp-pointer realloc — these four belong in your project's utility layer (they will reappear as TailForge/ForgeServe internals in Parts 6, 11, and 14), wired to the 15.2 logger so a rejected overflow leaves exactly one informative line.</p>
 <p>CERT C and MISRA C then become <em>review checklists over code that already behaves</em>, enforced in CI by the toolchain discipline of 15.5 rather than by heroics during incidents.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A 32-bit size field describes 536,870,912 entries of eight bytes each. Why is a check after multiplication too late?</strong></p>
+<p>The true product is 4,294,967,296. In 32-bit unsigned arithmetic that wraps to zero. Before multiplying, reject a count larger than the maximum representable allocation size divided by eight. Apply a separate resource limit even on wider hosts.</p>
+<p>Related: <a href="84-memory-malloc-family.html">3.1 malloc Family</a></p>
 <h2 id="production-readiness-checklist-cert-c-boundaries-for-strings-integers-and-sizes">Production readiness checklist — CERT C boundaries for strings, integers and sizes</h2>
 <p>Adopting the helpers (the note above) is not a gate. This checklist requires boundary evidence at every place untrusted or merely large input crosses into a copy, an addition, a multiplication or a realloc.</p>
 <div class="table-wrapper"><table>

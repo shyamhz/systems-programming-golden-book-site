@@ -667,6 +667,10 @@ follower done lines=6
 <p>Real rotators use two styles: <strong>rename</strong> (old file moved aside, new created — identity changes, this lesson) and <strong>copytruncate</strong> (copy, then truncate in place — identity stays, same inode, size drops to 0 at the truncate moment: the shrink test catches it <em>only if a tick lands while <code>size &lt; offset</code></em>.</p>
 <p>If the file shrinks and regrows past the old offset between two ticks, no size/identity test at the next tick can see the shrink, and the copied prefix is silently skipped — bytes appended between copy and truncate are lost by the rotator's design, not yours, and that race is exactly what a tick-boundary test cannot promise to catch).</p>
 <p>Event backends (19.2) only tell you "changed"; the offset/partial/truncation logic above stays identical underneath. Persisting <code>offset + identity</code> across restarts is how a follower resumes instead of replaying the whole log — that is 19.8 territory.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A log is truncated and grows past the old offset before the next poll. Can a size comparison detect the lost prefix?</strong></p>
+<p>No. The file identity may also be unchanged. A saved fingerprint near the old offset can reveal some rewrites, but matching bytes do not prove continuity. Make the restart or gap policy explicit and test truncate-and-regrow separately from rename rotation.</p>
+<p>Related: <a href="122-file-events.html">7.3 File Events</a></p>
 <h2 id="production-readiness-checklist-follower-offsets-partial-lines-and-rotation">Production readiness checklist — follower offsets, partial lines, and rotation</h2>
 <div class="table-wrapper"><table>
 <thead>

@@ -713,6 +713,10 @@ win-restored in=0x7 out=0x3
 <p>One backend file per OS (<code>term_posix.c</code>, <code>term_win32.c</code>, <code>term_mock.c</code> for tests), one header (<code>term_backend.h</code>) with only the vtable and verbs.</p>
 <p>Selection at startup: <code>isatty</code> probe on POSIX → real backend, else plain fallback; on Windows a <code>GetConsoleMode</code> failure likewise signals pipe/file, but Learn discourages using <code>GetConsoleMode</code> to determine console-ness (prefer the documented Console Handles method where available) — the fallback funnel is the same either way.</p>
 <p>The mock is not throwaway: CI runs the <em>caller</em> test-suite against <code>term_mock</code> on every commit — 13.6's dashboard invariants are asserted headlessly exactly this way. When Part 14's reactor needs mouse/resize events, grow the interface with <code>read_event</code> beside <code>read_byte</code>; do not overload <code>read_byte</code> with out-of-band meanings.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>One backend reports a key event and another receives three bytes for the same arrow. Where should the editor branch?</strong></p>
+<p>Translate both into one logical key at the backend boundary. Keep byte buffering and escape timing inside the stream backend. Replay the same logical input through both adapters and compare cursor positions, not raw event counts.</p>
+<p>Related: <a href="162-input-decoding.html">13.2 Input Decoding from Bytes to Keys</a></p>
 <h2 id="production-readiness-checklist-backend-seam-leak-free-fallback-honest-privilege-contained">Production readiness checklist — backend seam leak-free, fallback honest, privilege contained</h2>
 <p>Beyond the Production notes above, the seam is an attack- and portability-boundary: everything OS-shaped lives behind it, and everything untrusted (env, terminal replies) is validated on the application side of it.</p>
 <div class="table-wrapper"><table>

@@ -587,6 +587,10 @@ errorcheck-selflock-rc=35
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe's connection table (Part 6/11) will live behind exactly this pattern: a fast mutex around a hash-table touch, held for microseconds. The <code>trylock</code>-or-skip shape appears in its accept path to avoid piling workers onto a contended table.</p>
 <p>Error-checking mutexes behind a debug build flag are the cheapest race-hunting tool this book owns — Part 16 wires them into the test-suite build. Remember §4's async-signal rule when signal handling (2.5) meets locked tables: handlers set flags, threads take locks.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Two counters must sum to 100. Each has its own lock. Can a reader see 90?</strong></p>
+<p>Yes. Transfer 10 out of A, release its lock, then add 10 to B. A reader between those updates sees a partial transaction. Protect the invariant with one lock or hold both in a fixed order.</p>
+<p>Related: <a href="95-races-deadlock.html">4.6 Races &amp; Deadlock</a></p>
 <h2 id="production-readiness-checklist-mutex-discipline-invariants-kinds-and-hold-time-budgets">Production readiness checklist — mutex discipline: invariants, kinds, and hold-time budgets</h2>
 <p>The experiment proves a mutex makes a counter exact; production needs the surrounding law: what
 invariant each mutex guards, which kind, how long it is held, and what happens on every error path

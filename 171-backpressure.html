@@ -574,6 +574,10 @@ pipe-pollout=1 read=2
 <h2 id="production-notes">Production notes</h2>
 <p>§14.7's TailForge core carries this exact queue shape between its tail sources and its output, with <code>out-accepted=4 out-refused=5</code> as a healthy miniature of a real overload signature.</p>
 <p>ForgeServe-style servers pair §2's gate with TCP's kernel credit deliberately: your queue bound protects memory, the socket buffer protects the wire, and the refusal counter is the number capacity planning actually reads. Any queue you add in later parts inherits the §1 contract: bounded, counted, gated — or it does not ship.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Input arrives at 6 MiB/s and drains at 4 MiB/s. A queue holds 2 MiB and pauses at 10 MiB. How long until it pauses?</strong></p>
+<p>The net growth is 2 MiB/s, so the remaining 8 MiB takes four seconds at those rates. If intake stops and the low watermark is 4 MiB, draining 6 MiB takes 1.5 seconds. Reserve space for work already in flight.</p>
+<p>Related: <a href="97-producer-consumer.html">4.8 Producer-Consumer Queues</a></p>
 <h2 id="production-readiness-checklist-every-queue-bounded-counted-and-gated-before-it-ships">Production readiness checklist — every queue bounded, counted and gated before it ships</h2>
 <p>Beyond the Production notes above, "bounded, counted, gated — or it does not ship" is enforced here as measurable gates: refusals are data, occupancy is not the alarm, refusal rate is.</p>
 <div class="table-wrapper"><table>

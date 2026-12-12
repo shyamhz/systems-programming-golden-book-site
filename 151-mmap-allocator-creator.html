@@ -724,6 +724,10 @@ tiny-mapping-one-page=1 alloc-ok=1 tail-ok=1
 <h2 id="production-notes">Production notes</h2>
 <p>This creator is the backing store pattern under ForgeServe's long-lived buffers and TailForge's large sessions (§11.7 lab 4 chains it): reserve big, bump cheap, <code>munmap</code> once per session, metrics (<code>mapping_bytes</code>, <code>used</code>, tail waste permille, <code>fails</code>, <code>munmaps</code>) on the health endpoint.</p>
 <p>Its honest limits are the lesson's: no per-object free (bump only), no shrinking, one mapping = one lifetime. When lifetimes churn per-object, build §11.9 on top of this mapping instead of replacing it.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A mapping must contain 4,096 payload bytes and a 24-byte header. How much space is needed on a 4,096-byte page system?</strong></p>
+<p>The sum is 4,120 bytes, so a page-rounded allocator reserves 8,192 bytes. Check addition and rounding for overflow before mapping. Store the mapping base and full extent separately from the aligned payload pointer.</p>
+<p>Related: <a href="86-virtual-memory.html">3.3 Virtual Memory</a></p>
 <h2 id="production-readiness-checklist-custom-mmap-allocator-exhaustion-and-teardown">Production readiness checklist — custom mmap allocator exhaustion and teardown</h2>
 <p>This creator's production gates are tailored to its mapping discipline:
 page-rounded sizes with an overflow guard, <code>MAP_FAILED</code> checked (never

@@ -825,6 +825,10 @@ engine events=4 actions=3 unmatched=1
 <p>This lesson's engine is the <em>compiled subset</em> core: triggers, patterns, three actions, first-match. The full TailScript language from 17.16 (conditionals on diff size, loops over matched files, statement budgets) plugs in as the condition/action evaluator behind the same <code>(kind, name, context)</code> interface — rules then read like <code>on modified *.log when added &gt; 50 -&gt; alert spam</code>, with the parser, error style, and budget discipline carried over.</p>
 <p>Swapping <code>do_snap</code> for the 19.4 store API and <code>do_diff</code> for the 19.3 renderer is a wiring change, not a redesign: keep actions behind function pointers or a small enum dispatch so the event loop never grows platform ifdefs.</p>
 <p>Finally, treat <code>rules.ts</code> as versioned configuration: parse it atomically in production (parse fully, then swap the table — the lite experiment parses leniently in place, by design), log every action taken, and alert on <code>unmatched</code> growth — an unmatched spike after a deploy usually means the policy file, not the watcher, is wrong.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Two rules receive the same event. The first exhausts its execution budget. What should happen to the second?</strong></p>
+<p>Define the isolation boundary. With per-rule budgets, stop the first, record its rule identity and failure, then give the second its own allowance. Also bound total work per event so a long rule list cannot monopolize the watcher.</p>
+<p>Related: <a href="32-tailscript-a-minilang-for-tailforge.html">17.16 TailScript</a></p>
 <h2 id="production-readiness-checklist-tailscript-rules-as-operator-visible-policy">Production readiness checklist — TailScript rules as operator-visible policy</h2>
 <div class="table-wrapper"><table>
 <thead>

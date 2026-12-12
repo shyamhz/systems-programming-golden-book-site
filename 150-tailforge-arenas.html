@@ -589,6 +589,10 @@ totals allocs=8 rewinds=5 resets=1 viol=1 peak=48 used=16
 <h2 id="production-notes">Production notes</h2>
 <p>TailForge's follow loop is this lesson running as a service: per-file arena created at open (sized to a measured peak, not a guess), temp mark per line, rotation = <code>tf_reset_all</code> + counter, and the arena's <code>used/peak/fails/violations</code> exported as health metrics.</p>
 <p>The <code>violations</code> counter is the canary metric: any nonzero value in production means a lifetime bug is being papered over by refusal, and the runbook says page, don't celebrate the refusal.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>TailForge queues a filename slice and then resets its scan arena. Why does the UI show a later file’s name?</strong></p>
+<p>The queue copied the view, not its bytes. Copy the name into storage owned by the queued event or retain that arena generation until the consumer finishes. Force two scans before rendering to reproduce the lifetime error.</p>
+<p>Related: <a href="18-slices-cursors-and-streaming-buffers.html">17.2 Slices, Cursors &amp; Streaming Buffers</a></p>
 <h2 id="production-readiness-checklist-tailforge-arena-lifetimes">Production readiness checklist — TailForge arena lifetimes</h2>
 <p>The notes above run this lesson as a service (per-file arena, temp mark
 per line, health metrics). The gate here is lifetime evidence: marks are

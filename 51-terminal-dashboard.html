@@ -1093,6 +1093,10 @@ restore emitted=1 bytes=18 again=0
 <p>Emit each frame with a single <code>write</code>/<code>WriteFile</code> (partial writes and <code>EINTR</code> handled), poll input with a timeout equal to your frame tick so keys stay responsive, and give the diff pane a scroll offset state (<code>PgUp</code>/<code>PgDn</code>) rather than truncating history silently.</p>
 <p>Centralise cleanup behind one <code>shutdown()</code> reached from the quit flag, signal flags, and an <code>atexit</code> backstop — and keep a headless test like this experiment in CI asserting the restore bytes, because "works on my terminal" is not a test.</p>
 <p>Finally, expose <code>frames=</code> and the coalesced counter in the status bar (<code>coal=</code> here; a production twin with an event queue adds 19.8's <em>separate</em> dropped-events counter rather than reusing this field): a steadily growing coalesced count is your earliest warning that 19.8's debounce/backpressure tuning needs attention.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A filename contains a newline or a terminal control byte. Why does counting its bytes fail to predict the dashboard layout?</strong></p>
+<p>The terminal may interpret those bytes as commands. Render untrusted names as printable representations before measuring display width and clipping. Preserve the original bytes separately so the displayed label is never used as the file identity.</p>
+<p>Related: <a href="166-tailforge-dashboard.html">13.6 TailForge Dashboard in Raw Mode</a></p>
 <h2 id="production-readiness-checklist-terminal-dashboard-that-fails-safe">Production readiness checklist — terminal dashboard that fails safe</h2>
 <div class="table-wrapper"><table>
 <thead>

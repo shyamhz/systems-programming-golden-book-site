@@ -249,7 +249,7 @@
 <p class="crumbs"><a href="index.html">Contents</a> · Part 1</p>
 <h1>Systems Programming Golden Book — 1.2 Partial I/O (C99 · Linux/macOS/BSD/Windows)</h1>
 <h2 id="essence">Essence</h2>
-<p>Every <code>read</code> and <code>write</code> call is allowed to move fewer bytes than you asked for — and on pipes, sockets, terminals and interruptible devices it routinely does. A correct program therefore loops: keep transferring until the quota is met, EOF is reached, or a real error occurs. This lesson turns that reflex into two small helpers you will reuse in every later part of the book.</p>
+<p>A byte count is a receipt for work already done. A read can return fewer bytes than you requested, and a write may accept only a prefix. The next action depends on the transport and on whether you need one record, a fixed quota or the entire stream.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 1.1 (file descriptors, single transfers, offset behaviour).</li>
@@ -258,12 +258,13 @@
 <h2 id="new-words">New words</h2>
 <ul>
 <li><strong>Partial transfer / short count</strong>: a successful call that moved fewer bytes than requested (for <code>read</code>, fewer than the buffer size). Legal, common, not an error.</li>
-<li><strong>EOF</strong>: a <code>read</code> returning 0. Distinct from both a short read and an error.</li>
-<li><strong>EINTR</strong>: <code>errno</code> value meaning "a signal interrupted the call before any transfer". The correct response is to retry the same call (Part 2).</li>
+<li><strong>EOF</strong>: a zero return from a nonzero read request on the byte streams in §1. Distinct from both a positive short read and an error.</li>
+<li><strong>EINTR</strong>: here, an interruption before any bytes moved in this call. Retry the outstanding request if the operation is still wanted.</li>
 </ul>
 <h2 id="bridge-from-11">Bridge from 1.1</h2>
 <p>Lesson 1.1 wrote 17 bytes with one <code>write</code> to a regular file and got away with it — regular files are the friendliest transport in the system. The moment the destination is a pipe (Part 5), a socket (Part 6), or a signal arrives mid-transfer (Part 2), single calls stop being enough. The loop below is the generalisation.</p>
-<h2 id="1-the-rules-of-transfer-memorise-these-four">1. The rules of transfer (memorise these four)</h2>
+<h2 id="1-decide-what-the-result-means">1. Decide what the result means</h2>
+<p>Assume a <strong>nonzero</strong> request on a regular file, ordinary pipe or connected byte stream. A zero-length request tells you nothing about EOF. Terminals can have timed reads, and datagrams can carry empty messages.</p>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -274,33 +275,38 @@
 </thead>
 <tbody>
 <tr>
-<td><code>write</code> returns <code>n</code>, <code>0 &lt;= n &lt; requested</code></td>
-<td>partial success</td>
-<td>loop with the remaining bytes</td>
+<td>A positive count <code>n</code></td>
+<td>Exactly <code>n</code> bytes transferred</td>
+<td>Advance by <code>n</code>; stop at the protocol boundary or quota</td>
 </tr>
 <tr>
-<td><code>read</code> returns <code>n</code>, <code>0 &lt; n &lt; buffer</code></td>
-<td>partial success, <strong>not</strong> EOF</td>
-<td>loop (unless your quota is met)</td>
+<td><code>read</code> returns 0</td>
+<td>End of input now</td>
+<td>A partially received fixed-length record is truncated</td>
 </tr>
 <tr>
-<td><code>read</code> returns <code>0</code></td>
-<td>EOF on this stream</td>
-<td>stop; check <code>ferror</code> for stdio (Lesson 1.4)</td>
+<td><code>write</code> returns 0</td>
+<td>No progress</td>
+<td>These helpers report <code>EIO</code> rather than spin</td>
 </tr>
 <tr>
-<td>call returns <code>-1</code>, <code>errno == EINTR</code></td>
-<td>interrupted before transfer</td>
-<td>retry the same call</td>
+<td><code>-1</code>, <code>EINTR</code></td>
+<td>Interrupted before progress on this call</td>
+<td>Check cancellation and deadline before retrying</td>
 </tr>
 <tr>
-<td>call returns <code>-1</code>, other <code>errno</code></td>
-<td>real error</td>
-<td>capture <code>errsv</code>, stop, report</td>
+<td><code>-1</code>, <code>EAGAIN</code> or <code>EWOULDBLOCK</code> on nonblocking I/O</td>
+<td>Cannot proceed now</td>
+<td>Save the offset, wait for readiness, retry the suffix</td>
+</tr>
+<tr>
+<td><code>-1</code>, other error</td>
+<td>Transfer failed</td>
+<td>Preserve the error and earlier progress separately</td>
 </tr>
 </tbody>
 </table></div>
-<p>Notice the asymmetry: for <code>read</code>, a short count proves nothing about EOF — only a 0 return does. For <code>write</code>, a 0 return with bytes remaining means zero progress: treat it as an error (<code>EIO</code>) rather than spinning forever.</p>
+<p>The invariant is <code>done + remaining == len</code>. Only a positive count moves the boundary. If a read returns 3, those three bytes belong to the caller even if the next call fails. Inspect <code>errno</code> only on failure. See POSIX <a href="https://pubs.opengroup.org/onlinepubs/9699919799/functions/read.html">read</a> and <a href="https://pubs.opengroup.org/onlinepubs/9699919799/functions/write.html">write</a>.</p>
 <h2 id="2-the-write-all-loop">2. The write-all loop</h2>
 <div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">write_chunked</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">cap</span><span class="p">,</span>
 <span class="w">                         </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">calls_out</span><span class="p">)</span>
@@ -326,7 +332,8 @@
 </code></pre></div>
 
 <p>Four details carry the whole lesson: advance by the <em>returned</em> count, never by the requested count; retry transparently on <code>EINTR</code>; fail on zero progress; and let the caller own error reporting (capture <code>errno</code> immediately, per 0.7).</p>
-<p>The <code>cap</code> parameter is a teaching device — it simulates a transport that accepts at most <code>cap</code> bytes per call, forcing the loop to iterate a deterministic number of times. Real transports impose their own caps; the loop shape is identical.</p>
+<p>The lab assumes valid buffers and <code>calls_out</code>, <code>cap &gt; 0</code>, a total representable in <code>ssize_t</code> and a call count that fits <code>long</code>. The cap limits <strong>requests</strong>. Asking for four bytes and receiving four exercises the loop but is not a short transfer.</p>
+<p>On failure both helpers return <code>-1</code> without exporting <code>done</code>. Even the call counter is only assigned on normal return. Use them for blocking demonstrations where you can abandon the operation on error. For resumable I/O keep the offset in caller-owned state and return a separate status.</p>
 <h2 id="3-the-read-loop-quota-vs-eof">3. The read loop: quota vs EOF</h2>
 <div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">ssize_t</span><span class="w"> </span><span class="nf">read_chunked</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">cap</span><span class="p">,</span>
 <span class="w">                            </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">calls_out</span><span class="p">)</span>
@@ -353,8 +360,8 @@
 
 <p>"Read exactly N bytes or fail/EOF" (protocols, Part 6) and "read until EOF" (file copy, Part 1.7) are the two standard wrappers around this core. The experiment reads a 29-byte quota with a 6-byte cap: five calls (6+6+6+6+5), exiting at the quota — no EOF read is needed, and no short read is mistaken for EOF.</p>
 <h2 id="4-the-windows-twin">4. The Windows twin</h2>
-<p><code>WriteFile</code> and <code>ReadFile</code> report a <code>DWORD</code> bytes-done count — the exact analogue of the POSIX return value — and the loops above translate word for word (<code>ERROR_IO_PENDING</code> is the extra case: it appears only on handles opened with <code>FILE_FLAG_OVERLAPPED</code>, the asynchronous mode of Part 14; synchronous handles never produce it).</p>
-<p>A broken pipe surfaces as <code>ERROR_BROKEN_PIPE</code> from the failed call. The transport rules — partial counts are legal, keep looping, distinguish EOF from error — are identical on both platforms; only the capture differs (<code>GetLastError</code> vs <code>errno</code>, Lesson 0.7 / Appendix C).</p>
+<p>For synchronous byte transfers, advance by the reported <code>DWORD</code> count. On failure, save <code>GetLastError()</code> immediately and interpret it for the handle: an anonymous pipe whose writer has closed can report <code>ERROR_BROKEN_PIPE</code> after draining. A message-mode pipe can return false with <code>ERROR_MORE_DATA</code> <strong>and a valid prefix</strong>; continue assembling that same message.</p>
+<p>For <a href="https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-readfile">overlapped ReadFile</a>, <code>ERROR_IO_PENDING</code> means the request was accepted. Resubmitting it would start another operation. Keep the buffer and a distinct <code>OVERLAPPED</code> alive until completion, even after requesting cancellation. Advance using the completed count.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="write_chunkedfd-buf-len-cap-calls_out">write_chunked(fd, buf, len, cap, calls_out)</h3>
 <ul>
@@ -373,8 +380,8 @@
 </ul>
 <h2 id="platform-nuances">Platform nuances</h2>
 <ul>
-<li><strong>Linux/macOS/BSD</strong>: identical <code>read</code>/<code>write</code> semantics; <code>EINTR</code> retry is POSIX-wide. Signal delivery details differ (Part 2), the loop does not.</li>
-<li><strong>Windows</strong>: synchronous <code>WriteFile</code> may also return partial counts (device fullness, interrupted pipe); the loop is required there too. Overlapped I/O (<code>ERROR_IO_PENDING</code>) defers completion to Part 14 — the only place the shape changes.</li>
+<li><strong>Linux/macOS/BSD</strong>: an interrupted call can also be restarted by the system. Count actual <code>EINTR</code> returns, not signals delivered.</li>
+<li><strong>Windows</strong>: distinguish submission from completion before interpreting a count.</li>
 <li><strong>Regular files</strong> are the transport <em>least</em> likely to short-count — which is precisely why single-call code passes tests for months and then truncates a pipe write in production.</li>
 </ul>
 <h2 id="verified-experiment">Verified experiment</h2>
@@ -525,12 +532,58 @@ cleanup ok=1
 <li>Read: 29-byte quota, cap 6 → four 6-byte reads (24) plus a final 5-byte read = <strong>5 calls</strong>, exit at quota; no zero-return EOF read occurs.</li>
 <li>The content compare at the end proves the loop reassembled the exact byte stream — partial transfers, full fidelity.</li>
 </ul>
+<h2 id="lab-distinguish-a-short-read-an-empty-pipe-and-eof">Lab: distinguish a short read, an empty pipe and EOF</h2>
+<p>Predict the next three reads. A single process writes three bytes, requests eight, tries again while the writer is still open, then closes the writer and tries once more. Nothing here depends on a second process running at just the right time.</p>
+<p>Save this separate POSIX program as <code>pipe_states.c</code>. Run <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror pipe_states.c -o pipe_states</code> followed by <code>./pipe_states</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;errno.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+<span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+
+<span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">flags</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+<span class="w">    </span><span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pipe</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">perror</span><span class="p">(</span><span class="s">&quot;pipe&quot;</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fcntl</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">F_GETFL</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">flags</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">fcntl</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">F_SETFL</span><span class="p">,</span><span class="w"> </span><span class="n">flags</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_NONBLOCK</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">perror</span><span class="p">(</span><span class="s">&quot;fcntl&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">write</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="s">&quot;abc&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">memcmp</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;abc&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">&quot;requested=%zu received=%zd</span><span class="se">\n</span><span class="s">&quot;</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+
+<span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">-1</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">errno</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">EAGAIN</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">&quot;empty, writer open: EAGAIN&quot;</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">close</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">close</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">&quot;empty, last writer closed: EOF&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="highlight output"><pre><span></span><code>requested=8 received=3
+empty, writer open: EAGAIN
+empty, last writer closed: EOF
+</code></pre></div>
+
+<p>The pipe had three bytes available. The first read consumes all three; it does not append a string terminator. Both later reads find <strong>zero buffered bytes</strong>. The only fact that changed is whether anyone can write more. If the second read hangs, check that you set <code>O_NONBLOCK</code> on the read end.</p>
+<p><strong>Variation:</strong> move the writer close just after the write and change the second check to expect zero. The first read still yields <code>abc</code> because closing the writer does not discard buffered bytes. Now predict what happens if you keep a duplicate writer open instead; see <a href="101-pipes.html">pipe ownership</a>.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li><strong>Single write to a pipe.</strong> Replace <code>write_chunked</code> with one <code>write</code> of a large buffer to a nonblocking pipe (<code>O_NONBLOCK</code> set, Part 5) whose reader drains slowly: the write may return short and the tail of your message is silently lost. (On a blocking pipe the same write would block until all bytes are sent; a signal interrupt after a partial transfer can also produce a short return.) The loop is the fix.</li>
+<li><strong>Slow consumer.</strong> A large nonblocking pipe write above <code>PIPE_BUF</code> may transfer only a prefix. Save each positive count. On <code>EAGAIN</code>, yield and resume from the saved offset when writable. The blocking helper above cannot do that for you.</li>
 <li><strong>Short read ≠ EOF.</strong> Read a socket (Part 6) once, see 3 bytes of a 100-byte message, treat it as complete: protocol corruption. Only a 0 return (or your quota) ends a read loop.</li>
 <li><strong>Zero-progress spin.</strong> Remove the <code>n == 0</code> guard and feed the helper a descriptor whose <code>write</code> returns 0 forever: infinite loop. The guard converts it to an immediate <code>EIO</code>.</li>
-<li><strong>EINTR as fatal.</strong> Delete the <code>EINTR</code> retry and arrange a signal (Part 2) during a long transfer: the helper fails spuriously. Retry is the POSIX contract.</li>
+<li><strong>Interruption.</strong> In a test double, return <code>-1</code> with <code>EINTR</code> after a previous call moved three bytes. If continuing, retry from byte offset 3. A live signal need not produce <code>EINTR</code>.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
@@ -540,9 +593,13 @@ cleanup ok=1
 <li>Reporting errors from inside the helper before the caller captures <code>errno</code> (0.7 discipline).</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
-<p>From Part 3 onward these two loops live in the book's core library as <code>write_all</code> / <code>read_exactly</code> and are used by every later module — file copy (1.7), pipes (Part 5), sockets and ForgeServe (Part 6), and the production file engine (Part 12). Verify <em>totals</em>, never call counts, in real code; call counts here are the teaching microscope.</p>
+<p>Use <code>write_all</code> and <code>read_exactly</code> as design goals. Decide whether a short final record is valid, how to report progress on failure and who owns a suspended buffer. Verify totals and byte order rather than exact syscall counts.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A ten-byte write yields 4, then <code>EINTR</code>, then 3, then <code>EAGAIN</code>. What should the event loop retain?</strong></p>
+<p>Offsets 0 through 6 are committed to the stream. Neither error advances the cursor. Keep the buffer alive and resume at offset 7 for three bytes. Restarting at zero duplicates the prefix.</p>
+<p>Related: <a href="155-robust-io.html">12.1 Robust I/O</a></p>
 <h2 id="production-readiness-checklist-totals-proved-interruptions-retried-zero-progress-fatal">Production readiness checklist — totals proved, interruptions retried, zero progress fatal</h2>
-<p>The existing <code>## Production notes</code> above places these loops in the core library. This section adds the missing gates: proof under a slow consumer and under signals, and metrics that make a wedged transfer visible before it wedges the service.</p>
+<p>These are tests for a production implementation, including the progress reporting and nonblocking state that the small helpers omit.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>
 <div class="table-wrapper"><table>
 <thead>
@@ -593,17 +650,17 @@ cleanup ok=1
 </ul>
 <h3 id="failure-drills-pre-release">Failure drills (pre-release)</h3>
 <ol>
-<li><strong>Slow-reader drill.</strong> One <code>write</code> of a large buffer to a nonblocking pipe whose reader drains slowly (Break-it lab 1). Expected signal: with <code>O_NONBLOCK</code> set (or after a signal interrupts a blocking write midway), the single call may return short; <code>write_all</code> loops to completion. Pass: received checksum equals sent checksum and no byte is duplicated after the short return.</li>
-<li><strong>Signal-during-transfer drill.</strong> Deliver a handled signal mid-transfer (Break-it lab 4). Expected signal: without the retry, a spurious failure; with it, completion. Pass: production helper completes with matching checksum and an <code>EINTR</code>-retry counter incremented exactly once per interruption.</li>
+<li><strong>Slow reader.</strong> Pause the reader, force a would-block result, then resume draining. Compare the received bytes with the original, including the boundary at the saved offset.</li>
+<li><strong>Interruption.</strong> Inject one <code>EINTR</code> between two successful calls. Check one retry, no duplicate prefix and no reset of the original deadline.</li>
 </ol>
 <h3 id="rollback-containment">Rollback / containment</h3>
 <ul>
 <li>These helpers are core-library primitives: ship them versioned, and move callers and helper together; a caller must never assume new transfer semantics for a message already in flight.</li>
 <li>Any protocol length/count framing must cover the whole message: rollback mid-stream requires draining or discarding to a message boundary, never resuming a half-message under the old helper.</li>
-<li>Containment lever: because the helper reports totals-so-far on failure, a bad deployment can be stopped at a boundary with the partial state named in the log, not guessed.</li>
+<li>If progress is unknown, do not resend blindly. Reconcile with the receiver or abandon the stream according to the protocol.</li>
 </ul>
 <h2 id="checkpoint">Checkpoint</h2>
-<p>Before moving on, you should be able to: (1) recite the four transfer rules; (2) write the write-all loop from memory, including the zero-progress guard; (3) explain why a short read is not EOF and what ends a read loop; (4) say where <code>EINTR</code> retry belongs and why; (5) name the Windows analogue of the short count and the one overlapped-only exception.</p>
+<p>Explain why a short count, <code>EAGAIN</code>, EOF and an outstanding Windows request require different next actions. Write the blocking loop from memory, then mark which local variables must survive a return to an event loop.</p>
 <p>If (3) is fuzzy, rerun the experiment with a larger read cap and recount the calls.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>

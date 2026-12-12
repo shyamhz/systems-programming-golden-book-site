@@ -652,6 +652,10 @@ overcommit-readable=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe (Part 6) inherits 3.3 three times over: thread stacks are demand-grown mappings (§3.2's guard), its arena allocator (Part 11) <code>mmap</code>s arenas and pays frames only for touched pages (<code>madvise(MADV_DONTNEED)</code> returns untouched arena tails), and its capacity model must budget <em>commit</em> (virtual + COW potential), not RSS, or the OOM killer becomes its autoscaler.</p>
 <p>TailForge's snapshot journal (Part 12) leans on <code>MAP_SHARED</code> file mappings (3.4) whose page-fault behaviour is this lesson, spoken by the filesystem. When a customer reports "uses 4 GiB but machine has 2 GiB", the answer is never a bug in <code>malloc</code> — it is §4, and 3.5 is how you prove it.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Why can reserving a large address range change virtual size much more than resident memory?</strong></p>
+<p>A mapping describes addresses. Demand paging can defer physical backing until access. Compare measurements before and after writing one byte per page, accounting for page size and unrelated activity.</p>
+<p>Related: <a href="88-inspecting-memory.html">3.5 Inspecting Memory</a></p>
 <h2 id="production-readiness-checklist-commit-budgets-page-discipline-and-fork-cost">Production readiness checklist — commit budgets, page discipline, and fork cost</h2>
 <p>§4's lesson — budget commit, not RSS — becomes a release gate here: a process that cannot state its
 reserved, committed, and touched footprints cannot be capacity-planned, only OOM-killed.</p>

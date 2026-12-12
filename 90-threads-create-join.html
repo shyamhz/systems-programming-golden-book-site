@@ -572,6 +572,10 @@ detached-done=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe (Part 6) will spawn accept-loop and worker threads; the create/join discipline here, with per-thread argument structs allocated before spawn and freed after join, becomes its instantiation-life-cycle rule.</p>
 <p>BuildForge (Part 18) will want detached workers for log tailing with completion signalled through queues (4.8/4.11) rather than joins. When a server creates threads per connection, this lesson's <code>EAGAIN</code> path is the backpressure signal: log the error number with <code>strerror(rc)</code> — note the <em>argument</em>, since <code>errno</code> was never set.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A joinable thread finished yesterday. Why does the service still accumulate resources?</strong></p>
+<p>Completion ends execution, but a joinable thread still requires a join or detach. Give each successful creation one designated reaper and cover partial startup where only some threads were created.</p>
+<p>Related: <a href="99-tls-cancellation.html">4.10 TLS &amp; Cancellation</a></p>
 <h2 id="production-readiness-checklist-thread-lifecycle-budgets-joins-and-deliberate-detachment">Production readiness checklist — thread lifecycle: budgets, joins, and deliberate detachment</h2>
 <p>§4's lifetime rules and the notes' <code>EAGAIN</code>-as-backpressure all become shipping requirements here: a
 thread you cannot account for (created, joined or detached-by-design, stack-sized) is a resource

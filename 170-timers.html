@@ -633,6 +633,10 @@ v-timeouts=10,10,5
 <h2 id="production-notes">Production notes</h2>
 <p>TailForge's core (§14.7) ships the §3 virtual list because its targets include macOS and BSD, where the list — not <code>timerfd</code> — is the portable timer. The Linux build may front the same list with a real timerfd armed at the nearest deadline: identical bookkeeping, one less wakeup per expiry.</p>
 <p>Either way, the timeout passed to <code>poll</code>/<code>epoll_wait</code> is <em>computed</em>, never a literal guessed in the loop; review diffs that introduce a bare <code>poll(…, -1)</code> or <code>poll(…, 0)</code> spin with the suspicion they deserve.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A periodic timer first expires at 100 ms and repeats every 100 ms. The loop wakes at 350 ms. What is the next deadline?</strong></p>
+<p>Three scheduled ticks are due: 100, 200 and 300. Coalesce or replay them according to policy, then schedule 400 to preserve phase. Scheduling 450 implements a different policy: delay from the actual wakeup.</p>
+<p>Related: <a href="121-time-epochs.html">7.2 Time &amp; Epochs</a></p>
 <h2 id="production-readiness-checklist-timer-deadlines-computed-coalescing-decided-lateness-budgeted">Production readiness checklist — timer deadlines computed, coalescing decided, lateness budgeted</h2>
 <p>Beyond the Production notes above, a timer is a latency promise. The gates below make drift, catch-up storms and sleep-through-deadline into measured pass/fail quantities.</p>
 <div class="table-wrapper"><table>

@@ -557,6 +557,10 @@ cleanup close=0 unlink=0
 <h2 id="production-notes">Production notes</h2>
 <p>House pattern from here on: whoever opens owns closing, exactly once, on every path (Part 15 makes this structural with cleanup discipline). Check counts, capture <code>errno</code>/<code>GetLastError</code> at the failure point, and treat <code>close</code> failures as real (Part 12: durability is decided at close/<code>fsync</code> time).</p>
 <p>Prefer the binary handle APIs for data files on Windows; reserve CRT stdio for text (Lesson 1.4 explains why the distinction exists).</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Two independent opens of the same regular file each read two bytes. Does the second start at offset 2?</strong></p>
+<p>Each open creates its own file position, initially zero here. A descriptor obtained by duplication instead shares the open file description, so a successful two-byte read through either advances both views.</p>
+<p>Related: <a href="72-lseek-and-stat.html">1.3 lseek &amp; stat</a></p>
 <h2 id="production-readiness-checklist-checked-opens-counted-writes-owned-descriptors">Production readiness checklist — checked opens, counted writes, owned descriptors</h2>
 <p>The existing <code>## Production notes</code> above covers ownership and checking counts. This section adds the missing gates: descriptor accounting under exhaustion, durability decisions made explicitly at open/close time, and failure classification by symbolic errno.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

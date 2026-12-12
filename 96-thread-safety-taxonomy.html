@@ -615,6 +615,10 @@ worker0-errbuf-gt0=1
 <h2 id="production-notes">Production notes</h2>
 <p>Part 15's coding standard adopts §4's table as policy: <code>_r</code> forms mandatory in threaded code, a grep gate (<code>strtok\(</code>, <code>gmtime\(</code>, <code>strerror\(</code> without suffixes flagged in review) in CI, and locale/TZ setup fenced to startup.</p>
 <p>ForgeServe's request threads tokenise headers and format dates on every request — §2's patterns are on its hottest path, which is why the book teaches them as taxonomy rather than trivia. When a new library function enters the codebase, its ATTRIBUTES row goes into the commit message next to the call.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A lookup protects its internal buffer with a lock but returns a pointer into it. Can the caller print it later?</strong></p>
+<p>After unlock, another call can overwrite the bytes before printing. Copy the result while protected or accept caller-owned output storage. A lock around the lookup alone does not protect later use.</p>
+<p>Related: <a href="99-tls-cancellation.html">4.10 TLS &amp; Cancellation</a></p>
 <h2 id="production-readiness-checklist-thread-safety-taxonomy-as-a-ci-gate">Production readiness checklist — thread-safety taxonomy as a CI gate</h2>
 <p>§4's table is policy in this book's standard (§Production notes): the gate below turns "read the
 ATTRIBUTES row" into an auditable, grep-able release requirement, because unsafe functions fail by

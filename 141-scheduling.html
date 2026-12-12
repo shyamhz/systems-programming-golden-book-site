@@ -585,6 +585,10 @@ child-nice-raised=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe's workers should run at default policy and <em>lower</em> priority (<code>nice</code> raised in the child) only for background compaction/scrubbing threads — the legal direction is the useful one. BuildForge sandboxes inherit the <em>invoker's</em> policy; never let a build export an RT policy into untrusted compiler processes.</p>
 <p>Latency-sensitive daemons belong in 10.6's honest-scoping world: schedulers <em>influence</em> latency, they don't guarantee it without an RT kernel, locked memory, and a blocked-on-I/O discipline — promise percentiles, measure them (Part 9), and keep a non-RT escape route.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A high-priority thread waits for a lock while a medium-priority thread runs. Why can raising the waiter’s priority fail to help?</strong></p>
+<p>The low-priority owner still needs CPU time to release the lock. Measure owner run time and lock hold time separately. Shorten the critical section and, where supported, consider priority inheritance for the mutex.</p>
+<p>Related: <a href="95-races-deadlock.html">4.6 Races &amp; Deadlock</a></p>
 <h2 id="production-readiness-checklist-scheduling-claims-you-measured">Production readiness checklist — scheduling claims you measured</h2>
 <p>The notes above restrict production use to the legal direction (lower your
 own priority for background work). The gate here is measurement: policies

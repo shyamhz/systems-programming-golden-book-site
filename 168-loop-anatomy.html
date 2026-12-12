@@ -538,6 +538,10 @@ empty-poll=0
 <h2 id="production-notes">Production notes</h2>
 <p>Every server built in later parts (ForgeServe's reactor in Part 6's lineage, TailForge's core in §14.7) is this iteration with different handlers. When a bug report says "sometimes the timer runs before the read it was supposed to follow," the fix is never in the handler — it is a phase boundary that was merged.</p>
 <p>Instrument loops with a phase counter in debug builds; the <code>C1TPC2TF</code> trick costs one buffer and makes ordering regressions fail tests instead of flaking them.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>The loop checks the clock, runs 40 ms of callbacks, then waits using a previously computed 50 ms timeout. What went wrong?</strong></p>
+<p>A deadline originally 50 ms away is now only 10 ms away. Refresh the clock before blocking, subtract from the absolute deadline and clamp an overdue timer to zero. Otherwise callback time is added to every wait.</p>
+<p>Related: <a href="170-timers.html">14.4 Timers</a></p>
 <h2 id="production-readiness-checklist-loop-phases-bounded-so-one-source-cannot-tax-the-rest">Production readiness checklist — loop phases bounded so one source cannot tax the rest</h2>
 <p>Beyond the Production notes above, phase order is an observable contract (the <code>C1TPC2TF</code> log). Shipping means that log, its bounds, and its latency budget come from measurement.</p>
 <div class="table-wrapper"><table>

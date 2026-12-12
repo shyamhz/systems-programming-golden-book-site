@@ -904,6 +904,10 @@ resolves to delete by the documented priority (revoke &gt; delete &gt; rename &g
 <p>Budget watches like memory: count roots × subdirectories before <code>open</code>, compare against <code>max_user_watches</code> (inotify), descriptor and <code>RLIMIT_KQUEUES</code> ceilings (kqueue), and pick an RDCW buffer (commonly 16–64 KB; never above 64 KB on network shares) with burst headroom.
 Scan-after-watch on every newly discovered directory is the man page's own advice, and the race it closes — files created before the watch landed — is the classic "watcher missed a file that was always there". Keep the fallback seam loaded: <code>AUTO</code> with <code>allow_poll_fallback</code>, or
 replay the caller-owned root list against the poll backend, so <code>ENOSPC</code>, <code>ERROR_INVALID_FUNCTION</code>, a network filesystem, or a <code>proc</code> tree degrades to polling with a visible status line. Log the chosen backend at startup and every rescan with its trigger.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>The native event queue overflows while a directory is changing. Is processing the remaining notifications enough?</strong></p>
+<p>No. The missing interval may include a deletion for which no later event arrives. Mark the baseline uncertain, scan again and reconcile changes received during recovery. Test convergence against a final independent listing after the writers stop.</p>
+<p>Related: <a href="43-tailforge-architecture-poll-watcher.html">19.1 TailForge Architecture &amp; the Poll Watcher Core</a></p>
 <h2 id="production-readiness-checklist-event-backends-that-survive-real-filesystems">Production readiness checklist — event backends that survive real filesystems</h2>
 <p><strong>Go / no-go gates.</strong> No gate, no backend: an unchecked mapping table is exactly how a watcher ships confident nonsense.</p>
 <div class="table-wrapper"><table>

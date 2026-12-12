@@ -746,6 +746,10 @@ separate-memory=1
 <li><strong>Pay the COW bill on purpose.</strong> Fork a child that writes one byte to every page of a large inherited buffer (a deliberately dirtied heap allocation), versus a sibling child that immediately <code>execve</code>s or <code>_exit</code>s: compare their elapsed time and peak RSS. The first child pays one minor fault + copy per page; the second pays page-table duplication only. Now write the same byte loop into the <em>parent</em> after forking and watch the parent take the fault instead — the bill is charged to the writer, whichever side that is.</li>
 <li><strong>Hit <code>EAGAIN</code> safely.</strong> In a subshell with <code>RLIMIT_NPROC</code> lowered (<code>ulimit -u</code> small), run a bounded recursive forker whose parent logs <code>errsv</code> on fork failure and then reaps its children: confirm it reports <code>EAGAIN</code> (not a hang, not host-wide distress), frees slots by waiting, and can spawn again afterwards. State which of the <code>fork(2)</code> <code>EAGAIN</code> sources you hit — and never run this exercise without the subshell limit.</li>
 </ol>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A line printed before a fork appears twice in a redirected file. Was the print statement executed twice?</strong></p>
+<p>An unflushed user-space buffer can be copied into both processes. Normal exit may flush both copies. Flush and check before forking; use the child’s immediate exit path after a failed exec.</p>
+<p>Related: <a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></p>
 <h2 id="production-readiness-checklist-three-way-branch-minimal-child-bounded-duplication">Production readiness checklist — three-way branch, minimal child, bounded duplication</h2>
 <p>The existing <code>## Production notes</code> above names fork+exec the creation atom. This section adds the missing gates: the <code>-1</code> branch proved, pre-exec child work audited, inherited descriptors inventoried, and duplication limits treated as a designed failure.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

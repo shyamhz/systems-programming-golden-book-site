@@ -684,6 +684,10 @@ pty-[A-kind-up=1
 <h2 id="production-notes">Production notes</h2>
 <p>TailForge's keymap (13.6) needs exactly: <code>q</code> quit, <code>r</code> refresh, arrows to scroll the log viewport, PgUp/PgDn for page jumps, Ctrl-C/<code>0x03</code> as a second quit path. Every one is a token this decoder already produces.</p>
 <p>Production decoders also centralise the ESC-timeout decision in the event loop (Part 14's reactor owns the poll), keeping <code>decode_key</code> pure and fuzzable — feed it random buffers; <code>K_UNKNOWN</code> with consumed≥1 on non-empty garbage is the correctness floor (<code>len==0</code> returns consumed=0 — the caller must special-case it, never loop on zero progress) that guarantees forward progress.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>The first read ends with Escape and the next begins with <code>[A</code>. When should the editor emit an arrow key?</strong></p>
+<p>Keep Escape pending for a bounded interval. If the rest completes a recognized sequence in time, emit one key. On timeout, emit Escape and process subsequent bytes normally. Test split and unsplit input against the same clock schedule.</p>
+<p>Related: <a href="170-timers.html">14.4 Timers</a></p>
 <h2 id="production-readiness-checklist-input-decoder-survives-hostile-split-and-garbage-bytes">Production readiness checklist — input decoder survives hostile, split and garbage bytes</h2>
 <p>This decoder is the part's input-validation boundary: every byte from the terminal (or a pasted/network-fed stream) is untrusted until decoded. The Production notes' "fuzzable" claim becomes a gate here.</p>
 <div class="table-wrapper"><table>

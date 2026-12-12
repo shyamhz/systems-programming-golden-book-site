@@ -252,9 +252,7 @@
 <p>There are two different promises a file write can make, and
 production code needs both at once:</p>
 <ul>
-<li><strong>Atomicity</strong>: a reader (or a post-crash recovery) sees the
-  old file <em>or</em> the new file — never a torn mixture, never a
-  missing file halfway through an in-place overwrite.</li>
+<li><strong>Atomic visibility</strong>: when replacing an existing path on a live system, a reader opening it sees the old file or the new one. A descriptor already open on the old file continues to refer to it. This says nothing by itself about restart.</li>
 <li><strong>Durability</strong>: once "saved" is reported, the data survives
   a crash or power loss, not just a process exit.</li>
 </ul>
@@ -284,9 +282,7 @@ untouched.</p>
 <li><strong>Atomic replace</strong>: <code>rename</code> over an existing path swaps
   it in one kernel step; observers see old inode or new
   inode, never a half-written name.</li>
-<li><strong>Durable</strong>: data + needed metadata have reached stable
-  storage (<code>fsync</code> returned <code>0</code>), so a crash cannot undo a
-  reported success.</li>
+<li><strong>Durable</strong>: the file contents and the directory change have both been persisted under the documented filesystem and storage guarantees. A file flush alone does not cover its name.</li>
 <li><strong>Temp-in-same-directory</strong>: the staging file lives on the
   same filesystem (and directory) as the target, because
   <code>rename</code> across filesystems is <code>EXDEV</code>, not atomic.</li>
@@ -320,8 +316,7 @@ those two mechanisms to 12.1's loops.</p>
 <li><code>oldpath</code> and <code>newpath</code> must be on the same mounted
   filesystem (<code>EXDEV</code> otherwise). Hence temp-in-target's-
   directory is not a preference; it is the mechanism.</li>
-<li>If the rename fails, an instance of <code>newpath</code> remains in
-  place — the old file is never destroyed by a failed swap.</li>
+<li>On ordinary local failures such as a cross-device rename, the destination is unchanged. Treat I/O errors and ambiguous remote failures separately: verify the actual name and contents before retrying.</li>
 <li><code>renameat</code>/<code>renameat2</code> (Linux <code>RENAME_NOREPLACE</code> etc.) are
  dirfd-relative and no-replace variants; 12.4 covers the
   dirfd family. The portable atomic replace is plain
@@ -382,10 +377,7 @@ concurrent saver can pre-plant or swap it:</p>
   the rename the temp's mode <strong>is</strong> the target's mode.
   Ownership/ACL preservation is a separate, platform-shaped
   concern — see the Windows twin (§5) and §4.</li>
-<li>On startup, recovery sweeps known temp patterns in the
-  directory and unlinks orphans (the experiment's Act C
-  simulates exactly that sweep; the target checksum after
-  it still equals the last renamed payload).</li>
+<li>Reclaim only staging files you can prove belong to a dead operation. A filename suffix alone cannot distinguish an orphan from another writer’s live temp. Act C controls the directory and knows the exact file.</li>
 </ul>
 <h2 id="4-crash-cases-o_sync-variants-and-honest-limits">4. Crash cases, <code>O_SYNC</code> variants, and honest limits</h2>
 <div class="table-wrapper"><table>
@@ -427,10 +419,8 @@ for whole-file saves:</p>
   journals that append record-by-record (12.6 may choose
   <code>fdatasync</code> per record instead), wasteful as a blanket
   mode for a 100 MB temp you will <code>fsync</code> once.</li>
-<li><code>fsync</code> failure (<code>EIO</code>, <code>ENOSPC</code>) must fail the save and
-  keep the old target: report the error, unlink the temp,
-  do <strong>not</strong> rename. A caller that ignores <code>fsync</code>'s return
-  has durability theatre, not durability.</li>
+<li>If the <strong>file</strong> flush fails before rename, preserve the error, discard your staging file and leave the target alone. If the <strong>directory</strong> flush fails after rename, the new name has already been published. Report <strong>published, durability unknown</strong>. Removing the target now would delete a version readers may already be using.</li>
+<li>Assume a local filesystem supporting directory sync and storage that honors flush requests. Check the deployment’s actual guarantees. See <a href="https://man7.org/linux/man-pages/man2/fsync.2.html">Linux fsync</a> and <a href="https://man7.org/linux/man-pages/man2/rename.2.html">rename</a>.</li>
 <li>Honest limits: this recipe is atomic/durable per <strong>file</strong>
   on a POSIX filesystem that honours <code>fsync</code>. Multi-file
   transactions need a journal (12.6). NFS and exotic
@@ -488,31 +478,50 @@ for whole-file saves:</p>
   I/O (<code>FILE_FLAG_NO_BUFFERING | FILE_FLAG_WRITE_THROUGH</code>)
   — the <code>O_DSYNC</code>-like end of the spectrum in §4.</li>
 <li>Failure codes (<code>ERROR_UNABLE_TO_MOVE_REPLACEMENT</code> and
-  family) tell you which side of the swap you are on; a
-  POSIX <code>rename</code> failure leaves the target instance in
-  place, <code>ReplaceFile</code> failures have richer three-file
-  states — read <code>GetLastError</code>, do not assume.</li>
+  family) can leave different combinations of replacement, backup and original. Save <code>GetLastError()</code> and inspect those names before choosing recovery.</li>
 </ul>
 <h2 id="function-cards">Function cards</h2>
-<h3 id="card-1-the-whole-durable-replace-recipe">Card 1 — the whole durable-replace recipe</h3>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mkstemp</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* same dir, 0600, O_EXCL */</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">write_all</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">payload</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">fail</span><span class="p">;</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fsync</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">fail</span><span class="p">;</span><span class="w">         </span><span class="cm">/* durability, half 1 */</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">fail</span><span class="p">;</span>
-<span class="n">fd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rename</span><span class="p">(</span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">target</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">fail</span><span class="p">;</span><span class="w">   </span><span class="cm">/* atomic swap */</span>
-<span class="kt">int</span><span class="w"> </span><span class="n">dfd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">(</span><span class="n">dir</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="p">);</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dfd</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">fsync</span><span class="p">(</span><span class="n">dfd</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dfd</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">close</span><span class="p">(</span><span class="n">dfd</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="cm">/* durability, half 2; rename already ran: target is the new file, only success reporting is withheld */</span>
-<span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">close</span><span class="p">(</span><span class="n">dfd</span><span class="p">);</span>
-</code></pre></div>
-
-<h3 id="card-2-failure-path-that-keeps-the-old-file">Card 2 — failure path that keeps the old file</h3>
-<div class="highlight"><pre><span></span><code><span class="nl">fail</span><span class="p">:</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fd</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">);</span>
-<span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">unlink</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span><span class="w">   </span><span class="cm">/* pre-rename failure: target untouched */</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
-</code></pre></div>
-
+<h3 id="card-1-return-the-phase-as-well-as-the-error">Card 1 — return the phase as well as the error</h3>
+<p>Use a unique temp beside the destination, a stable parent directory and one publisher at a time. For each step save the first error <strong>before</strong> cleanup. A short write is progress; finish the remaining bytes before proceeding.</p>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>Last known state</th>
+<th>Failure</th>
+<th>What the caller can rely on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No temp yet</td>
+<td>Exclusive creation failed</td>
+<td>No staging file is owned; do not unlink a guessed name</td>
+</tr>
+<tr>
+<td>Staged</td>
+<td>Write, metadata, file sync or close failed</td>
+<td>No publication attempted. Clean up only this operation’s temp</td>
+</tr>
+<tr>
+<td>Rename attempted</td>
+<td>Result ambiguous, e.g. lost remote reply</td>
+<td>Inspect the target generation before retrying</td>
+</tr>
+<tr>
+<td>Rename succeeded</td>
+<td>Opening or syncing the parent failed</td>
+<td>New version visible, persistence unconfirmed</td>
+</tr>
+<tr>
+<td>Parent sync succeeded</td>
+<td>Later cleanup problem</td>
+<td>Report cleanup separately; do not replay the write</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="card-2-trace-descriptor-ownership">Card 2 — trace descriptor ownership</h3>
+<p>On Linux retire the descriptor number when calling <code>close</code>, even if it reports an error. Retrying through a shared cleanup label could close another thread’s newly opened file if it received that number. Save the result of <code>close</code>, invalidate the local descriptor, then branch on that saved result. Check the target platform’s interrupted-close rules when porting.</p>
+<p>The experiment below returns a single failure code for brevity. It can check the happy path but cannot tell its caller whether a failed save was published. A production result needs the phase, the original error and a generation identifier for reconciliation.</p>
 <h3 id="card-3-windows-shape-sketch-not-compiled-here">Card 3 — Windows shape (sketch, not compiled here)</h3>
 <div class="highlight"><pre><span></span><code><span class="cm">/* after writing temp and FlushFileBuffers(hTemp): */</span>
 <span class="n">ReplaceFileW</span><span class="p">(</span><span class="sa">L</span><span class="s">&quot;state.txt&quot;</span><span class="p">,</span><span class="w"> </span><span class="sa">L</span><span class="s">&quot;state.txt.tmp&quot;</span><span class="p">,</span><span class="w"> </span><span class="sa">L</span><span class="s">&quot;state.txt.bak&quot;</span><span class="p">,</span>
@@ -784,17 +793,11 @@ with no rename — target re-read still 31 bytes of <code>NEW</code>.
 temp-gone, orphan-unchanged.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Delete the directory <code>fsync</code> from a copy and "crash" by
-   remounting/<code>dm-flakey</code> volumes if available — or, on a
-   plain disk, simply re-read §2's table and name the exact
-   lost state. Then restore the step.</li>
+<li>Inject a failure in the directory sync after a successful rename. Reopen the target and check that the new version is visible even though the save cannot acknowledge durability. Killing a process or cleanly unmounting a volume does not simulate power loss.</li>
 <li>Stage the temp in <code>/tmp</code> while the target lives on
    another filesystem (e.g. <code>/dev/shm</code> vs disk): <code>rename</code>
    fails <code>EXDEV</code>. Move the temp beside the target; fixed.</li>
-<li>Make the temp write fail halfway (<code>RLIMIT_FSIZE</code> via
-   <code>setrlimit</code> in a variant): a correct saver unlinks the
-   temp and keeps the old target; a careless one renames
-   the truncation into place.</li>
+<li>Have a test writer accept a prefix and then fail with <code>ENOSPC</code>. Verify that the saver never calls rename and the target still contains the old payload.</li>
 <li>Ignore <code>fsync</code>'s return value in a variant and fill the
    filesystem: note how many call sites reported success
    for data that never reached storage.</li>
@@ -820,6 +823,10 @@ delete it, trust the last renamed target, log the sweep.
 Never "recover" by renaming an orphan over a target whose
 checksum you have not verified (12.6's journal exists for
 the multi-step version of this problem).</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A save renames successfully, then synchronizing the parent directory fails. Should the caller report “old file untouched”?</strong></p>
+<p>No. The new name is already visible, but its survival after a crash is uncertain. Report the stage that failed and the generation published. Check the current generation before retrying so a later writer’s work is not overwritten.</p>
+<p>Related: <a href="142-durability.html">10.5 Durability</a></p>
 <h2 id="production-readiness-checklist-atomic-save-durability-proven-by-failure-injection">Production readiness checklist — atomic-save durability proven by failure injection</h2>
 <p>Beyond the Production notes above, attach this evidence; "rename worked in the demo" is not a durability gate.</p>
 <div class="table-wrapper"><table>
@@ -838,8 +845,8 @@ the multi-step version of this problem).</p>
 </tr>
 <tr>
 <td>Half-written temp is harmless</td>
-<td><code>RLIMIT_FSIZE</code> fault injection (<code>setrlimit(2)</code>) failing the temp write halfway</td>
-<td>Temp unlinked, previous target byte-identical</td>
+<td>Inject <code>ENOSPC</code> after a prefix</td>
+<td>Temp removed, previous target byte-identical</td>
 </tr>
 <tr>
 <td>Same-directory exclusive temp</td>
@@ -847,9 +854,9 @@ the multi-step version of this problem).</p>
 <td>No guessed <code>target.tmp</code> names; no <code>EXDEV</code> in the supported matrix</td>
 </tr>
 <tr>
-<td>Orphan sweep at startup</td>
-<td>Pre-planted <code>*.tmp</code>-pattern orphan from a simulated crash</td>
-<td>Orphan deleted and logged; last renamed target trusted, orphan never renamed over it unverified</td>
+<td>Orphan sweep</td>
+<td>One abandoned temp and one live temp</td>
+<td>Only the proven orphan is removed; no uncommitted payload is promoted</td>
 </tr>
 <tr>
 <td>Cross-filesystem honesty</td>
@@ -872,7 +879,7 @@ the multi-step version of this problem).</p>
 <p>Failure drills:</p>
 <ol>
 <li>Half-write drill (Break-it 3, as a gate): cap file size so the temp write dies midway. Expected signal: saver unlinks temp, raises the write/<code>fsync</code> error, old config still loads. Pass = old target checksum unchanged; fail = torn target under the real name.</li>
-<li>Missing-dir-fsync drill: drop the directory <code>fsync</code> in a scratch build and crash the volume (<code>dm-flakey</code>/remount where available; otherwise a written tabletop naming the exact lost state). Pass = the release checklist names this step load-bearing for every target filesystem.</li>
+<li>Late failure drill: fail only the parent sync. Require a distinct published-but-unconfirmed result. For persistence testing, use an isolated crash-test environment with an explicit storage fault model and verify the recovered generation.</li>
 </ol>
 <p>Rollback / containment: roll out behind a save-path flag (<code>atomic_save=on/off</code>), knowing <code>off</code> must be labelled non-durable in the API contract, not silently equivalent. No format migration is needed — the file format is unchanged.</p>
 <p>Never half-apply: never rename before the file fsync, and never report success before the directory fsync; an upgrade that renames on one host class must not skip the second fsync on another.</p>

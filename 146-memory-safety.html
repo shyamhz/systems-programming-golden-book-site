@@ -575,6 +575,10 @@ totals allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1
 <h2 id="production-notes">Production notes</h2>
 <p>Ship the mindset, not necessarily the overhead: every production allocator in Part 11 keeps a header magic and a state flip (cheap, always on), while full poison/quarantine stays in debug and CI builds (§11.6). ForgeServe's release builds keep magic+canary checks at free; its test builds run the full registry.</p>
 <p>The counters (<code>corrupt</code>, <code>double</code>, <code>bad</code>) are loggable health signals — a production process that ever increments <code>double</code> has a bug worth a page, not a log line.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Both end canaries are intact after a record is corrupted. What write could the check have missed?</strong></p>
+<p>A write to the wrong field inside the record never crosses either boundary. Check field invariants at mutation sites and compare a known input with its expected decoded fields. Canaries only test the bytes where they were placed.</p>
+<p>Related: <a href="149-debug-allocators.html">11.6 Debug Allocators</a></p>
 <h2 id="production-readiness-checklist-canary-and-poison-coverage">Production readiness checklist — canary and poison coverage</h2>
 <p>The notes above layer the checks (magic always, full poison in debug/CI).
 The gate here is measured coverage: which corruptions each layer catches,

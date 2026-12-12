@@ -575,6 +575,10 @@ totals pma-ok=4 pma-reject=3 fallback=2 zero-bytes=216
 <h2 id="production-notes">Production notes</h2>
 <p>Allocator policy lines worth a code-review checklist: (1) every allocation site states its alignment need or accepts the default explicitly; (2) every recycled block states its zero/poison policy; (3) fresh-page allocators (§11.8 <code>mmap</code>, §11.10 <code>VirtualAlloc</code>) document that their zero guarantee is the kernel's, and that bump allocation never recycles, so no scrub duty exists.</p>
 <p>TailForge's line buffers (§11.7) are zeroed once at arena creation and then treated as scratch — cheap because the arena, not the line, owns the policy.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A block begins 13 bytes beyond a 16-byte boundary. How much space must the allocator skip, and what must it retain?</strong></p>
+<p>Skip three bytes to reach the next boundary. Reserve room for padding before committing the allocation and retain the original allocation base for release. Passing an adjusted interior pointer to the underlying deallocator is invalid.</p>
+<p>Related: <a href="145-arena-pool-slab.html">11.2 Arena, Pool and Slab Allocators</a></p>
 <h2 id="production-readiness-checklist-alignment-and-zeroing-contracts">Production readiness checklist — alignment and zeroing contracts</h2>
 <p>The notes above set the review checklist (state alignment, state zero
 policy). The gate here is per-site evidence: requested alignments are

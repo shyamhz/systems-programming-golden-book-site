@@ -546,6 +546,10 @@ manual-ip-matches-parsed=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe (6.11–6.13) touches byte order in exactly three places: <code>htons</code> on configuration ports, <code>ntohs</code> on peer addresses for logs, and <code>inet_ntop</code>-style formatting — never ad-hoc integer printing.</p>
 <p>Any custom binary protocol you design later (Part 12) must pin its field order in the spec and convert at the boundary like <code>sin_port</code>, or it will break the first time it meets a differently-ordered machine. The discipline is boring by design: convert at the boundary, trust bytes inside.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A network field contains bytes <code>1F 90</code> in hexadecimal. Which decimal port does it represent?</strong></p>
+<p>Use the high byte first: <code>31 × 256 + 144 = 8080</code>. Convert once at the protocol boundary. Applying a second byte swap on a little-endian machine undoes the first.</p>
+<p>Related: <a href="63-bits-types-endianness.html">0.2 Bits, Types &amp; Endianness</a></p>
 <h2 id="production-readiness-checklist-byte-order-conversions-at-every-wire-boundary">Production readiness checklist — byte-order conversions at every wire boundary</h2>
 <p>The <code>## Production notes</code> above name the three ForgeServe touchpoints; this adds the release gates that prove no conversion is missing, doubled, or replaced by integer printing.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

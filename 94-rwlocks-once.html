@@ -594,6 +594,10 @@ value-after-writer=99
 <p>ForgeServe's routing table (Part 6) is the book's canonical rwlock: lookups (reads) dwarf insertions (writes), and the barrier-proven overlap is what lets accept threads scale.</p>
 <p>Its one-time structures — the compiled route trie, the TSD key of 4.10 — are built under <code>pthread_once</code> so the first connection's cost is paid exactly once, by whichever thread arrives first, while the rest wait inside the call.</p>
 <p>On Windows these become <code>SRWLOCK_INIT</code> and <code>InitOnceExecuteOnce</code> behind the same internal interface (Part 8's portability layer), with §5's fairness caveats documented at the seam.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Can two readers safely keep their read locks while each waits to become a writer?</strong></p>
+<p>Each reader can prevent the other from gaining exclusive access. Release the read lock, acquire the write lock and recheck the original condition. Another writer may have completed the work during the gap.</p>
+<p>Related: <a href="95-races-deadlock.html">4.6 Races &amp; Deadlock</a></p>
 <h2 id="production-readiness-checklist-rwlocks-and-once-measured-sharing-fairness-budgets-one-time-proof">Production readiness checklist — rwlocks and once: measured sharing, fairness budgets, one-time proof</h2>
 <p>These two primitives fail politely in demos and badly under load — writer starvation and a blocked
 <code>pthread_once</code> routine are schedule-dependent, so both gates demand load-shaped evidence, not the

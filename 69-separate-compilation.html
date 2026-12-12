@@ -399,7 +399,8 @@ gcc<span class="w"> </span>exp08_helper.o<span class="w"> </span>exp08_main.o<sp
 <li><strong>Linker model</strong>: ELF (Linux/BSD), Mach-O (macOS) and COFF (Windows) all implement the same compile-then-link split and the same multiple-definition error class.</li>
 </ul>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p><code>exp08_main.c</code> below is the only part fed through the Verified slot; the header and <code>exp08_helper.c</code> are the verbatim listings in §2. Built with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror exp08_main.c exp08_helper.c -o exp08</code>; ASan/UBSan and rerun outputs identical; <code>gcc -c exp08_helper.c</code> also compiles the helper TU alone.</p>
+<p>Save the two listings from §2 as <code>exp08_helper.h</code> and <code>exp08_helper.c</code>. Save the program below as <code>exp08_main.c</code> in the same directory. Build with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror exp08_main.c exp08_helper.c -o exp08</code> and run <code>./exp08</code>.</p>
+<p>If the compiler cannot find the header, check its name and directory. If the linker reports an undefined reference to a helper, check that both <code>.c</code> files were on the command line. You can isolate the stages by compiling <code>gcc -std=c99 -c exp08_helper.c</code>: expect an object file, not a runnable program.</p>
 <div class="highlight"><pre><span></span><code><span class="cm">/* Lesson 0.8, main translation unit: uses only the header&#39;s</span>
 <span class="cm">   promises. It never sees helper_secret (TU-private) - proof that</span>
 <span class="cm">   the header, not the implementation, is the contract. */</span>
@@ -571,6 +572,10 @@ bump1=1 bump2=2 counter=2
 </tr>
 </tbody>
 </table></div>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Two source files include a header defining a private counter. Why does one file see zero after the other increments it?</strong></p>
+<p>A file-scope <code>static</code> definition creates a separate object in each translation unit. For shared state, put one definition in a source file and a compatible external declaration in the header.</p>
+<p>Related: <a href="126-static-libs.html">8.1 Static Libraries</a></p>
 <h2 id="production-readiness-checklist-headers-as-contracts-clean-builds-as-proof">Production readiness checklist — headers as contracts, clean builds as proof</h2>
 <p>The existing <code>## Production notes</code> above states the self-contained-header rule. This section adds the missing gates: dependency tracking must defeat stale objects, and the linker must be the only place cross-unit mistakes are allowed to surface — loudly.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

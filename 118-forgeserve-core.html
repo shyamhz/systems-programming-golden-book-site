@@ -728,6 +728,10 @@ workers-joined-ok=1
 <h2 id="production-notes">Production notes</h2>
 <p>6.13's hardening edits this file in place: the header cap learns to answer <code>431</code> (with a drain, not a RST), the <code>400</code> path gets a raw-client test, <code>SO_RCVTIMEO</code> tightens, and the accept loop gains the <code>poll</code>-tick shutdown flag. Read the diff that way — same worker, same routes, defended edges.</p>
 <p>The release artifact is this core plus those defences plus the config gate of 6.11 wired in front of <code>bind</code>.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A request header ends halfway through a read that also contains the next request. What happens to the extra bytes?</strong></p>
+<p>Finish the current message according to its body framing. Advance the parse cursor by exactly the consumed count. Keep the remaining bytes for the next request or deliberately close the connection.</p>
+<p>Related: <a href="172-state-machines.html">14.6 State Machines</a></p>
 <h2 id="production-readiness-checklist-forgeserve-core-ownership-caps-and-honest-joins">Production readiness checklist — ForgeServe core: ownership, caps, and honest joins</h2>
 <p>The <code>## Production notes</code> above point at 6.13's hardening diff; this adds the core-level gates (job ownership, header bound, length truth) that hardening assumes but does not re-prove.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

@@ -267,7 +267,7 @@
 <li><strong>Read end / write end</strong>: <code>pipefd[0]</code> / <code>pipefd[1]</code>; data flows write→read, never both ways on one pipe.</li>
 <li><strong>EOF on a pipe</strong>: <code>read</code> returning <code>0</code> — meaning "no data buffered <strong>and</strong> no writer remains anywhere".</li>
 <li><strong><code>SIGPIPE</code> / <code>EPIPE</code></strong>: the signal delivered (and error returned) when writing to a pipe with no readers; the default disposition kills the writer.</li>
-<li><strong><code>PIPE_BUF</code></strong>: the atomic write size — on Linux a <code>write</code> of at most <code>PIPE_BUF</code> bytes to a pipe cannot interleave with another writer's bytes (POSIX prose guarantees less than <code>PIPE_BUF</code>; do not rely on the equality case portably).</li>
+<li><strong><code>PIPE_BUF</code></strong>: the inclusive POSIX limit for a single pipe write protected against interleaving with competing writers. This is a record-size constraint, not the pipe’s capacity.</li>
 <li><strong>Half-close discipline</strong>: closing your unused end, and the writer closing its end when done, so the peer sees a definite EOF instead of blocking.</li>
 </ul>
 <h2 id="bridge-from-part-4-see-index">Bridge from Part 4 (see Index)</h2>
@@ -290,10 +290,13 @@
 <p>Fact-checked against <code>pipe(7)</code>:</p>
 <ul>
 <li><strong>No record boundaries.</strong> The pipe is a byte stream like a socket or a file. <code>read(fd, buf, n)</code> returns whatever is available, up to <code>n</code> — it does not wait to fill <code>n</code>, and it does not honour the writer's write sizes. If you need messages, frame them yourself (length prefix, delimiter, fixed-size records) and loop on partial reads — Lesson 1.2's discipline, applied here.</li>
-<li><strong>Blocking rules.</strong> A <code>read</code> on an empty pipe blocks while any write end remains open anywhere. A <code>write</code> on a full pipe blocks while any read end remains open. Capacity is finite and platform-set: on Linux the default is 64 KiB (16 pages of 4 KiB, adjustable with <code>fcntl(F_SETPIPE_SZ)</code>, lower when the pipe-user-pages-soft limit is exceeded since Linux 4.5), and <code>PIPE_BUF</code> is 4096 bytes; on macOS and the BSDs the capacity and <code>PIPE_BUF</code> differ — never hard-code either, and never write more than you know the reader is draining without expecting to block.</li>
-<li><strong>Atomicity.</strong> A <code>write</code> of at most <code>PIPE_BUF</code> bytes to a pipe is atomic with respect to other writers: its bytes land contiguously, never interleaved byte-by-byte with another small write. Above <code>PIPE_BUF</code>, interleaving with competing writers is permitted. One writer + one reader never interleaves with itself, but the moment two children share one write end, <code>PIPE_BUF</code> is the line between "records survive" and "records shred".</li>
-<li><strong>Nonblocking variant.</strong> <code>fcntl(fd, F_SETFL, O_NONBLOCK)</code> turns an empty read into <code>EAGAIN</code> while a writer remains (<code>0</code>/EOF if none), a write of at most <code>PIPE_BUF</code> into <code>EAGAIN</code> if full, and a larger write into a partial write (1..n) if space remains. That is a poll-loop tool (Part 14), not a substitute for closing ends correctly — most "pipe hangs" bugs are an unclosed end, not a missing flag.</li>
+<li><strong>Capacity</strong> is how much data the pipe can buffer. A blocking read on an empty pipe waits while any writer remains open. A blocking write may have to wait for space while readers exist. Capacity varies; no particular buffer size is a portable design assumption.</li>
+<li><strong>Atomicity</strong> answers a different question. A single <a href="https://pubs.opengroup.org/onlinepubs/9699919799/functions/write.html">POSIX write</a> of <strong>at most</strong> <code>PIPE_BUF</code> bytes keeps those bytes together relative to other writers. A larger request <strong>may</strong> interleave. A small return from a large request does not retroactively qualify it for the guarantee.</li>
+<li><strong>Nonblocking mode:</strong> preserve existing status flags when setting <code>O_NONBLOCK</code>. On an empty pipe, a positive-size read sees <code>EAGAIN</code> while a writer remains, zero otherwise. With a reader present, a nonblocking write no larger than <code>PIPE_BUF</code> needs space for the whole request or fails with <code>EAGAIN</code>. A larger one can make partial progress.</li>
 </ul>
+<h3 id="why-a-length-prefix-alone-cannot-serialize-writers">Why a length prefix alone cannot serialize writers</h3>
+<p>Writer A sends <code>3:</code> and then <code>cat</code>. Between those calls B sends <code>3:dog</code>. The reader can see <code>3:3:dogcat</code>. If it trusts the first length it extracts <code>3:d</code>, consuming part of B’s header. Reading more carefully cannot recover the intended order.</p>
+<p>Encode the header <strong>and</strong> payload in one bounded write, or serialize the entire write loop with a lock shared by all producers, or route records through one writer. Even then a reader could get <code>3:c</code> followed by <code>at3:dog</code>. Keep incomplete bytes and parse as many complete records as are available.</p>
 <h2 id="3-eof-and-the-disappearing-reader-sigpipe">3. EOF and the disappearing reader: <code>SIGPIPE</code></h2>
 <p>The two terminal events, both proved in the experiment:</p>
 <ul>
@@ -604,14 +607,14 @@ writer-signaled=1 writer-sigpipe=1
 <ol>
 <li>Delete the child's <code>close(pfd[1])</code> in act 1 (or a grandchild's inherited copy): the reader never sees EOF and the experiment hangs. That hang <strong>is</strong> the lesson — kill it, restore the close, and note which process owned the stray end with <code>ls -l /proc/*/fd</code> on Linux.</li>
 <li>In act 3, add <code>signal(SIGPIPE, SIG_IGN)</code> in the writer child before writing: the child now survives, <code>write</code> returns <code>-1</code>, <code>errno == EPIPE</code>, and it exits with code 3. Same situation, the server's view of it.</li>
-<li>Write 70000 bytes (&gt; Linux's default 64 KiB capacity) from the parent while the child reader deliberately sleeps 200 ms first: the parent's <code>write</code> blocks mid-way until the child drains — observe with <code>strace -e trace=write,read</code> or timestamps. Then shrink the message below <code>PIPE_BUF</code> and repeat with two writer children sharing the write end: records stay whole; above <code>PIPE_BUF</code> they interleave.</li>
+<li>Pause the reader and use nonblocking writes of a fixed small record until <code>EAGAIN</code>. Resume draining and retry that record. Repeat with two writers, first using a single bounded write, then separating the header from its payload. A run with no interleaving cannot prove atomicity.</li>
 <li>Redirect instead of <code>read</code>: in the child, <code>dup2(pfd[0], 0)</code> then <code>execlp("wc", "wc", "-c", NULL)</code> — the pipe has become the child's stdin, which is the shell pipeline of Part 2 built by hand.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li><strong>Forgetting to close the unused end</strong> in either process: reader blocks forever (stray writer) or writer blocks forever (stray reader). This is the number-one pipe bug; §3's EOF rule is its whole explanation.</li>
 <li><strong>Assuming message boundaries.</strong> One <code>write</code> ≠ one <code>read</code>. Frame your own messages and loop on partial I/O (Lesson 1.2), or records will silently merge and split.</li>
-<li><strong>Writing more than the reader drains</strong> without a second thread/process reading concurrently: deadlock when the 64 KiB buffer fills. Synchronous two-way messaging over one small pipe deadlocks the same way.</li>
+<li><strong>Capacity deadlock:</strong> two peers that both insist on finishing large writes before reading can each wait for space held by the other. Arrange concurrent draining or use a nonblocking state machine.</li>
 <li><strong>Not handling <code>SIGPIPE</code> in a long-lived writer:</strong> any client that hangs up takes your server with it. Ignore/block the signal and treat <code>EPIPE</code> as the ordinary "peer gone" outcome.</li>
 <li><strong>Assuming <code>pipe2</code>/<code>O_CLOEXEC</code> portability</strong> in C99 code: the flags are Linux/BSD conveniences; portable code sets <code>FD_CLOEXEC</code> with <code>fcntl</code> after <code>pipe</code>.</li>
 </ul>
@@ -620,6 +623,10 @@ writer-signaled=1 writer-sigpipe=1
 <p>When unrelated processes must rendezvous, Part 6's Unix-domain sockets or 5.2's FIFOs take over; when data must outlive the writer, files or queues (5.3–5.4) do.</p>
 <p>In event-driven servers (Part 14), pipes double as the classic wakeup channel — <code>self-pipe trick</code>: a signal handler or another thread writes one byte to a nonblocking pipe, and the <code>poll</code>/<code>epoll</code> loop wakes on a readable fd.</p>
 <p>Everywhere, the production rules are the lesson's rules: close what you do not use, frame your messages, handle <code>EPIPE</code>.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A reader has consumed all bytes. The writer closed its end, but the reader’s next call blocks. What did the reader forget?</strong></p>
+<p>After fork the reader may still own a copy of the write end. Close that copy too. EOF needs both an empty buffer and zero remaining writers across all processes.</p>
+<p>Related: <a href="79-exec-createprocess.html">2.3 exec &amp; CreateProcess</a></p>
 <h2 id="production-readiness-checklist-anonymous-pipes-fd-discipline-sigpipe-and-interruption-proof-io">Production readiness checklist — anonymous pipes: fd discipline, <code>SIGPIPE</code>, and interruption-proof I/O</h2>
 <p>A pipe's whole contract is ends and EOF: every production pipe bug in §Pitfalls is a stray end, an
 unframed stream, a full buffer with no reader, or a writer killed by a signal it never chose to
@@ -644,14 +651,14 @@ handle. The gates map one-to-one.</p>
 <td>Server-class writers ignore/block <code>SIGPIPE</code> and treat <code>EPIPE</code> as "peer gone" with a counter; no writer dies by signal on a hung-up reader</td>
 </tr>
 <tr>
-<td>Framing over a stream</td>
-<td>Partial-I/O audit: loops on short <code>read</code>/<code>write</code> (1.2), length/sequence header per record; lab-3 interleave replay above <code>PIPE_BUF</code> with two writers</td>
-<td>Records never merge/split silently; <code>PIPE_BUF</code> atomicity relied on only at ≤ the platform-guaranteed size with a single writer, else framed</td>
+<td>Record integrity</td>
+<td>Split reads at every header boundary; run competing producers</td>
+<td>One bounded write per record or serialization through the final byte; reader handles arbitrary chunks</td>
 </tr>
 <tr>
-<td>Capacity deadlock impossible by design</td>
-<td>Lab-3 replay (write &gt;64 KiB to a sleeping reader blocks mid-write) and the shipped concurrency shape</td>
-<td>A concurrent reader exists before blocking writes exceed capacity, or writes are chunked/timed; two-way synchronous pipe dialogue is poll-sequenced, never blind</td>
+<td>Capacity deadlock</td>
+<td>Pause, fill, resume and drain (lab 3)</td>
+<td>Progress resumes without assuming a particular capacity</td>
 </tr>
 <tr>
 <td><code>EINTR</code> retry with progress preserved</td>
@@ -676,9 +683,7 @@ incident.</p>
    plumbing.
 2. <em>Reader vanishes (lab 2):</em> no-reader write with <code>SIGPIPE</code> ignored. Expected: <code>EPIPE</code> handled,
    exit code by policy. Fail: signal death or a spin on <code>-1</code>.
-3. <em>Interleave (lab 3):</em> two writers above <code>PIPE_BUF</code>. Expected shipped framing: records reassemble
-   by sequence header regardless of chunking. Fail: byte-stream parsing that assumes one <code>write</code> ==
-   one <code>read</code>.</p>
+3. <em>Interleave (lab 3):</em> force B’s record between A’s header and payload in a test fixture. Verify that the production writer prevents this schedule. Sequence numbers can reveal damage but cannot unscramble arbitrary bytes.</p>
 <p><strong>Rollback / containment.</strong> Pipe endpoints sit behind the project's channel abstraction: rollback
 swaps the pipe transport for its fallback (socketpair/file, §Production notes' escalation path)
 without touching framing code. The record framing carries a version byte from day one, so a framing

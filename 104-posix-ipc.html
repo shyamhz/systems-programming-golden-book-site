@@ -577,6 +577,10 @@ mq-queued-after-send=1 mq-prio=5 mq-empty-after=1
 <p>Its fd-shaped queues slot into <code>poll</code> loops (Part 14) where SysV ids never could, and its unlink/close lifetime model survives crashes better than <code>ipcrm</code> archaeology.</p>
 <p>The queues_max/msgsize system caps are capacity-planning inputs, not trivia — size <code>mq_maxmsg</code>/<code>mq_msgsize</code> from measured load, and log <code>mq_getattr</code>'s <code>mq_curmsgs</code> in health checks.</p>
 <p>On Windows-bound codebases, abstract at "counter" and "typed/FIFO channel" level: <code>CreateSemaphore</code> + message-mode pipes are the landing spots, with the priority-queue gap called out explicitly rather than papered over.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A named shared-memory object is unlinked while two processes still have mappings. Can they keep exchanging data?</strong></p>
+<p>Removing the name stops new opens of that object by name. Existing mappings still refer to it. Reusing the name can create a second object, leaving old and new peers in different sessions.</p>
+<p>Related: <a href="106-shared-memory.html">5.6 Shared Memory</a></p>
 <h2 id="production-readiness-checklist-posix-ipc-stale-names-timed-waits-on-the-right-clock-and-capacity-caps">Production readiness checklist — POSIX IPC: stale names, timed waits on the right clock, and capacity caps</h2>
 <p>POSIX names die at <code>unlink</code> while objects live on — the mirror of SysV — so the gates here are about
 <em>not adopting yesterday's object</em>, sizing buffers from creation contracts, and telling the truth

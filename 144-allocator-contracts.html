@@ -587,7 +587,7 @@ totals allocs=67 callocs=2 reallocs=3 frees=69
 <ol>
 <li>Break the atomicity clause deliberately: <code>p = realloc(p, huge_checked)</code> without a temporary, then use the lost <code>p</code> on the failure path. Watch the leak counter diverge — this is the bug §1's clause exists to prevent.</li>
 <li>Call <code>malloc(n * size)</code> with <code>n</code> and <code>size</code> chosen so the product wraps to a small value, then write <code>n * size</code> bytes. Run under ASan: the overflow report is the lesson <code>calloc</code>'s clause teaches for free.</li>
-<li>Replace <code>xmalloc(0)</code> pair with <code>realloc(p, 0)</code> shapes on two different libcs/containers if available (musl vs glibc): record which behaviour each picks. Your code must survive both; verify yours does by treating <code>NULL</code> from a zero-size request as success-with-no-block.</li>
+<li>Give your resize wrapper an explicit zero-size branch: free, clear the owning pointer and reset the capacity. For a nonzero request, use a temporary and commit only on success. Inject failure and verify the old block remains readable. A null result from <code>realloc(p, 0)</code> is not a portable ownership test.</li>
 <li>Add an <code>xmalloc_or_abort</code> policy: on failure print counters and <code>abort()</code>. Re-run the whole experiment through it and confirm totals are unchanged on the success path — policy must not perturb accounting.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
@@ -600,6 +600,10 @@ totals allocs=67 callocs=2 reallocs=3 frees=69
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <p>Part 11's rule zero: <em>contract first, implementation second.</em> Every daemon in this book (ForgeServe, TailForge ahead) routes allocation through a counted wrapper from day one, because the day you need metrics (§11.10) or a debug allocator (§11.6) you cannot retrofit counters into ten thousand call sites. <code>mallopt(M_ARENA_MAX, ...)</code> belongs in the same first-lines-of-<code>main</code> policy block as signal setup — global, early, documented — never sprinkled per-thread.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A buffer grows successfully and its address appears unchanged. May a cached pointer to byte 12 be reused?</strong></p>
+<p>No. Save the offset while the original allocation is live. After success, reconstruct the pointer from the returned base and check that byte 12 still exists. A failed nonzero resize instead leaves the old allocation intact.</p>
+<p>Related: <a href="84-memory-malloc-family.html">3.1 malloc Family</a></p>
 <h2 id="production-readiness-checklist-allocator-contracts-at-every-call-site">Production readiness checklist — allocator contracts at every call site</h2>
 <p>The notes above route allocation through a counted wrapper from day one.
 The gate here is the wrapper audit: every site checked, every failure

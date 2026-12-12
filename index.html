@@ -248,39 +248,69 @@
 <article class="article">
 <p class="crumbs"><a href="index.html">Contents</a></p>
 <h1>Systems Programming Golden Book — 0.0 Index &amp; Book Cover</h1>
-<blockquote>
-<p>A book you learn from, a manual you look things up in, and a product you build — in C99, on every platform.</p>
-</blockquote>
-<h2 id="what-this-book-is">What this book is</h2>
+<h2 id="start-with-a-prediction">Start with a prediction</h2>
+<p>When a program says it has saved a file, what has actually happened? The bytes might still be in a C library buffer. They might have reached the kernel but not the disk. Another process might already see the new file even though the system could lose its name on restart. This book teaches you to tell those states apart.</p>
+<p>You’ll need basic C: variables, branches, loops and functions. Start with <a href="01-how-a-program-runs.html">how a program runs</a> and save its <strong>first</strong> C program as <code>hello.c</code> in an empty directory. On a Unix-like system with GCC, run:</p>
+<div class="highlight"><pre><span></span><code>gcc<span class="w"> </span>-std<span class="o">=</span>c99<span class="w"> </span>-Wall<span class="w"> </span>-Wextra<span class="w"> </span>-Wpedantic<span class="w"> </span>-Werror<span class="w"> </span>hello.c<span class="w"> </span>-o<span class="w"> </span>hello
+./hello
+</code></pre></div>
+
+<div class="highlight output"><pre><span></span><code>Hello from inside the machine.
+</code></pre></div>
+
+<p>Now change <code>main</code> to <code>maim</code>. Predict whether the compiler can still produce an object file. Try <code>gcc -std=c99 -c hello.c</code> and then <code>gcc hello.o -o hello</code>. The first command translates a valid function. The second cannot find the <code>main</code> the startup code needs. Restore the name and repeat the original build before running again: an old executable is poor evidence about a new edit.</p>
+<h2 id="choose-a-question-to-follow">Choose a question to follow</h2>
+<div class="table-wrapper"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Reading path</th>
+<th>What to explain at the end</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Why did my copy lose bytes?</td>
+<td><a href="70-open-read-write.html">Open and read</a> → <a href="71-partial-io.html">Partial I/O</a> → <a href="101-pipes.html">Pipes</a></td>
+<td>Distinguish short progress, a temporary stall and end of input.</td>
+</tr>
+<tr>
+<td>Why is a consumer still asleep?</td>
+<td><a href="92-condition-variables.html">Condition variables</a> → <a href="113-epoll-kqueue-iocp.html">Readiness and completion</a></td>
+<td>Name the state to check again after a wakeup.</td>
+</tr>
+<tr>
+<td>Is my save safe to acknowledge?</td>
+<td><a href="156-atomic-durable-writes.html">Atomic replacement</a> → <a href="46-time-snapshots-ring-store.html">TailForge snapshots</a></td>
+<td>Separate publication, persistence and recovery.</td>
+</tr>
+<tr>
+<td>Can I reproduce a build?</td>
+<td><a href="33-project-manifest-and-templates.html">Project manifest</a> → <a href="37-native-incremental-parallel-engine.html">Incremental builds</a> → <a href="41-roundtrip-golden-tests.html">Round-trip tests</a></td>
+<td>Identify what can change a result even if the source file is untouched.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a full course, follow the chapters in order. In each <strong>Worked problem</strong>, cover the answer, write down the next observable result, then compare your reasoning. Change one assumption and repeat. A passing test shows what happened on that path; the reasoning tells you whether a different schedule or platform can change the answer.</p>
+<h2 id="what-the-examples-establish">What the examples establish</h2>
 <ul>
-<li><strong>Learn by doing:</strong> concept → tiny experiment → break it → checkpoint, in every lesson.</li>
-<li><strong>Instant reference:</strong> function cards with signature, every argument, return value, behaviour and errors — plus Linux / macOS / BSD / Windows differences, and thread-safety ratings.</li>
-<li><strong>Production grade:</strong> memory safety, crash-safe files, raw terminals, event-driven design, text processing &amp; pattern identification, professional testing with no framework, proven C craft.</li>
-<li><strong>Two final projects:</strong> intermediate projects grow alongside the lessons (cp, mini-shell, ForgeServe, TailScript). <strong>BuildForge</strong> (Part 18) is the <strong>first final big project</strong>; <strong>TailForge</strong> (Part 19) is the <strong>last big project</strong>. By Part 19 you have built two real, portable, production-grade tools.</li>
+<li><strong>Language and OS are separate.</strong> C99 defines the language. POSIX supplies interfaces such as <code>read</code> and <code>pthread_cond_wait</code>; Windows uses different contracts. A C99 compiler alone does not supply those interfaces. Check the chapter’s headers, feature macros and linker flags.</li>
+<li><strong>Copy the experiment, not every code block.</strong> Function cards are excerpts. Some experiments model an algorithm using fixed inputs; others call the OS. Compare the printed output with the stated environment. A simulated event queue cannot verify a native driver, and a Linux run cannot verify a Windows branch.</li>
+<li><strong>Check the contract.</strong> Start with the <a href="https://pubs.opengroup.org/onlinepubs/9699919799/idx/functions.html">POSIX function index</a>, <a href="https://man7.org/linux/man-pages/">Linux manual pages</a> or <a href="https://learn.microsoft.com/en-us/windows/win32/api/">Windows API reference</a>. Look for the return value, error channel and who owns each resource after failure.</li>
 </ul>
-<h2 id="the-product-you-will-build-tailforge">The product you will build: TailForge</h2>
-<p><strong>TailForge — Live File Monitor, Differ &amp; Time-Snapshot Recorder.</strong> It watches a working folder (for example files an AI agent is editing right now), records a timestamped journal of every change with before/after hashes and diffs, keeps time-based snapshots (event, periodic and manual), and shows a live raw-terminal dashboard timeline you can scrub afterwards.
-Milestones: v0.1 toy program → v0.3 portable cp + mini-shell → v0.5 core library (files, memory, threads) → v0.8 event loop + watcher + diff/snapshot journal → v0.9 terminal dashboard → v1.0 hardened TailForge release, with embedded <strong>TailScript</strong> (Part 17).</p>
-<h2 id="how-to-read-this-book">How to read this book</h2>
-<ul>
-<li><strong>Learner route:</strong> in order, every experiment and checkpoint. <strong>Cheatsheet route:</strong> function cards + appendices. <strong>Builder route:</strong> product milestones only.</li>
-<li><strong>No assumed knowledge:</strong> each lesson lists prerequisites, defines every new word inline, bridges from the previous lesson, and assumes only basic C (variables, loops, functions, if). Topics spiral: basics first, production depth later.</li>
-<li><strong>Code rule:</strong> examples compile as <strong>C99</strong> (-std=c99 -Wall -Wextra -Wpedantic; MSVC /std:c11 closest). Newer features only in marked notes.</li>
-</ul>
-<h2 id="platform-coverage">Platform coverage</h2>
-<p>One concept taught once, then all four columns every time: Linux (glibc/musl) · macOS · BSD (FreeBSD/OpenBSD/NetBSD) · Windows (Win32/UCRT/Winsock). Where an OS has no equivalent (fork, epoll, IOCP, SysV IPC...), the lesson says so and shows the native alternative. Baseline: C99 + POSIX where it exists + a thin _WIN32 shim where it does not.</p>
-<h2 id="anatomy-of-every-lesson">Anatomy of every lesson</h2>
-<p>Nav table (top) → 1-line essence → cheatsheet tables + function cards (signature · args · returns · behaviour · errors · thread-safe? reentrant? async-signal-safe? · platform nuances) → experiment → break it → pitfalls &amp; production notes → checkpoint (3 questions + 1 task) → nav table (bottom) + progress.</p>
+<h2 id="what-youll-build">What you’ll build</h2>
+<p>The projects grow from small programs into <strong>BuildForge</strong>, a build manager, and <strong>TailForge</strong>, a file monitor with snapshots, diffs and a terminal dashboard. Treat their release checklists as work to verify on your target systems. For example, the <a href="52-packaging-release-graduation.html">packaging lesson</a> identifies a Windows directory-scan stub.</p>
+<p>One design limit matters from the start: if a file changes from A to B and back to A between two scans, both snapshots show A. The journal records <strong>observations</strong>. To reconstruct every committed revision, the writer must preserve a history or cooperate with a logging service.</p>
 <h2 id="project-ladder-in-progression-order">Project ladder (in progression order)</h2>
 <ul>
 <li>Portable cp (Part 1) — file I/O, binary vs text</li>
 <li>Mini-shell (Part 2) — processes, signals, job control</li>
 <li>Core library grows (Parts 3-5) — memory, threads, IPC building blocks</li>
-<li><strong>ForgeServe</strong> (Part 6) — production multithreaded HTTP/1.1 server; doubles as BuildForge's fetching prerequisite</li>
+<li><strong>ForgeServe</strong> (Part 6) — multithreaded HTTP server design and testing</li>
 <li>Event-loop &amp; terminal components (Parts 13-14) — dashboard building blocks</li>
 <li><strong>TailScript minilang</strong> (Part 17.16) — a scripting language of your own design</li>
 <li><strong>BuildForge</strong> (Part 18) — <strong>first final big project</strong>: C project manager + library manager + build system (native, CMake/Makefile export-import, hybrid)</li>
-<li><strong>TailForge</strong> (Part 19) — <strong>last big project</strong>: live file monitor, differ &amp; time-snapshot recorder, hardened v1.0</li>
+<li><strong>TailForge</strong> (Part 19) — integrate the watcher, differ and snapshot recorder, then test release criteria</li>
 </ul>
 <h2 id="curriculum-links-added-as-lessons-are-created">Curriculum (links added as lessons are created)</h2>
 <ul>

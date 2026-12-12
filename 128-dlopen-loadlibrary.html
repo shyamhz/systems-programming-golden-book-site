@@ -605,6 +605,10 @@ same-handle=1
 <h2 id="production-notes">Production notes</h2>
 <p><code>dlopen</code> is how everything extensible in this book's later parts is delivered: ForgeServe-style plug-ins, codec backends, authentication modules — each a shared object named in configuration, loaded with <code>RTLD_NOW</code> when the host cannot tolerate lazy death, <code>RTLD_LOCAL</code> unless the plug-in must resolve symbols in siblings, and always behind the clear-call-check protocol with the error string logged verbatim.</p>
 <p>Version the plug-in ABI in the filename or a <code>pf_abi_version()</code> symbol you <code>dlsym</code> first (§8.6): the loader verifies names, never layouts. <code>dlclose</code> discipline — unload only when no thread can still call through a resolved pointer — is the plug-in host's sole hard rule.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A plugin returns a callback and then its loader closes the library. Why does the next timer tick sometimes crash?</strong></p>
+<p>The function pointer does not keep the module loaded. Stop new callbacks, unregister timers and wait for outstanding calls to return before releasing the module. A cached address can outlive the code it named.</p>
+<p>Related: <a href="90-threads-create-join.html">4.1 Threads</a></p>
 <h2 id="production-readiness-checklist-plug-ins-admitted-under-a-budget">Production readiness checklist — plug-ins admitted under a budget</h2>
 <p>Adds gates beyond <code>## Production notes</code> above: load-time and
 count budgets enforced at admission, so one bad plug-in cannot

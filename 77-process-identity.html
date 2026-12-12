@@ -697,6 +697,10 @@ self-in-own-pgrp=1
 <li><strong>The <code>vfork</code> shared-stack sting.</strong> In a <code>vfork</code> child, modify an ordinary parent variable (not the <code>pid_t</code> result) and then <code>_exit</code>: after the child ends, the parent resumes and finds its variable changed — the child was writing through the parent's suspended stack/memory. Now move the same write to after a <code>fork</code> and watch the parent's copy stay clean. State the POSIX rule that makes the <code>vfork</code> version undefined behaviour rather than merely surprising.</li>
 <li><strong>Stale-PID probe.</strong> Write a helper's PID to a file, terminate and reap the helper, then run the <code>kill(pid, 0)</code> probe on the recorded number and classify the result (<code>ESRCH</code> here; arrange a foreign process's PID variant in your notes for the <code>EPERM</code> case, per the error table). Replace the pattern with an open lock file held for the helper's lifetime: start a second instance while the first lives (lock refused), kill the first, start again (lock granted) — the lock, not the number, was the identity all along.</li>
 </ol>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A worker exits and a new worker gets the same numeric PID. Should the old job record be reused?</strong></p>
+<p>A PID identifies a process only during its lifetime. Keep a separate job generation, associate it with the child at creation and retire it when reaped. Late events must match that generation too.</p>
+<p>Related: <a href="80-wait-zombies.html">2.4 wait &amp; Zombies</a></p>
 <h2 id="production-readiness-checklist-identity-snapshotted-pids-never-trusted-as-authority">Production readiness checklist — identity snapshotted, PIDs never trusted as authority</h2>
 <p>The existing <code>## Production notes</code> above covers snapshot-and-assert. This section adds the missing gates: authorisation proved to follow effective credentials, parentage re-read where adoption matters, and PID-reuse safety built on locks/tokens rather than numbers.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

@@ -618,6 +618,10 @@ totals allocs=9 frees=7 leaks=2 leakbytes=40 double=1 wild=1 corrupt=1
 <h2 id="production-notes">Production notes</h2>
 <p>Run the full debug allocator in CI on every commit (the experiment's exact-counter style is the test shape: scripted workloads, asserted totals), run magic+counters in canary, magic only in release. ForgeServe's pipeline does exactly this layering, and its leak report (block count + bytes, by seq) is a merge-gate artifact.</p>
 <p>The one unforgivable variant: a debug allocator whose own registry can overflow silently — exhaustion must fail allocations loudly, counted, as in lab 3.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Block 17 is freed and block 18 reuses its address. Why can an address-only leak report blame the wrong caller?</strong></p>
+<p>The address identifies a storage location, not an allocation history. Assign a generation at allocation and keep allocation and release sites by generation. A bare stale pointer still carries no generation; the log alone cannot validate every use.</p>
+<p>Related: <a href="146-memory-safety.html">11.3 Memory Safety</a></p>
 <h2 id="production-readiness-checklist-debug-allocator-gates-in-ci">Production readiness checklist — debug allocator gates in CI</h2>
 <p>The notes above layer flavours (full debug in CI, magic+counters in
 canary, magic only in release). The gate here is that layering made

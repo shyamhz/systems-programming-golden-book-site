@@ -606,6 +606,10 @@ execl-true=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe (Part 6) writes request-derived filenames constantly: pin its spool directory fd at startup, <code>openat</code>+<code>O_NOFOLLOW|O_EXCL</code> per request file, and treat the validator as the front door.</p>
 <p>BuildForge (Part 18) invokes compilers: fixed argv arrays, absolute tool paths, scrubbed environment — never a generated shell line, however convenient <code>make</code>-style recipes make it look. Audit rule for reviews: grep for <code>system(</code>, <code>popen(</code>, and <code>access(</code> in security-sensitive paths; each hit owes an explanation.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A file passes a pathname check, then the reader opens a different object. What must stay stable across validation and use?</strong></p>
+<p>Open once under the intended directory and resolution policy. Validate the resulting object through its descriptor and operate on that descriptor. Repeating the pathname check only moves the interval in which the name can change.</p>
+<p>Related: <a href="158-openat-race-safe.html">12.4 Race-Safe openat</a></p>
 <h2 id="production-readiness-checklist-race-safe-paths-and-injection-free-exec">Production readiness checklist — race-safe paths and injection-free exec</h2>
 <p>The notes above prescribe pinning and argv arrays. The gate here is audit
 evidence that no check/use gap and no string-built command survives review.

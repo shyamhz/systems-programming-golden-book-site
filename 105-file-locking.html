@@ -736,6 +736,10 @@ close-any-fd-released-lock=1
 <p>File locks are the workhorse single-writer guard for daemons, build tools, and package managers (flock(1) wrapping a command is the shell spelling).</p>
 <p>Production rules from this lesson: one lockfile per resource, <code>flock</code> unless byte ranges are provably needed, explicit unlock, global lock ordering, and a nonblocking probe with your own retry/logging so contention is observable rather than a silent hang.</p>
 <p>In Part 12's crash-safe designs the lock pairs with atomic rename inside the section; in Part 6's servers, locks guard startup/election, not per-request paths (that is what 5.4's semaphores and queues are for). Test the lock contract on the deployment filesystem — lab 4 is not optional homework, it is the acceptance test.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A writer holds a lock on a data file and replaces it by rename. Is a new opener covered by the old lock?</strong></p>
+<p>The lock can remain attached to the old file while the path now names another object. Coordinate cooperating writers through a stable lock file that is never replaced with the data.</p>
+<p>Related: <a href="156-atomic-durable-writes.html">12.2 Atomic &amp; Durable Writes</a></p>
 <h2 id="production-readiness-checklist-file-locking-one-universe-per-resource-bounded-waits-deployment-filesystem-proof">Production readiness checklist — file locking: one universe per resource, bounded waits, deployment-filesystem proof</h2>
 <p>The locking contract is only as good as its least-cooperating participant: mixed <code>flock</code>/<code>fcntl</code>
 universes, a renamed lockfile, or an untested NFS mount each silently void mutual exclusion. The

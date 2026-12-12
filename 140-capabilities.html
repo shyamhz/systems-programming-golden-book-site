@@ -556,6 +556,10 @@ drop-consistent=1
 <h2 id="production-notes">Production notes</h2>
 <p>The pattern to ship: ForgeServe binds its privileged port via a tiny file-capability helper or drops from root immediately (10.1), then <code>prctl</code>-drops its bounding set to the empty-or-tiny set before <code>execve</code> of workers — so no worker, however fooled, can regain <code>CAP_SYS_ADMIN</code> through file permitted capabilities (keep it out of the inheritable set too).</p>
 <p>BuildForge's compiler sandboxes should start from a stripped bounding set. In reviews, treat any new setuid binary as a design smell and any new <code>CAP_SYS_ADMIN</code> grant as requiring a written justification naming the narrower unit that was rejected.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A Linux worker no longer needs its temporary setup privilege. Why inspect more than the effective set?</strong></p>
+<p>The effective set answers what the thread can exercise now. A capability left permitted can potentially become effective again. Check the intended post-setup sets on the actual worker and test that the restricted operation now fails.</p>
+<p>Related: <a href="138-privilege-uac.html">10.1 Privilege &amp; UAC</a></p>
 <h2 id="production-readiness-checklist-capability-bounding">Production readiness checklist — capability bounding</h2>
 <p>The notes above choose file capabilities over setuid-root. The gate here
 is readback evidence: what the bounding set contains before exec, proven

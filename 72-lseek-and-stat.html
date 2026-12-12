@@ -515,6 +515,10 @@ fstat regular=1 size=17
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <p>Core-library policy (Part 3 onward): offsets are <code>int64_t</code>/<code>off_t</code> 64-bit everywhere; size questions go through <code>fstat</code> on the owned fd; the <code>SEEK_END</code> probe is reserved for regular files already confirmed by <code>S_ISREG</code>. TailForge's snapshot engine (Part 19) lives or dies by exactly this discipline: it stats files it did not open and must know which answers can be trusted.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Seek to offset 4096 in an empty regular file. What is its size before and after writing one byte?</strong></p>
+<p>Seeking alone leaves size zero. A successful one-byte write there makes the logical size 4097; the gap reads as zeros. The filesystem decides how much physical storage to allocate.</p>
+<p>Related: <a href="87-mmap-mapviewoffile.html">3.4 mmap / MapViewOfFile</a></p>
 <h2 id="production-readiness-checklist-metadata-from-the-owned-descriptor-offsets-at-full-width">Production readiness checklist — metadata from the owned descriptor, offsets at full width</h2>
 <p>The existing <code>## Production notes</code> above states the <code>fstat</code>-on-owned-fd policy. This section adds the missing gates: seekability proved per descriptor, the <code>stat</code>-then-<code>open</code> race banned by construction, and 64-bit offsets demonstrated past 2 GB in a sparse-file test.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

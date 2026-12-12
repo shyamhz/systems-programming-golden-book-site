@@ -629,6 +629,10 @@ child-saw-eof=1
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe's connection handler (6.12) is this lesson's child, grown up: <code>read_exact</code>-style header loop to the blank line, <code>send_all</code> replies, <code>Connection: close</code> delimits the end.</p>
 <p>The <code>shutdown</code> discovery matters there too: a worker that half-closes its write side after responding can still drain a pipelined request — the courteous way to end a stream without a RST. And <code>SIGPIPE</code>, ignored once at process start, is the cheapest insurance a server can buy.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>Two three-byte sends arrive as a single six-byte read. How many messages arrived?</strong></p>
+<p>TCP exposes six ordered bytes. Only the application format can identify messages. With fixed three-byte records, emit two; with a length prefix, parse that prefix and retain any incomplete suffix.</p>
+<p>Related: <a href="71-partial-io.html">1.2 Partial I/O</a></p>
 <h2 id="production-readiness-checklist-tcp-stream-half-close-and-sigpipe">Production readiness checklist — TCP stream, half-close, and <code>SIGPIPE</code></h2>
 <p>The <code>## Production notes</code> above place this handler shape inside ForgeServe; this adds gates for the two silent corruptors: short I/O treated as complete, and close treated as half-close.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>

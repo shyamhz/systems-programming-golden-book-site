@@ -586,6 +586,10 @@ cleanup-ran=1
 <h2 id="production-notes">Production notes</h2>
 <p>TLS in this book's systems: <code>errno</code> (4.7, implicit), per-connection scratch buffers in ForgeServe (Part 6, keys created under <code>pthread_once</code> at startup, destructors freeing at worker exit — the experiment's shape verbatim), and BuildForge's per-job diagnostic contexts (Part 18).</p>
 <p>Cancellation appears in exactly one production role: stopping a worker blocked in a library call during <em>forced</em> shutdown, deferred mode, handlers audited per §4 — with the predicate path handling every orderly case first. The pool of 4.11 deliberately uses predicates, so its shutdown needs no handlers at all.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A pool stores a request ID in thread-local storage. Why does the next request inherit it?</strong></p>
+<p>The worker thread outlives the request. Reset the ID on every exit path, including cancellation and failure. A destructor that runs only when the thread exits cannot isolate consecutive jobs.</p>
+<p>Related: <a href="100-thread-pool.html">4.11 Thread Pool</a></p>
 <h2 id="production-readiness-checklist-tls-ownership-and-cancellation-discipline">Production readiness checklist — TLS ownership and cancellation discipline</h2>
 <p>TLS failures are ownership failures wearing thread-local clothes (double-free of a shared pointee,
 leak on the <code>NULL</code>-slot path), and cancellation failures are lifetime failures: both gates below are

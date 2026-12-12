@@ -726,6 +726,10 @@ child-segv-harvested=1
 <p>ForgeServe (Part 6) runs the full §2 battery in CI (ASan+UBSan+LSan on the suite, <code>detect_stack_use_after_return=1</code> on parser tests, MSan nightly where the libc allows) and ships only <code>-fstack-protector-strong</code> + Part 11's hardened allocator with canary options off by default.</p>
 <p>Its crash pipeline is §3 industrialised: <code>sigaction</code> capture (<code>si_addr</code>, map classification per 3.5, <code>backtrace_symbols_fd</code> to a preallocated pipe), core/minidump upload matched to build-id/PDB, automated re-symbolisation.</p>
 <p>TailForge's allocator work (11.6) subsumes §1: debug builds get registry+canary+poison in <em>every</em> allocation, release builds keep canaries only around arena metadata — the homemade layer, productionised, with ASan as the independent witness in tests.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A memory checker reports an invalid read in a logging function. Where should the fix go?</strong></p>
+<p>Trace the pointer through allocation, release and first invalid use. If a queued log record borrowed a temporary string, copy it at enqueue time or extend its lifetime. Changing the final formatter only moves the symptom.</p>
+<p>Related: <a href="149-debug-allocators.html">11.6 Debug Allocators</a></p>
 <h2 id="production-readiness-checklist-the-sanitiser-battery-cores-and-handler-safety-as-release-gates">Production readiness checklist — the sanitiser battery, cores, and handler safety as release gates</h2>
 <p>§1–§3 built the detectors; this gate is the standing requirement that they run, that their reports
 are reproducible, and that the crash path itself obeys 2.5's rule: handlers may only do

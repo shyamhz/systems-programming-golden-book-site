@@ -641,6 +641,10 @@ second-active=0
 <p>Order the nets by likelihood: explicit restore on the happy path, guard on early returns, <code>atexit</code> for normal death, handlers for SIGINT/SIGTERM/SIGHUP (the signals a user or init actually sends; prescribed production pattern — the experiment installs/proves the SIGTERM handler only, SIGINT/SIGHUP use the same handler shape but are not exercised by the miniature), and accept SIGKILL as an act of the operator whose remedy is <code>reset</code>.</p>
 <p>Screen-state cleanup (show cursor, <code>ESC[0m</code>, leave alt screen) belongs in the <em>same</em> guard function, emitted before the termios restore while the terminal is still raw — after restore, <code>OPOST</code> may translate your <code>\r\n</code>s unexpectedly.</p>
 <p>TailForge (13.6) assembles exactly this stack and adds a watchdog: a <code>reset</code>-hint printed by the <em>next</em> run if it finds the inherited terminal already raw.</p>
+<h2 id="worked-problem">Worked problem</h2>
+<p><strong>A cleanup hook restores the terminal after normal exit. What happens if the process is forcibly killed?</strong></p>
+<p>An uncatchable kill runs no user cleanup. For handled exits, route shutdown through a single restoration path. If recovery after forcible termination matters, let a surviving supervisor retain and restore the saved settings.</p>
+<p>Related: <a href="81-signals.html">2.5 Signals &amp; Handlers</a></p>
 <h2 id="production-readiness-checklist-terminal-restore-proven-on-every-death-the-operator-can-choose">Production readiness checklist — terminal restore proven on every death the operator can choose</h2>
 <p>The guard is a safety feature: its evidence is a matrix of deaths, not a happy-path demo. <code>SIGKILL</code> is the documented boundary, and the runbook remedy (<code>reset</code>) is part of ship.</p>
 <div class="table-wrapper"><table>
