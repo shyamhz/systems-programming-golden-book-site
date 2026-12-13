@@ -350,6 +350,7 @@
   adaptOutline();
   wide.addEventListener("change", adaptOutline);
   var links = Array.from(sections.querySelectorAll("a"));
+  var position = sections.querySelector(".section-position");
   var headings = links.map(function (a) { return document.getElementById(a.hash.slice(1)); });
   sections.addEventListener("click", function (e) {
     if (!wide.matches && e.target.closest("a")) sections.open = false;
@@ -379,22 +380,27 @@
     });
   }
   var selected;
+  function revealSection() {
+    if (!selected || !sections.open) return;
+    var panel = selected.parentNode;
+    var y = selected.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+    if (y < 0 || y + selected.offsetHeight > panel.clientHeight)
+      panel.scrollTop += y - panel.clientHeight / 2;
+  }
+  sections.addEventListener("toggle", revealSection);
   function updateReading() {
     var range = document.documentElement.scrollHeight - innerHeight;
     progress.style.transform = "scaleX(" + (range > 0 ? Math.min(1, Math.max(0, scrollY / range)) : 0) + ")";
     var index = 0;
     while (index + 1 < headings.length && headings[index + 1].getBoundingClientRect().top <= 105) index++;
+    if (range > 0 && scrollY >= range - 1) index = links.length - 1;
     var link = links[index];
     if (!link || selected === link) return;
     if (selected) selected.removeAttribute("aria-current");
     selected = link;
     link.setAttribute("aria-current", "location");
-    if (wide.matches && sections.open) {
-      var panel = link.parentNode;
-      var y = link.getBoundingClientRect().top - panel.getBoundingClientRect().top;
-      if (y < 0 || y + link.offsetHeight > panel.clientHeight)
-        panel.scrollTop += y - panel.clientHeight / 2;
-    }
+    position.textContent = (index + 1) + " / " + links.length;
+    if (wide.matches) revealSection();
   }
   window.addEventListener("scroll", updateReading, {passive:true});
   window.addEventListener("resize", updateReading);
