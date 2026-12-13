@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>0.5 The Call Stack — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group has-active" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group has-active" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,19 +249,21 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-the-last-lessons">Bridge from the last lessons</a><a href="#1-frame-anatomy">1. Frame anatomy</a><a href="#2-lifo-watch-the-trace">2. LIFO: watch the trace</a><a href="#3-recursion-base-case-progress">3. Recursion = base case + progress</a><a href="#4-guarding-depth">4. Guarding depth</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#5-the-windows-twin-in-depth">5. The Windows twin in depth</a><a href="#platform-nuances_1">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-recursion-with-a-reachable-depth-budget">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 0 · Foundations</p>
-<h1>0.5 The Call Stack</h1>
+<h1><span class="lesson-id">0.5</span> The Call Stack</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> A function calls a helper, which calls a second helper. Who gets the second helper’s answer first?</p>
-<p><em>Hint:</em> Write down which call is waiting for which result.</p>
-<p><strong>Reason it out.</strong> <code>main → double_it → add</code> on the way in; <code>add → double_it → main</code> on return. Each unfinished call has its own place to resume.</p>
-<p><strong>Run it (C99).</strong> Save as <code>first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+<p class="prediction"><strong>Predict.</strong> A function calls a helper, which calls a second helper. Who gets the second helper’s answer first?</p>
+<p class="hint"><em>Hint:</em> Write down which call is waiting for which result.</p>
+<p><strong>Reason it out.</strong> <code translate="no">main → double_it → add</code> on the way in; <code translate="no">add → double_it → main</code> on return. Each unfinished call has its own place to resume.</p>
+<p><strong>Run it (C99).</strong> Save as <code translate="no">first.c</code> and use the <a href="preface.html#start-with-a-prediction">starter build command</a>.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">double_it</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">add</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span>
@@ -270,18 +274,18 @@
 </code></pre></div>
 
 <p>Expected output:</p>
-<div class="highlight output"><pre><span></span><code>8
+<div class="highlight output"><pre><span></span><code translate="no">8
 </code></pre></div>
 
-<p>Follow the arguments: <code>4 → add(4, 4) → 8</code>. Each <code>return</code> passes one result back to the waiting caller.</p>
-<p><strong>Try a change.</strong> Call <code>double_it</code> twice in succession. The first call finishes before the next begins, so the maximum nesting stays the same.</p>
+<p>Follow the arguments: <code translate="no">4 → add(4, 4) → 8</code>. Each <code translate="no">return</code> passes one result back to the waiting caller.</p>
+<p><strong>Try a change.</strong> Call <code translate="no">double_it</code> twice in succession. The first call finishes before the next begins, so the maximum nesting stays the same.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
 <p>A function call pushes a <em>frame</em>; returning pops it. That single LIFO rule explains three production facts: recursion unwinds in exact reverse order, a function must never return a pointer to its own locals, and unbounded recursion is a crash, not a slowdown.</p>
 <p>The verified experiment makes the invisible visible: it prints every enter and exit so you can watch the stack itself work, then proves the same numbers with a loop and stops a runaway with a depth guard.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Lessons 0.3 (pointers; returning <code>&amp;local</code> was listed there) and 0.4.</li>
+<li>Lessons 0.3 (pointers; returning <code translate="no">&amp;local</code> was listed there) and 0.4.</li>
 <li>Functions and recursion from language basics — this lesson is about what the machine does with them.</li>
 </ul>
 <h2 id="new-words">New words</h2>
@@ -292,7 +296,7 @@
 <li><strong>Stack overflow</strong>: exhausting the stack region (default main-thread size is typically 8 MiB on Linux) — undefined behaviour that presents as SIGSEGV, never as a clean error.</li>
 </ul>
 <h2 id="bridge-from-the-last-lessons">Bridge from the last lessons</h2>
-<p>Lesson 0.3's invalid-pointer table ended with "returning <code>&amp;local</code>". This lesson shows <em>why</em> that dangles: the frame is popped at return, so the address points into storage that no longer belongs to the caller. Everything else — traces, debuggers (Part 9), crash dumps — is reading this same stack.</p>
+<p>Lesson 0.3's invalid-pointer table ended with "returning <code translate="no">&amp;local</code>". This lesson shows <em>why</em> that dangles: the frame is popped at return, so the address points into storage that no longer belongs to the caller. Everything else — traces, debuggers (Part 9), crash dumps — is reading this same stack.</p>
 <h2 id="1-frame-anatomy">1. Frame anatomy</h2>
 <p>Conceptually (exact layouts are ABI-specific and you never need them):</p>
 <div class="table-wrapper"><table>
@@ -311,7 +315,7 @@
 </tr>
 <tr>
 <td>locals</td>
-<td><code>auto</code> variables declared in the body</td>
+<td><code translate="no">auto</code> variables declared in the body</td>
 <td>this call only</td>
 </tr>
 <tr>
@@ -326,10 +330,10 @@
 </tr>
 </tbody>
 </table></div>
-<p><code>static</code> locals are the exception: they live in data/bss storage (0.3 map), not in the frame, and survive between calls. When the call returns, the frame is discarded as a unit — that is the whole mechanism behind use-after-return.</p>
+<p><code translate="no">static</code> locals are the exception: they live in data/bss storage (0.3 map), not in the frame, and survive between calls. When the call returns, the frame is discarded as a unit — that is the whole mechanism behind use-after-return.</p>
 <h2 id="2-lifo-watch-the-trace">2. LIFO: watch the trace</h2>
 <p>The experiment's countdown prints on entry and exit:</p>
-<div class="highlight output"><pre><span></span><code>enter depth=3
+<div class="highlight output"><pre><span></span><code translate="no">enter depth=3
 enter depth=2
 enter depth=1
 enter depth=0
@@ -341,33 +345,33 @@ exit depth=3 rc=0
 
 <p>Entries nest like parentheses; exits unwind in exact reverse. A call stack is a bracket structure: every enter must have its exit, innermost first. Core dumps and debuggers (Part 9) present exactly this list, newest frame on top.</p>
 <h2 id="3-recursion-base-case-progress">3. Recursion = base case + progress</h2>
-<p>A correct recursive function makes two promises: depth 0 stops (<code>return 0</code> at the base, no further call), and every other call moves toward the base (here <code>depth - 1</code>). Factorial shows the arithmetic version: <code>fact(5) = 5 * fact(4) = ... = 120</code>, cross-checked against an iterative loop — same answer, different memory behaviour.</p>
+<p>A correct recursive function makes two promises: depth 0 stops (<code translate="no">return 0</code> at the base, no further call), and every other call moves toward the base (here <code translate="no">depth - 1</code>). Factorial shows the arithmetic version: <code translate="no">fact(5) = 5 * fact(4) = ... = 120</code>, cross-checked against an iterative loop — same answer, different memory behaviour.</p>
 <p>Recursion buys clarity for tree-shaped problems (parsers, Part 17; walkers, Part 1); iteration buys bounded memory. Choose deliberately, and when the same computation is a loop in disguise, write the loop.</p>
-<p><strong>Tail calls:</strong> C99 does <em>not</em> guarantee tail-call optimisation. GCC/Clang at <code>-O2</code> often optimise a tail call into a jump, but a conforming program must not rely on it — <code>-Wpedantic</code> builds in this book treat "the recursion is a tail call so depth is fine" as a bug.</p>
+<p><strong>Tail calls:</strong> C99 does <em>not</em> guarantee tail-call optimisation. GCC/Clang at <code translate="no">-O2</code> often optimise a tail call into a jump, but a conforming program must not rely on it — <code translate="no">-Wpedantic</code> builds in this book treat "the recursion is a tail call so depth is fine" as a bug.</p>
 <h2 id="4-guarding-depth">4. Guarding depth</h2>
-<p>Production recursion (directory walks, parsers, JSON) takes untrusted input, so it takes a budget. The experiment's guard is the pattern: a <code>limit</code> parameter, <code>-1</code> returned when exceeded, checked on the way <em>down</em> before recursing. The same idea reappears as TailScript's step budget (17.13/Appendix I) and as Part 16's fuzz-depth limits.</p>
-<p>A guard you can test (<code>countdown(99, 8, ...)</code> returns -1 in the experiment) beats a stack size you hope is enough.</p>
+<p>Production recursion (directory walks, parsers, JSON) takes untrusted input, so it takes a budget. The experiment's guard is the pattern: a <code translate="no">limit</code> parameter, <code translate="no">-1</code> returned when exceeded, checked on the way <em>down</em> before recursing. The same idea reappears as TailScript's step budget (17.13/Appendix I) and as Part 16's fuzz-depth limits.</p>
+<p>A guard you can test (<code translate="no">countdown(99, 8, ...)</code> returns -1 in the experiment) beats a stack size you hope is enough.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="countdowndepth-limit-verbose">countdown(depth, limit, verbose)</h3>
 <ul>
 <li>Purpose: print the frame traffic of a recursive descent and prove the guard.</li>
-<li>Behaviour: refuses (<code>-1</code>) when <code>depth &gt; limit</code>; at depth 0 it is the base case; otherwise recurses to <code>depth - 1</code> and reports the child's <code>rc</code> on exit.</li>
+<li>Behaviour: refuses (<code translate="no">-1</code>) when <code translate="no">depth &gt; limit</code>; at depth 0 it is the base case; otherwise recurses to <code translate="no">depth - 1</code> and reports the child's <code translate="no">rc</code> on exit.</li>
 <li>Returns: 0 on clean unwind, -1 when the depth limit refused entry.</li>
 </ul>
 <h3 id="fact_recn-fact_itern">fact_rec(n) / fact_iter(n)</h3>
 <ul>
 <li>Purpose: identical mathematics, different memory: recursion spends a frame per level, iteration spends one counter.</li>
-<li>Behaviour: both return <code>n!</code> (<code>120</code> for 5, <code>1</code> for 0) — the experiment checks agreement, not just values.</li>
+<li>Behaviour: both return <code translate="no">n!</code> (<code translate="no">120</code> for 5, <code translate="no">1</code> for 0) — the experiment checks agreement, not just values.</li>
 </ul>
 <h2 id="platform-nuances">Platform nuances</h2>
 <ul>
-<li><strong>Stack size differs</strong>: Linux default main-thread stack is commonly 8 MiB (<code>ulimit -s</code>); Windows reserves 1 MiB by default for the main thread and commits pages as used. Code recursing "fine on Linux" can overflow on Windows — another reason the guard is portable and the hope is not.</li>
-<li><strong>Overflow presentation</strong>: on Linux/macOS/BSD a stack overflow segfaults (SIGSEGV, Appendix D); on Windows it raises a stack-overflow exception (<code>STATUS_STACK_OVERFLOW</code>). Neither is a recoverable error return.</li>
-<li><strong>Threads get their own stacks</strong> (Part 4): a thread created with a small stack (e.g. <code>pthread_attr_setstacksize</code>, 64 KiB) overflows much sooner than <code>main</code>.</li>
+<li><strong>Stack size differs</strong>: Linux default main-thread stack is commonly 8 MiB (<code translate="no">ulimit -s</code>); Windows reserves 1 MiB by default for the main thread and commits pages as used. Code recursing "fine on Linux" can overflow on Windows — another reason the guard is portable and the hope is not.</li>
+<li><strong>Overflow presentation</strong>: on Linux/macOS/BSD a stack overflow segfaults (SIGSEGV, Appendix D); on Windows it raises a stack-overflow exception (<code translate="no">STATUS_STACK_OVERFLOW</code>). Neither is a recoverable error return.</li>
+<li><strong>Threads get their own stacks</strong> (Part 4): a thread created with a small stack (e.g. <code translate="no">pthread_attr_setstacksize</code>, 64 KiB) overflows much sooner than <code translate="no">main</code>.</li>
 </ul>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>Enter/exit trace, recursive-vs-iterative factorial agreement, and the depth guard refusing depth 99 under a limit of 8. Compiled clean with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
-<div class="highlight"><pre><span></span><code><span class="cm">/* Lesson 0.5: The call stack miniature.</span>
+<p>Enter/exit trace, recursive-vs-iterative factorial agreement, and the depth guard refusing depth 99 under a limit of 8. Compiled clean with <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>; ASan/UBSan and rerun outputs are identical.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cm">/* Lesson 0.5: The call stack miniature.</span>
 <span class="cm">   Recursion prints its own frame traffic: enter lines on the way</span>
 <span class="cm">   down, exit lines in exact reverse (LIFO) on the way back.</span>
 <span class="cm">   A depth-limit guard returns an error instead of overflowing. */</span>
@@ -442,7 +446,7 @@ exit depth=3 rc=0
 </code></pre></div>
 
 <p>Expected output (verified):</p>
-<div class="highlight output"><pre><span></span><code>part05 part05 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part05 part05 miniature v1
 [x] version-string
 trace begin
 enter depth=3
@@ -464,16 +468,16 @@ guard ok=0 deep=-1 limit=8
 
 <h2 id="hand-trace">Hand-trace</h2>
 <ul>
-<li>Descent: <code>countdown(3)</code> enters depths 3, 2, 1, 0 — four frames live at once.</li>
-<li>Base: depth 0 returns without recursing; the <code>rc=0</code> propagates up each exit line.</li>
-<li>Factorial: <code>5*4*3*2*1 = 120</code>; the loop multiplies the same factors in one frame. Equal results, unequal stack use.</li>
-<li>Guard: <code>depth=99 &gt; limit=8</code> returns -1 at entry — that call's frame returns at once and no deeper frames are created.</li>
+<li>Descent: <code translate="no">countdown(3)</code> enters depths 3, 2, 1, 0 — four frames live at once.</li>
+<li>Base: depth 0 returns without recursing; the <code translate="no">rc=0</code> propagates up each exit line.</li>
+<li>Factorial: <code translate="no">5*4*3*2*1 = 120</code>; the loop multiplies the same factors in one frame. Equal results, unequal stack use.</li>
+<li>Guard: <code translate="no">depth=99 &gt; limit=8</code> returns -1 at entry — that call's frame returns at once and no deeper frames are created.</li>
 </ul>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Delete the base case (<code>depth == 0</code>): the descent never stops and the program crashes with a stack overflow. Under ASan it reports stack-overflow instead — a teaching demo, not a recovery path. (Run it as a separate spike; the book's experiment stays guarded.)</li>
-<li>Return <code>&amp;depth</code> from a helper and print through it afterwards: Part 9's AddressSanitizer flags use-after-return with <code>-fsanitize-address-use-after-return</code>. The bits often still "work" — which is precisely why this bug shipped in real code for decades.</li>
-<li>Raise the guard to 10,000,000 and call <code>countdown(10000000, ...)</code>: watch it die by signal, not by your -1. A guard only guards if the limit is reachable before the real stack ends.</li>
+<li>Delete the base case (<code translate="no">depth == 0</code>): the descent never stops and the program crashes with a stack overflow. Under ASan it reports stack-overflow instead — a teaching demo, not a recovery path. (Run it as a separate spike; the book's experiment stays guarded.)</li>
+<li>Return <code translate="no">&amp;depth</code> from a helper and print through it afterwards: Part 9's AddressSanitizer flags use-after-return with <code translate="no">-fsanitize-address-use-after-return</code>. The bits often still "work" — which is precisely why this bug shipped in real code for decades.</li>
+<li>Raise the guard to 10,000,000 and call <code translate="no">countdown(10000000, ...)</code>: watch it die by signal, not by your -1. A guard only guards if the limit is reachable before the real stack ends.</li>
 <li>Move the base-case test after the recursive call: depth 0 now recurses to -1, -2, ... until the stack ends. Order in the function <em>is</em> the safety argument.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
@@ -481,15 +485,15 @@ guard ok=0 deep=-1 limit=8
 <li>Returning the address of a local (frame popped; dangling pointer — 0.3 §5).</li>
 <li>Assuming tail recursion is free in C (it is not guaranteed; 5.3-style audits flag depth-by-hope).</li>
 <li>Recursion over untrusted depth without a budget (parser stack exhaustion is a CVE class, Part 10).</li>
-<li>Huge locals/arrays on the stack (<code>char buf[1&lt;&lt;20]</code>): overflow risk scales with frame size — Part 3 puts big buffers on the heap deliberately.</li>
+<li>Huge locals/arrays on the stack (<code translate="no">char buf[1&lt;&lt;20]</code>): overflow risk scales with frame size — Part 3 puts big buffers on the heap deliberately.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <p>Rules for the rest of the book: recursion needs a written base case, a progress argument you can state in one sentence, and an explicit depth/step budget when input is untrusted. Prefer iteration when the shape is a plain countdown. When a crash dump reaches you (Part 9), read the frame list top-down: the top frame is where it died, the frames below are how it got there.</p>
 <h2 id="5-the-windows-twin-in-depth">5. The Windows twin in depth</h2>
-<p>Frame layout is an ABI contract, and Windows x64 signs a different one from System V (Linux/macOS/BSD). Under the Microsoft x64 calling convention the first four integer/pointer arguments travel in <code>RCX</code>, <code>RDX</code>, <code>R8</code>, <code>R9</code> (floating point in <code>XMM0–XMM3</code>), and the caller reserves a <strong>32-byte shadow space</strong> on the stack even for leaf calls — so a Windows x64 frame is: locals and spills, saved registers, the shadow space, the return address pushed by the <code>call</code>, with the stack pointer 16-byte aligned at the call boundary. If you read a Windows crash stack you are reading this layout plus the <code>.pdata</code>/<code>.xdata</code> unwind tables the linker emitted, which is what <code>RtlVirtualUnwind</code> walks; there is no frame-pointer chain to rely on, with or without optimisation. The big frames a Windows compiler creates are followed by the stack-probe helper (<code>__chkstk</code> on x64): allocating a large local probes each page so the guard page is touched in order rather than jumped over — overflow therefore surfaces as a <code>STATUS_STACK_OVERFLOW</code> exception (0xC00000FD), caught first-chance by the debugger, not as a recoverable <code>-1</code> return and not as a POSIX signal your handler can unwind from.</p>
-<p>Capacity is the practical trap this lesson's guard exists for. The existing Platform-nuances note states the default: Windows <strong>reserves 1 MiB for the main thread's stack</strong> (linker <code>/STACK</code> sets reserve/commit; <code>CreateThread</code>'s <code>dwStackSize</code> sets a thread's, with 0 meaning the default) against Linux's commonly 8 MiB main-thread default.</p>
+<p>Frame layout is an ABI contract, and Windows x64 signs a different one from System V (Linux/macOS/BSD). Under the Microsoft x64 calling convention the first four integer/pointer arguments travel in <code translate="no">RCX</code>, <code translate="no">RDX</code>, <code translate="no">R8</code>, <code translate="no">R9</code> (floating point in <code translate="no">XMM0–XMM3</code>), and the caller reserves a <strong>32-byte shadow space</strong> on the stack even for leaf calls — so a Windows x64 frame is: locals and spills, saved registers, the shadow space, the return address pushed by the <code translate="no">call</code>, with the stack pointer 16-byte aligned at the call boundary. If you read a Windows crash stack you are reading this layout plus the <code translate="no">.pdata</code>/<code translate="no">.xdata</code> unwind tables the linker emitted, which is what <code translate="no">RtlVirtualUnwind</code> walks; there is no frame-pointer chain to rely on, with or without optimisation. The big frames a Windows compiler creates are followed by the stack-probe helper (<code translate="no">__chkstk</code> on x64): allocating a large local probes each page so the guard page is touched in order rather than jumped over — overflow therefore surfaces as a <code translate="no">STATUS_STACK_OVERFLOW</code> exception (0xC00000FD), caught first-chance by the debugger, not as a recoverable <code translate="no">-1</code> return and not as a POSIX signal your handler can unwind from.</p>
+<p>Capacity is the practical trap this lesson's guard exists for. The existing Platform-nuances note states the default: Windows <strong>reserves 1 MiB for the main thread's stack</strong> (linker <code translate="no">/STACK</code> sets reserve/commit; <code translate="no">CreateThread</code>'s <code translate="no">dwStackSize</code> sets a thread's, with 0 meaning the default) against Linux's commonly 8 MiB main-thread default.</p>
 <p>Recursion depth, a large stack array, or a thread created with a small stack that “worked on Linux” can therefore overflow on Windows at a quarter of the depth — the guard (§4) is portable, the hope is not.</p>
-<p>Two lifetime rules transfer verbatim: a <code>static</code> local outlives every frame (its storage is not on the stack at all), and returning the address of a frame local hands back a dangling pointer on Windows exactly as on POSIX — the bytes may even <em>look</em> alive longer, which makes the bug quieter, not absent.</p>
+<p>Two lifetime rules transfer verbatim: a <code translate="no">static</code> local outlives every frame (its storage is not on the stack at all), and returning the address of a frame local hands back a dangling pointer on Windows exactly as on POSIX — the bytes may even <em>look</em> alive longer, which makes the bug quieter, not absent.</p>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -500,27 +504,27 @@ guard ok=0 deep=-1 limit=8
 <tbody>
 <tr>
 <td>System V frame: args on stack in order</td>
-<td>MS x64: <code>RCX,RDX,R8,R9</code> + <strong>32-byte shadow space</strong>, then saved regs/locals</td>
+<td>MS x64: <code translate="no">RCX,RDX,R8,R9</code> + <strong>32-byte shadow space</strong>, then saved regs/locals</td>
 </tr>
 <tr>
 <td>return address + saved frame pointer chain</td>
-<td>return address + <code>.pdata</code> unwind info walked by <code>RtlVirtualUnwind</code></td>
+<td>return address + <code translate="no">.pdata</code> unwind info walked by <code translate="no">RtlVirtualUnwind</code></td>
 </tr>
 <tr>
-<td>8 MiB default main-thread stack (<code>ulimit -s</code>)</td>
-<td>1 MiB reserve by default (<code>/STACK</code>); threads via <code>CreateThread</code> <code>dwStackSize</code></td>
+<td>8 MiB default main-thread stack (<code translate="no">ulimit -s</code>)</td>
+<td>1 MiB reserve by default (<code translate="no">/STACK</code>); threads via <code translate="no">CreateThread</code> <code translate="no">dwStackSize</code></td>
 </tr>
 <tr>
-<td>overflow → <code>SIGSEGV</code></td>
-<td>overflow → <code>STATUS_STACK_OVERFLOW</code> exception; large frames probed by <code>__chkstk</code></td>
+<td>overflow → <code translate="no">SIGSEGV</code></td>
+<td>overflow → <code translate="no">STATUS_STACK_OVERFLOW</code> exception; large frames probed by <code translate="no">__chkstk</code></td>
 </tr>
 <tr>
-<td><code>pthread_attr_setstacksize</code> small thread stacks</td>
-<td><code>CreateThread</code> with an explicit small <code>dwStackSize</code> overflows sooner the same way</td>
+<td><code translate="no">pthread_attr_setstacksize</code> small thread stacks</td>
+<td><code translate="no">CreateThread</code> with an explicit small <code translate="no">dwStackSize</code> overflows sooner the same way</td>
 </tr>
 </tbody>
 </table></div>
-<p>Reading stacks: a Windows minidump/windbg stack (<code>k</code> command) will show the shadow-space and <code>__chkstk</code> frames that a Linux <code>gdb</code> backtrace never has — same jobs, different handwriting. The guard from §4 compiles unchanged to both — that is the point of writing it.</p>
+<p>Reading stacks: a Windows minidump/windbg stack (<code translate="no">k</code> command) will show the shadow-space and <code translate="no">__chkstk</code> frames that a Linux <code translate="no">gdb</code> backtrace never has — same jobs, different handwriting. The guard from §4 compiles unchanged to both — that is the point of writing it.</p>
 <h2 id="platform-nuances_1">Platform nuances</h2>
 <div class="table-wrapper"><table>
 <thead>
@@ -533,18 +537,18 @@ guard ok=0 deep=-1 limit=8
 <tbody>
 <tr>
 <td>Default main-thread stack reserve</td>
-<td>commonly 8 MiB (query <code>ulimit -s</code>)</td>
-<td>1 MiB by default (linker <code>/STACK:reserve,commit</code>)</td>
+<td>commonly 8 MiB (query <code translate="no">ulimit -s</code>)</td>
+<td>1 MiB by default (linker <code translate="no">/STACK:reserve,commit</code>)</td>
 </tr>
 <tr>
 <td>Overflow presentation</td>
-<td>segfault (<code>SIGSEGV</code>)</td>
-<td><code>STATUS_STACK_OVERFLOW</code> exception — not a recoverable error return on either platform</td>
+<td>segfault (<code translate="no">SIGSEGV</code>)</td>
+<td><code translate="no">STATUS_STACK_OVERFLOW</code> exception — not a recoverable error return on either platform</td>
 </tr>
 <tr>
 <td>Argument passing (x64)</td>
-<td>System V: <code>RDI,RSI,RDX,RCX,R8,R9</code>, stack from the 7th</td>
-<td>Microsoft: <code>RCX,RDX,R8,R9</code> + 32-byte shadow space</td>
+<td>System V: <code translate="no">RDI,RSI,RDX,RCX,R8,R9</code>, stack from the 7th</td>
+<td>Microsoft: <code translate="no">RCX,RDX,R8,R9</code> + 32-byte shadow space</td>
 </tr>
 </tbody>
 </table></div>
@@ -569,7 +573,7 @@ guard ok=0 deep=-1 limit=8
 <td>allocate large buffers on the heap; keep frames small</td>
 </tr>
 <tr>
-<td>Return <code>&amp;local</code> from a function</td>
+<td>Return <code translate="no">&amp;local</code> from a function</td>
 <td>dangling pointer to a dead frame — may still <em>look</em> valid</td>
 <td>statics and heap storage outlive frames; frame locals do not</td>
 </tr>
@@ -585,7 +589,7 @@ guard ok=0 deep=-1 limit=8
 <p>The arrays alone would occupy about 3.9 MiB if materialized on the stack. Count simultaneous frames, not total calls. An explicit work list lets you bound depth and report exhaustion.</p>
 <p>Related: <a href="85-stack-vs-heap.html">3.2 Stack vs Heap</a></p>
 <h2 id="production-readiness-checklist-recursion-with-a-reachable-depth-budget">Production readiness checklist — recursion with a reachable depth budget</h2>
-<p>The existing <code>## Production notes</code> above states the base-case/progress/budget rule. This section adds the missing gates: the budget must be reachable in a test, frame size must be budgeted, and untrusted depth must never recurse unbounded.</p>
+<p>The existing <code translate="no">## Production notes</code> above states the base-case/progress/budget rule. This section adds the missing gates: the budget must be reachable in a test, frame size must be budgeted, and untrusted depth must never recurse unbounded.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>
 <div class="table-wrapper"><table>
 <thead>
@@ -647,9 +651,9 @@ guard ok=0 deep=-1 limit=8
 </ul>
 <h3 id="toolchain-note-on-sanitizer-flags">Toolchain note on sanitizer flags</h3>
 <p>ASan use-after-return/use-after-scope detection exists, but the exact flag spelling is compiler- and version-specific (this host's GCC rejects spellings other compilers accept).</p>
-<p>The gate is therefore: confirm the spelling against the pinned compiler's own <code>--help</code>/documentation for the exact production toolchain, record it in the build config, and treat an unrecognised-flag error as a gate failure — never silently drop the check.</p>
+<p>The gate is therefore: confirm the spelling against the pinned compiler's own <code translate="no">--help</code>/documentation for the exact production toolchain, record it in the build config, and treat an unrecognised-flag error as a gate failure — never silently drop the check.</p>
 <h2 id="checkpoint">Checkpoint</h2>
-<p>Before moving on, you should be able to: (1) list a frame's contents and lifetimes, including why <code>static</code> differs; (2) predict the enter/exit trace for depth 2 without running it; (3) state the base-case and progress obligations of any recursive function; (4) explain why C99 does not promise tail-call optimisation; (5) say why a depth guard must be reachable before the real stack ends, on both Linux (8 MiB typical) and Windows (1 MiB typical).</p>
+<p>Before moving on, you should be able to: (1) list a frame's contents and lifetimes, including why <code translate="no">static</code> differs; (2) predict the enter/exit trace for depth 2 without running it; (3) state the base-case and progress obligations of any recursive function; (4) explain why C99 does not promise tail-call optimisation; (5) say why a depth guard must be reachable before the real stack ends, on both Linux (8 MiB typical) and Windows (1 MiB typical).</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
 <li class="task"><input type="checkbox" disabled> 0.5: The Call Stack — trace read, guard written.</li>
@@ -660,8 +664,9 @@ guard ok=0 deep=-1 limit=8
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

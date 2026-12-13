@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>11.3 Memory Safety: Canaries and Poison — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group has-active" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html" class="active" aria-current="page"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,16 +249,18 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-112">Bridge from 11.2</a><a href="#1-block-layout-header-payload-tail-canary-padding-honesty">1. Block layout: header, payload, tail canary, padding honesty</a><a href="#2-poison-making-uninitialised-and-stale-bytes-confess">2. Poison: making uninitialised and stale bytes confess</a><a href="#3-the-three-detections-exactly-as-counted">3. The three detections, exactly as counted</a><a href="#4-quarantine-attacker-reality-and-honest-limits">4. Quarantine, attacker reality, and honest limits</a><a href="#5-the-windows-twin-heap-verification-and-guard-pages">5. The Windows twin: heap verification and guard pages</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-canary-and-poison-coverage">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 11 · Allocators</p>
-<h1>11.3 Memory Safety: Canaries and Poison</h1>
+<h1><span class="lesson-id">11.3</span> Memory Safety: Canaries and Poison</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> A special byte after a buffer changes. What have you learned?</p>
-<p><em>Hint:</em> Compare the before and after values of that guard byte.</p>
+<p class="prediction"><strong>Predict.</strong> A special byte after a buffer changes. What have you learned?</p>
+<p class="hint"><em>Hint:</em> Compare the before and after values of that guard byte.</p>
 <p><strong>Reason it out.</strong> Something changed the guard. The check detects damage, but the line noticing it may be far from the write that caused it.</p>
 <p><strong>Try a change.</strong> Check after each processing stage. The first changed guard narrows the search to an interval.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
@@ -266,23 +270,23 @@
 <p>The miniature debug wrapper detects all three canonical sins — overflow by one byte, double-free, and foreign-header free — with exact counters, and keeps poisoned blocks in quarantine so the evidence survives until inspection. Canaries are a debugging and integrity tool, not a security boundary; §4 is honest about that line.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>11.1: the contract's undefined-behaviour clauses (invalid <code>free</code>, overflow) that this lesson makes detectable.</li>
+<li>11.1: the contract's undefined-behaviour clauses (invalid <code translate="no">free</code>, overflow) that this lesson makes detectable.</li>
 <li>11.2: pool validation on free — canary/poison is the same idea with more evidence per block.</li>
 <li>3.6: debugging memory basics; this lesson builds the allocator-side companion to ASan.</li>
 </ul>
 <h2 id="new-words">New words</h2>
 <ul>
 <li><strong>Canary</strong>: a known magic value stored adjacent to a payload (here: a header mirror plus an 8-byte tail slot); a mismatch on validation shows the stored bytes no longer match the expected value.</li>
-<li><strong>Poison (alloc fill)</strong>: uninitialised payload deliberately filled with a recognisable pattern (here <code>0xCD</code>) so reads of unwritten bytes are obvious.</li>
-<li><strong>Poison (free fill)</strong>: freed payload overwritten with another pattern (here <code>0xDD</code>) so use-after-free strands are visible.</li>
+<li><strong>Poison (alloc fill)</strong>: uninitialised payload deliberately filled with a recognisable pattern (here <code translate="no">0xCD</code>) so reads of unwritten bytes are obvious.</li>
+<li><strong>Poison (free fill)</strong>: freed payload overwritten with another pattern (here <code translate="no">0xDD</code>) so use-after-free strands are visible.</li>
 <li><strong>Quarantine</strong>: freed blocks retained, unreused, for an inspection window; the debug wrapper owns the memory throughout, so reading poison is defined behaviour inside the wrapper.</li>
 <li><strong>Guard region / redzone</strong>: padding around a block that exists to be overwritten detectably; ASan's shadow poisoning is the industrial version.</li>
 </ul>
 <h2 id="bridge-from-112">Bridge from 11.2</h2>
 <p>§11.2's pool already refused interior and foreign pointers — validation bought with two comparisons. This lesson asks what more evidence an allocator can cheaply keep per block: a magic header, a tail canary, and two poison patterns turn three classes of silent corruption into three counted events. §11.6 then scales this wrapper into a full registry debug allocator; §11.9's free-list will carry the same header idea into a production allocator.</p>
 <h2 id="1-block-layout-header-payload-tail-canary-padding-honesty">1. Block layout: header, payload, tail canary, padding honesty</h2>
-<p>The miniature's per-block layout is <code>[BlkHdr sizeof(Hdr)][payload align16(n)][canary 8B][pad]</code> over one <code>malloc</code>, owned by the wrapper for the block's whole wrapper-lifetime (<code>sizeof(Hdr)</code> is 24 bytes on LP64; the canary sits at <code>payload + align16(size)</code>, not at <code>payload + size</code>):</p>
-<div class="highlight"><pre><span></span><code><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
+<p>The miniature's per-block layout is <code translate="no">[BlkHdr sizeof(Hdr)][payload align16(n)][canary 8B][pad]</code> over one <code translate="no">malloc</code>, owned by the wrapper for the block's whole wrapper-lifetime (<code translate="no">sizeof(Hdr)</code> is 24 bytes on LP64; the canary sits at <code translate="no">payload + align16(size)</code>, not at <code translate="no">payload + size</code>):</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">magic</span><span class="p">;</span><span class="w">       </span><span class="cm">/* LIVE -&gt; FREED */</span>
 <span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">state_pad</span><span class="p">;</span>
 <span class="w">    </span><span class="kt">size_t</span><span class="w">   </span><span class="n">size</span><span class="p">;</span><span class="w">        </span><span class="cm">/* user payload bytes */</span>
@@ -290,42 +294,42 @@
 <span class="p">}</span><span class="w"> </span><span class="n">Hdr</span><span class="p">;</span>
 </code></pre></div>
 
-<p>The canary is <em>derived</em>, not constant: <code>0xCA11AB1E5EED1234 ^ (size * golden) ^ magic</code>. A constant canary is guessable by the very overflow that is supposed to trip it (an attacker — or a buggy <code>memset</code> — who writes a recognisable pattern overwrites canary and evidence together); a size-and-magic-mixed value at least makes accidental forgery improbable.</p>
-<p>The tail slot sits at <code>payload + align16(size)</code>: note the alignment padding between the user's last byte and the canary belongs to nobody, and an overflow of the <em>unpadded</em> size writes into padding first — which is why this design aligns the payload region and canaries the aligned end.</p>
+<p>The canary is <em>derived</em>, not constant: <code translate="no">0xCA11AB1E5EED1234 ^ (size * golden) ^ magic</code>. A constant canary is guessable by the very overflow that is supposed to trip it (an attacker — or a buggy <code translate="no">memset</code> — who writes a recognisable pattern overwrites canary and evidence together); a size-and-magic-mixed value at least makes accidental forgery improbable.</p>
+<p>The tail slot sits at <code translate="no">payload + align16(size)</code>: note the alignment padding between the user's last byte and the canary belongs to nobody, and an overflow of the <em>unpadded</em> size writes into padding first — which is why this design aligns the payload region and canaries the aligned end.</p>
 <p>Padding honesty matters: document where your canary actually stands relative to the user's last byte, or off-by-a-few overflows slip past.</p>
 <h2 id="2-poison-making-uninitialised-and-stale-bytes-confess">2. Poison: making uninitialised and stale bytes confess</h2>
-<p>Poisoning is the cheapest bug-class detector ever invented. This wrapper fills a fresh payload with <code>0xCD</code> before handing it out (<code>alloc-poison-cd=1</code>): any read of a byte the program forgot to write shows <code>0xCD</code> in a debugger instead of plausible leftovers.</p>
-<p>On free it fills with <code>0xDD</code> (<code>freed-poison-dd=1</code>): a use-after-free read shows scrubbed memory, not the ghost of the old object.</p>
-<p>Fact-checked against jemalloc's fill options: <code>opt.junk=alloc</code> fills new allocations with <code>0xa5</code>, <code>free</code> fills freed blocks with <code>0x5a</code>, and <code>opt.zero</code> zeroes instead — the same two-pattern idea, <code>0xa5</code>/<code>0x5a</code> where this lesson uses <code>0xCD</code>/<code>0xDD</code>.</p>
+<p>Poisoning is the cheapest bug-class detector ever invented. This wrapper fills a fresh payload with <code translate="no">0xCD</code> before handing it out (<code translate="no">alloc-poison-cd=1</code>): any read of a byte the program forgot to write shows <code translate="no">0xCD</code> in a debugger instead of plausible leftovers.</p>
+<p>On free it fills with <code translate="no">0xDD</code> (<code translate="no">freed-poison-dd=1</code>): a use-after-free read shows scrubbed memory, not the ghost of the old object.</p>
+<p>Fact-checked against jemalloc's fill options: <code translate="no">opt.junk=alloc</code> fills new allocations with <code translate="no">0xa5</code>, <code translate="no">free</code> fills freed blocks with <code translate="no">0x5a</code>, and <code translate="no">opt.zero</code> zeroes instead — the same two-pattern idea, <code translate="no">0xa5</code>/<code translate="no">0x5a</code> where this lesson uses <code translate="no">0xCD</code>/<code translate="no">0xDD</code>.</p>
 <p>The patterns differ; the discipline does not: <em>different</em> bytes for alloc vs free, because a single pattern cannot distinguish "never written" from "written then freed". Poison is also a security control with a limit (§4): it scrubs secrets from freed payload <em>in this allocator's blocks</em>, which is exactly where sensitive strings die.</p>
 <h2 id="3-the-three-detections-exactly-as-counted">3. The three detections, exactly as counted</h2>
 <p>Each sin has a signature return code and a counter, so tests assert events, not vibes:</p>
 <ul>
-<li><strong>Overflow by one byte.</strong> Writing <code>q[16] = 0xFF</code> over a 16-byte payload lands on the first canary byte. <code>dbg_validate</code> returns 1 (<code>overflow-validate-rc=1</code>), and the subsequent free still succeeds but increments <code>corrupt=1</code>. Detection point: validate-on-free (and on demand). A periodic sweep (§11.6) shortens the fuse.</li>
-<li><strong>Double-free.</strong> The header magic flips <code>LIVE -&gt; FREED</code> at free; the second <code>dbg_free</code> sees <code>FREED</code>, increments <code>double=1</code>, returns 2 (<code>doublefree-rc=2</code>) and — crucially — poisons nothing twice and frees nothing. Idempotent refusal is the whole game.</li>
-<li><strong>Bad magic / foreign pointer.</strong> A zeroed header (the experiment manufactures one on the stack) matches neither magic: <code>badmagic-rc=3</code>, <code>bad=1</code>, no payload dereference. The wrapper must refuse to touch memory it cannot identify <em>before</em> reading fields beyond the magic.</li>
+<li><strong>Overflow by one byte.</strong> Writing <code translate="no">q[16] = 0xFF</code> over a 16-byte payload lands on the first canary byte. <code translate="no">dbg_validate</code> returns 1 (<code translate="no">overflow-validate-rc=1</code>), and the subsequent free still succeeds but increments <code translate="no">corrupt=1</code>. Detection point: validate-on-free (and on demand). A periodic sweep (§11.6) shortens the fuse.</li>
+<li><strong>Double-free.</strong> The header magic flips <code translate="no">LIVE -&gt; FREED</code> at free; the second <code translate="no">dbg_free</code> sees <code translate="no">FREED</code>, increments <code translate="no">double=1</code>, returns 2 (<code translate="no">doublefree-rc=2</code>) and — crucially — poisons nothing twice and frees nothing. Idempotent refusal is the whole game.</li>
+<li><strong>Bad magic / foreign pointer.</strong> A zeroed header (the experiment manufactures one on the stack) matches neither magic: <code translate="no">badmagic-rc=3</code>, <code translate="no">bad=1</code>, no payload dereference. The wrapper must refuse to touch memory it cannot identify <em>before</em> reading fields beyond the magic.</li>
 </ul>
-<p>Totals close exactly: <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code> after two allocations, one clean free, one double-free attempt, one corrupt free, one foreign free.</p>
+<p>Totals close exactly: <code translate="no">allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code> after two allocations, one clean free, one double-free attempt, one corrupt free, one foreign free.</p>
 <h2 id="4-quarantine-attacker-reality-and-honest-limits">4. Quarantine, attacker reality, and honest limits</h2>
-<p>The wrapper never returns a freed block to <code>malloc</code> until <code>dbg_destroy</code>: freed blocks sit in a quarantine list, poisoned and inspectable.</p>
+<p>The wrapper never returns a freed block to <code translate="no">malloc</code> until <code translate="no">dbg_destroy</code>: freed blocks sit in a quarantine list, poisoned and inspectable.</p>
 <p>That retention is what makes "read the poison after free" <em>defined</em> inside this miniature — the same read on a production allocator is a use-after-free the moment the block is recycled. §11.6 builds quarantine properly (ring, eviction, reuse-after-eviction).</p>
-<p>Honest limits, stated plainly: a determined attacker who knows the layout can forge canaries; an overflow that jumps the canary (writing at <code>payload + size + 32</code>) corrupts the <em>next</em> header and is caught only when that block is validated. Canaries catch accidents and constrain exploits; they are not a sandbox.</p>
+<p>Honest limits, stated plainly: a determined attacker who knows the layout can forge canaries; an overflow that jumps the canary (writing at <code translate="no">payload + size + 32</code>) corrupts the <em>next</em> header and is caught only when that block is validated. Canaries catch accidents and constrain exploits; they are not a sandbox.</p>
 <p>That is why stack canaries, ASan redzones, and hardware guard pages (Windows Page Heap, §5) exist at other layers — defence in depth, each layer honest about its own coverage.</p>
 <p>In production the safe posture is: debug allocator in CI and canary builds, poison where cheap, and never let a canary failure be a recoverable "warning" in a release you care about.</p>
 <h2 id="5-the-windows-twin-heap-verification-and-guard-pages">5. The Windows twin: heap verification and guard pages</h2>
-<p>Windows offers the same tripwires at different depths. <code>HeapValidate</code> walks a heap checking block metadata — the validate-on-demand of §3 as an OS call.</p>
-<p>The CRT debug heap (in debug builds) fills freed blocks and keeps guard bytes around allocations, with <code>_CrtSetDbgFlag</code> controlling <code>CRTDBG_DELAY_FREE_MEM_DF</code> (a quarantine by another name) and leak dumping on exit.</p>
-<p>Application Verifier's Page Heap takes the industrial route: one allocation per page with a guard page, so a first touch of the guard page faults <em>immediately</em> rather than at free time (the guard is one-shot: the system clears <code>PAGE_GUARD</code> after the access, and only an access that actually reaches the guard page faults there) — maximum detection, maximum overhead, chosen per-process for hunting, never shipped as default.</p>
+<p>Windows offers the same tripwires at different depths. <code translate="no">HeapValidate</code> walks a heap checking block metadata — the validate-on-demand of §3 as an OS call.</p>
+<p>The CRT debug heap (in debug builds) fills freed blocks and keeps guard bytes around allocations, with <code translate="no">_CrtSetDbgFlag</code> controlling <code translate="no">CRTDBG_DELAY_FREE_MEM_DF</code> (a quarantine by another name) and leak dumping on exit.</p>
+<p>Application Verifier's Page Heap takes the industrial route: one allocation per page with a guard page, so a first touch of the guard page faults <em>immediately</em> rather than at free time (the guard is one-shot: the system clears <code translate="no">PAGE_GUARD</code> after the access, and only an access that actually reaches the guard page faults there) — maximum detection, maximum overhead, chosen per-process for hunting, never shipped as default.</p>
 <p>The pattern across platforms is identical: metadata you check, patterns you fill, retention you budget for.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-canary-placement-after-aligned-payload">Card 1 — canary placement after aligned payload</h3>
-<div class="highlight"><pre><span></span><code><span class="n">pay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">Hdr</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="n">pay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">Hdr</span><span class="p">);</span>
 <span class="n">memset</span><span class="p">(</span><span class="n">pay</span><span class="p">,</span><span class="w"> </span><span class="mh">0xCD</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w">                        </span><span class="cm">/* alloc poison */</span>
 <span class="o">*</span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="o">*</span><span class="p">)(</span><span class="n">pay</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">align16</span><span class="p">(</span><span class="n">n</span><span class="p">))</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">canary</span><span class="p">;</span><span class="w"> </span><span class="cm">/* tail canary  */</span>
 </code></pre></div>
 
 <h3 id="card-2-free-check-poison-flip-magic">Card 2 — free: check, poison, flip magic</h3>
-<div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">magic</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAGIC_FREED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">double_frees</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">magic</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAGIC_FREED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">double_frees</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">magic</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">MAGIC_LIVE</span><span class="p">)</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="n">bad_magic</span><span class="o">++</span><span class="p">;</span><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tail_canary</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">canary</span><span class="p">)</span><span class="w"> </span><span class="n">corrupt</span><span class="o">++</span><span class="p">;</span>
 <span class="n">memset</span><span class="p">(</span><span class="n">pay</span><span class="p">,</span><span class="w"> </span><span class="mh">0xDD</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">);</span><span class="w">                  </span><span class="cm">/* free poison */</span>
@@ -333,7 +337,7 @@
 </code></pre></div>
 
 <h3 id="card-3-derived-canary-accidental-forgery-improbable">Card 3 — derived canary (accidental forgery improbable)</h3>
-<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">canary_for</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">magic</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">static</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="nf">canary_for</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">magic</span><span class="p">)</span>
 <span class="p">{</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mh">0xCA11AB1E5EED1234ULL</span>
 <span class="w">         </span><span class="o">^</span><span class="w"> </span><span class="p">((</span><span class="kt">uint64_t</span><span class="p">)</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mh">0x9E3779B97F4A7C15ULL</span><span class="p">)</span><span class="w"> </span><span class="o">^</span><span class="w"> </span><span class="n">magic</span><span class="p">;</span>
@@ -357,24 +361,24 @@
 </tr>
 <tr>
 <td>Alloc poison</td>
-<td><code>0xCD</code> here; jemalloc <code>opt.junk</code>: <code>0xa5</code> alloc / <code>0x5a</code> free</td>
+<td><code translate="no">0xCD</code> here; jemalloc <code translate="no">opt.junk</code>: <code translate="no">0xa5</code> alloc / <code translate="no">0x5a</code> free</td>
 <td>debug heap fill patterns (build-dependent)</td>
 </tr>
 <tr>
 <td>Free poison</td>
-<td><code>0xDD</code> here, block quarantined by wrapper</td>
+<td><code translate="no">0xDD</code> here, block quarantined by wrapper</td>
 <td>delayed-free debug flag retains freed blocks</td>
 </tr>
 <tr>
 <td>Detection point</td>
 <td>validate on free + on demand</td>
-<td><code>HeapValidate</code> sweep; Page Heap faults at the first access to the guard page</td>
+<td><code translate="no">HeapValidate</code> sweep; Page Heap faults at the first access to the guard page</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>A canary/poison wrapper over <code>malloc</code>: alloc-poison <code>0xCD</code>, payload round-trip, clean free then <code>0xDD</code> poison plus double-free refusal, a one-byte overflow caught by the tail canary, and a foreign header rejected by magic. Quarantined blocks stay wrapper-owned so poison inspection is defined behaviour:</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<p>A canary/poison wrapper over <code translate="no">malloc</code>: alloc-poison <code translate="no">0xCD</code>, payload round-trip, clean free then <code translate="no">0xDD</code> poison plus double-free refusal, a one-byte overflow caught by the tail canary, and a foreign header rejected by magic. Quarantined blocks stay wrapper-owned so poison inspection is defined behaviour:</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 11.3: canary + poison debug wrapper miniature.</span>
 <span class="cm">   Layout per block (malloc-owned until destroy):</span>
 <span class="cm">     [header sizeof(Hdr)][payload align16(n)][canary 8B][pad to 16]</span>
@@ -542,7 +546,7 @@
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part11.3 part11.3 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part11.3 part11.3 miniature v1
 [x] version-string
 alloc-poison-cd=1 canary-ok=1
 [x] alloc-poison-and-canary-intact
@@ -560,25 +564,25 @@ totals allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1
 </code></pre></div>
 
 <ul>
-<li><code>alloc-poison-cd=1</code>: fresh payload is <code>0xCD</code> end to end before user writes.</li>
-<li><code>freed-poison-dd=1</code> and <code>doublefree-rc=2</code>: the two free-time signatures, in one free and one refused free.</li>
-<li><code>overflow-validate-rc=1 corrupt=1</code>: <code>q[16]</code> onto the canary is named at validation and counted at free.</li>
-<li><code>badmagic-rc=3 bad=1</code>: unknown headers are refused before any payload touch.</li>
+<li><code translate="no">alloc-poison-cd=1</code>: fresh payload is <code translate="no">0xCD</code> end to end before user writes.</li>
+<li><code translate="no">freed-poison-dd=1</code> and <code translate="no">doublefree-rc=2</code>: the two free-time signatures, in one free and one refused free.</li>
+<li><code translate="no">overflow-validate-rc=1 corrupt=1</code>: <code translate="no">q[16]</code> onto the canary is named at validation and counted at free.</li>
+<li><code translate="no">badmagic-rc=3 bad=1</code>: unknown headers are refused before any payload touch.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p><code>dbg_alloc(16)</code>: header magic LIVE, canary derived, payload <code>0xCD</code>×16, tail canary written past the aligned payload. Caller overwrites with <code>0123456789ABCDEF</code>; free checks magic (LIVE) and canary (match), poisons <code>0xDD</code>×16, flips magic to FREED (<code>frees=1</code>).</p>
-<p>Immediate second free: magic FREED → <code>double=1</code>, return 2, nothing touched. <code>dbg_alloc(16)</code> again; <code>q[16]=0xFF</code> corrupts canary byte 0; validate → 1; free → <code>corrupt=1</code>, still poisoned and flipped (<code>frees=2</code>). Stack fake header: magic 0 → <code>bad=1</code>, return 3. <code>dbg_destroy</code> returns both malloc blocks.</p>
-<p>Checks=7; totals <code>allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code>.</p>
+<p><code translate="no">dbg_alloc(16)</code>: header magic LIVE, canary derived, payload <code translate="no">0xCD</code>×16, tail canary written past the aligned payload. Caller overwrites with <code translate="no">0123456789ABCDEF</code>; free checks magic (LIVE) and canary (match), poisons <code translate="no">0xDD</code>×16, flips magic to FREED (<code translate="no">frees=1</code>).</p>
+<p>Immediate second free: magic FREED → <code translate="no">double=1</code>, return 2, nothing touched. <code translate="no">dbg_alloc(16)</code> again; <code translate="no">q[16]=0xFF</code> corrupts canary byte 0; validate → 1; free → <code translate="no">corrupt=1</code>, still poisoned and flipped (<code translate="no">frees=2</code>). Stack fake header: magic 0 → <code translate="no">bad=1</code>, return 3. <code translate="no">dbg_destroy</code> returns both malloc blocks.</p>
+<p>Checks=7; totals <code translate="no">allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1</code>.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Move the overflow two bytes further (<code>q[18]</code>) and then 32 bytes further: which offsets does the tail canary still catch, and which corrupt the <em>next</em> block's header instead? That crossover is the canary's coverage boundary — chart it.</li>
-<li>Change the canary to a constant <code>0xDEADBEEF</code> and simulate an attacker <code>memset(p - 8, ...)</code>-style scribble that writes the constant value over the tail: validation now passes a corrupted block. Derived canaries exist for this reason.</li>
-<li>Shrink the quarantine to zero (return blocks to <code>malloc</code> at free) and re-run the freed-poison check: the read becomes use-after-free. ASan catches it; your wrapper no longer can. Retention is the price of evidence.</li>
+<li>Move the overflow two bytes further (<code translate="no">q[18]</code>) and then 32 bytes further: which offsets does the tail canary still catch, and which corrupt the <em>next</em> block's header instead? That crossover is the canary's coverage boundary — chart it.</li>
+<li>Change the canary to a constant <code translate="no">0xDEADBEEF</code> and simulate an attacker <code translate="no">memset(p - 8, ...)</code>-style scribble that writes the constant value over the tail: validation now passes a corrupted block. Derived canaries exist for this reason.</li>
+<li>Shrink the quarantine to zero (return blocks to <code translate="no">malloc</code> at free) and re-run the freed-poison check: the read becomes use-after-free. ASan catches it; your wrapper no longer can. Retention is the price of evidence.</li>
 <li>Add a header canary (magic word repeated <em>before</em> the payload, checked first) and corrupt the byte <em>below</em> the payload: show underflow now also has a signature. Both ends, or it did not happen.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li>Constant canaries: guessable, forgeable, and — worse — frequently equal to the byte pattern an overflow <code>memset</code> writes anyway.</li>
+<li>Constant canaries: guessable, forgeable, and — worse — frequently equal to the byte pattern an overflow <code translate="no">memset</code> writes anyway.</li>
 <li>Checking the canary only at free: detection lag lets corrupted metadata run for arbitrarily long. Validate on free <em>and</em> sweep in debug builds (§11.6).</li>
 <li>Returning freed blocks to the OS allocator immediately, then "checking poison" — that read is the bug you were hunting.</li>
 <li>Aligning the payload but canarying the unaligned end (or vice versa): padding bytes become an unguarded moat.</li>
@@ -586,7 +590,7 @@ totals allocs=2 frees=2 live=0 corrupt=1 double=1 bad=1
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <p>Ship the mindset, not necessarily the overhead: every production allocator in Part 11 keeps a header magic and a state flip (cheap, always on), while full poison/quarantine stays in debug and CI builds (§11.6). ForgeServe's release builds keep magic+canary checks at free; its test builds run the full registry.</p>
-<p>The counters (<code>corrupt</code>, <code>double</code>, <code>bad</code>) are loggable health signals — a production process that ever increments <code>double</code> has a bug worth a page, not a log line.</p>
+<p>The counters (<code translate="no">corrupt</code>, <code translate="no">double</code>, <code translate="no">bad</code>) are loggable health signals — a production process that ever increments <code translate="no">double</code> has a bug worth a page, not a log line.</p>
 <h2 id="worked-problem">Worked problem</h2>
 <p><strong>Both end canaries are intact after a record is corrupted. What write could the check have missed?</strong></p>
 <p>A write to the wrong field inside the record never crosses either boundary. Check field invariants at mutation sites and compare a known input with its expected decoded fields. Canaries only test the bytes where they were placed.</p>
@@ -606,7 +610,7 @@ and proof the cheap layer really is always on in release.</p>
 <tbody>
 <tr>
 <td>Always-on layer</td>
-<td>Header magic + state flip present in release builds, with <code>corrupt</code>/<code>double</code>/<code>bad</code> counters exported</td>
+<td>Header magic + state flip present in release builds, with <code translate="no">corrupt</code>/<code translate="no">double</code>/<code translate="no">bad</code> counters exported</td>
 <td>A release artefact built without the cheap layer is a no-go</td>
 </tr>
 <tr>
@@ -626,7 +630,7 @@ and proof the cheap layer really is always on in release.</p>
 </tr>
 <tr>
 <td>Counter response</td>
-<td>Any production increment of <code>double</code> pages (the notes' rule); <code>corrupt</code>/<code>bad</code> reviewed per release</td>
+<td>Any production increment of <code translate="no">double</code> pages (the notes' rule); <code translate="no">corrupt</code>/<code translate="no">bad</code> reviewed per release</td>
 <td>A nonzero counter explained away in a log line is a no-go</td>
 </tr>
 <tr>
@@ -638,8 +642,8 @@ and proof the cheap layer really is always on in release.</p>
 </table></div>
 <p>Observability points:</p>
 <ul>
-<li>Emit <code>corrupt</code>, <code>double</code>, <code>bad</code>, quarantine occupancy and evictions per build flavour.</li>
-<li>Dashboard: any nonzero <code>double</code> in production; canary-failure offset class in debug builds.</li>
+<li>Emit <code translate="no">corrupt</code>, <code translate="no">double</code>, <code translate="no">bad</code>, quarantine occupancy and evictions per build flavour.</li>
+<li>Dashboard: any nonzero <code translate="no">double</code> in production; canary-failure offset class in debug builds.</li>
 <li>Record which layer (magic/canary/poison/ASan) caught each CI failure — layer attribution is the coverage metric.</li>
 </ul>
 <p>Failure drills:</p>
@@ -649,7 +653,7 @@ and proof the cheap layer really is always on in release.</p>
 </ol>
 <p>Rollback / containment: block layout (header, payload, tail slot) is versioned. Blocks from different layout versions are never freed through the wrong build — the allocator id/magic mismatch must fail counted, never be reinterpreted. Turning layers off in release is a flavour decision recorded per artefact (11.6), not a runtime toggle.</p>
 <h2 id="checkpoint">Checkpoint</h2>
-<p>Before moving on, you should be able to: (1) draw the block layout and point at both canary-sensitive offsets; (2) explain why alloc and free poison use <em>different</em> patterns; (3) give the return-code/counter signature for overflow, double-free, and foreign free; (4) state why quarantine retention makes poison inspection legitimate; (5) name the Windows counterparts (<code>HeapValidate</code>, Page Heap) and their detection points.</p>
+<p>Before moving on, you should be able to: (1) draw the block layout and point at both canary-sensitive offsets; (2) explain why alloc and free poison use <em>different</em> patterns; (3) give the return-code/counter signature for overflow, double-free, and foreign free; (4) state why quarantine retention makes poison inspection legitimate; (5) name the Windows counterparts (<code translate="no">HeapValidate</code>, Page Heap) and their detection points.</p>
 <p>If (3) is fuzzy, re-run lab 1's offset chart.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -661,8 +665,9 @@ and proof the cheap layer really is always on in release.</p>
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

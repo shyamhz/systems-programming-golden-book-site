@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>9.1 Debugging with gdb/lldb — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group has-active" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html" class="active" aria-current="page"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,16 +249,18 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-part-8">Bridge from Part 8</a><a href="#1-a-breakpoint-ready-binary-g-optimisation-and-pdbdwarf">1. A breakpoint-ready binary: -g, optimisation, and PDB/DWARF</a><a href="#2-stopping-stepping-and-the-stack">2. Stopping, stepping, and the stack</a><a href="#3-inspecting-values-print-watch-examine">3. Inspecting values: print, watch, examine</a><a href="#4-scripts-batch-mode-and-permissions">4. Scripts, batch mode, and permissions</a><a href="#5-the-windows-twin-visual-studio-debugger-windbg-debugbreak">5. The Windows twin: Visual Studio debugger, WinDbg, DebugBreak</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-reproducible-debugger-sessions">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 9 · Debugging &amp; profiling</p>
-<h1>9.1 Debugging with gdb/lldb</h1>
+<h1><span class="lesson-id">9.1</span> Debugging with gdb/lldb</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> A result should be 12 but is 0. Where should you pause first?</p>
-<p><em>Hint:</em> Find the last place you know the input is right.</p>
+<p class="prediction"><strong>Predict.</strong> A result should be 12 but is 0. Where should you pause first?</p>
+<p class="hint"><em>Hint:</em> Find the last place you know the input is right.</p>
 <p><strong>Reason it out.</strong> Pause before the calculation, inspect the operands and step over it. A wrong operand sends you upstream; correct operands narrow the search to the calculation.</p>
 <p><strong>Try a change.</strong> If the result is 12 immediately afterwards, watch where it changes before printing.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
@@ -268,16 +272,16 @@ You step one source line, or one instruction, and ask again.
 You change a value, call a function, or resume it.
 Nothing in that conversation requires a guess about the source.
 The compiler must have left a map — debug information — in the binary.
-Without <code>-g</code>, the map is mostly missing and the conversation is blind.
-This lesson builds that map, stops inside <code>accumulate()</code>,
-reads <code>n</code>, <code>total</code>, and <code>i</code> at each step,
+Without <code translate="no">-g</code>, the map is mostly missing and the conversation is blind.
+This lesson builds that map, stops inside <code translate="no">accumulate()</code>,
+reads <code translate="no">n</code>, <code translate="no">total</code>, and <code translate="no">i</code> at each step,
 and states the exact gdb commands — with their lldb equivalents —
 that a production C programmer uses every week.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Lesson 0.5: call stack and frames — <code>bt</code> is meaningful only if frames are.</li>
+<li>Lesson 0.5: call stack and frames — <code translate="no">bt</code> is meaningful only if frames are.</li>
 <li>Lesson 0.8: separate compilation — debug info is per object file, then linked.</li>
-<li>Lesson 2.5: signals — a debugger intercepts <code>SIGSEGV</code> before your handler, unless told not to.</li>
+<li>Lesson 2.5: signals — a debugger intercepts <code translate="no">SIGSEGV</code> before your handler, unless told not to.</li>
 <li>Lesson 3.6: debugging memory — watchpoints here are that lesson's theory made operational.</li>
 </ul>
 <h2 id="new-words">New words</h2>
@@ -292,41 +296,41 @@ that a production C programmer uses every week.</p>
 </ul>
 <h2 id="bridge-from-part-8">Bridge from Part 8</h2>
 <p>Part 8 taught you to build libraries, link them, and choose an ABI.
-A wrong ABI, a stale object, or a missing <code>-g</code> flag is invisible
+A wrong ABI, a stale object, or a missing <code translate="no">-g</code> flag is invisible
 until the program misbehaves — and then the debugger is the tool
 that shows you which object, which line, and which value lied.
 Debugging is not a separate talent from building; it is the
-second half of the same discipline: <code>gcc -g</code> at build time
-is the down-payment that makes every <code>break</code> in §1–§3 pay out.</p>
-<h2 id="1-a-breakpoint-ready-binary-g-optimisation-and-pdbdwarf">1. A breakpoint-ready binary: <code>-g</code>, optimisation, and PDB/DWARF</h2>
+second half of the same discipline: <code translate="no">gcc -g</code> at build time
+is the down-payment that makes every <code translate="no">break</code> in §1–§3 pay out.</p>
+<h2 id="1-a-breakpoint-ready-binary-g-optimisation-and-pdbdwarf">1. A breakpoint-ready binary: <code translate="no">-g</code>, optimisation, and PDB/DWARF</h2>
 <p>Fact-checked against the gdb manual and the LLDB
 GDB-to-LLDB command map (lldb.llvm.org):</p>
 <ul>
-<li>Compile with debug info: <code>gcc -std=c99 -g -O0 file.c</code>
-  (clang: <code>clang -std=c99 -g -O0 file.c</code>).</li>
-<li><code>-O0</code> keeps every variable in memory with a name you can print.</li>
-<li><code>-O2</code> may inline <code>accumulate()</code> and keep <code>total</code> in a register:
-  in this experiment the breakpoint on <code>accumulate</code> is not even
-  defined at <code>-O1</code>/<code>-O2</code>, and where a symbol survives <code>print total</code>
-  may answer <code>&lt;optimized out&gt;</code>. That is correct behaviour, not a bug.</li>
-<li><code>-O1 -g -fno-omit-frame-pointer</code> keeps stacks walkable in
-  general, but this experiment's single static <code>accumulate</code> is
-  inlined away even at <code>-O1</code> — the documented session needs <code>-O0</code>.</li>
-<li>Strip is the enemy: <code>strip</code> deletes the symbol table and
-  the DWARF sections <code>print</code> depends on. Keep a stripped copy
+<li>Compile with debug info: <code translate="no">gcc -std=c99 -g -O0 file.c</code>
+  (clang: <code translate="no">clang -std=c99 -g -O0 file.c</code>).</li>
+<li><code translate="no">-O0</code> keeps every variable in memory with a name you can print.</li>
+<li><code translate="no">-O2</code> may inline <code translate="no">accumulate()</code> and keep <code translate="no">total</code> in a register:
+  in this experiment the breakpoint on <code translate="no">accumulate</code> is not even
+  defined at <code translate="no">-O1</code>/<code translate="no">-O2</code>, and where a symbol survives <code translate="no">print total</code>
+  may answer <code translate="no">&lt;optimized out&gt;</code>. That is correct behaviour, not a bug.</li>
+<li><code translate="no">-O1 -g -fno-omit-frame-pointer</code> keeps stacks walkable in
+  general, but this experiment's single static <code translate="no">accumulate</code> is
+  inlined away even at <code translate="no">-O1</code> — the documented session needs <code translate="no">-O0</code>.</li>
+<li>Strip is the enemy: <code translate="no">strip</code> deletes the symbol table and
+  the DWARF sections <code translate="no">print</code> depends on. Keep a stripped copy
   only for the shipped artefact; debug the unstripped twin.</li>
-<li>macOS: the binary may carry a <code>__DWARF</code> segment, or the
-  symbols may live in a <code>.dSYM</code> bundle (<code>dsymutil</code>).
-  <code>lldb</code> searches for it automatically; on modern macOS
-  use <code>lldb</code> (it ships LLDB, not a disguised GNU gdb).</li>
-<li>Linux/BSD: DWARF v4/v5 in <code>.debug_*</code> sections unless split
-  into <code>.debug</code> files (<code>-gsplit-dwarf</code>, not covered here).</li>
+<li>macOS: the binary may carry a <code translate="no">__DWARF</code> segment, or the
+  symbols may live in a <code translate="no">.dSYM</code> bundle (<code translate="no">dsymutil</code>).
+  <code translate="no">lldb</code> searches for it automatically; on modern macOS
+  use <code translate="no">lldb</code> (it ships LLDB, not a disguised GNU gdb).</li>
+<li>Linux/BSD: DWARF v4/v5 in <code translate="no">.debug_*</code> sections unless split
+  into <code translate="no">.debug</code> files (<code translate="no">-gsplit-dwarf</code>, not covered here).</li>
 </ul>
 <p>The experiment below is the program the documented session stops in.
 Its printed values are the ground truth the session must reproduce:
-<code>sum1to10=55</code>, <code>fact6=720</code>, <code>checksum=82</code>.</p>
+<code translate="no">sum1to10=55</code>, <code translate="no">fact6=720</code>, <code translate="no">checksum=82</code>.</p>
 <p>A first session in gdb, batch mode (the form that goes in a script):</p>
-<div class="highlight output"><pre><span></span><code>$ gcc -std=c99 -g -O0 exp9_1.c -o exp9_1
+<div class="highlight output"><pre><span></span><code translate="no">$ gcc -std=c99 -g -O0 exp9_1.c -o exp9_1
 $ gdb -batch -ex &#x27;break accumulate&#x27; -ex run \
       -ex &#x27;print n&#x27; -ex next -ex &#x27;print total&#x27; \
       -ex continue ./exp9_1
@@ -338,10 +342,10 @@ sum1to10=55
 </code></pre></div>
 
 <p>Note what actually happened at the breakpoint:
-<code>n=10</code> is the argument, <code>total=0</code> at entry, and after one <code>next</code>
-the loop head is reached with <code>i</code> not yet set to 1 (its slot
-still reads 0) and <code>total=0</code> — the first addition has not
-happened yet; only a second <code>next</code> shows <code>i=1, total=0</code>.
+<code translate="no">n=10</code> is the argument, <code translate="no">total=0</code> at entry, and after one <code translate="no">next</code>
+the loop head is reached with <code translate="no">i</code> not yet set to 1 (its slot
+still reads 0) and <code translate="no">total=0</code> — the first addition has not
+happened yet; only a second <code translate="no">next</code> shows <code translate="no">i=1, total=0</code>.
 Step-then-print order is the whole craft.</p>
 <h2 id="2-stopping-stepping-and-the-stack">2. Stopping, stepping, and the stack</h2>
 <p>Commands, gdb name first, LLDB equivalent in brackets:</p>
@@ -356,68 +360,68 @@ Step-then-print order is the whole craft.</p>
 <tbody>
 <tr>
 <td>Set breakpoint at function</td>
-<td><code>break accumulate</code></td>
-<td><code>breakpoint set --name accumulate</code> (<code>b accumulate</code>)</td>
+<td><code translate="no">break accumulate</code></td>
+<td><code translate="no">breakpoint set --name accumulate</code> (<code translate="no">b accumulate</code>)</td>
 </tr>
 <tr>
 <td>Set at file:line</td>
-<td><code>break exp9_1.c:20</code></td>
-<td><code>breakpoint set --file exp9_1.c --line 20</code></td>
+<td><code translate="no">break exp9_1.c:20</code></td>
+<td><code translate="no">breakpoint set --file exp9_1.c --line 20</code></td>
 </tr>
 <tr>
 <td>List breakpoints</td>
-<td><code>info breakpoints</code></td>
-<td><code>breakpoint list</code> (<code>br l</code>)</td>
+<td><code translate="no">info breakpoints</code></td>
+<td><code translate="no">breakpoint list</code> (<code translate="no">br l</code>)</td>
 </tr>
 <tr>
 <td>Delete / disable</td>
-<td><code>delete 1</code> / <code>disable 1</code></td>
-<td><code>breakpoint delete 1</code> / <code>breakpoint disable 1</code></td>
+<td><code translate="no">delete 1</code> / <code translate="no">disable 1</code></td>
+<td><code translate="no">breakpoint delete 1</code> / <code translate="no">breakpoint disable 1</code></td>
 </tr>
 <tr>
 <td>Run</td>
-<td><code>run</code> (<code>r</code>)</td>
-<td><code>process launch</code> (<code>run</code>, <code>r</code>)</td>
+<td><code translate="no">run</code> (<code translate="no">r</code>)</td>
+<td><code translate="no">process launch</code> (<code translate="no">run</code>, <code translate="no">r</code>)</td>
 </tr>
 <tr>
 <td>Step into</td>
-<td><code>step</code> (<code>s</code>)</td>
-<td><code>thread step-in</code> (<code>step</code>, <code>s</code>)</td>
+<td><code translate="no">step</code> (<code translate="no">s</code>)</td>
+<td><code translate="no">thread step-in</code> (<code translate="no">step</code>, <code translate="no">s</code>)</td>
 </tr>
 <tr>
 <td>Step over</td>
-<td><code>next</code> (<code>n</code>)</td>
-<td><code>thread step-over</code> (<code>next</code>, <code>n</code>)</td>
+<td><code translate="no">next</code> (<code translate="no">n</code>)</td>
+<td><code translate="no">thread step-over</code> (<code translate="no">next</code>, <code translate="no">n</code>)</td>
 </tr>
 <tr>
 <td>Step out</td>
-<td><code>finish</code></td>
-<td><code>thread step-out</code> (<code>finish</code>)</td>
+<td><code translate="no">finish</code></td>
+<td><code translate="no">thread step-out</code> (<code translate="no">finish</code>)</td>
 </tr>
 <tr>
 <td>Continue</td>
-<td><code>continue</code> (<code>c</code>)</td>
-<td><code>continue</code> (<code>c</code>)</td>
+<td><code translate="no">continue</code> (<code translate="no">c</code>)</td>
+<td><code translate="no">continue</code> (<code translate="no">c</code>)</td>
 </tr>
 <tr>
 <td>Backtrace</td>
-<td><code>bt</code></td>
-<td><code>thread backtrace</code> (<code>bt</code>)</td>
+<td><code translate="no">bt</code></td>
+<td><code translate="no">thread backtrace</code> (<code translate="no">bt</code>)</td>
 </tr>
 <tr>
 <td>Up / down a frame</td>
-<td><code>up</code> / <code>down</code></td>
-<td><code>frame select --relative=1</code> / <code>=-1</code></td>
+<td><code translate="no">up</code> / <code translate="no">down</code></td>
+<td><code translate="no">frame select --relative=1</code> / <code translate="no">=-1</code></td>
 </tr>
 <tr>
 <td>Frame locals</td>
-<td><code>info locals</code></td>
-<td><code>frame variable</code> (<code>fr v</code>)</td>
+<td><code translate="no">info locals</code></td>
+<td><code translate="no">frame variable</code> (<code translate="no">fr v</code>)</td>
 </tr>
 <tr>
 <td>Threads</td>
-<td><code>info threads</code></td>
-<td><code>thread list</code></td>
+<td><code translate="no">info threads</code></td>
+<td><code translate="no">thread list</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -426,73 +430,73 @@ Step-then-print order is the whole craft.</p>
 <li><strong>Stop early, print small.</strong> Break at the function entry,
   print its arguments, step one line, print again.
   The delta between two prints is the bug's habitat.</li>
-<li><strong><code>bt</code> before <code>print</code>.</strong> The top frame may be a library;
+<li><strong><code translate="no">bt</code> before <code translate="no">print</code>.</strong> The top frame may be a library;
   the interesting frame is often two or three down.
-  <code>up</code> to it, then its locals are the context.</li>
-<li><strong>Conditional breakpoints beat log spam.</strong> <code>break f if i==10</code>
-  (gdb) or <code>breakpoint set -n f -c '(i==10)'</code> (LLDB) stops
+  <code translate="no">up</code> to it, then its locals are the context.</li>
+<li><strong>Conditional breakpoints beat log spam.</strong> <code translate="no">break f if i==10</code>
+  (gdb) or <code translate="no">breakpoint set -n f -c '(i==10)'</code> (LLDB) stops
   only on the iteration you care about — 200 hits, one stop.</li>
 </ul>
 <h2 id="3-inspecting-values-print-watch-examine">3. Inspecting values: print, watch, examine</h2>
 <ul>
-<li><code>print n</code>, <code>print total</code>, <code>print s</code>, <code>print s.x</code> — any C
+<li><code translate="no">print n</code>, <code translate="no">print total</code>, <code translate="no">print s</code>, <code translate="no">print s.x</code> — any C
   expression in the stopped frame, including a function call:
-  <code>print accumulate(3)</code> evaluates to <code>6</code> when no breakpoint
-  on <code>accumulate</code> is armed — stop at <code>main</code>, or disable
-  breakpoints first; with the <code>accumulate</code> breakpoint armed
+  <code translate="no">print accumulate(3)</code> evaluates to <code translate="no">6</code> when no breakpoint
+  on <code translate="no">accumulate</code> is armed — stop at <code translate="no">main</code>, or disable
+  breakpoints first; with the <code translate="no">accumulate</code> breakpoint armed
   the nested call stops inside it and gdb abandons the
-  evaluation (LLDB: <code>expr -i 0 -- accumulate(3)</code>). <code>main</code> is
-  the calling ancestor; the inferior call runs <code>accumulate</code>.</li>
-<li>Formats: <code>print/x total</code> (gdb hex), <code>print/t</code> (binary);
-  LLDB: <code>frame variable -f x total</code>.</li>
-<li>Arrays: gdb <code>print arr</code> shows all elements for a declared
-  array; <code>print *arr@4</code> forces four. LLDB: <code>parray 4 arr</code>.</li>
-<li>Memory: gdb <code>x/4xw &amp;arr[0]</code> (examine, 4 words, hex);
-  LLDB <code>memory read -s4 -fx -c4 &amp;arr[0]</code>. Use the
-  debugger's memory view, not a <code>printf</code> you added later.</li>
-<li><strong>Watchpoints</strong>: <code>watch total</code> stops when <code>total</code> changes.
-  LLDB: <code>watchpoint set variable total</code> (<code>wa s v total</code>).
+  evaluation (LLDB: <code translate="no">expr -i 0 -- accumulate(3)</code>). <code translate="no">main</code> is
+  the calling ancestor; the inferior call runs <code translate="no">accumulate</code>.</li>
+<li>Formats: <code translate="no">print/x total</code> (gdb hex), <code translate="no">print/t</code> (binary);
+  LLDB: <code translate="no">frame variable -f x total</code>.</li>
+<li>Arrays: gdb <code translate="no">print arr</code> shows all elements for a declared
+  array; <code translate="no">print *arr@4</code> forces four. LLDB: <code translate="no">parray 4 arr</code>.</li>
+<li>Memory: gdb <code translate="no">x/4xw &amp;arr[0]</code> (examine, 4 words, hex);
+  LLDB <code translate="no">memory read -s4 -fx -c4 &amp;arr[0]</code>. Use the
+  debugger's memory view, not a <code translate="no">printf</code> you added later.</li>
+<li><strong>Watchpoints</strong>: <code translate="no">watch total</code> stops when <code translate="no">total</code> changes.
+  LLDB: <code translate="no">watchpoint set variable total</code> (<code translate="no">wa s v total</code>).
   Cheap for one variable; ruinous on a hot loop (each hit
   stops the world) — prefer a conditional breakpoint there.</li>
-<li><strong>Set / assign</strong>: <code>set variable total = 41</code> (gdb) or
-  <code>expr total = 41</code> (LLDB) edits the stopped process.
+<li><strong>Set / assign</strong>: <code translate="no">set variable total = 41</code> (gdb) or
+  <code translate="no">expr total = 41</code> (LLDB) edits the stopped process.
   Powerful for hypothesis tests ("is it the value or the path?"),
   worthless as a fix — the source still has the bug.</li>
-<li><strong>Attach</strong>: <code>gdb -p PID</code> / <code>lldb -p PID</code> (or <code>process attach</code>)
+<li><strong>Attach</strong>: <code translate="no">gdb -p PID</code> / <code translate="no">lldb -p PID</code> (or <code translate="no">process attach</code>)
   stops a running process. On Linux this needs ptrace
   permission (same uid, or root; see §4).</li>
 <li><strong>Core files</strong>: reproduce under a shell with cores enabled,
-  then <code>gdb ./exp9_1 core</code> / <code>lldb -f ./exp9_1 -c core</code>,
-  <code>bt</code>, <code>frame variable</code>. The core is the stopped conversation,
-  saved. <code>gcore</code> inside gdb (LLDB: <code>process save-core</code>) makes one on demand.</li>
+  then <code translate="no">gdb ./exp9_1 core</code> / <code translate="no">lldb -f ./exp9_1 -c core</code>,
+  <code translate="no">bt</code>, <code translate="no">frame variable</code>. The core is the stopped conversation,
+  saved. <code translate="no">gcore</code> inside gdb (LLDB: <code translate="no">process save-core</code>) makes one on demand.</li>
 </ul>
 <h2 id="4-scripts-batch-mode-and-permissions">4. Scripts, batch mode, and permissions</h2>
 <ul>
 <li>Batch beats interactive for regression only when wrapped:
-  <code>gdb -batch -ex ...</code> exits 0 after processing commands even
+  <code translate="no">gdb -batch -ex ...</code> exits 0 after processing commands even
   if a printed assertion is false (nonzero only on a command
-  error, unless <code>--return-child-result</code> is used). Wrap it:
-  run, <code>print</code>, compare in the shell, fail CI on a mismatch.</li>
-<li>A <code>.gdbinit</code> / LLDB <code>~/.lldbinit</code> can set handy defaults:
-  <code>set confirm off</code>, <code>set debuginfod enabled off</code> where apt.
+  error, unless <code translate="no">--return-child-result</code> is used). Wrap it:
+  run, <code translate="no">print</code>, compare in the shell, fail CI on a mismatch.</li>
+<li>A <code translate="no">.gdbinit</code> / LLDB <code translate="no">~/.lldbinit</code> can set handy defaults:
+  <code translate="no">set confirm off</code>, <code translate="no">set debuginfod enabled off</code> where apt.
   Keep project-critical settings in the build, not the init file.</li>
-<li><strong>Linux ptrace scope</strong>: <code>/proc/sys/kernel/yama/ptrace_scope</code>
-  may be <code>1</code> (only descendants may be traced) — attaching to
-  a daemon you did not start fails with <code>EPERM</code> until scope
-  is lowered by root, or you use <code>sudo</code>/CAP_SYS_PTRACE.</li>
+<li><strong>Linux ptrace scope</strong>: <code translate="no">/proc/sys/kernel/yama/ptrace_scope</code>
+  may be <code translate="no">1</code> (only descendants may be traced) — attaching to
+  a daemon you did not start fails with <code translate="no">EPERM</code> until scope
+  is lowered by root, or you use <code translate="no">sudo</code>/CAP_SYS_PTRACE.</li>
 <li><strong>macOS</strong>: hardened binaries and SIP restrict tracing;
-  <code>lldb</code> may need debugging permission/entitlement for
+  <code translate="no">lldb</code> may need debugging permission/entitlement for
   hardened binaries, and SIP restricts tracing system
   processes; the error is loud, not silent.</li>
-<li><strong>FreeBSD/OpenBSD</strong>: <code>gdb</code> (FreeBSD port <code>devel/gdb</code>)
-  attaches via <code>ptrace</code> similarly; LLDB is the modern default
+<li><strong>FreeBSD/OpenBSD</strong>: <code translate="no">gdb</code> (FreeBSD port <code translate="no">devel/gdb</code>)
+  attaches via <code translate="no">ptrace</code> similarly; LLDB is the modern default
   on FreeBSD. Command spellings above carry over unchanged.</li>
-<li>Remote debugging (<code>target remote host:port</code> in gdb,
-  <code>gdb-remote host:port</code> in LLDB) speaks the GDB Remote
-  Serial Protocol to a stub (<code>gdbserver</code>, JTAG probes).
+<li>Remote debugging (<code translate="no">target remote host:port</code> in gdb,
+  <code translate="no">gdb-remote host:port</code> in LLDB) speaks the GDB Remote
+  Serial Protocol to a stub (<code translate="no">gdbserver</code>, JTAG probes).
   Same commands, different transport — §2's table still holds.</li>
 </ul>
-<h2 id="5-the-windows-twin-visual-studio-debugger-windbg-debugbreak">5. The Windows twin: Visual Studio debugger, WinDbg, <code>DebugBreak</code></h2>
+<h2 id="5-the-windows-twin-visual-studio-debugger-windbg-debugbreak">5. The Windows twin: Visual Studio debugger, WinDbg, <code translate="no">DebugBreak</code></h2>
 <p>Windows has no gdb/lldb workflow in the POSIX sense.
 The nearest neighbours, all first-class:</p>
 <div class="table-wrapper"><table>
@@ -504,41 +508,41 @@ The nearest neighbours, all first-class:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>break</code>/<code>next</code>/<code>print</code></td>
+<td><code translate="no">break</code>/<code translate="no">next</code>/<code translate="no">print</code></td>
 <td><strong>Visual Studio debugger</strong> — breakpoints, DataTip/Watch, Call Stack window, same gestures</td>
 </tr>
 <tr>
-<td>batch <code>gdb -batch</code></td>
-<td><code>cdb.exe</code>/<code>WinDbg</code> command line (<code>-c</code> commands, <code>-o</code> break on entry)</td>
+<td>batch <code translate="no">gdb -batch</code></td>
+<td><code translate="no">cdb.exe</code>/<code translate="no">WinDbg</code> command line (<code translate="no">-c</code> commands, <code translate="no">-o</code> break on entry)</td>
 </tr>
 <tr>
-<td>DWARF <code>.debug_*</code></td>
-<td><strong>PDB</strong> files next to the <code>.exe</code>/<code>.dll</code> (or on a symbol server)</td>
+<td>DWARF <code translate="no">.debug_*</code></td>
+<td><strong>PDB</strong> files next to the <code translate="no">.exe</code>/<code translate="no">.dll</code> (or on a symbol server)</td>
 </tr>
 <tr>
-<td><code>SIGTRAP</code> stop</td>
-<td>breakpoint exception <code>STATUS_BREAKPOINT</code> (<code>0x80000003</code>)</td>
+<td><code translate="no">SIGTRAP</code> stop</td>
+<td>breakpoint exception <code translate="no">STATUS_BREAKPOINT</code> (<code translate="no">0x80000003</code>)</td>
 </tr>
 <tr>
-<td><code>raise(SIGTRAP)</code> analogue</td>
-<td><code>DebugBreak()</code> / <code>__debugbreak()</code> (MSVC)</td>
+<td><code translate="no">raise(SIGTRAP)</code> analogue</td>
+<td><code translate="no">DebugBreak()</code> / <code translate="no">__debugbreak()</code> (MSVC)</td>
 </tr>
 <tr>
 <td>core file</td>
-<td><strong>full dump</strong> via Task Manager, <code>procdump</code>, or WER; opened in WinDbg/VS</td>
+<td><strong>full dump</strong> via Task Manager, <code translate="no">procdump</code>, or WER; opened in WinDbg/VS</td>
 </tr>
 </tbody>
 </table></div>
-<p>Fact-checked against Microsoft Learn, <code>DebugBreak</code> (debugapi.h):</p>
-<div class="highlight"><pre><span></span><code><span class="n">VOID</span><span class="w"> </span><span class="nf">DebugBreak</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">   </span><span class="cm">/* Kernel32.lib; VS: __debugbreak() intrinsic */</span>
+<p>Fact-checked against Microsoft Learn, <code translate="no">DebugBreak</code> (debugapi.h):</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="n">VOID</span><span class="w"> </span><span class="nf">DebugBreak</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">   </span><span class="cm">/* Kernel32.lib; VS: __debugbreak() intrinsic */</span>
 </code></pre></div>
 
 <ul>
-<li><code>DebugBreak()</code> raises a breakpoint exception in the current process.</li>
+<li><code translate="no">DebugBreak()</code> raises a breakpoint exception in the current process.</li>
 <li>If a debugger is attached it stops there; if not, the default
   unhandled-exception path usually terminates the process —
   the exact opposite of "harmless when nobody listens".</li>
-<li><code>DebugBreakProcess(hProcess)</code> does the same to <em>another</em> process.</li>
+<li><code translate="no">DebugBreakProcess(hProcess)</code> does the same to <em>another</em> process.</li>
 <li>In VS, the twin of a conditional breakpoint is a breakpoint
   Condition, and watchpoints are Data Breakpoints (x86/x64,
   limited count, famously slow — the same warning as §3).</li>
@@ -547,20 +551,20 @@ The nearest neighbours, all first-class:</p>
 </ul>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-stop-at-entry-and-read-the-arguments">Card 1 — stop at entry and read the arguments</h3>
-<div class="highlight output"><pre><span></span><code>gdb:  break accumulate        lldb: breakpoint set --name accumulate
+<div class="highlight output"><pre><span></span><code translate="no">gdb:  break accumulate        lldb: breakpoint set --name accumulate
       run                           process launch
       print n                       frame variable n
       bt                            thread backtrace
 </code></pre></div>
 
 <h3 id="card-2-step-watch-one-variable-change">Card 2 — step, watch one variable change</h3>
-<div class="highlight output"><pre><span></span><code>gdb:  watch total             lldb: watchpoint set variable total
+<div class="highlight output"><pre><span></span><code translate="no">gdb:  watch total             lldb: watchpoint set variable total
       continue                      continue
       # stops on each write; print total each time
 </code></pre></div>
 
 <h3 id="card-3-batch-regression-session">Card 3 — batch regression session</h3>
-<div class="highlight output"><pre><span></span><code>gcc -std=c99 -g -O0 exp9_1.c -o exp9_1
+<div class="highlight output"><pre><span></span><code translate="no">gcc -std=c99 -g -O0 exp9_1.c -o exp9_1
 gdb -batch -ex &#x27;break accumulate&#x27; -ex run \
     -ex &#x27;print n&#x27; -ex next -ex &#x27;print total&#x27; \
     -ex continue ./exp9_1
@@ -584,13 +588,13 @@ gdb -batch -ex &#x27;break accumulate&#x27; -ex run \
 </tr>
 <tr>
 <td>Debug info</td>
-<td>DWARF (<code>.debug_*</code>, <code>.dSYM</code> on macOS)</td>
+<td>DWARF (<code translate="no">.debug_*</code>, <code translate="no">.dSYM</code> on macOS)</td>
 <td>PDB</td>
 </tr>
 <tr>
 <td>In-code breakpoint</td>
-<td><code>raise(SIGTRAP)</code> (non-portable)</td>
-<td><code>DebugBreak()</code> / <code>__debugbreak()</code></td>
+<td><code translate="no">raise(SIGTRAP)</code> (non-portable)</td>
+<td><code translate="no">DebugBreak()</code> / <code translate="no">__debugbreak()</code></td>
 </tr>
 <tr>
 <td>Attach rights</td>
@@ -600,27 +604,27 @@ gdb -batch -ex &#x27;break accumulate&#x27; -ex run \
 <tr>
 <td>Crash artefact</td>
 <td>core dump</td>
-<td>full dump (<code>.dmp</code>)</td>
+<td>full dump (<code translate="no">.dmp</code>)</td>
 </tr>
 <tr>
 <td>Batch mode</td>
-<td><code>gdb -batch -ex</code></td>
-<td><code>cdb -c</code>, VS automation objects</td>
+<td><code translate="no">gdb -batch -ex</code></td>
+<td><code translate="no">cdb -c</code>, VS automation objects</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>A program shaped for the debugger: <code>accumulate(10)</code> is the
-breakpoint target, <code>struct sample</code> and the <code>arr</code> array are the
-<code>print</code> targets, and every printed value is a derived constant
+<p>A program shaped for the debugger: <code translate="no">accumulate(10)</code> is the
+breakpoint target, <code translate="no">struct sample</code> and the <code translate="no">arr</code> array are the
+<code translate="no">print</code> targets, and every printed value is a derived constant
 the session in §1 must reproduce. For its printed output it compiles cleanly with
-<code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g</code>,
+<code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g</code>,
 also clean under clang, ASan/UBSan, identical output on rerun
 — but the documented gdb session was verified only against
-the §1 <code>-O0 -g</code> build (at <code>-O1</code> this static <code>accumulate</code> is
-inlined away and <code>break accumulate</code> is not defined):
-breakpoint at <code>accumulate</code>, <code>n=10</code>, after one <code>next</code>, <code>total=0</code>.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+the §1 <code translate="no">-O0 -g</code> build (at <code translate="no">-O1</code> this static <code translate="no">accumulate</code> is
+inlined away and <code translate="no">break accumulate</code> is not defined):
+breakpoint at <code translate="no">accumulate</code>, <code translate="no">n=10</code>, after one <code translate="no">next</code>, <code translate="no">total=0</code>.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 9.1: debugger-inspection miniature.</span>
 <span class="cm">   Designed to be built with -g and stopped at accumulate();</span>
 <span class="cm">   the printed values are exactly what a breakpoint session shows. */</span>
@@ -706,7 +710,7 @@ breakpoint at <code>accumulate</code>, <code>n=10</code>, after one <code>next</
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part9.1 part9.1 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part9.1 part9.1 miniature v1
 [x] version-string
 sum1to10=55
 [x] accumulate-sum
@@ -720,60 +724,60 @@ checksum=82
 </code></pre></div>
 
 <ul>
-<li><code>sum1to10=55</code>: the loop in §1's breakpoint target, run to completion.</li>
-<li><code>fact6=720</code>: a second, independent accumulation the debugger can <code>print</code> mid-call.</li>
-<li><code>sample=17,25,42</code>: struct fields — <code>print s</code> in gdb, <code>frame variable s</code> in LLDB.</li>
-<li><code>checksum=82</code>: <code>17+18+21+26</code>, the array printed with <code>print arr</code> or <code>parray 4 arr</code>.</li>
+<li><code translate="no">sum1to10=55</code>: the loop in §1's breakpoint target, run to completion.</li>
+<li><code translate="no">fact6=720</code>: a second, independent accumulation the debugger can <code translate="no">print</code> mid-call.</li>
+<li><code translate="no">sample=17,25,42</code>: struct fields — <code translate="no">print s</code> in gdb, <code translate="no">frame variable s</code> in LLDB.</li>
+<li><code translate="no">checksum=82</code>: <code translate="no">17+18+21+26</code>, the array printed with <code translate="no">print arr</code> or <code translate="no">parray 4 arr</code>.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p>Entry: <code>total=0, i</code> uninitialised.
-Iteration 1: <code>i=1</code>, <code>total=1</code>. Iteration 2: <code>total=3</code>.
-Iteration 3: <code>total=6</code>. Iteration 10: <code>total=55</code>, loop test fails, <code>i=11</code>, return.
-<code>factorial(6)</code>: <code>r</code> = 1·2·3·4·5·6 = 720.
-<code>arr[i]=i²+17</code> → 17, 18, 21, 26 → checksum 82.
-<code>checks=5 failed=0</code> counts: version, sum, factorial, struct, checksum.</p>
+<p>Entry: <code translate="no">total=0, i</code> uninitialised.
+Iteration 1: <code translate="no">i=1</code>, <code translate="no">total=1</code>. Iteration 2: <code translate="no">total=3</code>.
+Iteration 3: <code translate="no">total=6</code>. Iteration 10: <code translate="no">total=55</code>, loop test fails, <code translate="no">i=11</code>, return.
+<code translate="no">factorial(6)</code>: <code translate="no">r</code> = 1·2·3·4·5·6 = 720.
+<code translate="no">arr[i]=i²+17</code> → 17, 18, 21, 26 → checksum 82.
+<code translate="no">checks=5 failed=0</code> counts: version, sum, factorial, struct, checksum.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Rebuild <code>-O2</code> without <code>-g</code>, set <code>break accumulate</code>:
+<li>Rebuild <code translate="no">-O2</code> without <code translate="no">-g</code>, set <code translate="no">break accumulate</code>:
    gdb reports no debug symbols or optimises the call away.
    That silence is the §1 warning, felt directly.</li>
-<li><code>print total</code> <em>before</em> the first <code>next</code> at the breakpoint,
-   and after: on this <code>-O0</code> build the slot reads <code>0</code> both times,
-   but at entry the slot is uninitialised (<code>int total = 0;</code> has
-   not run yet), so that first <code>0</code> is observed, not guaranteed.
+<li><code translate="no">print total</code> <em>before</em> the first <code translate="no">next</code> at the breakpoint,
+   and after: on this <code translate="no">-O0</code> build the slot reads <code translate="no">0</code> both times,
+   but at entry the slot is uninitialised (<code translate="no">int total = 0;</code> has
+   not run yet), so that first <code translate="no">0</code> is observed, not guaranteed.
    Explain the off-by-one.</li>
-<li>Step past the initialisation, then <code>watch total</code> and
-   <code>continue</code> from <code>accumulate(10)</code>: ten valued stops,
-   <code>total</code> = 1, 3, 6, …, 55. (Watched from the entry stop
-   you will also see the initial <code>total = 0</code> write.) Count them.</li>
-<li>Change <code>s.tag</code> in the debugger (<code>set variable s.tag = 99</code>)
+<li>Step past the initialisation, then <code translate="no">watch total</code> and
+   <code translate="no">continue</code> from <code translate="no">accumulate(10)</code>: ten valued stops,
+   <code translate="no">total</code> = 1, 3, 6, …, 55. (Watched from the entry stop
+   you will also see the initial <code translate="no">total = 0</code> write.) Count them.</li>
+<li>Change <code translate="no">s.tag</code> in the debugger (<code translate="no">set variable s.tag = 99</code>)
    and continue: the printed line changes, proving the
    printed program and the debugged program are one process.</li>
-<li>Kill the process in a loop, attach with <code>gdb -p PID</code>
-   mid-run, <code>bt</code>, detach — then repeat under Yama scope 1
-   for a non-child and read the <code>EPERM</code>, per §4.</li>
+<li>Kill the process in a loop, attach with <code translate="no">gdb -p PID</code>
+   mid-run, <code translate="no">bt</code>, detach — then repeat under Yama scope 1
+   for a non-child and read the <code translate="no">EPERM</code>, per §4.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li>Debugging a stripped or <code>-O2</code>-only binary and concluding
-  the debugger is broken — it is reporting <code>&lt;optimized out&gt;</code> truthfully.</li>
-<li><code>print</code>-ing in the wrong frame: after <code>continue</code> to exit,
-  <code>sum10</code> no longer exists (§1's session ends that way on purpose).</li>
+<li>Debugging a stripped or <code translate="no">-O2</code>-only binary and concluding
+  the debugger is broken — it is reporting <code translate="no">&lt;optimized out&gt;</code> truthfully.</li>
+<li><code translate="no">print</code>-ing in the wrong frame: after <code translate="no">continue</code> to exit,
+  <code translate="no">sum10</code> no longer exists (§1's session ends that way on purpose).</li>
 <li>Watchpoint on a hot-loop variable: every write stops the
   process; use a conditional breakpoint with a counter instead.</li>
 <li>Editing a value in the debugger and shipping the <em>idea</em>
   without fixing the source — the binary you patched dies with the session.</li>
-<li>Assuming macOS <code>gdb</code> is GNU gdb: it is LLDB; learn <code>lldb</code> spellings there.</li>
-<li>Forgetting <code>ptrace_scope</code>/SIP: an attach failure is a permission
+<li>Assuming macOS <code translate="no">gdb</code> is GNU gdb: it is LLDB; learn <code translate="no">lldb</code> spellings there.</li>
+<li>Forgetting <code translate="no">ptrace_scope</code>/SIP: an attach failure is a permission
   fact, not a crashed debugger. Read the error before retrying.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
-<p>Ship <code>-g</code> binaries internally; ship stripped twins externally
+<p>Ship <code translate="no">-g</code> binaries internally; ship stripped twins externally
 with the PDB/DWARF kept symbol-server-side for crash triage.
 ForgeServe (Part 6) crashes in the field are core/dump-first:
 symbolicate the dump before you ever attach live.
 BuildForge (Part 18) should run the §1 batch session in CI —
-a debugger script that asserts <code>n=10,total=0</code> catches
+a debugger script that asserts <code translate="no">n=10,total=0</code> catches
 "optimised away the function we meant to test" regressions.
 And §9.4's sanitizers will find most memory bugs before
 a breakpoint session is needed; reach for gdb when the
@@ -802,18 +806,18 @@ asserted values must reproduce a session in CI and in an incident.</p>
 </tr>
 <tr>
 <td>Batch regression</td>
-<td><code>gdb --batch</code> script asserting values (the lesson's <code>n</code>/<code>total</code> shape), not merely "breakpoint hit", run in CI</td>
+<td><code translate="no">gdb --batch</code> script asserting values (the lesson's <code translate="no">n</code>/<code translate="no">total</code> shape), not merely "breakpoint hit", run in CI</td>
 <td>Non-zero exit or a missing asserted value fails the build</td>
 </tr>
 <tr>
 <td>Optimisation honesty</td>
-<td>A <code>-O2</code> without <code>-g</code> build is also run through the batch script</td>
+<td>A <code translate="no">-O2</code> without <code translate="no">-g</code> build is also run through the batch script</td>
 <td>It must fail explicitly (no symbols / optimised away); a silent green is a no-go</td>
 </tr>
 <tr>
 <td>Attach discipline</td>
 <td>ptrace/Yama scope, PID owner, and a bounded attach policy (capped tries with a timeout, never an infinite attach loop) documented per deployment</td>
-<td>A denied attach (<code>EPERM</code>, section 4) is logged once and counted, not retried forever</td>
+<td>A denied attach (<code translate="no">EPERM</code>, section 4) is logged once and counted, not retried forever</td>
 </tr>
 <tr>
 <td>Sanitizer first</td>
@@ -822,30 +826,30 @@ asserted values must reproduce a session in CI and in an incident.</p>
 </tr>
 <tr>
 <td>Idempotent scripts</td>
-<td>CI batch scripts are read-only (no <code>set variable</code> mutation) and rerunnable to identical asserts</td>
+<td>CI batch scripts are read-only (no <code translate="no">set variable</code> mutation) and rerunnable to identical asserts</td>
 <td>A mutating statement in a CI script, or a rerun that changes asserts, fails review</td>
 </tr>
 </tbody>
 </table></div>
 <p>Observability points:</p>
 <ul>
-<li>Log, per session: binary hash, breakpoint/watchpoint hit counts, attach result and <code>errno</code> on failure (<code>EPERM</code> especially).</li>
+<li>Log, per session: binary hash, breakpoint/watchpoint hit counts, attach result and <code translate="no">errno</code> on failure (<code translate="no">EPERM</code> especially).</li>
 <li>Count backtrace symbol-resolution failures; a rising rate means the symbol pipeline broke before the product did.</li>
 <li>Dashboard: percentage of field cores symbolised per release, batch-script failures by asserted variable.</li>
 </ul>
 <p>Failure drills:</p>
 <ol>
-<li>Run the batch script against the stripped <code>-O2</code> build. Expected signal: an explicit no-symbols/optimised-away failure. Pass = CI goes red for that stated reason; fail = green or a hang.</li>
-<li>Attach to a non-child process under Yama scope 1. Expected signal: <code>EPERM</code>, counted/logged, bounded tries, target untouched. Pass = one clean denial record; fail = retry storm or a mutated target.</li>
+<li>Run the batch script against the stripped <code translate="no">-O2</code> build. Expected signal: an explicit no-symbols/optimised-away failure. Pass = CI goes red for that stated reason; fail = green or a hang.</li>
+<li>Attach to a non-child process under Yama scope 1. Expected signal: <code translate="no">EPERM</code>, counted/logged, bounded tries, target untouched. Pass = one clean denial record; fail = retry storm or a mutated target.</li>
 </ol>
 <p>Rollback / containment: symbols are versioned by binary hash and never overwritten, so reverting a release means keeping its symbols and rolling the symbol-server mapping back. Never ship a stripped twin without its matched symbol upload — the pair is applied atomically or not at all.</p>
 <h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to:
-(1) build a breakpoint-ready binary and say what <code>-O2</code> + no <code>-g</code> does to it;
+(1) build a breakpoint-ready binary and say what <code translate="no">-O2</code> + no <code translate="no">-g</code> does to it;
 (2) drive break/run/next/print/bt in both gdb and lldb spellings;
 (3) state when a watchpoint beats a conditional breakpoint, and vice versa;
 (4) explain attach permission failures on Linux and macOS;
-(5) name the Windows twins: VS debugger, WinDbg/cdb, PDB, <code>DebugBreak()</code>.
+(5) name the Windows twins: VS debugger, WinDbg/cdb, PDB, <code translate="no">DebugBreak()</code>.
 If (2) is fuzzy, lab 3 is mandatory.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -857,8 +861,9 @@ If (2) is fuzzy, lab 3 is mandatory.</p>
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

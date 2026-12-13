@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group has-active" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html" class="active" aria-current="page"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,44 +249,46 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-49">Bridge from 4.9</a><a href="#1-thread-specific-data-keys-slots-destructors">1. Thread-specific data: keys, slots, destructors</a><a href="#2-cancellation-request-point-cleanup-join">2. Cancellation: request, point, cleanup, join</a><a href="#3-cleanup-handlers-and-the-cond-wait-guarantee">3. Cleanup handlers and the cond-wait guarantee</a><a href="#4-when-cancellation-is-the-wrong-tool">4. When cancellation is the wrong tool</a><a href="#5-the-windows-twin-tls-without-cancellation">5. The Windows twin: TLS without cancellation</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-tls-ownership-and-cancellation-discipline">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 4 · Threads</p>
-<h1>4.10 TLS &amp; Cancellation: Per-Thread State and Stopping Threads</h1>
+<h1><span class="lesson-id">4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> Two workers each need a private “last error”. How can they use the same variable name?</p>
-<p><em>Hint:</em> A name need not refer to one shared storage location.</p>
-<p><strong>Reason it out.</strong> Thread-local storage gives each thread its own slot. <code>A: error 2</code>, <code>B: error 7</code> can coexist.</p>
+<p class="prediction"><strong>Predict.</strong> Two workers each need a private “last error”. How can they use the same variable name?</p>
+<p class="hint"><em>Hint:</em> A name need not refer to one shared storage location.</p>
+<p><strong>Reason it out.</strong> Thread-local storage gives each thread its own slot. <code translate="no">A: error 2</code>, <code translate="no">B: error 7</code> can coexist.</p>
 <p><strong>Try a change.</strong> Reuse A for a new task. The thread is still A, so clear its old task state before beginning.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
-<p>Two per-thread facilities complete the POSIX thread toolkit. <strong>Thread-specific data (TLS/TSD)</strong> gives each thread a private slot under a shared key — the mechanism under <code>errno</code> (4.7), and the storage for per-thread buffers, contexts, and error state without globals or locks. <strong>Cancellation</strong> lets one thread request another's orderly termination at defined points, with cleanup handlers and TSD destructors running first.</p>
-<p>This lesson proves both: three threads each stash a private allocation, read their own back, and exit into their destructor; then a waiter parked in <code>pthread_cond_wait</code> is cancelled, its cleanup handler runs with the mutex provably held, and the join reports <code>PTHREAD_CANCELED</code>.</p>
+<p>Two per-thread facilities complete the POSIX thread toolkit. <strong>Thread-specific data (TLS/TSD)</strong> gives each thread a private slot under a shared key — the mechanism under <code translate="no">errno</code> (4.7), and the storage for per-thread buffers, contexts, and error state without globals or locks. <strong>Cancellation</strong> lets one thread request another's orderly termination at defined points, with cleanup handlers and TSD destructors running first.</p>
+<p>This lesson proves both: three threads each stash a private allocation, read their own back, and exit into their destructor; then a waiter parked in <code translate="no">pthread_cond_wait</code> is cancelled, its cleanup handler runs with the mutex provably held, and the join reports <code translate="no">PTHREAD_CANCELED</code>.</p>
 <p>No sleeps anywhere — readiness is synchronised, and cancellation at a CV wait is a defined point.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Lesson 4.3: condition variables — the cancellation act parks in <code>pthread_cond_wait</code>, a cancellation point with a relock guarantee.</li>
-<li>Lesson 4.1: joins — <code>PTHREAD_CANCELED</code> is delivered <em>through</em> <code>pthread_join</code>; the join is also how completion is known.</li>
-<li>Lesson 4.5: <code>pthread_once</code> — lazily creating the TSD key (the manual's own example) is the standard pairing.</li>
+<li>Lesson 4.3: condition variables — the cancellation act parks in <code translate="no">pthread_cond_wait</code>, a cancellation point with a relock guarantee.</li>
+<li>Lesson 4.1: joins — <code translate="no">PTHREAD_CANCELED</code> is delivered <em>through</em> <code translate="no">pthread_join</code>; the join is also how completion is known.</li>
+<li>Lesson 4.5: <code translate="no">pthread_once</code> — lazily creating the TSD key (the manual's own example) is the standard pairing.</li>
 </ul>
 <h2 id="new-words">New words</h2>
 <ul>
-<li><strong>Thread-specific data (TSD)</strong>: per-thread values indexed by process-wide keys; <code>pthread_getspecific</code>/<code>pthread_setspecific</code> access the caller's own slot.</li>
-<li><strong>TSD key</strong>: a <code>pthread_key_t</code> from <code>pthread_key_create</code>, optionally with a destructor run at thread exit when the slot is non-NULL.</li>
+<li><strong>Thread-specific data (TSD)</strong>: per-thread values indexed by process-wide keys; <code translate="no">pthread_getspecific</code>/<code translate="no">pthread_setspecific</code> access the caller's own slot.</li>
+<li><strong>TSD key</strong>: a <code translate="no">pthread_key_t</code> from <code translate="no">pthread_key_create</code>, optionally with a destructor run at thread exit when the slot is non-NULL.</li>
 <li><strong>Cancellation point</strong>: a call at which a pending cancel request takes effect (cond waits, sleeps, most blocking I/O).</li>
 <li><strong>Deferred cancellation</strong>: the default type; effect at the next cancellation point. <strong>Asynchronous</strong> cancellation can strike anywhere — and corrupt unlocked state; this book never uses it.</li>
-<li><strong>Cleanup handler</strong>: a stack pushed with <code>pthread_cleanup_push</code>, popped in reverse order when the thread is cancelled or pops it normally.</li>
-<li><strong><code>PTHREAD_CANCELED</code></strong>: the join status of a cancelled thread — the only reliable proof cancellation completed.</li>
+<li><strong>Cleanup handler</strong>: a stack pushed with <code translate="no">pthread_cleanup_push</code>, popped in reverse order when the thread is cancelled or pops it normally.</li>
+<li><strong><code translate="no">PTHREAD_CANCELED</code></strong>: the join status of a cancelled thread — the only reliable proof cancellation completed.</li>
 </ul>
 <h2 id="bridge-from-49">Bridge from 4.9</h2>
 <p>Lock-free code (4.9) removed locks from <em>shared</em> state. TLS removes the sharing instead: state that never leaves its thread needs no lock, no atomic, no ordering argument. Cancellation then answers the remaining lifecycle question — how does a thread that is <em>waiting</em> (4.3) ever agree to stop?</p>
 <p>Threads cannot be safely killed at arbitrary instructions; they can be asked, at defined points, with their cleanup stacked and ready.</p>
 <h2 id="1-thread-specific-data-keys-slots-destructors">1. Thread-specific data: keys, slots, destructors</h2>
-<p>Fact-checked against <code>pthread_key_create(3)</code> (man-pages 6.19):</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pthread.h&gt;</span>
+<p>Fact-checked against <code translate="no">pthread_key_create(3)</code> (man-pages 6.19):</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pthread.h&gt;</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">pthread_key_create</span><span class="p">(</span><span class="n">pthread_key_t</span><span class="w"> </span><span class="o">*</span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">destr</span><span class="p">)(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">));</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">pthread_setspecific</span><span class="p">(</span><span class="n">pthread_key_t</span><span class="w"> </span><span class="n">key</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">value</span><span class="p">);</span>
 <span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">pthread_getspecific</span><span class="p">(</span><span class="n">pthread_key_t</span><span class="w"> </span><span class="n">key</span><span class="p">);</span>
@@ -292,46 +296,46 @@
 </code></pre></div>
 
 <ul>
-<li>Keys are process-wide (bounded by <code>PTHREAD_KEYS_MAX</code>); the <em>values</em> are per-thread, initially <code>NULL</code> in every thread. Create the key once — under <code>pthread_once</code> (4.5) in library code, as the manual's buffer example does — before any thread stores through it.</li>
-<li>Store a pointer (typically to a per-thread allocation); retrieve it with no cast ceremony beyond your own. The experiment's three workers each <code>malloc</code> an <code>int</code>, store <code>100 + idx</code>, read back <em>their own</em> pointer and value, and count the successes under a mutex: <code>tls-seen-ok=3</code> (each increment precedes that thread's destructor, but <code>main</code> prints it only after the joins — i.e. after all destructors have run).</li>
-<li>The destructor runs at thread termination (normal exit or cancellation) with the stored value as its argument — but only if non-NULL. It frees the experiment's allocations and increments a counter: after the joins, <code>tls-destroyed=3</code>. Before destructors run, the slot is reset to <code>NULL</code>; a destructor that re-stores a value gets another destructor round (bounded by <code>PTHREAD_DESTRUCTOR_ITERATIONS</code> on glibc) — a feature for chained cleanup, a hazard if abused.</li>
-<li><code>pthread_key_delete</code> frees the <em>key</em> only: it does not call destructors or clear other threads' slots. Delete keys at library teardown, after every thread that used them has exited.</li>
-<li>All four functions follow the error-number convention (<code>pthread_key_create</code> returns <code>EAGAIN</code> when keys are exhausted); <code>pthread_getspecific</code> has no error return beyond <code>NULL</code> (its failure case — an invalid key — also yields <code>NULL</code>, indistinguishable from "never set": another reason keys are created once, correctly).</li>
+<li>Keys are process-wide (bounded by <code translate="no">PTHREAD_KEYS_MAX</code>); the <em>values</em> are per-thread, initially <code translate="no">NULL</code> in every thread. Create the key once — under <code translate="no">pthread_once</code> (4.5) in library code, as the manual's buffer example does — before any thread stores through it.</li>
+<li>Store a pointer (typically to a per-thread allocation); retrieve it with no cast ceremony beyond your own. The experiment's three workers each <code translate="no">malloc</code> an <code translate="no">int</code>, store <code translate="no">100 + idx</code>, read back <em>their own</em> pointer and value, and count the successes under a mutex: <code translate="no">tls-seen-ok=3</code> (each increment precedes that thread's destructor, but <code translate="no">main</code> prints it only after the joins — i.e. after all destructors have run).</li>
+<li>The destructor runs at thread termination (normal exit or cancellation) with the stored value as its argument — but only if non-NULL. It frees the experiment's allocations and increments a counter: after the joins, <code translate="no">tls-destroyed=3</code>. Before destructors run, the slot is reset to <code translate="no">NULL</code>; a destructor that re-stores a value gets another destructor round (bounded by <code translate="no">PTHREAD_DESTRUCTOR_ITERATIONS</code> on glibc) — a feature for chained cleanup, a hazard if abused.</li>
+<li><code translate="no">pthread_key_delete</code> frees the <em>key</em> only: it does not call destructors or clear other threads' slots. Delete keys at library teardown, after every thread that used them has exited.</li>
+<li>All four functions follow the error-number convention (<code translate="no">pthread_key_create</code> returns <code translate="no">EAGAIN</code> when keys are exhausted); <code translate="no">pthread_getspecific</code> has no error return beyond <code translate="no">NULL</code> (its failure case — an invalid key — also yields <code translate="no">NULL</code>, indistinguishable from "never set": another reason keys are created once, correctly).</li>
 </ul>
 <h2 id="2-cancellation-request-point-cleanup-join">2. Cancellation: request, point, cleanup, join</h2>
-<p>Fact-checked against <code>pthread_cancel(3)</code> (man-pages 6.19):</p>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="nf">pthread_cancel</span><span class="p">(</span><span class="n">pthread_t</span><span class="w"> </span><span class="kr">thread</span><span class="p">);</span><span class="w">   </span><span class="cm">/* 0, or ESRCH if no such thread */</span>
+<p>Fact-checked against <code translate="no">pthread_cancel(3)</code> (man-pages 6.19):</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="kt">int</span><span class="w"> </span><span class="nf">pthread_cancel</span><span class="p">(</span><span class="n">pthread_t</span><span class="w"> </span><span class="kr">thread</span><span class="p">);</span><span class="w">   </span><span class="cm">/* 0, or ESRCH if no such thread */</span>
 </code></pre></div>
 
 <ul>
-<li><code>pthread_cancel</code> merely <em>queues</em> a request. Whether and when it acts is governed by the target's own settings: cancelability <em>state</em> (enabled by default; <code>pthread_setcancelstate</code> can disable, queueing the request until re-enabled) and <em>type</em> (deferred by default).</li>
-<li><strong>Deferred</strong> (the only type this book endorses): the request takes effect at the next <em>cancellation point</em> — <code>pthread_cond_wait</code>/<code>timedwait</code>, <code>pthread_testcancel</code>, <code>sleep</code>, most blocking reads/writes. Between points, the thread runs on, unaware.</li>
-<li>When it acts, in order: cleanup handlers pop (reverse push order), TSD destructors run, the thread terminates. Joining then yields <code>PTHREAD_CANCELED</code> — the <em>only</em> way to know cancellation completed, since <code>pthread_cancel</code>'s return says only "queued".</li>
-<li><strong>Asynchronous</strong> type permits effect at <em>any</em> instruction. A thread cancelled mid-<code>malloc</code>, mid-list-update, mutex held: corruption by design. POSIX keeps it for experts with lock-free-only code; this book treats its use as a review-blocking defect (§4).</li>
+<li><code translate="no">pthread_cancel</code> merely <em>queues</em> a request. Whether and when it acts is governed by the target's own settings: cancelability <em>state</em> (enabled by default; <code translate="no">pthread_setcancelstate</code> can disable, queueing the request until re-enabled) and <em>type</em> (deferred by default).</li>
+<li><strong>Deferred</strong> (the only type this book endorses): the request takes effect at the next <em>cancellation point</em> — <code translate="no">pthread_cond_wait</code>/<code translate="no">timedwait</code>, <code translate="no">pthread_testcancel</code>, <code translate="no">sleep</code>, most blocking reads/writes. Between points, the thread runs on, unaware.</li>
+<li>When it acts, in order: cleanup handlers pop (reverse push order), TSD destructors run, the thread terminates. Joining then yields <code translate="no">PTHREAD_CANCELED</code> — the <em>only</em> way to know cancellation completed, since <code translate="no">pthread_cancel</code>'s return says only "queued".</li>
+<li><strong>Asynchronous</strong> type permits effect at <em>any</em> instruction. A thread cancelled mid-<code translate="no">malloc</code>, mid-list-update, mutex held: corruption by design. POSIX keeps it for experts with lock-free-only code; this book treats its use as a review-blocking defect (§4).</li>
 </ul>
 <h2 id="3-cleanup-handlers-and-the-cond-wait-guarantee">3. Cleanup handlers and the cond-wait guarantee</h2>
-<div class="highlight"><pre><span></span><code><span class="n">pthread_cleanup_push</span><span class="p">(</span><span class="n">cleanup_unlock</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mu</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="n">pthread_cleanup_push</span><span class="p">(</span><span class="n">cleanup_unlock</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mu</span><span class="p">);</span>
 <span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">ready</span><span class="p">)</span>
 <span class="w">    </span><span class="n">pthread_cond_wait</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cv</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mu</span><span class="p">);</span><span class="w">      </span><span class="cm">/* cancellation point */</span>
 <span class="n">pthread_cleanup_pop</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">               </span><span class="cm">/* normal path: do not execute handler */</span>
 </code></pre></div>
 
 <ul>
-<li><code>pthread_cleanup_push/pop</code> must be paired in the same lexical scope (they open/close a block). With <code>pop(1)</code> the handler executes on the normal path too; with <code>pop(0)</code> it is discarded.</li>
-<li>The guarantee this lesson's experiment leans on (from <code>pthread_cond_init(3)</code>'s CANCELLATION section): a thread cancelled while in <code>pthread_cond_wait</code> resumes, <strong>reacquires the mutex</strong>, and only then runs handlers. The experiment's handler therefore assumes the mutex is held on entry: it unlocks <code>g_mu</code> and sets its flag, and <code>main</code> reads the flag after the join (the join's happens-before makes that read safe). This is the precise sense in which cancellation is <em>orderly</em>: the lock-state at handler time is defined, unlike async cancellation's.</li>
+<li><code translate="no">pthread_cleanup_push/pop</code> must be paired in the same lexical scope (they open/close a block). With <code translate="no">pop(1)</code> the handler executes on the normal path too; with <code translate="no">pop(0)</code> it is discarded.</li>
+<li>The guarantee this lesson's experiment leans on (from <code translate="no">pthread_cond_init(3)</code>'s CANCELLATION section): a thread cancelled while in <code translate="no">pthread_cond_wait</code> resumes, <strong>reacquires the mutex</strong>, and only then runs handlers. The experiment's handler therefore assumes the mutex is held on entry: it unlocks <code translate="no">g_mu</code> and sets its flag, and <code translate="no">main</code> reads the flag after the join (the join's happens-before makes that read safe). This is the precise sense in which cancellation is <em>orderly</em>: the lock-state at handler time is defined, unlike async cancellation's.</li>
 <li>Handlers must be total and non-blocking: unlock what you hold, free what you own, never join, never allocate-and-hope. A handler that blocks is a join that never returns.</li>
-<li>The experiment's flow is fully synchronised: the waiter sets <code>g_waiter_ready</code> under the mutex and signals before waiting; <code>main</code> waits for that predicate, calls <code>pthread_cancel</code>, then joins. The cancel lands either before the waiter's <code>cond_wait</code> (taken at its entry point) or inside it (relock-then-handler) — both paths run the handler, so the result is deterministic without a single sleep.</li>
+<li>The experiment's flow is fully synchronised: the waiter sets <code translate="no">g_waiter_ready</code> under the mutex and signals before waiting; <code translate="no">main</code> waits for that predicate, calls <code translate="no">pthread_cancel</code>, then joins. The cancel lands either before the waiter's <code translate="no">cond_wait</code> (taken at its entry point) or inside it (relock-then-handler) — both paths run the handler, so the result is deterministic without a single sleep.</li>
 </ul>
 <h2 id="4-when-cancellation-is-the-wrong-tool">4. When cancellation is the wrong tool</h2>
 <ul>
-<li><strong>Prefer predicates:</strong> the shutdown pattern of 4.3/4.11 — set <code>closing</code>, broadcast, let waiters exit through their own loops — cooperates with the waiter's logic and needs no cleanup stack. Cancellation is for threads blocked in calls you do not control (a slow read, a library wait), not for threads you designed.</li>
-<li><strong>Never async:</strong> §2. Deferred-only, full stop, in this book's codebase (Part 15). Any <code>PTHREAD_CANCEL_ASYNCHRONOUS</code> is a review rejection.</li>
-<li><strong>State at the point:</strong> audit every cancellation point on the target's path (via <code>pthreads(7)</code>'s list): what locks are held, what allocations are half-built? Each needs a handler or a disable window (<code>setcancelstate(DISABLE)</code> around the atomic step, re-enable after — the request queues harmlessly).</li>
-<li><strong>Join is mandatory:</strong> a cancelled-but-unjoined thread leaks its resources like any joinable thread (4.1), and its <code>PTHREAD_CANCELED</code> status is the completion certificate. Detached threads can be cancelled but their completion is then unobservable — another reason pools (4.11) use predicates, not cancel, for shutdown.</li>
+<li><strong>Prefer predicates:</strong> the shutdown pattern of 4.3/4.11 — set <code translate="no">closing</code>, broadcast, let waiters exit through their own loops — cooperates with the waiter's logic and needs no cleanup stack. Cancellation is for threads blocked in calls you do not control (a slow read, a library wait), not for threads you designed.</li>
+<li><strong>Never async:</strong> §2. Deferred-only, full stop, in this book's codebase (Part 15). Any <code translate="no">PTHREAD_CANCEL_ASYNCHRONOUS</code> is a review rejection.</li>
+<li><strong>State at the point:</strong> audit every cancellation point on the target's path (via <code translate="no">pthreads(7)</code>'s list): what locks are held, what allocations are half-built? Each needs a handler or a disable window (<code translate="no">setcancelstate(DISABLE)</code> around the atomic step, re-enable after — the request queues harmlessly).</li>
+<li><strong>Join is mandatory:</strong> a cancelled-but-unjoined thread leaks its resources like any joinable thread (4.1), and its <code translate="no">PTHREAD_CANCELED</code> status is the completion certificate. Detached threads can be cancelled but their completion is then unobservable — another reason pools (4.11) use predicates, not cancel, for shutdown.</li>
 </ul>
 <h2 id="5-the-windows-twin-tls-without-cancellation">5. The Windows twin: TLS without cancellation</h2>
 <p>Windows provides TLS abundantly and cancellation not at all — the asymmetry is the lesson. Fact-checked against Microsoft Learn's thread-local storage documentation family:</p>
-<div class="highlight"><pre><span></span><code><span class="cm">/* Windows: dynamic TLS slots and compiler TLS */</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cm">/* Windows: dynamic TLS slots and compiler TLS */</span>
 <span class="n">DWORD</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TlsAlloc</span><span class="p">();</span><span class="w">                    </span><span class="cm">/* the pthread_key_t twin      */</span>
 <span class="n">TlsSetValue</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">);</span><span class="w">  </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">TlsGetValue</span><span class="p">(</span><span class="n">slot</span><span class="p">);</span>
 <span class="n">TlsFree</span><span class="p">(</span><span class="n">slot</span><span class="p">);</span><span class="w">                              </span><span class="cm">/* no destructor callback!     */</span>
@@ -347,47 +351,47 @@
 </thead>
 <tbody>
 <tr>
-<td><code>pthread_key_create(&amp;k, destr)</code></td>
-<td><code>TlsAlloc()</code> — fewer slots (1,088 indexes max per process; 1,084 classic usable), <strong>no destructor</strong>: cleanup combinators (<code>FlsAlloc</code> with its callback) fill the gap</td>
+<td><code translate="no">pthread_key_create(&amp;k, destr)</code></td>
+<td><code translate="no">TlsAlloc()</code> — fewer slots (1,088 indexes max per process; 1,084 classic usable), <strong>no destructor</strong>: cleanup combinators (<code translate="no">FlsAlloc</code> with its callback) fill the gap</td>
 </tr>
 <tr>
-<td><code>pthread_setspecific/getspecific</code></td>
-<td><code>TlsSetValue</code>/<code>TlsGetValue</code> (check <code>GetLastError</code>: <code>NULL</code> is also "unset")</td>
+<td><code translate="no">pthread_setspecific/getspecific</code></td>
+<td><code translate="no">TlsSetValue</code>/<code translate="no">TlsGetValue</code> (check <code translate="no">GetLastError</code>: <code translate="no">NULL</code> is also "unset")</td>
 </tr>
 <tr>
 <td>static per-thread variables</td>
-<td><code>__declspec(thread)</code> / C11 <code>_Thread_local</code> (GNU C99 spelling: <code>__thread</code>) — link-time TLS like <code>errno</code> itself</td>
+<td><code translate="no">__declspec(thread)</code> / C11 <code translate="no">_Thread_local</code> (GNU C99 spelling: <code translate="no">__thread</code>) — link-time TLS like <code translate="no">errno</code> itself</td>
 </tr>
 <tr>
-<td><code>pthread_once</code> key creation</td>
-<td><code>InitOnceExecuteOnce</code> (4.5) guards <code>TlsAlloc</code>/<code>FlsAlloc</code></td>
+<td><code translate="no">pthread_once</code> key creation</td>
+<td><code translate="no">InitOnceExecuteOnce</code> (4.5) guards <code translate="no">TlsAlloc</code>/<code translate="no">FlsAlloc</code></td>
 </tr>
 <tr>
-<td><code>pthread_cancel</code> + handlers + <code>PTHREAD_CANCELED</code></td>
-<td><strong>nothing</strong>: no safe thread cancellation exists; <code>TerminateThread</code> is documented-dangerous (no cleanup, locks left held, CRT state leaked) and this book bans it like async cancel</td>
+<td><code translate="no">pthread_cancel</code> + handlers + <code translate="no">PTHREAD_CANCELED</code></td>
+<td><strong>nothing</strong>: no safe thread cancellation exists; <code translate="no">TerminateThread</code> is documented-dangerous (no cleanup, locks left held, CRT state leaked) and this book bans it like async cancel</td>
 </tr>
 <tr>
 <td>orderly stop</td>
-<td>cooperative only: atomic flag (<code>InterlockedExchange</code>, 4.9) + broadcast-equivalent (<code>WakeAllConditionVariable</code>, 4.3) + join-equivalent (<code>WaitForSingleObject</code>, 4.1)</td>
+<td>cooperative only: atomic flag (<code translate="no">InterlockedExchange</code>, 4.9) + broadcast-equivalent (<code translate="no">WakeAllConditionVariable</code>, 4.3) + join-equivalent (<code translate="no">WaitForSingleObject</code>, 4.1)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Fiber-local storage (<code>FlsAlloc</code> with a destructor callback, <code>FlsGetValue</code>) is Windows' closest functional twin of TSD-with-destructor, fibers being cooperative threads on one OS thread.</p>
-<p>The portable rule written into Part 8's layer: per-thread state travels through an internal <code>x_tls</code> interface (POSIX keys / <code>FlsAlloc</code>), and <em>stopping</em> travels through predicates on both platforms — cancellation is a POSIX-only convenience used solely where the stop target is a library call this codebase does not own.</p>
+<p>Fiber-local storage (<code translate="no">FlsAlloc</code> with a destructor callback, <code translate="no">FlsGetValue</code>) is Windows' closest functional twin of TSD-with-destructor, fibers being cooperative threads on one OS thread.</p>
+<p>The portable rule written into Part 8's layer: per-thread state travels through an internal <code translate="no">x_tls</code> interface (POSIX keys / <code translate="no">FlsAlloc</code>), and <em>stopping</em> travels through predicates on both platforms — cancellation is a POSIX-only convenience used solely where the stop target is a library call this codebase does not own.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-create-the-key-once-store-privately">Card 1 — create the key once, store privately</h3>
-<div class="highlight"><pre><span></span><code><span class="n">pthread_key_create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">g_key</span><span class="p">,</span><span class="w"> </span><span class="n">tls_destructor</span><span class="p">);</span><span class="w">       </span><span class="cm">/* once, in main */</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="n">pthread_key_create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">g_key</span><span class="p">,</span><span class="w"> </span><span class="n">tls_destructor</span><span class="p">);</span><span class="w">       </span><span class="cm">/* once, in main */</span>
 <span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">slot</span><span class="p">);</span><span class="w"> </span><span class="o">*</span><span class="n">slot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">idx</span><span class="p">;</span>
 <span class="n">pthread_setspecific</span><span class="p">(</span><span class="n">g_key</span><span class="p">,</span><span class="w"> </span><span class="n">slot</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* private slot  */</span>
 </code></pre></div>
 
 <h3 id="card-2-read-back-your-own">Card 2 — read back your own</h3>
-<div class="highlight"><pre><span></span><code><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pthread_getspecific</span><span class="p">(</span><span class="n">g_key</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pthread_getspecific</span><span class="p">(</span><span class="n">g_key</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="o">&amp;&amp;</span>
 <span class="w">     </span><span class="o">*</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">pthread_getspecific</span><span class="p">(</span><span class="n">g_key</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">idx</span><span class="p">;</span>
 </code></pre></div>
 
 <h3 id="card-3-cancel-at-a-wait-handler-assumes-the-lock">Card 3 — cancel at a wait, handler assumes the lock</h3>
-<div class="highlight"><pre><span></span><code><span class="n">pthread_cleanup_push</span><span class="p">(</span><span class="n">cleanup_unlock</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">g_mu</span><span class="p">);</span><span class="w">      </span><span class="cm">/* runs with mu held; handler unlocks it */</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="n">pthread_cleanup_push</span><span class="p">(</span><span class="n">cleanup_unlock</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">g_mu</span><span class="p">);</span><span class="w">      </span><span class="cm">/* runs with mu held; handler unlocks it */</span>
 <span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">g_waiter_go</span><span class="p">)</span><span class="w"> </span><span class="n">pthread_cond_wait</span><span class="p">(</span><span class="o">&amp;</span><span class="n">g_cv</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">g_mu</span><span class="p">);</span>
 <span class="n">pthread_cleanup_pop</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
 <span class="cm">/* main: */</span><span class="w"> </span><span class="n">pthread_cancel</span><span class="p">(</span><span class="n">wt</span><span class="p">);</span><span class="w"> </span><span class="n">pthread_join</span><span class="p">(</span><span class="n">wt</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">status</span><span class="p">);</span>
@@ -406,23 +410,23 @@
 <tbody>
 <tr>
 <td>Key/slot creation</td>
-<td><code>pthread_key_create</code> + optional destructor</td>
-<td><code>TlsAlloc</code> (no destructor) / <code>FlsAlloc</code> (with callback)</td>
+<td><code translate="no">pthread_key_create</code> + optional destructor</td>
+<td><code translate="no">TlsAlloc</code> (no destructor) / <code translate="no">FlsAlloc</code> (with callback)</td>
 </tr>
 <tr>
 <td>Static TLS</td>
-<td>C11 <code>_Thread_local</code> (post-C99 baseline); GNU <code>__thread</code> also works under <code>-std=c99</code></td>
-<td><code>__declspec(thread)</code></td>
+<td>C11 <code translate="no">_Thread_local</code> (post-C99 baseline); GNU <code translate="no">__thread</code> also works under <code translate="no">-std=c99</code></td>
+<td><code translate="no">__declspec(thread)</code></td>
 </tr>
 <tr>
 <td>Destructor timing</td>
 <td>thread exit or cancellation, if non-NULL</td>
-<td><code>Fls</code> callbacks at thread/fiber exit; <code>Tls</code> never</td>
+<td><code translate="no">Fls</code> callbacks at thread/fiber exit; <code translate="no">Tls</code> never</td>
 </tr>
 <tr>
 <td>Cancellation</td>
-<td>deferred at points, handlers + <code>PTHREAD_CANCELED</code></td>
-<td>none safe (<code>TerminateThread</code> banned) — cooperative flags</td>
+<td>deferred at points, handlers + <code translate="no">PTHREAD_CANCELED</code></td>
+<td>none safe (<code translate="no">TerminateThread</code> banned) — cooperative flags</td>
 </tr>
 <tr>
 <td>Stop pattern</td>
@@ -432,9 +436,9 @@
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>Act A: the TSD key is created (return checked); three workers each store a private <code>malloc</code>'d <code>100+idx</code>, verify they read back their <em>own</em> pointer and value, and exit — the key destructor frees each allocation and counts, reaching 3 after the joins.</p>
-<p>Act B: a waiter announces readiness under the mutex, pushes a cleanup handler, and parks in <code>pthread_cond_wait</code>; <code>main</code> cancels it and joins: status <code>PTHREAD_CANCELED</code>, handler ran. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<p>Act A: the TSD key is created (return checked); three workers each store a private <code translate="no">malloc</code>'d <code translate="no">100+idx</code>, verify they read back their <em>own</em> pointer and value, and exit — the key destructor frees each allocation and counts, reaching 3 after the joins.</p>
+<p>Act B: a waiter announces readiness under the mutex, pushes a cleanup handler, and parks in <code translate="no">pthread_cond_wait</code>; <code translate="no">main</code> cancels it and joins: status <code translate="no">PTHREAD_CANCELED</code>, handler ran. Compiled with <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical on rerun.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 4.10: TLS and cancellation miniature.</span>
 <span class="cm">   A: each thread stores a private malloc&#39;d value under a TSD key;</span>
 <span class="cm">      the key destructor frees it and counts exits, one per thread.</span>
@@ -558,7 +562,7 @@
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part4.10 part4.10 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part4.10 part4.10 miniature v1
 [x] version-string
 key-create-rc=0
 [x] tsd-key-created
@@ -573,30 +577,30 @@ cleanup-ran=1
 </code></pre></div>
 
 <ul>
-<li><code>key-create-rc=0</code>, <code>tls-seen-ok=3</code>: each thread's slot held its own allocation — no cross-thread bleed through the shared key.</li>
-<li><code>tls-destroyed=3</code>: every non-NULL slot's destructor ran at exit, freeing memory no joiner had to track.</li>
-<li><code>join-status-canceled=1</code>, <code>cleanup-ran=1</code>: the cancel took effect at the cond-wait point, the handler ran with the mutex held (§3), and the join certified completion.</li>
+<li><code translate="no">key-create-rc=0</code>, <code translate="no">tls-seen-ok=3</code>: each thread's slot held its own allocation — no cross-thread bleed through the shared key.</li>
+<li><code translate="no">tls-destroyed=3</code>: every non-NULL slot's destructor ran at exit, freeing memory no joiner had to track.</li>
+<li><code translate="no">join-status-canceled=1</code>, <code translate="no">cleanup-ran=1</code>: the cancel took effect at the cond-wait point, the handler ran with the mutex held (§3), and the join certified completion.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p>Act A: <code>main</code> creates the key with <code>tls_destructor</code>. Each worker allocates, stores, verifies (pointer identity <em>and</em> value), bumps the seen-counter under the mutex, and returns; at exit the runtime calls the destructor with the slot value: <code>free</code>, counter++. After three joins: seen 3, destroyed 3. Act B: waiter locks, sets ready, signals, pushes the handler, waits (unlocking as it sleeps). <code>main</code> observes ready, unlocks, cancels, joins. The wait either has not begun (cancel pending at entry) or is in progress (relock, then handlers) — both run <code>cleanup_unlock</code>, which unlocks <code>g_mu</code> and sets the flag. Join returns <code>PTHREAD_CANCELED</code>. <code>checks=5 failed=0</code> counts: version, key-created, private-slots, destructors-ran, cancel-with-cleanup.</p>
+<p>Act A: <code translate="no">main</code> creates the key with <code translate="no">tls_destructor</code>. Each worker allocates, stores, verifies (pointer identity <em>and</em> value), bumps the seen-counter under the mutex, and returns; at exit the runtime calls the destructor with the slot value: <code translate="no">free</code>, counter++. After three joins: seen 3, destroyed 3. Act B: waiter locks, sets ready, signals, pushes the handler, waits (unlocking as it sleeps). <code translate="no">main</code> observes ready, unlocks, cancels, joins. The wait either has not begun (cancel pending at entry) or is in progress (relock, then handlers) — both run <code translate="no">cleanup_unlock</code>, which unlocks <code translate="no">g_mu</code> and sets the flag. Join returns <code translate="no">PTHREAD_CANCELED</code>. <code translate="no">checks=5 failed=0</code> counts: version, key-created, private-slots, destructors-ran, cancel-with-cleanup.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Store the <em>same</em> pointer from all three workers: the read-backs "succeed" trivially, then three destructors <code>free</code> one allocation — ASan catches the double-free. TLS privacy is per-thread slots; sharing the pointee reintroduces every race of 4.6.</li>
-<li>Set the slot to <code>NULL</code> before exiting one worker: its destructor is skipped (§1) and the allocation leaks — visible under LeakSanitizer. The destructor contract is "non-NULL at exit", yours to maintain.</li>
-<li>Push the cleanup handler, then <code>pthread_cleanup_pop(1)</code> on the normal path and cancel afterwards: the handler runs exactly once (at the pop); after popping, the later cancel finds no handler. Read the macro scope rules (§3) and predict before running.</li>
-<li>Switch the waiter to <code>PTHREAD_CANCEL_ASYNCHRONOUS</code> and cancel while it holds the mutex spinning on the predicate: the handler's assumption (§3) is void — it may run with the mutex in any state (held, unlocked, or mid-operation) and corrupt locks/allocator state; the flag itself is still read by <code>main</code> only after the join, so the async danger is state corruption, not a data race on the flag. This is why §4 bans the type outright.</li>
+<li>Store the <em>same</em> pointer from all three workers: the read-backs "succeed" trivially, then three destructors <code translate="no">free</code> one allocation — ASan catches the double-free. TLS privacy is per-thread slots; sharing the pointee reintroduces every race of 4.6.</li>
+<li>Set the slot to <code translate="no">NULL</code> before exiting one worker: its destructor is skipped (§1) and the allocation leaks — visible under LeakSanitizer. The destructor contract is "non-NULL at exit", yours to maintain.</li>
+<li>Push the cleanup handler, then <code translate="no">pthread_cleanup_pop(1)</code> on the normal path and cancel afterwards: the handler runs exactly once (at the pop); after popping, the later cancel finds no handler. Read the macro scope rules (§3) and predict before running.</li>
+<li>Switch the waiter to <code translate="no">PTHREAD_CANCEL_ASYNCHRONOUS</code> and cancel while it holds the mutex spinning on the predicate: the handler's assumption (§3) is void — it may run with the mutex in any state (held, unlocked, or mid-operation) and corrupt locks/allocator state; the flag itself is still read by <code translate="no">main</code> only after the join, so the async danger is state corruption, not a data race on the flag. This is why §4 bans the type outright.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
 <li>Creating the TSD key per-thread or after threads spawn: keys are process-wide, created once (§1).</li>
-<li>Leaking the value on the <code>NULL</code>-slot path, or double-freeing a shared value (lab 1): destructor ownership is exactly-once per thread.</li>
-<li>Assuming <code>pthread_cancel</code> <em>stopped</em> the thread: it queued a request; only the join (<code>PTHREAD_CANCELED</code>) proves completion (§2).</li>
+<li>Leaking the value on the <code translate="no">NULL</code>-slot path, or double-freeing a shared value (lab 1): destructor ownership is exactly-once per thread.</li>
+<li>Assuming <code translate="no">pthread_cancel</code> <em>stopped</em> the thread: it queued a request; only the join (<code translate="no">PTHREAD_CANCELED</code>) proves completion (§2).</li>
 <li>Handlers that lock the mutex the cond-wait guarantee already holds: self-deadlock (§3). Read the guarantee, then write the handler.</li>
 <li>Reaching for cancellation where a predicate suffices (§4): every handler is a liability the shutdown flag does not create.</li>
-<li>On Windows, reaching for <code>TerminateThread</code>: §5's ban. Cooperative flags only.</li>
+<li>On Windows, reaching for <code translate="no">TerminateThread</code>: §5's ban. Cooperative flags only.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
-<p>TLS in this book's systems: <code>errno</code> (4.7, implicit), per-connection scratch buffers in ForgeServe (Part 6, keys created under <code>pthread_once</code> at startup, destructors freeing at worker exit — the experiment's shape verbatim), and BuildForge's per-job diagnostic contexts (Part 18).</p>
+<p>TLS in this book's systems: <code translate="no">errno</code> (4.7, implicit), per-connection scratch buffers in ForgeServe (Part 6, keys created under <code translate="no">pthread_once</code> at startup, destructors freeing at worker exit — the experiment's shape verbatim), and BuildForge's per-job diagnostic contexts (Part 18).</p>
 <p>Cancellation appears in exactly one production role: stopping a worker blocked in a library call during <em>forced</em> shutdown, deferred mode, handlers audited per §4 — with the predicate path handling every orderly case first. The pool of 4.11 deliberately uses predicates, so its shutdown needs no handlers at all.</p>
 <h2 id="worked-problem">Worked problem</h2>
 <p><strong>A pool stores a request ID in thread-local storage. Why does the next request inherit it?</strong></p>
@@ -604,7 +608,7 @@ cleanup-ran=1
 <p>Related: <a href="100-thread-pool.html">4.11 Thread Pool</a></p>
 <h2 id="production-readiness-checklist-tls-ownership-and-cancellation-discipline">Production readiness checklist — TLS ownership and cancellation discipline</h2>
 <p>TLS failures are ownership failures wearing thread-local clothes (double-free of a shared pointee,
-leak on the <code>NULL</code>-slot path), and cancellation failures are lifetime failures: both gates below are
+leak on the <code translate="no">NULL</code>-slot path), and cancellation failures are lifetime failures: both gates below are
 about who frees what, and what actually proves a thread stopped.</p>
 <div class="table-wrapper"><table>
 <thead>
@@ -617,13 +621,13 @@ about who frees what, and what actually proves a thread stopped.</p>
 <tbody>
 <tr>
 <td>Key created once, before threads</td>
-<td>Act A shape: <code>pthread_key_create</code> return checked at startup; key creation under <code>pthread_once</code> where lazy (§Production notes)</td>
-<td>No per-thread key creation; no key creation after spawn begins; startup failure is fatal-and-loud, not a <code>NULL</code> key used later</td>
+<td>Act A shape: <code translate="no">pthread_key_create</code> return checked at startup; key creation under <code translate="no">pthread_once</code> where lazy (§Production notes)</td>
+<td>No per-thread key creation; no key creation after spawn begins; startup failure is fatal-and-loud, not a <code translate="no">NULL</code> key used later</td>
 </tr>
 <tr>
 <td>Destructor exactly-once per thread</td>
-<td>Lab-1/lab-2 replays: shared-pointee double-free caught by ASan in the throwaway; <code>NULL</code>-slot leak caught by LSan shipped-side</td>
-<td>Destructor count == exited-thread count in tests; slot is non-<code>NULL</code> from store to exit on every path (the §1 contract)</td>
+<td>Lab-1/lab-2 replays: shared-pointee double-free caught by ASan in the throwaway; <code translate="no">NULL</code>-slot leak caught by LSan shipped-side</td>
+<td>Destructor count == exited-thread count in tests; slot is non-<code translate="no">NULL</code> from store to exit on every path (the §1 contract)</td>
 </tr>
 <tr>
 <td>Pointee privacy</td>
@@ -633,11 +637,11 @@ about who frees what, and what actually proves a thread stopped.</p>
 <tr>
 <td>Cancellation deferred-only, handlers audited</td>
 <td>Lab-4 replay documents why async is banned (throwaway only); each cleanup handler reviewed against the cond-wait guarantee: mutex already re-locked when the handler runs (§3)</td>
-<td><code>PTHREAD_CANCEL_ASYNCHRONOUS</code> appears nowhere in shipped code; no handler locks the just-reacquired mutex (self-deadlock)</td>
+<td><code translate="no">PTHREAD_CANCEL_ASYNCHRONOUS</code> appears nowhere in shipped code; no handler locks the just-reacquired mutex (self-deadlock)</td>
 </tr>
 <tr>
 <td>Join proves termination</td>
-<td>Act B shape: cancel → join returns <code>PTHREAD_CANCELED</code>, cleanup count observed</td>
+<td>Act B shape: cancel → join returns <code translate="no">PTHREAD_CANCELED</code>, cleanup count observed</td>
 <td>Shutdown asserts the joined status; "cancel returned success" is never accepted as "thread stopped" (§Pitfalls)</td>
 </tr>
 <tr>
@@ -649,15 +653,15 @@ about who frees what, and what actually proves a thread stopped.</p>
 </table></div>
 <p><strong>Observability points.</strong> Emit: TSD destructor invocations vs thread exits (delta must be zero —
 LSan corroborates in CI), TLS allocation bytes per thread (gauge), cancel requests issued vs
-<code>PTHREAD_CANCELED</code> joins confirmed, cleanup-handler run count. Dashboard: destructor/exit delta,
+<code translate="no">PTHREAD_CANCELED</code> joins confirmed, cleanup-handler run count. Dashboard: destructor/exit delta,
 unconfirmed cancels older than the shutdown deadline. Alert on any delta — each unit is a leak or a
 double-free in waiting.</p>
 <p><strong>Failure drills.</strong>
 1. <em>Shared pointee (lab 1):</em> same pointer stored by all workers; ASan catches the destructor
    triple-free. Expected shipped: private pointee per thread, destructor count exact. Fail: privacy
    assumed from slot-per-thread alone.
-2. <em><code>NULL</code>-slot leak (lab 2):</em> unset slot before exit skips the destructor; LSan reports the leak.
-   Expected shipped: store-to-exit non-<code>NULL</code> invariant tested per exit path. Fail: leak visible
+2. <em><code translate="no">NULL</code>-slot leak (lab 2):</em> unset slot before exit skips the destructor; LSan reports the leak.
+   Expected shipped: store-to-exit non-<code translate="no">NULL</code> invariant tested per exit path. Fail: leak visible
    only in production RSS.
 3. <em>Async cancel (lab 4, throwaway-only):</em> cancel a mutex-holding spinner asynchronously; handler
    assumptions void, flag write races. Expected shipped: the variant cannot be built by policy
@@ -667,10 +671,10 @@ as the always-available path — that flag flip is the containment for any cance
 testing must prove the predicate path alone shuts down cleanly (4.11's design). TLS destructor
 changes are versioned with the key's allocation epoch: a new destructor must not run against
 old-format pointees, so the key/destructor pair changes atomically at startup, never mid-flight for
-live threads. Windows: no <code>TerminateThread</code> (§5) — cooperative flags only, and the rollback story is
+live threads. Windows: no <code translate="no">TerminateThread</code> (§5) — cooperative flags only, and the rollback story is
 identical.</p>
 <h2 id="checkpoint">Checkpoint</h2>
-<p>Before moving on, you should be able to: (1) explain key-vs-slot and when the destructor does and does not run; (2) state the deferred-cancel sequence (points → handlers → destructors → join status); (3) recite the cond-wait relock guarantee and what a handler may assume because of it; (4) give two situations where cancellation is the wrong tool; (5) name the Windows equivalents and the banned <code>TerminateThread</code>.</p>
+<p>Before moving on, you should be able to: (1) explain key-vs-slot and when the destructor does and does not run; (2) state the deferred-cancel sequence (points → handlers → destructors → join status); (3) recite the cond-wait relock guarantee and what a handler may assume because of it; (4) give two situations where cancellation is the wrong tool; (5) name the Windows equivalents and the banned <code translate="no">TerminateThread</code>.</p>
 <p>If (3) is fuzzy, lab 4 is mandatory.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -682,8 +686,9 @@ identical.</p>
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

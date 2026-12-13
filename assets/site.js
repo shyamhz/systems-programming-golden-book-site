@@ -5,6 +5,7 @@
 
   var COLLAPSED_KEY = "gb-collapsed-parts";
   var THEME_KEY = "gb-theme";
+  var PLACE_KEY = "gb-reading-place";
 
   function storageGet(key, fallback) {
     try {
@@ -354,6 +355,29 @@
     if (!wide.matches && e.target.closest("a")) sections.open = false;
   });
   var progress = document.querySelector(".progress");
+  // Save a section, not pixels: line wrapping changes with window and font size.
+  var resume = document.querySelector(".resume");
+  if (resume) {
+    function showPlace() {
+      var place = storageGet(PLACE_KEY, "").split("#");
+      var chapter = Array.from(document.querySelectorAll(".toc-items a")).find(function (a) {
+        return a.getAttribute("href") === place[0];
+      });
+      resume.hidden = !chapter;
+      if (!chapter) return;
+      resume.href = chapter.href;
+      if (place[1]) resume.hash = place[1];
+      resume.textContent = "Continue reading: " + chapter.textContent.trim();
+    }
+    showPlace();
+    window.addEventListener("pageshow", showPlace);
+  } else {
+    window.addEventListener("pagehide", function () {
+      var chapter = document.querySelector(".toc-items a.active");
+      if (chapter) storageSet(PLACE_KEY, chapter.getAttribute("href") +
+        (selected && scrollY > 100 ? selected.hash : ""));
+    });
+  }
   var selected;
   function updateReading() {
     var range = document.documentElement.scrollHeight - innerHeight;
@@ -374,6 +398,7 @@
   }
   window.addEventListener("scroll", updateReading, {passive:true});
   window.addEventListener("resize", updateReading);
+  document.fonts.ready.then(updateReading);
   updateReading();
 
   document.querySelectorAll(".highlight:not(.output) pre").forEach(function (pre) {

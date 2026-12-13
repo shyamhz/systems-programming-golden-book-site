@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>9.2 Tracing with strace/dtruss — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group has-active" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html" class="active" aria-current="page"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,16 +249,18 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-91">Bridge from 9.1</a><a href="#1-running-strace-syntax-and-what-a-line-means">1. Running strace: syntax and what a line means</a><a href="#2-filtering-the-e-qualifier-language">2. Filtering: the -e qualifier language</a><a href="#3-the-experiments-predictable-sequence">3. The experiment&#x27;s predictable sequence</a><a href="#4-dtruss-truss-and-attaching-in-production">4. dtruss, truss, and attaching in production</a><a href="#5-the-windows-twin-process-monitor-etw-and-no-strace">5. The Windows twin: Process Monitor, ETW, and no strace</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-trace-capture-you-can-trust">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 9 · Debugging &amp; profiling</p>
-<h1>9.2 Tracing with strace/dtruss</h1>
+<h1><span class="lesson-id">9.2</span> Tracing with strace/dtruss</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> An application says “cannot load settings”. What would you look for in a trace?</p>
-<p><em>Hint:</em> Find the request crossing from the program into the OS.</p>
+<p class="prediction"><strong>Predict.</strong> An application says “cannot load settings”. What would you look for in a trace?</p>
+<p class="hint"><em>Hint:</em> Find the request crossing from the program into the OS.</p>
 <p><strong>Reason it out.</strong> Look for the attempted filename and the result of opening it. A different path suggests a different fix from access denied.</p>
 <p><strong>Try a change.</strong> If the file opens and reads successfully, inspect parsing rather than continuing to change permissions.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
@@ -264,73 +268,73 @@
 <p>Most bugs are not inside your functions.
 They are at the boundary your program shares with the kernel:
 a file that is not there, a descriptor that is exhausted,
-a <code>read</code> returning 0 where you expected bytes.
-<code>strace</code> (Linux) and <code>dtruss</code> (macOS, BSD-derived) print
+a <code translate="no">read</code> returning 0 where you expected bytes.
+<code translate="no">strace</code> (Linux) and <code translate="no">dtruss</code> (macOS, BSD-derived) print
 every system call a process makes, with decoded arguments
 and return values, without recompiling anything.
 This lesson makes a program perform one known sequence —
-<code>open</code>, <code>write</code>, <code>lseek</code>, <code>close</code>, <code>open</code>, <code>read</code>, <code>close</code>,
-<code>unlink</code> (six distinct syscalls, eight calls in all) —
-and then predicts, line for line, what <code>strace</code> will show.
+<code translate="no">open</code>, <code translate="no">write</code>, <code translate="no">lseek</code>, <code translate="no">close</code>, <code translate="no">open</code>, <code translate="no">read</code>, <code translate="no">close</code>,
+<code translate="no">unlink</code> (six distinct syscalls, eight calls in all) —
+and then predicts, line for line, what <code translate="no">strace</code> will show.
 When the trace matches the prediction, you own the boundary.
 When it does not, the trace is the bug report.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Lesson 1.1: <code>open</code>/<code>read</code>/<code>write</code>/<code>close</code> and their return conventions.</li>
-<li>Lesson 1.3: <code>lseek</code> — the SEEK_SET rewind the trace must show.</li>
+<li>Lesson 1.1: <code translate="no">open</code>/<code translate="no">read</code>/<code translate="no">write</code>/<code translate="no">close</code> and their return conventions.</li>
+<li>Lesson 1.3: <code translate="no">lseek</code> — the SEEK_SET rewind the trace must show.</li>
 <li>Lesson 9.1: a debugger stops inside the process; a tracer watches it from outside.</li>
 </ul>
 <h2 id="new-words">New words</h2>
 <ul>
 <li><strong>System call trace</strong>: the ordered list of kernel entries/exits, decoded.</li>
-<li><strong><code>ptrace</code></strong>: the Linux mechanism <code>strace</code> uses to intercept a tracee.</li>
+<li><strong><code translate="no">ptrace</code></strong>: the Linux mechanism <code translate="no">strace</code> uses to intercept a tracee.</li>
 <li><strong>Tracee</strong>: the process being watched; the tracer is its parent (or attacher).</li>
-<li><strong>Qualifier (<code>-e</code>)</strong>: strace's filter language — which calls to record.</li>
-<li><strong><code>%file</code> set</strong>: strace's shorthand for every call taking a filename.</li>
-<li><strong><code>dtruss</code></strong>: the macOS/BSD tracer; same idea, terser
+<li><strong>Qualifier (<code translate="no">-e</code>)</strong>: strace's filter language — which calls to record.</li>
+<li><strong><code translate="no">%file</code> set</strong>: strace's shorthand for every call taking a filename.</li>
+<li><strong><code translate="no">dtruss</code></strong>: the macOS/BSD tracer; same idea, terser
   hex-style output (DTrace probe names are a namespace,
   not the printed call spelling).</li>
 </ul>
 <h2 id="bridge-from-91">Bridge from 9.1</h2>
-<p>9.1's debugger answered "what is <code>total</code> here?" by stopping time.
+<p>9.1's debugger answered "what is <code translate="no">total</code> here?" by stopping time.
 A tracer answers the earlier question: "what did the process
 actually ask the kernel to do, in what order, and what came back?"
-Reach for <code>strace</code> first when the symptom is environmental —
-<code>ENOENT</code>, <code>EACCES</code>, <code>EMFILE</code>, a hang in <code>read</code> — and reach
+Reach for <code translate="no">strace</code> first when the symptom is environmental —
+<code translate="no">ENOENT</code>, <code translate="no">EACCES</code>, <code translate="no">EMFILE</code>, a hang in <code translate="no">read</code> — and reach
 for gdb when the symptom is a wrong <em>value</em> deep in your logic.
 The experiment below is deliberately boring: eight calls
-(six distinct syscalls; <code>open</code>/<code>close</code> twice), all
+(six distinct syscalls; <code translate="no">open</code>/<code translate="no">close</code> twice), all
 successful, so the trace has nowhere to hide a surprise.</p>
 <h2 id="1-running-strace-syntax-and-what-a-line-means">1. Running strace: syntax and what a line means</h2>
-<p>Fact-checked against <code>strace(1)</code> (man-pages 6.19):</p>
-<div class="highlight output"><pre><span></span><code>strace [-f] [-e expr] [-o file] [-p pid] command [args...]
+<p>Fact-checked against <code translate="no">strace(1)</code> (man-pages 6.19):</p>
+<div class="highlight output"><pre><span></span><code translate="no">strace [-f] [-e expr] [-o file] [-p pid] command [args...]
 strace -p PID                  # attach to a running process
 </code></pre></div>
 
 <ul>
-<li>Each line is <code>name(args) = retval</code>, arguments decoded
-  symbolically: <code>openat(AT_FDCWD, "part9.2.tmp", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3</code>.</li>
+<li>Each line is <code translate="no">name(args) = retval</code>, arguments decoded
+  symbolically: <code translate="no">openat(AT_FDCWD, "part9.2.tmp", O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3</code>.</li>
 <li>Errors append the errno name and text:
-  <code>openat(...) = -1 ENOENT (No such file or directory)</code>.</li>
+  <code translate="no">openat(...) = -1 ENOENT (No such file or directory)</code>.</li>
 <li>Trace output goes to <strong>stderr</strong> by default, so the program's
-  stdout stays clean; <code>-o file</code> redirects only the trace.</li>
-<li><code>-f</code> follows forks/clones (children appear with <code>[pid NNN]</code> prefixes).</li>
-<li><code>-ff -o prefix</code> writes one file per process.</li>
-<li><code>-c</code> prints a summary table (calls, errors, seconds) and
+  stdout stays clean; <code translate="no">-o file</code> redirects only the trace.</li>
+<li><code translate="no">-f</code> follows forks/clones (children appear with <code translate="no">[pid NNN]</code> prefixes).</li>
+<li><code translate="no">-ff -o prefix</code> writes one file per process.</li>
+<li><code translate="no">-c</code> prints a summary table (calls, errors, seconds) and
   no per-call lines — the fastest "which call hurts?" answer.</li>
-<li><code>-T</code> adds per-call duration; <code>-t</code>/<code>-tt</code> add wall timestamps;
-  <code>-r</code> adds relative timestamps; <code>-s N</code> caps printed strings (default 32).</li>
-<li>Exit lines: <code>+++ exited with 0 +++</code> unless <code>-qq</code> silences them.</li>
+<li><code translate="no">-T</code> adds per-call duration; <code translate="no">-t</code>/<code translate="no">-tt</code> add wall timestamps;
+  <code translate="no">-r</code> adds relative timestamps; <code translate="no">-s N</code> caps printed strings (default 32).</li>
+<li>Exit lines: <code translate="no">+++ exited with 0 +++</code> unless <code translate="no">-qq</code> silences them.</li>
 </ul>
 <p>Modern glibc note, verified against a live trace of this
-experiment: C's <code>open()</code> compiles to the <code>openat(2)</code> syscall
-on Linux. <code>strace -e trace=open</code> therefore misses the call;
-<code>trace=openat</code> (or the <code>%file</code> set, §2) catches it.
-BSD and macOS <code>dtruss</code> show <code>open</code> — same library call,
+experiment: C's <code translate="no">open()</code> compiles to the <code translate="no">openat(2)</code> syscall
+on Linux. <code translate="no">strace -e trace=open</code> therefore misses the call;
+<code translate="no">trace=openat</code> (or the <code translate="no">%file</code> set, §2) catches it.
+BSD and macOS <code translate="no">dtruss</code> show <code translate="no">open</code> — same library call,
 different kernel spelling. Predict the <em>library</em> sequence,
 decode the <em>kernel</em> spelling per platform.</p>
-<h2 id="2-filtering-the-e-qualifier-language">2. Filtering: the <code>-e</code> qualifier language</h2>
-<p>Fact-checked against the same <code>strace(1)</code>:</p>
+<h2 id="2-filtering-the-e-qualifier-language">2. Filtering: the <code translate="no">-e</code> qualifier language</h2>
+<p>Fact-checked against the same <code translate="no">strace(1)</code>:</p>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -341,77 +345,77 @@ decode the <em>kernel</em> spelling per platform.</p>
 <tbody>
 <tr>
 <td>One call</td>
-<td><code>-e trace=openat</code></td>
+<td><code translate="no">-e trace=openat</code></td>
 </tr>
 <tr>
 <td>Several calls</td>
-<td><code>-e trace=openat,write,read,close,unlink</code></td>
+<td><code translate="no">-e trace=openat,write,read,close,unlink</code></td>
 </tr>
 <tr>
 <td>All file calls</td>
-<td><code>-e trace=%file</code> (matches <code>openat</code>, <code>stat</code>, <code>unlink</code>, …)</td>
+<td><code translate="no">-e trace=%file</code> (matches <code translate="no">openat</code>, <code translate="no">stat</code>, <code translate="no">unlink</code>, …)</td>
 </tr>
 <tr>
 <td>Descriptor calls</td>
-<td><code>-e trace=%desc</code> (<code>read</code>, <code>write</code>, <code>lseek</code>, <code>close</code>, …)</td>
+<td><code translate="no">-e trace=%desc</code> (<code translate="no">read</code>, <code translate="no">write</code>, <code translate="no">lseek</code>, <code translate="no">close</code>, …)</td>
 </tr>
 <tr>
 <td>Process calls</td>
-<td><code>-e trace=%process</code> (<code>fork</code>, <code>execve</code>, <code>exit_group</code>, …)</td>
+<td><code translate="no">-e trace=%process</code> (<code translate="no">fork</code>, <code translate="no">execve</code>, <code translate="no">exit_group</code>, …)</td>
 </tr>
 <tr>
 <td>Everything except openat</td>
-<td><code>-e trace=!openat</code></td>
+<td><code translate="no">-e trace=!openat</code></td>
 </tr>
 <tr>
 <td>Only failures</td>
-<td><code>-Z</code> (<code>--status=failed</code>)</td>
+<td><code translate="no">-Z</code> (<code translate="no">--status=failed</code>)</td>
 </tr>
 <tr>
 <td>Only successes</td>
-<td><code>-z</code> (<code>--status=successful</code>)</td>
+<td><code translate="no">-z</code> (<code translate="no">--status=successful</code>)</td>
 </tr>
 <tr>
 <td>One path only</td>
-<td><code>-P part9.2.tmp</code> (<code>--trace-path</code>)</td>
+<td><code translate="no">-P part9.2.tmp</code> (<code translate="no">--trace-path</code>)</td>
 </tr>
 <tr>
 <td>One descriptor only</td>
-<td><code>-e trace-fd=3</code></td>
+<td><code translate="no">-e trace-fd=3</code></td>
 </tr>
 </tbody>
 </table></div>
 <ul>
-<li>The qualifier grammar is <code>[qualifier=][!]value[,value]...</code>;
-  <code>!</code> negates, <code>%name</code> expands to a named set.</li>
-<li><code>-e read=3</code> / <code>-e write=3</code> additionally dump the bytes read
+<li>The qualifier grammar is <code translate="no">[qualifier=][!]value[,value]...</code>;
+  <code translate="no">!</code> negates, <code translate="no">%name</code> expands to a named set.</li>
+<li><code translate="no">-e read=3</code> / <code translate="no">-e write=3</code> additionally dump the bytes read
   or written on descriptor 3 as hex+ASCII — §3 uses the shape
   of that idea without dumping loader noise.</li>
-<li><code>-k</code> adds a user stack trace per call; <code>-kk</code> adds source
-  lines and expects a <code>-g</code> build. On the experiment <code>-k</code>
-  would show the <code>main</code> frame per line.</li>
-<li><strong>Attaching</strong>: <code>strace -p PID</code> stops the tracee briefly at
-  attach. On Linux the same Yama <code>ptrace_scope</code> rules as
+<li><code translate="no">-k</code> adds a user stack trace per call; <code translate="no">-kk</code> adds source
+  lines and expects a <code translate="no">-g</code> build. On the experiment <code translate="no">-k</code>
+  would show the <code translate="no">main</code> frame per line.</li>
+<li><strong>Attaching</strong>: <code translate="no">strace -p PID</code> stops the tracee briefly at
+  attach. On Linux the same Yama <code translate="no">ptrace_scope</code> rules as
   §9.1 apply; a non-child needs privilege or scope lowered.</li>
-<li>Signals appear too: <code>--- SIGCHLD {...} ---</code> between calls.
-  Filter with <code>-e signal=!SIGCHLD</code> when a chattier program drowns you.</li>
+<li>Signals appear too: <code translate="no">--- SIGCHLD {...} ---</code> between calls.
+  Filter with <code translate="no">-e signal=!SIGCHLD</code> when a chattier program drowns you.</li>
 </ul>
 <h2 id="3-the-experiments-predictable-sequence">3. The experiment's predictable sequence</h2>
 <p>The verified program performs exactly this C sequence on
-<code>part9.2.tmp</code> (relative path, so the trace shows it verbatim):</p>
+<code translate="no">part9.2.tmp</code> (relative path, so the trace shows it verbatim):</p>
 <ol>
-<li><code>open(PATH, O_CREAT|O_WRONLY|O_TRUNC, 0644)</code> → <code>openat(...) = 3</code></li>
-<li><code>write(fd, "trace-me\n", 9)</code> → <code>write(3, "trace-me\n", 9) = 9</code></li>
-<li><code>lseek(fd, 0, SEEK_SET)</code> → <code>lseek(3, 0, SEEK_SET) = 0</code></li>
-<li><code>close(fd)</code> (to reopen read-only) → <code>close(3) = 0</code></li>
-<li><code>open(PATH, O_RDONLY)</code> → <code>openat(..., O_RDONLY) = 3</code></li>
-<li><code>read(fd, buf, 31)</code> → <code>read(3, "trace-me\n", 31) = 9</code></li>
-<li><code>close(fd)</code> → <code>close(3) = 0</code></li>
-<li><code>unlink(PATH)</code> → <code>unlink("part9.2.tmp") = 0</code></li>
+<li><code translate="no">open(PATH, O_CREAT|O_WRONLY|O_TRUNC, 0644)</code> → <code translate="no">openat(...) = 3</code></li>
+<li><code translate="no">write(fd, "trace-me\n", 9)</code> → <code translate="no">write(3, "trace-me\n", 9) = 9</code></li>
+<li><code translate="no">lseek(fd, 0, SEEK_SET)</code> → <code translate="no">lseek(3, 0, SEEK_SET) = 0</code></li>
+<li><code translate="no">close(fd)</code> (to reopen read-only) → <code translate="no">close(3) = 0</code></li>
+<li><code translate="no">open(PATH, O_RDONLY)</code> → <code translate="no">openat(..., O_RDONLY) = 3</code></li>
+<li><code translate="no">read(fd, buf, 31)</code> → <code translate="no">read(3, "trace-me\n", 31) = 9</code></li>
+<li><code translate="no">close(fd)</code> → <code translate="no">close(3) = 0</code></li>
+<li><code translate="no">unlink(PATH)</code> → <code translate="no">unlink("part9.2.tmp") = 0</code></li>
 </ol>
 <p>Verified live output (the program's own eight calls;
 startup loader lines omitted):</p>
-<div class="highlight output"><pre><span></span><code>openat(AT_FDCWD, &quot;part9.2.tmp&quot;, O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
+<div class="highlight output"><pre><span></span><code translate="no">openat(AT_FDCWD, &quot;part9.2.tmp&quot;, O_WRONLY|O_CREAT|O_TRUNC, 0644) = 3
 write(3, &quot;trace-me\n&quot;, 9)               = 9
 lseek(3, 0, SEEK_SET)                   = 0
 close(3)                                = 0
@@ -424,44 +428,44 @@ unlink(&quot;part9.2.tmp&quot;)                   = 0
 <p>Three reading skills the trace teaches:</p>
 <ul>
 <li><strong>Startup is not your program.</strong> The loader's
-  <code>openat("/etc/ld.so.cache",...)</code>, the libc probes, and the
-  first <code>write(1, "part9.2 ...")</code> precede your sequence.
-  Filter with <code>-P part9.2.tmp</code> or <code>-e trace=%file</code> + grep
+  <code translate="no">openat("/etc/ld.so.cache",...)</code>, the libc probes, and the
+  first <code translate="no">write(1, "part9.2 ...")</code> precede your sequence.
+  Filter with <code translate="no">-P part9.2.tmp</code> or <code translate="no">-e trace=%file</code> + grep
   to see only your file's story.</li>
-<li><strong>Descriptor reuse is visible.</strong> <code>= 3</code> every time: the
+<li><strong>Descriptor reuse is visible.</strong> <code translate="no">= 3</code> every time: the
   closed descriptor is the lowest free one, so the reopen
-  gets 3 again. A trace showing <code>= 7</code> means 3–6 were open.</li>
-<li><strong>Return <code>9</code> twice is the proof.</strong> Write-count and
+  gets 3 again. A trace showing <code translate="no">= 7</code> means 3–6 were open.</li>
+<li><strong>Return <code translate="no">9</code> twice is the proof.</strong> Write-count and
   read-count agree, and the decoded string matches —
-  the program's in-process <code>memcmp</code> (in the experiment
+  the program's in-process <code translate="no">memcmp</code> (in the experiment
   below) and the kernel trace are two witnesses to the
   same fact.</li>
 </ul>
 <h2 id="4-dtruss-truss-and-attaching-in-production">4. dtruss, truss, and attaching in production</h2>
 <ul>
-<li><strong>macOS <code>dtruss</code></strong> runs only as root (<code>sudo</code>): dtruss(1)
+<li><strong>macOS <code translate="no">dtruss</code></strong> runs only as root (<code translate="no">sudo</code>): dtruss(1)
   requires root unconditionally, and SIP further restricts
   tracing system processes. Output lines are terse hex,
   unlike strace's symbolic decoding. Same eight-call
   sequence, different costume.</li>
-<li><strong>BSD <code>truss</code></strong> (FreeBSD) follows a similar tracing idea;
-  FreeBSD also has an <code>strace</code> port. OpenBSD's native tracer
-  is <code>ktrace</code>/<code>kdump</code> — note the same letter can differ
-  (<code>-f</code> is follow-forks in <code>truss</code>, output-file in <code>ktrace</code>),
+<li><strong>BSD <code translate="no">truss</code></strong> (FreeBSD) follows a similar tracing idea;
+  FreeBSD also has an <code translate="no">strace</code> port. OpenBSD's native tracer
+  is <code translate="no">ktrace</code>/<code translate="no">kdump</code> — note the same letter can differ
+  (<code translate="no">-f</code> is follow-forks in <code translate="no">truss</code>, output-file in <code translate="no">ktrace</code>),
   so check each tool's own man page before porting flags.</li>
 <li><strong>Attach, don't restart</strong>: a hung ForgeServe (Part 6) is
-  traced in place with <code>-p</code>; restarting it destroys the state
+  traced in place with <code translate="no">-p</code>; restarting it destroys the state
   you needed. Ctrl-C detaches and <em>resumes</em> the tracee —
   strace is not a kill signal.</li>
-<li><strong>The <code>-c</code> summary is the triage step</strong>: huge <code>read</code> count
-  with <code>0</code>-byte returns = polling a dead descriptor;
-  growing <code>openat</code> failures = wrong <code>cwd</code> or missing file.</li>
+<li><strong>The <code translate="no">-c</code> summary is the triage step</strong>: huge <code translate="no">read</code> count
+  with <code translate="no">0</code>-byte returns = polling a dead descriptor;
+  growing <code translate="no">openat</code> failures = wrong <code translate="no">cwd</code> or missing file.</li>
 <li><strong>Heisenbehaviour</strong>: tracing slows and reschedules the
-  tracee. A race that vanishes under <code>strace</code> is itself data
+  tracee. A race that vanishes under <code translate="no">strace</code> is itself data
   (timing-sensitive, §9.4 TSan territory), not proof of health.</li>
 <li><strong>Security</strong>: a trace shows paths and string arguments.
   Treat trace files as sensitive logs (§9.5): they may carry
-  tokens that a program passed to <code>open</code> or <code>write</code>.</li>
+  tokens that a program passed to <code translate="no">open</code> or <code translate="no">write</code>.</li>
 </ul>
 <h2 id="5-the-windows-twin-process-monitor-etw-and-no-strace">5. The Windows twin: Process Monitor, ETW, and no strace</h2>
 <p>Windows offers no strace-style per-syscall decode of arbitrary user code:</p>
@@ -474,35 +478,35 @@ unlink(&quot;part9.2.tmp&quot;)                   = 0
 </thead>
 <tbody>
 <tr>
-<td><code>strace [-p pid] prog</code></td>
+<td><code translate="no">strace [-p pid] prog</code></td>
 <td><strong>Process Monitor</strong> (Sysinternals) — file/registry/process events, filterable by PID/path; plus the kernel stack per event</td>
 </tr>
 <tr>
-<td><code>strace -c</code> summary</td>
+<td><code translate="no">strace -c</code> summary</td>
 <td>ProcMon's summary views; ETW session statistics</td>
 </tr>
 <tr>
-<td><code>dtruss</code> (macOS)</td>
-<td><strong>Event Tracing for Windows (ETW)</strong> — kernel providers (file, disk, network, thread) recorded to <code>.etl</code>, read by <code>tracerpt</code>/WPA</td>
+<td><code translate="no">dtruss</code> (macOS)</td>
+<td><strong>Event Tracing for Windows (ETW)</strong> — kernel providers (file, disk, network, thread) recorded to <code translate="no">.etl</code>, read by <code translate="no">tracerpt</code>/WPA</td>
 </tr>
 <tr>
-<td><code>strace -e trace=%file</code></td>
-<td>ProcMon filter: <code>Operation is CreateFile/ReadFile/...</code>, <code>Path contains ...</code></td>
+<td><code translate="no">strace -e trace=%file</code></td>
+<td>ProcMon filter: <code translate="no">Operation is CreateFile/ReadFile/...</code>, <code translate="no">Path contains ...</code></td>
 </tr>
 <tr>
-<td><code>ptrace</code> attach</td>
+<td><code translate="no">ptrace</code> attach</td>
 <td>no ProcMon equivalent for arbitrary userspace syscalls; ETW needs elevation for kernel providers</td>
 </tr>
 </tbody>
 </table></div>
 <ul>
-<li>The experiment's Windows shape is <code>CreateFileW</code> →
-  <code>WriteFile</code> (9 bytes) → <code>SetFilePointer(..., FILE_BEGIN)</code> →
-  <code>CloseHandle</code> → <code>CreateFileW(GENERIC_READ)</code> → <code>ReadFile</code> →
-  <code>CloseHandle</code> → <code>DeleteFileW</code> — same verbs, handle-based,
+<li>The experiment's Windows shape is <code translate="no">CreateFileW</code> →
+  <code translate="no">WriteFile</code> (9 bytes) → <code translate="no">SetFilePointer(..., FILE_BEGIN)</code> →
+  <code translate="no">CloseHandle</code> → <code translate="no">CreateFileW(GENERIC_READ)</code> → <code translate="no">ReadFile</code> →
+  <code translate="no">CloseHandle</code> → <code translate="no">DeleteFileW</code> — same verbs, handle-based,
   no descriptor integers in your source.</li>
 <li>ProcMon would show the same eight operations plus AV/loader
-  <code>CreateFile</code> noise — the exact analogue of strace's startup
+  <code translate="no">CreateFile</code> noise — the exact analogue of strace's startup
   lines in §3. Filter by path, as §2 teaches.</li>
 <li>ETW is the production answer (always-on, low overhead,
   consumed by Windows Performance Analyzer) where ProcMon
@@ -511,19 +515,19 @@ unlink(&quot;part9.2.tmp&quot;)                   = 0
 </ul>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-trace-the-known-sequence-filtered">Card 1 — trace the known sequence, filtered</h3>
-<div class="highlight output"><pre><span></span><code>strace -e trace=openat,write,lseek,read,close,unlink ./exp9_2
+<div class="highlight output"><pre><span></span><code translate="no">strace -e trace=openat,write,lseek,read,close,unlink ./exp9_2
 # expect the eight lines of §3 among loader lines and the
 # program&#x27;s own stdout writes (the filter keeps write(1,...)),
 # with &quot;= 9&quot; on both write and read of &quot;trace-me\n&quot;
 </code></pre></div>
 
 <h3 id="card-2-only-this-files-story">Card 2 — only this file's story</h3>
-<div class="highlight output"><pre><span></span><code>strace -P part9.2.tmp ./exp9_2
+<div class="highlight output"><pre><span></span><code translate="no">strace -P part9.2.tmp ./exp9_2
 strace -e trace=%file -o trace.txt ./exp9_2   # then grep the path
 </code></pre></div>
 
 <h3 id="card-3-attach-and-summarise-a-live-process">Card 3 — attach and summarise a live process</h3>
-<div class="highlight output"><pre><span></span><code>strace -c -p PID        # Ctrl-C detaches; counts, not lines
+<div class="highlight output"><pre><span></span><code translate="no">strace -c -p PID        # Ctrl-C detaches; counts, not lines
 strace -p PID -e trace=%file -o live.txt
 </code></pre></div>
 
@@ -541,30 +545,30 @@ strace -p PID -e trace=%file -o live.txt
 <tbody>
 <tr>
 <td>Tracer</td>
-<td><code>strace</code> (<code>ptrace</code>)</td>
-<td><code>dtruss</code> (DTrace, root)</td>
-<td><code>truss</code>/<code>ktrace</code>; <code>strace</code> port</td>
+<td><code translate="no">strace</code> (<code translate="no">ptrace</code>)</td>
+<td><code translate="no">dtruss</code> (DTrace, root)</td>
+<td><code translate="no">truss</code>/<code translate="no">ktrace</code>; <code translate="no">strace</code> port</td>
 <td>ProcMon interactive; ETW production</td>
 </tr>
 <tr>
-<td><code>open()</code> shows as</td>
-<td><code>openat(AT_FDCWD,...)</code></td>
-<td><code>open(...)</code></td>
-<td><code>open(...)</code></td>
-<td><code>CreateFile</code> in ProcMon</td>
+<td><code translate="no">open()</code> shows as</td>
+<td><code translate="no">openat(AT_FDCWD,...)</code></td>
+<td><code translate="no">open(...)</code></td>
+<td><code translate="no">open(...)</code></td>
+<td><code translate="no">CreateFile</code> in ProcMon</td>
 </tr>
 <tr>
 <td>Filter grammar</td>
-<td><code>-e trace=%file</code> etc.</td>
-<td><code>-n name</code>, <code>-p pid</code></td>
-<td>per-tool flags (<code>truss</code> vs <code>ktrace</code> differ)</td>
+<td><code translate="no">-e trace=%file</code> etc.</td>
+<td><code translate="no">-n name</code>, <code translate="no">-p pid</code></td>
+<td>per-tool flags (<code translate="no">truss</code> vs <code translate="no">ktrace</code> differ)</td>
 <td>ProcMon filter rules</td>
 </tr>
 <tr>
 <td>Attach</td>
-<td><code>-p PID</code> (Yama permitting)</td>
-<td><code>dtruss -p PID</code> (root)</td>
-<td><code>truss -p PID</code></td>
+<td><code translate="no">-p PID</code> (Yama permitting)</td>
+<td><code translate="no">dtruss -p PID</code> (root)</td>
+<td><code translate="no">truss -p PID</code></td>
 <td>no direct analogue</td>
 </tr>
 <tr>
@@ -577,15 +581,15 @@ strace -p PID -e trace=%file -o live.txt
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>Known-sequence program: create <code>part9.2.tmp</code>, write the
-9-byte <code>trace-me\n</code>, rewind, close, reopen read-only, read
-back and <code>memcmp</code>, close, unlink. The in-process checks
+<p>Known-sequence program: create <code translate="no">part9.2.tmp</code>, write the
+9-byte <code translate="no">trace-me\n</code>, rewind, close, reopen read-only, read
+back and <code translate="no">memcmp</code>, close, unlink. The in-process checks
 count bytes and compare content, so the program is
 self-verifying with or without a tracer attached.
-Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>,
+Compiled with <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>,
 clean under ASan/UBSan, identical output on rerun,
 and the §3 trace was captured from this exact binary.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 9.2: known syscall sequence miniature.</span>
 <span class="cm">   openat(O_CREAT) -&gt; write -&gt; lseek -&gt; read -&gt; close -&gt; unlink.</span>
 <span class="cm">   Under `strace -e trace=openat,write,lseek,read,close,unlink`</span>
@@ -662,7 +666,7 @@ and the §3 trace was captured from this exact binary.</p>
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part9.2 part9.2 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part9.2 part9.2 miniature v1
 [x] version-string
 [x] open-ok
 written=9
@@ -679,56 +683,56 @@ closed=1
 </code></pre></div>
 
 <ul>
-<li><code>written=9</code>, <code>read=9</code>, <code>match=1</code>: the trace's two <code>= 9</code> returns, witnessed in-process.</li>
-<li><code>lseek0=1</code>: the rewind the trace shows as <code>lseek(3, 0, SEEK_SET) = 0</code>.</li>
-<li><code>closed=1</code>: both closes (after write, after read) succeeded before <code>unlink</code>.</li>
-<li>No <code>part9.2.tmp</code> remains afterwards — <code>unlink</code> in the trace is the last line, as in stdout.</li>
+<li><code translate="no">written=9</code>, <code translate="no">read=9</code>, <code translate="no">match=1</code>: the trace's two <code translate="no">= 9</code> returns, witnessed in-process.</li>
+<li><code translate="no">lseek0=1</code>: the rewind the trace shows as <code translate="no">lseek(3, 0, SEEK_SET) = 0</code>.</li>
+<li><code translate="no">closed=1</code>: both closes (after write, after read) succeeded before <code translate="no">unlink</code>.</li>
+<li>No <code translate="no">part9.2.tmp</code> remains afterwards — <code translate="no">unlink</code> in the trace is the last line, as in stdout.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p><code>open</code> (O_CREAT, 0644) → fd 3, empty file.
-<code>write</code> 9 bytes, file position 9.
-<code>lseek</code> to 0 — position 0.
-<code>close</code>, reopen O_RDONLY → fd 3 again.
-<code>read</code> up to 31 bytes → 9 (EOF after <code>trace-me\n</code>), <code>memcmp</code> equal.
-<code>close</code>, <code>unlink</code> → directory entry gone.
-<code>checks=7 failed=0</code> counts: version, open, write-count, lseek, reopen, read-back, close+unlink.</p>
+<p><code translate="no">open</code> (O_CREAT, 0644) → fd 3, empty file.
+<code translate="no">write</code> 9 bytes, file position 9.
+<code translate="no">lseek</code> to 0 — position 0.
+<code translate="no">close</code>, reopen O_RDONLY → fd 3 again.
+<code translate="no">read</code> up to 31 bytes → 9 (EOF after <code translate="no">trace-me\n</code>), <code translate="no">memcmp</code> equal.
+<code translate="no">close</code>, <code translate="no">unlink</code> → directory entry gone.
+<code translate="no">checks=7 failed=0</code> counts: version, open, write-count, lseek, reopen, read-back, close+unlink.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Run with <code>-e trace=open</code> only: your file's opens vanish
-   (they are <code>openat</code>). Add <code>openat</code>, or use <code>%file</code>. §1's note, felt.</li>
-<li>Delete the <code>lseek</code>: the read reopens at 0 anyway — explain
+<li>Run with <code translate="no">-e trace=open</code> only: your file's opens vanish
+   (they are <code translate="no">openat</code>). Add <code translate="no">openat</code>, or use <code translate="no">%file</code>. §1's note, felt.</li>
+<li>Delete the <code translate="no">lseek</code>: the read reopens at 0 anyway — explain
    why the trace still shows a match, and which read would break
    the illusion (same-descriptor read after write).</li>
-<li><code>strace -e trace=%file</code> and grep for <code>ld.so.cache</code>:
-   find the loader's opens before <code>main</code>. That is the noise §3 filters.</li>
+<li><code translate="no">strace -e trace=%file</code> and grep for <code translate="no">ld.so.cache</code>:
+   find the loader's opens before <code translate="no">main</code>. That is the noise §3 filters.</li>
 <li>Point PATH at a non-existent directory: the trace shows
-   <code>openat(...) = -1 ENOENT</code> and the program prints <code>open-ok FAILED</code>.
+   <code translate="no">openat(...) = -1 ENOENT</code> and the program prints <code translate="no">open-ok FAILED</code>.
    The boundary, not the logic, is the bug.</li>
-<li><code>strace -c ./exp9_2</code>: read the summary's <code>write</code>/<code>read</code>/<code>openat</code>
+<li><code translate="no">strace -c ./exp9_2</code>: read the summary's <code translate="no">write</code>/<code translate="no">read</code>/<code translate="no">openat</code>
    counts and time columns; compare with the per-call trace of §3.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li>Tracing <code>open</code> on modern Linux and concluding "it never opens the file" (§1).</li>
-<li>Forgetting <code>-f</code>: a forking program's children are invisible without it.</li>
-<li>Leaving <code>-tt</code> timestamps in saved traces meant for diffing — nondeterministic noise.</li>
-<li>Attaching without privilege/scope and reading <code>EPERM</code> as a program bug (§4).</li>
-<li>Dumping <code>-e write=3</code> blindly: you will trace loader bytes and secrets alike (§4).</li>
+<li>Tracing <code translate="no">open</code> on modern Linux and concluding "it never opens the file" (§1).</li>
+<li>Forgetting <code translate="no">-f</code>: a forking program's children are invisible without it.</li>
+<li>Leaving <code translate="no">-tt</code> timestamps in saved traces meant for diffing — nondeterministic noise.</li>
+<li>Attaching without privilege/scope and reading <code translate="no">EPERM</code> as a program bug (§4).</li>
+<li>Dumping <code translate="no">-e write=3</code> blindly: you will trace loader bytes and secrets alike (§4).</li>
 <li>Assuming the trace is free: a hot loop's trace can be far
   slower (orders of magnitude, workload-dependent) and can
-  <em>hide</em> the race you hunted. Summarise (<code>-c</code>) before you narrate.</li>
+  <em>hide</em> the race you hunted. Summarise (<code translate="no">-c</code>) before you narrate.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
-<p>ForgeServe's first triage in the field is <code>strace -p -e trace=%file</code>
+<p>ForgeServe's first triage in the field is <code translate="no">strace -p -e trace=%file</code>
 (or a ProcMon/ETW capture on Windows): path, errno, and order
 answer "wrong directory? permissions? descriptor exhaustion?"
 in one minute. TailForge (Part 19) ships its logs via §9.5;
 attach trace files to incidents only after scrubbing arguments
 that may carry credentials. BuildForge (Part 18) can run
-<code>strace -c -e trace=%file</code> in CI to fail a build that quietly
+<code translate="no">strace -c -e trace=%file</code> in CI to fail a build that quietly
 starts opening network paths it never declared.</p>
 <h2 id="worked-problem">Worked problem</h2>
-<p><strong>A loop calls <code>fprintf</code> 500 times but a trace shows only three writes. Did 497 messages disappear?</strong></p>
+<p><strong>A loop calls <code translate="no">fprintf</code> 500 times but a trace shows only three writes. Did 497 messages disappear?</strong></p>
 <p>A stream can combine many calls into one kernel write. Compare the total bytes and final file contents after a checked flush and close. To diagnose missing records, inspect the last flush result before blaming the trace.</p>
 <p>Related: <a href="73-stdio-binary-text.html">1.4 stdio Binary &amp; Text</a></p>
 <h2 id="production-readiness-checklist-trace-capture-you-can-trust">Production readiness checklist — trace capture you can trust</h2>
@@ -745,17 +749,17 @@ trace is trustworthy, scrubbed, and bounded enough to attach to an incident.</p>
 <tbody>
 <tr>
 <td>Filter pinned</td>
-<td>The <code>-e</code> qualifier set (for example <code>%file</code>, verified in <code>strace(1)</code>) recorded with every capture</td>
+<td>The <code translate="no">-e</code> qualifier set (for example <code translate="no">%file</code>, verified in <code translate="no">strace(1)</code>) recorded with every capture</td>
 <td>A capture without its filter recipe cannot be compared with any other capture</td>
 </tr>
 <tr>
 <td>Declared-paths gate</td>
-<td>CI summary mode (<code>strace -c</code>, per <code>strace(1)</code>) over the test suite, with an allow-list of opened path classes</td>
+<td>CI summary mode (<code translate="no">strace -c</code>, per <code translate="no">strace(1)</code>) over the test suite, with an allow-list of opened path classes</td>
 <td>A new undeclared path class (network, unexpected home/config) fails the build</td>
 </tr>
 <tr>
 <td>Error-class evidence</td>
-<td>Per-failure-class traces: <code>ENOENT</code>, <code>EACCES</code>, <code>EMFILE</code> drills each saved as golden traces</td>
+<td>Per-failure-class traces: <code translate="no">ENOENT</code>, <code translate="no">EACCES</code>, <code translate="no">EMFILE</code> drills each saved as golden traces</td>
 <td>Each class's trace shows the boundary failure before any code change is proposed</td>
 </tr>
 <tr>
@@ -765,7 +769,7 @@ trace is trustworthy, scrubbed, and bounded enough to attach to an incident.</p>
 </tr>
 <tr>
 <td>Attach bounds</td>
-<td>Live attach (<code>-p</code>) has an operator timeout, a stated overhead allowance, and a clean detach path</td>
+<td>Live attach (<code translate="no">-p</code>) has an operator timeout, a stated overhead allowance, and a clean detach path</td>
 <td>Attach always ends by detach/timeout; the target's post-attach behaviour is re-verified</td>
 </tr>
 <tr>
@@ -777,21 +781,21 @@ trace is trustworthy, scrubbed, and bounded enough to attach to an incident.</p>
 </table></div>
 <p>Observability points:</p>
 <ul>
-<li>Emit the summary counts the <code>-c</code> mode produces: calls, errors, and time per syscall class, plus the top <code>errno</code> values.</li>
-<li>Count denied opens by path class and <code>EMFILE</code> events separately — descriptor exhaustion is an outage forming, not noise.</li>
+<li>Emit the summary counts the <code translate="no">-c</code> mode produces: calls, errors, and time per syscall class, plus the top <code translate="no">errno</code> values.</li>
+<li>Count denied opens by path class and <code translate="no">EMFILE</code> events separately — descriptor exhaustion is an outage forming, not noise.</li>
 <li>Record capture duration and filter recipe beside the trace file name.</li>
 </ul>
 <p>Failure drills:</p>
 <ol>
-<li>Point the program at a non-existent directory and trace it. Expected signal: <code>openat(...) = -1 ENOENT</code> at the boundary. Pass = the trace alone localises the bug class; fail = the team debugs internals first.</li>
+<li>Point the program at a non-existent directory and trace it. Expected signal: <code translate="no">openat(...) = -1 ENOENT</code> at the boundary. Pass = the trace alone localises the bug class; fail = the team debugs internals first.</li>
 <li>Trace a run whose argv contains a synthetic secret. Expected signal: the scrub step catches it before sharing. Pass = shared artefact is clean; fail = the secret appears in the incident record.</li>
 </ol>
 <p>Rollback / containment: traces are evidence, not state — expire and rotate captures, and never ship with tracing attached by default. The attach recipe is a versioned script, so disabling capture is a config revert, not a code change.</p>
 <h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to:
-(1) predict the eight-call trace of the experiment, including <code>openat</code> vs <code>open</code>;
-(2) choose <code>-e</code>, <code>-P</code>, <code>-c</code>, <code>-f</code>, <code>-o</code> for four distinct triage goals;
-(3) explain descriptor reuse (<code>= 3</code> twice) from a trace;
+(1) predict the eight-call trace of the experiment, including <code translate="no">openat</code> vs <code translate="no">open</code>;
+(2) choose <code translate="no">-e</code>, <code translate="no">-P</code>, <code translate="no">-c</code>, <code translate="no">-f</code>, <code translate="no">-o</code> for four distinct triage goals;
+(3) explain descriptor reuse (<code translate="no">= 3</code> twice) from a trace;
 (4) state the attach rules on Linux/macOS and the Windows twins (ProcMon/ETW);
 (5) name one thing a trace file can leak that a log line usually cannot.
 If (1) is fuzzy, lab 1 is mandatory.</p>
@@ -805,8 +809,9 @@ If (1) is fuzzy, lab 1 is mandatory.</p>
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

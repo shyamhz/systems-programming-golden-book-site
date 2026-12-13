@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>6.7 epoll/kqueue/IOCP — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group has-active" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,36 +249,38 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-66">Bridge from 6.6</a><a href="#1-epoll-one-instance-many-watched-fds-linux">1. epoll: one instance, many watched fds (Linux)</a><a href="#2-kqueue-the-bsdmacos-twin-same-reactor">2. kqueue: the BSD/macOS twin (same reactor)</a><a href="#3-iocp-the-proactor-outlier-windows">3. IOCP: the proactor outlier (Windows)</a><a href="#4-the-portable-seam-wait_readable-and-its-honest-caveats">4. The portable seam: wait_readable and its honest caveats</a><a href="#5-the-windows-twin-platform-map">5. The Windows twin: platform map</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-event-loop-readiness-discipline-epollkqueueiocp">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 6 · Networking</p>
-<h1>6.7 epoll/kqueue/IOCP</h1>
+<h1><span class="lesson-id">6.7</span> epoll/kqueue/IOCP</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> A bell says a socket may be readable. Is the data already in your buffer?</p>
-<p><em>Hint:</em> Distinguish permission to try from a report that work finished.</p>
+<p class="prediction"><strong>Predict.</strong> A bell says a socket may be readable. Is the data already in your buffer?</p>
+<p class="hint"><em>Hint:</em> Distinguish permission to try from a report that work finished.</p>
 <p><strong>Reason it out.</strong> Readiness means “try a read”. Completion reports the outcome of an operation you already submitted. In both cases inspect the actual result.</p>
 <p><strong>Try a change.</strong> Let another reader take the data first. A nonblocking read may now say “try later”; the bell did not reserve the bytes.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
-<p>6.6's iterative loop blocked in <code>recv</code>, and its children cost a process or thread each. Readiness notification dissolves both costs: register the sockets you care about with the kernel once, then sleep in one call (<code>epoll_wait</code>, <code>kevent</code>, <code>poll</code>) until <em>something</em> is readable, and service only what woke you.</p>
-<p>Linux's <code>epoll</code>, the BSDs'/macOS's <code>kqueue</code>, and Windows' IOCP are three answers to that one need — two are readiness (reactor) APIs, one is a completion (proactor) API — and this lesson proves the reactor shape with a single portable <code>wait_readable</code> wrapper whose Linux branch is real <code>epoll</code> and whose fallback is <code>poll</code>.</p>
+<p>6.6's iterative loop blocked in <code translate="no">recv</code>, and its children cost a process or thread each. Readiness notification dissolves both costs: register the sockets you care about with the kernel once, then sleep in one call (<code translate="no">epoll_wait</code>, <code translate="no">kevent</code>, <code translate="no">poll</code>) until <em>something</em> is readable, and service only what woke you.</p>
+<p>Linux's <code translate="no">epoll</code>, the BSDs'/macOS's <code translate="no">kqueue</code>, and Windows' IOCP are three answers to that one need — two are readiness (reactor) APIs, one is a completion (proactor) API — and this lesson proves the reactor shape with a single portable <code translate="no">wait_readable</code> wrapper whose Linux branch is real <code translate="no">epoll</code> and whose fallback is <code translate="no">poll</code>.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
 <li>Lesson 6.6: the accept loop whose blocking behaviour this lesson removes; the backlog queue is what a readable listener means.</li>
-<li>Lesson 6.3: <code>recv</code> short counts — readiness says "try now", never "this much is available"; the loops from 6.3 still own the data.</li>
-<li>Lesson 6.9 preview: <code>EAGAIN</code> semantics — edge-triggered mode (§1) cannot be understood without them; the experiment uses level-triggered defaults plus explicit timeouts.</li>
+<li>Lesson 6.3: <code translate="no">recv</code> short counts — readiness says "try now", never "this much is available"; the loops from 6.3 still own the data.</li>
+<li>Lesson 6.9 preview: <code translate="no">EAGAIN</code> semantics — edge-triggered mode (§1) cannot be understood without them; the experiment uses level-triggered defaults plus explicit timeouts.</li>
 </ul>
 <h2 id="new-words">New words</h2>
 <ul>
 <li><strong>Reactor</strong>: readiness model — kernel reports "this fd can proceed", user code performs the I/O (epoll/kqueue/poll).</li>
 <li><strong>Proactor</strong>: completion model — user code posts I/O intentions, kernel reports "done, here are the bytes" (IOCP).</li>
 <li><strong>Level-triggered (LT)</strong>: readiness is re-reported on every wait while data remains (epoll default).</li>
-<li><strong>Edge-triggered (ET)</strong>: a readiness notification need not repeat just because work remains. Drain a nonblocking descriptor to <code>EAGAIN</code> or explicitly schedule the rest (<code>EPOLLET</code>).</li>
-<li><strong><code>epoll_ctl</code> interest set</strong>: the kernel-side set of (fd, events, userdata) triples one epoll instance watches.</li>
-<li><strong><code>kevent</code> changelist/eventlist</strong>: <code>kqueue</code>'s single-call batch of registrations and returned events.</li>
+<li><strong>Edge-triggered (ET)</strong>: a readiness notification need not repeat just because work remains. Drain a nonblocking descriptor to <code translate="no">EAGAIN</code> or explicitly schedule the rest (<code translate="no">EPOLLET</code>).</li>
+<li><strong><code translate="no">epoll_ctl</code> interest set</strong>: the kernel-side set of (fd, events, userdata) triples one epoll instance watches.</li>
+<li><strong><code translate="no">kevent</code> changelist/eventlist</strong>: <code translate="no">kqueue</code>'s single-call batch of registrations and returned events.</li>
 <li><strong>Completion port</strong>: an IOCP queue of finished overlapped operations, drained by worker threads.</li>
 </ul>
 <h2 id="bridge-from-66">Bridge from 6.6</h2>
@@ -284,22 +288,22 @@
 <p>The experiment is deliberately one-process and single-threaded — connect, observe the listener become readable, accept, time out cleanly on an empty socket, send, observe readability, receive — the exact rhythm an event loop (Part 14) repeats forever.</p>
 <p>ForgeServe's shipped core (6.12) keeps threaded workers; this lesson is the map of the road it does not take, and of everything Part 14 builds on.</p>
 <h2 id="1-epoll-one-instance-many-watched-fds-linux">1. epoll: one instance, many watched fds (Linux)</h2>
-<p>Fact-checked against <code>epoll(7)</code> (man-pages 6.19):</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/epoll.h&gt;</span>
+<p>Fact-checked against <code translate="no">epoll(7)</code> (man-pages 6.19):</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/epoll.h&gt;</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">epoll_create1</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">flags</span><span class="p">);</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">epoll_ctl</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">epfd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">op</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">epoll_event</span><span class="w"> </span><span class="o">*</span><span class="n">event</span><span class="p">);</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">epoll_wait</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">epfd</span><span class="p">,</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">epoll_event</span><span class="w"> </span><span class="o">*</span><span class="n">events</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">maxevents</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">timeout</span><span class="p">);</span>
 </code></pre></div>
 
 <ul>
-<li><code>epoll_ctl(EPOLL_CTL_ADD, fd, {events = EPOLLIN, data.fd = fd})</code> registers interest; <code>epoll_wait</code> returns the ready subset. An <em>instance</em> is a kernel object holding the whole interest set — production code creates <strong>one</strong> instance per loop and reuses it (the experiment's per-call instance is a teaching miniature, §4's caveat).</li>
+<li><code translate="no">epoll_ctl(EPOLL_CTL_ADD, fd, {events = EPOLLIN, data.fd = fd})</code> registers interest; <code translate="no">epoll_wait</code> returns the ready subset. An <em>instance</em> is a kernel object holding the whole interest set — production code creates <strong>one</strong> instance per loop and reuses it (the experiment's per-call instance is a teaching miniature, §4's caveat).</li>
 <li><strong>Level-triggered</strong> is the default. A descriptor that stays ready remains eligible for later batches. The event array can fill before you see every ready descriptor. Limit work per turn so that a busy connection cannot monopolise the loop.</li>
-<li><strong>Edge-triggered</strong> (<code>EPOLLIN | EPOLLET</code>) transfers more bookkeeping to you. If you stop before <code>EAGAIN</code> to respect a work budget, put the descriptor on your own ready queue before waiting again. See <a href="https://man7.org/linux/man-pages/man7/epoll.7.html">epoll(7), “Possible pitfalls”</a>.</li>
-<li>Readiness reserves nothing. In the experiment the only client connects and the only listener becomes readable. In a server, another worker may accept first, or the client may disconnect. Use a nonblocking listener and handle <code>EAGAIN</code> or <code>EWOULDBLOCK</code> even immediately after notification.</li>
+<li><strong>Edge-triggered</strong> (<code translate="no">EPOLLIN | EPOLLET</code>) transfers more bookkeeping to you. If you stop before <code translate="no">EAGAIN</code> to respect a work budget, put the descriptor on your own ready queue before waiting again. See <a href="https://man7.org/linux/man-pages/man7/epoll.7.html">epoll(7), “Possible pitfalls”</a>.</li>
+<li>Readiness reserves nothing. In the experiment the only client connects and the only listener becomes readable. In a server, another worker may accept first, or the client may disconnect. Use a nonblocking listener and handle <code translate="no">EAGAIN</code> or <code translate="no">EWOULDBLOCK</code> even immediately after notification.</li>
 </ul>
 <h2 id="2-kqueue-the-bsdmacos-twin-same-reactor">2. kqueue: the BSD/macOS twin (same reactor)</h2>
-<p>Fact-checked against the BSD <code>kqueue(2)</code> manual family:</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/event.h&gt;</span>
+<p>Fact-checked against the BSD <code translate="no">kqueue(2)</code> manual family:</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/event.h&gt;</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/time.h&gt;</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">kqueue</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">kevent</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">kq</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">kevent</span><span class="w"> </span><span class="o">*</span><span class="n">changelist</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">nchanges</span><span class="p">,</span>
@@ -309,20 +313,20 @@
 </code></pre></div>
 
 <ul>
-<li>One call both <em>changes</em> the interest set (<code>changelist</code>) and <em>waits</em> (<code>eventlist</code> + timeout) — registration and waiting are fused, unlike epoll's split.</li>
-<li><code>EVFILT_READ</code> on a socket: readable, same level-triggered spirit as epoll LT. Timers and file events ride the same mechanism (<code>EVFILT_TIMER</code>, <code>EVFILT_VNODE</code>) — generality beyond sockets that Part 14 exploits.</li>
-<li>The reactor rhythm is identical: register listener, wait, accept, register connection, wait, read. A <code>wait_readable</code> wrapper with three branches (epoll / kqueue / poll) covers Linux, BSD/macOS and everything else — §4's code is that wrapper with the middle branch represented by its portable fallback.</li>
+<li>One call both <em>changes</em> the interest set (<code translate="no">changelist</code>) and <em>waits</em> (<code translate="no">eventlist</code> + timeout) — registration and waiting are fused, unlike epoll's split.</li>
+<li><code translate="no">EVFILT_READ</code> on a socket: readable, same level-triggered spirit as epoll LT. Timers and file events ride the same mechanism (<code translate="no">EVFILT_TIMER</code>, <code translate="no">EVFILT_VNODE</code>) — generality beyond sockets that Part 14 exploits.</li>
+<li>The reactor rhythm is identical: register listener, wait, accept, register connection, wait, read. A <code translate="no">wait_readable</code> wrapper with three branches (epoll / kqueue / poll) covers Linux, BSD/macOS and everything else — §4's code is that wrapper with the middle branch represented by its portable fallback.</li>
 </ul>
 <h2 id="3-iocp-the-proactor-outlier-windows">3. IOCP: the proactor outlier (Windows)</h2>
-<p>Windows' I/O Completion Port inverts the question: instead of asking "what can I read?", you <em>post</em> reads/writes (overlapped operations associated with a socket via <code>CreateIoCompletionPort</code>) and worker threads block in <code>GetQueuedCompletionStatus</code> collecting <em>finished</em> operations with their byte counts. <code>AcceptEx</code>/<code>WSARecv</code> are the socket spellings.</p>
+<p>Windows' I/O Completion Port inverts the question: instead of asking "what can I read?", you <em>post</em> reads/writes (overlapped operations associated with a socket via <code translate="no">CreateIoCompletionPort</code>) and worker threads block in <code translate="no">GetQueuedCompletionStatus</code> collecting <em>finished</em> operations with their byte counts. <code translate="no">AcceptEx</code>/<code translate="no">WSARecv</code> are the socket spellings.</p>
 <ul>
 <li>A completion describes an operation already submitted. Check its status and transferred count before interpreting the buffer: failed and cancelled requests can also produce completion packets. Keep each request and buffer alive until you have accounted for its completion.</li>
-<li>The cost moves elsewhere: every in-flight operation owns its buffer lifetime (a completion, not a <code>recv</code> return, ends it), and partial-transfer framing (6.3) becomes completion-count bookkeeping. Proactor code is a state machine from the first line (Part 14).</li>
+<li>The cost moves elsewhere: every in-flight operation owns its buffer lifetime (a completion, not a <code translate="no">recv</code> return, ends it), and partial-transfer framing (6.3) becomes completion-count bookkeeping. Proactor code is a state machine from the first line (Part 14).</li>
 <li>Threading shape: a small fixed set of workers drains the port — 6.6's pool pattern with kernel-supplied jobs, which is why IOCP servers and ForgeServe's hand-rolled pool rhyme.</li>
 </ul>
-<h2 id="4-the-portable-seam-wait_readable-and-its-honest-caveats">4. The portable seam: <code>wait_readable</code> and its honest caveats</h2>
+<h2 id="4-the-portable-seam-wait_readable-and-its-honest-caveats">4. The portable seam: <code translate="no">wait_readable</code> and its honest caveats</h2>
 <p>The experiment's wrapper is the whole lesson in one function:</p>
-<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">wait_readable</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">timeout_ms</span><span class="p">)</span><span class="w">  </span><span class="cm">/* &gt;0 ready, 0 timeout, -1 error */</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">wait_readable</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">timeout_ms</span><span class="p">)</span><span class="w">  </span><span class="cm">/* &gt;0 ready, 0 timeout, -1 error */</span>
 <span class="p">{</span>
 <span class="cp">#ifdef __linux__</span>
 <span class="w">    </span><span class="cm">/* epoll_create1 + EPOLL_CTL_ADD(EPOLLIN) + epoll_wait(fd, 1, timeout) */</span>
@@ -334,8 +338,8 @@
 
 <ul>
 <li><strong>Caveat 1 (efficiency):</strong> building a fresh epoll instance per call (as the miniature does, to keep the call sites one-line) throws away epoll's scaling point — one long-lived instance watching <em>N</em> fds. Production keeps the instance (Part 14); the miniature keeps the <em>semantics</em> identical.</li>
-<li><strong>Caveat 2 (timeout truth):</strong> <code>0</code> return means "the budget expired", not "nothing will ever arrive" — the experiment's <code>empty-times-out=1</code> asserts exactly that on an idle socket with a 20 ms budget.</li>
-<li><strong>Caveat 3 (readiness ≠ contents):</strong> after a readable report you must still loop <code>recv</code> (6.3); readiness licenses one attempt, data decides how much there was.</li>
+<li><strong>Caveat 2 (timeout truth):</strong> <code translate="no">0</code> return means "the budget expired", not "nothing will ever arrive" — the experiment's <code translate="no">empty-times-out=1</code> asserts exactly that on an idle socket with a 20 ms budget.</li>
+<li><strong>Caveat 3 (readiness ≠ contents):</strong> after a readable report you must still loop <code translate="no">recv</code> (6.3); readiness licenses one attempt, data decides how much there was.</li>
 </ul>
 <h2 id="5-the-windows-twin-platform-map">5. The Windows twin: platform map</h2>
 <div class="table-wrapper"><table>
@@ -350,9 +354,9 @@
 <tbody>
 <tr>
 <td>Readiness API</td>
-<td><code>epoll_create1</code>/<code>epoll_ctl</code>/<code>epoll_wait</code></td>
-<td><code>kqueue</code>/<code>kevent</code></td>
-<td><code>WSAPoll</code> (readiness) or IOCP (completion)</td>
+<td><code translate="no">epoll_create1</code>/<code translate="no">epoll_ctl</code>/<code translate="no">epoll_wait</code></td>
+<td><code translate="no">kqueue</code>/<code translate="no">kevent</code></td>
+<td><code translate="no">WSAPoll</code> (readiness) or IOCP (completion)</td>
 </tr>
 <tr>
 <td>Default trigger</td>
@@ -362,28 +366,28 @@
 </tr>
 <tr>
 <td>Registration</td>
-<td>separate <code>epoll_ctl</code> calls</td>
-<td>changelist in the same <code>kevent</code> call</td>
+<td>separate <code translate="no">epoll_ctl</code> calls</td>
+<td>changelist in the same <code translate="no">kevent</code> call</td>
 <td>associate handle at create time</td>
 </tr>
 <tr>
 <td>Timeout granularity</td>
-<td>ms <code>int</code></td>
-<td><code>timespec</code> pointer</td>
-<td>ms <code>DWORD</code></td>
+<td>ms <code translate="no">int</code></td>
+<td><code translate="no">timespec</code> pointer</td>
+<td>ms <code translate="no">DWORD</code></td>
 </tr>
 <tr>
 <td>Portable fallback</td>
-<td><code>poll</code> everywhere POSIX</td>
-<td><code>poll</code></td>
-<td><code>WSAPoll</code></td>
+<td><code translate="no">poll</code> everywhere POSIX</td>
+<td><code translate="no">poll</code></td>
+<td><code translate="no">WSAPoll</code></td>
 </tr>
 </tbody>
 </table></div>
-<p><code>poll</code> and <code>select</code> remain the lowest-common-denominator readiness calls on every POSIX system; they are what the experiment's non-Linux branch runs, and what you reach for when epoll/kqueue setup cost is not yet justified.</p>
+<p><code translate="no">poll</code> and <code translate="no">select</code> remain the lowest-common-denominator readiness calls on every POSIX system; they are what the experiment's non-Linux branch runs, and what you reach for when epoll/kqueue setup cost is not yet justified.</p>
 <h2 id="function-cards">Function cards</h2>
-<h3 id="card-1-linux-branch-of-wait_readable">Card 1 — Linux branch of <code>wait_readable</code></h3>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">ep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">epoll_create1</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* miniature: per-call instance */</span>
+<h3 id="card-1-linux-branch-of-wait_readable">Card 1 — Linux branch of <code translate="no">wait_readable</code></h3>
+<div class="highlight"><pre><span></span><code translate="no"><span class="kt">int</span><span class="w"> </span><span class="n">ep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">epoll_create1</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* miniature: per-call instance */</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">epoll_event</span><span class="w"> </span><span class="n">ev</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
 <span class="n">memset</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ev</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">ev</span><span class="p">));</span>
 <span class="n">ev</span><span class="p">.</span><span class="n">events</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EPOLLIN</span><span class="p">;</span><span class="w">                        </span><span class="cm">/* level-triggered default */</span>
@@ -395,7 +399,7 @@
 </code></pre></div>
 
 <h3 id="card-2-the-event-loop-rhythm-one-process-no-threads">Card 2 — the event-loop rhythm (one process, no threads)</h3>
-<div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">wait_readable</span><span class="p">(</span><span class="n">listener</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">wait_readable</span><span class="p">(</span><span class="n">listener</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">accept</span><span class="p">(</span><span class="n">listener</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span><span class="w">   </span><span class="cm">/* backlog proof (6.2) */</span>
 <span class="w">    </span><span class="cm">/* register conn interest; next loop iteration watches it */</span>
 <span class="p">}</span>
@@ -405,7 +409,7 @@
 </code></pre></div>
 
 <h3 id="card-3-registration-the-kqueue-way-twin-spelling">Card 3 — registration the kqueue way (twin spelling)</h3>
-<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">kevent</span><span class="w"> </span><span class="n">kev</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">struct</span><span class="w"> </span><span class="nc">kevent</span><span class="w"> </span><span class="n">kev</span><span class="p">;</span>
 <span class="n">EV_SET</span><span class="p">(</span><span class="o">&amp;</span><span class="n">kev</span><span class="p">,</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">EVFILT_READ</span><span class="p">,</span><span class="w"> </span><span class="n">EV_ADD</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
 <span class="n">kevent</span><span class="p">(</span><span class="n">kq</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">kev</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span><span class="w">        </span><span class="cm">/* changelist only: register */</span>
 <span class="n">kevent</span><span class="p">(</span><span class="n">kq</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">kev</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">timeout</span><span class="p">);</span><span class="w">    </span><span class="cm">/* eventlist only: wait */</span>
@@ -430,28 +434,28 @@
 </tr>
 <tr>
 <td>ET hazard</td>
-<td><code>EPOLLET</code>: drain to <code>EAGAIN</code></td>
-<td>analogous via <code>EV_CLEAR</code> discipline</td>
+<td><code translate="no">EPOLLET</code>: drain to <code translate="no">EAGAIN</code></td>
+<td>analogous via <code translate="no">EV_CLEAR</code> discipline</td>
 <td>none — completions are events by construction</td>
 </tr>
 <tr>
 <td>Instance lifetime</td>
 <td>one per loop (production)</td>
-<td>one <code>kq</code> per loop</td>
+<td>one <code translate="no">kq</code> per loop</td>
 <td>one port per pool</td>
 </tr>
 <tr>
 <td>Fallback</td>
-<td><code>poll</code></td>
-<td><code>poll</code></td>
-<td><code>WSAPoll</code></td>
+<td><code translate="no">poll</code></td>
+<td><code translate="no">poll</code></td>
+<td><code translate="no">WSAPoll</code></td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>One process plays listener, client and server: bind/listen on an ephemeral loopback port, <code>connect</code> (handshake lands in the backlog), assert the <em>listener</em> reports readable; <code>accept</code>; assert an empty connection times out on a 20 ms wait; <code>send</code> ten bytes; assert readability and receive all ten.</p>
-<p>On Linux the mechanism line reports <code>epoll</code>; the <code>poll</code> fallback produces the same lines elsewhere except the <code>mechanism=</code> line. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<p>One process plays listener, client and server: bind/listen on an ephemeral loopback port, <code translate="no">connect</code> (handshake lands in the backlog), assert the <em>listener</em> reports readable; <code translate="no">accept</code>; assert an empty connection times out on a 20 ms wait; <code translate="no">send</code> ten bytes; assert readability and receive all ten.</p>
+<p>On Linux the mechanism line reports <code translate="no">epoll</code>; the <code translate="no">poll</code> fallback produces the same lines elsewhere except the <code translate="no">mechanism=</code> line. Compiled with <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 6.7: readiness miniature, one process.</span>
 <span class="cm">   wait_readable() hides epoll (Linux) behind poll() elsewhere:</span>
 <span class="cm">   the call site is identical on Linux/macOS/BSD. Each miniature</span>
@@ -603,7 +607,7 @@
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part6.7 part6.7 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part6.7 part6.7 miniature v1
 [x] version-string
 listener-ready=1
 [x] listener-readable-after-connect
@@ -618,26 +622,26 @@ mechanism=epoll
 </code></pre></div>
 
 <ul>
-<li><code>listener-ready=1</code>: a queued connection — not data — is what makes a listener readable (§1).</li>
-<li><code>empty-times-out=1</code>: timeout <code>0</code> on an idle socket, not an error and not a spin.</li>
-<li><code>conn-ready=1</code>, <code>got-len=10</code>: after <code>send</code>, readiness preceded a full 10-byte <code>recv</code> (<code>"ready-data"</code> verified in code).</li>
-<li><code>mechanism=epoll</code>: the Linux branch ran; the same source prints <code>poll-fallback</code> off Linux with the other lines unchanged.</li>
+<li><code translate="no">listener-ready=1</code>: a queued connection — not data — is what makes a listener readable (§1).</li>
+<li><code translate="no">empty-times-out=1</code>: timeout <code translate="no">0</code> on an idle socket, not an error and not a spin.</li>
+<li><code translate="no">conn-ready=1</code>, <code translate="no">got-len=10</code>: after <code translate="no">send</code>, readiness preceded a full 10-byte <code translate="no">recv</code> (<code translate="no">"ready-data"</code> verified in code).</li>
+<li><code translate="no">mechanism=epoll</code>: the Linux branch ran; the same source prints <code translate="no">poll-fallback</code> off Linux with the other lines unchanged.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p><code>bind</code>/<code>listen</code> ephemeral. <code>connect</code> in-process → kernel completes handshake into backlog → <code>epoll_wait(listener)</code> returns 1 (<code>listener-ready=1</code>). <code>accept</code> → conn. <code>wait_readable(conn, 20)</code> → no data → <code>0</code> (<code>empty-times-out=1</code>). <code>send(client,"ready-data",10)</code> → <code>wait_readable(conn,500)</code> → <code>1</code>. <code>recv(conn)</code> → 10 bytes, memcmp passes. <code>checks=5 failed=0</code> counts: version, listener readiness, empty timeout, data readiness, mechanism available.</p>
+<p><code translate="no">bind</code>/<code translate="no">listen</code> ephemeral. <code translate="no">connect</code> in-process → kernel completes handshake into backlog → <code translate="no">epoll_wait(listener)</code> returns 1 (<code translate="no">listener-ready=1</code>). <code translate="no">accept</code> → conn. <code translate="no">wait_readable(conn, 20)</code> → no data → <code translate="no">0</code> (<code translate="no">empty-times-out=1</code>). <code translate="no">send(client,"ready-data",10)</code> → <code translate="no">wait_readable(conn,500)</code> → <code translate="no">1</code>. <code translate="no">recv(conn)</code> → 10 bytes, memcmp passes. <code translate="no">checks=5 failed=0</code> counts: version, listener readiness, empty timeout, data readiness, mechanism available.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Keep <strong>one epoll instance and registration</strong> across both waits. Recreating them in <code>wait_readable</code> can report existing data again and hide the bug. Register a nonblocking pipe for <code>EPOLLIN | EPOLLET</code>, write 10 bytes once, wait, then read just 4. Keep the writer open and idle. A bounded second wait can time out; read the remaining 6 bytes to prove that a timeout did not imply an empty pipe. Repeat with a drain loop.</li>
-<li>Connect one client to a nonblocking listener. After a readiness report, accept it, then try again with no new clients. Expect <code>EAGAIN</code> or <code>EWOULDBLOCK</code>. A blocking second call could stall every other client.</li>
-<li>Replace the epoll branch with <code>poll</code> on this Linux box (<code>#else</code> forced): outputs are identical except the <code>mechanism=</code> line (<code>poll-fallback</code> vs <code>epoll</code>). Then ask what breaks at 10,000 watched fds that epoll survives — <code>poll</code> rebuilds its fd list per call, epoll keeps kernel state (§4 caveat 1).</li>
+<li>Keep <strong>one epoll instance and registration</strong> across both waits. Recreating them in <code translate="no">wait_readable</code> can report existing data again and hide the bug. Register a nonblocking pipe for <code translate="no">EPOLLIN | EPOLLET</code>, write 10 bytes once, wait, then read just 4. Keep the writer open and idle. A bounded second wait can time out; read the remaining 6 bytes to prove that a timeout did not imply an empty pipe. Repeat with a drain loop.</li>
+<li>Connect one client to a nonblocking listener. After a readiness report, accept it, then try again with no new clients. Expect <code translate="no">EAGAIN</code> or <code translate="no">EWOULDBLOCK</code>. A blocking second call could stall every other client.</li>
+<li>Replace the epoll branch with <code translate="no">poll</code> on this Linux box (<code translate="no">#else</code> forced): outputs are identical except the <code translate="no">mechanism=</code> line (<code translate="no">poll-fallback</code> vs <code translate="no">epoll</code>). Then ask what breaks at 10,000 watched fds that epoll survives — <code translate="no">poll</code> rebuilds its fd list per call, epoll keeps kernel state (§4 caveat 1).</li>
 <li>Register the <em>client</em> fd and send from the server side instead: readiness is per-socket, directionless — the symmetric experiment always works. This is why one event loop can watch both ends of a proxy (Part 14).</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li>Treating readiness as a byte count: it licenses an attempt; <code>recv</code> decides the truth (6.3 loops still apply).</li>
-<li>Edge-triggered mode with a single <code>recv</code>/<code>accept</code> per wakeup: silent stalls (lab 1) — drain to <code>EAGAIN</code>.</li>
+<li>Treating readiness as a byte count: it licenses an attempt; <code translate="no">recv</code> decides the truth (6.3 loops still apply).</li>
+<li>Edge-triggered mode with a single <code translate="no">recv</code>/<code translate="no">accept</code> per wakeup: silent stalls (lab 1) — drain to <code translate="no">EAGAIN</code>.</li>
 <li>Creating an epoll instance per wait in production: correct miniature, wasteful server (§4) — one instance per loop.</li>
-<li>Forgetting that a <em>closed</em> peer also reports readable (EOF is readiness): handle <code>recv == 0</code> as disconnect, not as data.</li>
+<li>Forgetting that a <em>closed</em> peer also reports readable (EOF is readiness): handle <code translate="no">recv == 0</code> as disconnect, not as data.</li>
 <li>Assuming Windows has epoll's LT/ET vocabulary: IOCP is a different model (§3); port the <em>state machine</em>, not the calls.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
@@ -648,7 +652,7 @@ mechanism=epoll
 <p>Keep the socket on a local ready list and rotate to other work. Waiting only for a new kernel edge can strand those bytes. Resume until would-block, EOF or a terminal error.</p>
 <p>Related: <a href="169-epoll-kqueue-iocp.html">14.3 epoll, kqueue, poll &amp; IOCP</a></p>
 <h2 id="production-readiness-checklist-event-loop-readiness-discipline-epollkqueueiocp">Production readiness checklist — event-loop readiness discipline (epoll/kqueue/IOCP)</h2>
-<p>The <code>## Production notes</code> above defer ForgeServe's core to threads and point here for scale-out; this adds the gates without which a reactor stalls silently: edge discipline, fairness caps, and hangup handling.</p>
+<p>The <code translate="no">## Production notes</code> above defer ForgeServe's core to threads and point here for scale-out; this adds the gates without which a reactor stalls silently: edge discipline, fairness caps, and hangup handling.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>
 <div class="table-wrapper"><table>
 <thead>
@@ -661,12 +665,12 @@ mechanism=epoll
 <tbody>
 <tr>
 <td>Trigger-discipline proof</td>
-<td>Level-triggered: accept/read once per wakeup is safe only because LT re-reports. Edge-triggered: drain to <code>EAGAIN</code> (<code>accept</code>/<code>recv</code> loops on nonblocking fds)</td>
+<td>Level-triggered: accept/read once per wakeup is safe only because LT re-reports. Edge-triggered: drain to <code translate="no">EAGAIN</code> (<code translate="no">accept</code>/<code translate="no">recv</code> loops on nonblocking fds)</td>
 <td>ET partial-read fixture (Break-it 1: recv 4 of 10) still delivers the remaining bytes without new traffic</td>
 </tr>
 <tr>
 <td>Nonblocking invariant</td>
-<td>Every fd handed to triggers is nonblocking (<code>O_NONBLOCK</code>; Win32 IOCP handles completion buffers instead)</td>
+<td>Every fd handed to triggers is nonblocking (<code translate="no">O_NONBLOCK</code>; Win32 IOCP handles completion buffers instead)</td>
 <td>No blocking call reachable from inside the wait loop; accepted sockets inherit/set nonblocking at accept time</td>
 </tr>
 <tr>
@@ -676,34 +680,34 @@ mechanism=epoll
 </tr>
 <tr>
 <td>Hangup/error gate</td>
-<td><code>EPOLLERR</code>/<code>EPOLLHUP</code> (and kqueue <code>EV_EOF</code>/<code>EV_ERROR</code> equivalents) have a defined close path</td>
+<td><code translate="no">EPOLLERR</code>/<code translate="no">EPOLLHUP</code> (and kqueue <code translate="no">EV_EOF</code>/<code translate="no">EV_ERROR</code> equivalents) have a defined close path</td>
 <td>Peer vanish mid-batch: fd deregistered and closed once, no spin on a permanently-ready dead fd</td>
 </tr>
 <tr>
 <td>Wait-timeout discipline</td>
-<td><code>epoll_wait</code> timeout is a designed tick (shutdown check, timer scan), never indefinite <code>-1</code> unless shutdown is delivered another way</td>
-<td>Shutdown latency measured ≤ tick + drain budget; <code>EINTR</code> distinguished from timeout and from error</td>
+<td><code translate="no">epoll_wait</code> timeout is a designed tick (shutdown check, timer scan), never indefinite <code translate="no">-1</code> unless shutdown is delivered another way</td>
+<td>Shutdown latency measured ≤ tick + drain budget; <code translate="no">EINTR</code> distinguished from timeout and from error</td>
 </tr>
 <tr>
 <td>Registration lifetime</td>
-<td><code>epoll_ctl</code> ADD/MOD/DEL paired with fd close; kqueue changelist errors checked; IOCP disconnected-completion handling</td>
+<td><code translate="no">epoll_ctl</code> ADD/MOD/DEL paired with fd close; kqueue changelist errors checked; IOCP disconnected-completion handling</td>
 <td>ASan/valgrind-clean churn trial (many open/close cycles); no ready-fd-after-close</td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="observability-points">Observability points</h3>
 <ul>
-<li>Per-batch counters: wakeups, events returned, events actually processed, <code>EAGAIN</code> drains, <code>EPOLLHUP</code>/<code>EPOLLERR</code> closes, waits that timed out on the tick.</li>
+<li>Per-batch counters: wakeups, events returned, events actually processed, <code translate="no">EAGAIN</code> drains, <code translate="no">EPOLLHUP</code>/<code translate="no">EPOLLERR</code> closes, waits that timed out on the tick.</li>
 <li>Dashboard: events-per-wakeup distribution and tick-timeout rate; a wakeup rate near zero with connected clients is the ET-stall signature — alert on it, not just on latency.</li>
 </ul>
 <h3 id="failure-drills">Failure drills</h3>
 <ol>
-<li><strong>ET partial-read drill</strong>: send 10 bytes, <code>recv</code> 4, wait (Break-it 1). Expected in the broken variant: stall. Pass = shipped drain-to-<code>EAGAIN</code> version reads all 10 with no new send.</li>
-<li><strong>Double-accept drill</strong>: accept twice after one LT listener wakeup on a blocking listener (Break-it 2). Expected: second <code>accept</code> blocks. Pass = shipped loop either accepts once per LT wakeup or loops on a nonblocking listener.</li>
+<li><strong>ET partial-read drill</strong>: send 10 bytes, <code translate="no">recv</code> 4, wait (Break-it 1). Expected in the broken variant: stall. Pass = shipped drain-to-<code translate="no">EAGAIN</code> version reads all 10 with no new send.</li>
+<li><strong>Double-accept drill</strong>: accept twice after one LT listener wakeup on a blocking listener (Break-it 2). Expected: second <code translate="no">accept</code> blocks. Pass = shipped loop either accepts once per LT wakeup or loops on a nonblocking listener.</li>
 <li><strong>Flood-fairness drill</strong>: one fd streams continuously while a second sends one request. Pass = second reply within budget under the fairness cap.</li>
 </ol>
 <h3 id="rollback-containment">Rollback / containment</h3>
-<p>Keep the portable seam (<code>wait_readable</code> and its platform twins) so rollback swaps the wait mechanism without touching framing, timeouts, or limits (6.13 travels unchanged, per the notes above). At restart: stop accepting, set the shutdown flag the tick observes, drain or time out registered fds, deregister, close. The events-per-batch cap is config — version it with the binary.</p>
+<p>Keep the portable seam (<code translate="no">wait_readable</code> and its platform twins) so rollback swaps the wait mechanism without touching framing, timeouts, or limits (6.13 travels unchanged, per the notes above). At restart: stop accepting, set the shutdown flag the tick observes, drain or time out registered fds, deregister, close. The events-per-batch cap is config — version it with the binary.</p>
 <h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to: (1) explain what a readable listener asserts about the backlog; (2) distinguish LT from ET and state ET's drain obligation; (3) contrast reactor registration/wait in epoll vs kqueue; (4) describe IOCP's completion inversion and its buffer-lifetime consequence; (5) say why the miniature's per-call epoll instance must not become production style.</p>
 <p>If (2) is fuzzy, lab 1 is mandatory.</p>
@@ -717,8 +721,9 @@ mechanism=epoll
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

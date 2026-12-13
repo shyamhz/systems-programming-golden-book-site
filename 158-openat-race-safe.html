@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>12.4 Race-Safe openat — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group has-active" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,16 +249,18 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-123">Bridge from 12.3</a><a href="#1-openat-pin-the-directory-then-work-relative-to-it">1. openat: pin the directory, then work relative to it</a><a href="#2-o_nofollow-and-o_exclo_creat-fence-the-final-component">2. O_NOFOLLOW and O_EXCL+O_CREAT: fence the final component</a><a href="#3-openat2-resolve_beneath-fence-the-whole-resolution">3. openat2 + RESOLVE_BENEATH: fence the whole resolution</a><a href="#4-the-portable-pattern-when-openat2-is-unavailable">4. The portable pattern when openat2 is unavailable</a><a href="#5-the-windows-twin-relative-handles-and-file_flag_open_reparse_point">5. The Windows twin: relative handles and FILE_FLAG_OPEN_REPARSE_POINT</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-confinement-proven-under-an-active-symlink-race">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 12 · Reliable file I/O</p>
-<h1>12.4 Race-Safe openat</h1>
+<h1><span class="lesson-id">12.4</span> Race-Safe openat</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> You hold a directory open and someone renames it. Where does a relative lookup using that directory descriptor begin?</p>
-<p><em>Hint:</em> A descriptor refers to an object, not the spelling of its old name.</p>
+<p class="prediction"><strong>Predict.</strong> You hold a directory open and someone renames it. Where does a relative lookup using that directory descriptor begin?</p>
+<p class="hint"><em>Hint:</em> A descriptor refers to an object, not the spelling of its old name.</p>
 <p><strong>Reason it out.</strong> It begins in the held directory. This gives the lookup a stable starting point.</p>
 <p><strong>Try a change.</strong> Add a nested path. The start is stable, but later components still need their own checks if traversal is restricted.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
@@ -264,117 +268,117 @@
 <p>Path-based file access is a race you lose slowly: check a
 path, then open it, and between the two calls an attacker
 (or a careless rename) swaps a directory component or a
-symlink target. The <code>*at</code> family kills the first half of
+symlink target. The <code translate="no">*at</code> family kills the first half of
 that race — open the <strong>directory once</strong>, get a file
 descriptor for it, and every later operation is relative to
 that pinned directory object, not to a re-resolved string.
-<code>O_NOFOLLOW</code> kills the second half for the final component.
-Linux <code>openat2</code> with <code>RESOLVE_BENEATH</code> kills the rest:
-<code>..</code> escapes, absolute paths, and symlinks that jump out
+<code translate="no">O_NOFOLLOW</code> kills the second half for the final component.
+Linux <code translate="no">openat2</code> with <code translate="no">RESOLVE_BENEATH</code> kills the rest:
+<code translate="no">..</code> escapes, absolute paths, and symlinks that jump out
 of the tree are refused by the kernel during the same call.</p>
 <p>This lesson builds a vault directory, a safe file inside
-it, and an <code>outside.txt</code> one level up, then shows plain
-<code>openat</code> escaping through <code>../outside.txt</code> (the danger,
-kept as a passing check), <code>O_NOFOLLOW</code> refusing a symlink
-(<code>ELOOP</code>), and <code>openat2(RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS)</code>
-refusing both escapes (<code>EXDEV</code>/<code>ELOOP</code>) while still opening
+it, and an <code translate="no">outside.txt</code> one level up, then shows plain
+<code translate="no">openat</code> escaping through <code translate="no">../outside.txt</code> (the danger,
+kept as a passing check), <code translate="no">O_NOFOLLOW</code> refusing a symlink
+(<code translate="no">ELOOP</code>), and <code translate="no">openat2(RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS)</code>
+refusing both escapes (<code translate="no">EXDEV</code>/<code translate="no">ELOOP</code>) while still opening
 the genuine inside file.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Lesson 1.1: <code>open</code> flags (<code>O_RDONLY</code>, <code>O_CLOEXEC</code>) — the
+<li>Lesson 1.1: <code translate="no">open</code> flags (<code translate="no">O_RDONLY</code>, <code translate="no">O_CLOEXEC</code>) — the
   same flag vocabulary, now dirfd-relative.</li>
 <li>Lesson 1.5: directories and symlinks — what a link target
-  <code>../outside.txt</code> actually resolves to.</li>
+  <code translate="no">../outside.txt</code> actually resolves to.</li>
 <li>Lesson 10.2: TOCTOU — the check-then-open race this
   lesson removes by construction.</li>
-<li>Lesson 12.2: <code>rename</code> atomicity is the friendly side of
+<li>Lesson 12.2: <code translate="no">rename</code> atomicity is the friendly side of
   pathname swapping; this lesson is the hostile side.</li>
 </ul>
 <h2 id="new-words">New words</h2>
 <ul>
 <li><strong>dirfd</strong>: a file descriptor referring to a directory,
-  used as the anchor for <code>openat</code>/<code>fstatat</code>/<code>renameat</code>/…</li>
+  used as the anchor for <code translate="no">openat</code>/<code translate="no">fstatat</code>/<code translate="no">renameat</code>/…</li>
 <li><strong>TOCTOU race</strong>: time-of-check/time-of-use gap where the
   checked pathname is swapped before the use.</li>
-<li><strong><code>O_NOFOLLOW</code></strong>: refuse if the <strong>final</strong> component is a
-  symlink (<code>ELOOP</code>); earlier components still follow links.</li>
-<li><strong><code>RESOLVE_BENEATH</code></strong>: Linux <code>openat2</code> flag — resolution
-  must stay a descendant of the dirfd; <code>..</code>, absolute
-  paths, and escaping symlinks fail (<code>EXDEV</code>).</li>
-<li><strong><code>RESOLVE_NO_SYMLINKS</code></strong>: refuse if <strong>any</strong> component is
-  a symlink (<code>ELOOP</code>); implies <code>RESOLVE_NO_MAGICLINKS</code>.</li>
-<li><strong>Magic link</strong>: procfs-style links (<code>/proc/pid/fd/*</code>) —
-  <code>RESOLVE_NO_MAGICLINKS</code> refuses to traverse them.</li>
-<li><strong><code>O_RESOLVE_BENEATH</code></strong>: FreeBSD's equivalent flag
-  (replacing the insecure early <code>O_BENEATH</code>).</li>
+<li><strong><code translate="no">O_NOFOLLOW</code></strong>: refuse if the <strong>final</strong> component is a
+  symlink (<code translate="no">ELOOP</code>); earlier components still follow links.</li>
+<li><strong><code translate="no">RESOLVE_BENEATH</code></strong>: Linux <code translate="no">openat2</code> flag — resolution
+  must stay a descendant of the dirfd; <code translate="no">..</code>, absolute
+  paths, and escaping symlinks fail (<code translate="no">EXDEV</code>).</li>
+<li><strong><code translate="no">RESOLVE_NO_SYMLINKS</code></strong>: refuse if <strong>any</strong> component is
+  a symlink (<code translate="no">ELOOP</code>); implies <code translate="no">RESOLVE_NO_MAGICLINKS</code>.</li>
+<li><strong>Magic link</strong>: procfs-style links (<code translate="no">/proc/pid/fd/*</code>) —
+  <code translate="no">RESOLVE_NO_MAGICLINKS</code> refuses to traverse them.</li>
+<li><strong><code translate="no">O_RESOLVE_BENEATH</code></strong>: FreeBSD's equivalent flag
+  (replacing the insecure early <code translate="no">O_BENEATH</code>).</li>
 </ul>
 <h2 id="bridge-from-123">Bridge from 12.3</h2>
 <p>12.3 moved bytes without ever naming a path more than once
-at <code>open</code>. Production servers, however, live downstream of
-user-supplied paths: a request names <code>vault/&lt;something&gt;</code> and
+at <code translate="no">open</code>. Production servers, however, live downstream of
+user-supplied paths: a request names <code translate="no">vault/&lt;something&gt;</code> and
 the kernel resolves it under whatever the filesystem looks
 like <em>right now</em>. 12.2 taught you to swap files atomically
 for readers; 12.4 teaches you to <em>open</em> files atomically
 against writers who are swapping things at you. Same
 kernel truth — names are unstable, descriptors are pinned —
 applied to the open path instead of the save path.</p>
-<h2 id="1-openat-pin-the-directory-then-work-relative-to-it">1. <code>openat</code>: pin the directory, then work relative to it</h2>
-<p>Fact-checked against <code>open(2)</code> (man-pages 6.19), <code>openat</code>
+<h2 id="1-openat-pin-the-directory-then-work-relative-to-it">1. <code translate="no">openat</code>: pin the directory, then work relative to it</h2>
+<p>Fact-checked against <code translate="no">open(2)</code> (man-pages 6.19), <code translate="no">openat</code>
 section and rationale:</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span><span class="c1">   /* _POSIX_C_SOURCE &gt;= 200809L */</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span><span class="c1">   /* _POSIX_C_SOURCE &gt;= 200809L */</span>
 <span class="kt">int</span><span class="w"> </span><span class="nf">openat</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">dirfd</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">flags</span><span class="p">,</span><span class="w"> </span><span class="p">...);</span>
 </code></pre></div>
 
 <ul>
-<li>Relative <code>path</code> resolves against <code>dirfd</code> (which must be a
-  directory opened <code>O_RDONLY</code> or <code>O_PATH</code>); absolute <code>path</code>
-  ignores <code>dirfd</code>; <code>AT_FDCWD</code> means today's working directory.</li>
+<li>Relative <code translate="no">path</code> resolves against <code translate="no">dirfd</code> (which must be a
+  directory opened <code translate="no">O_RDONLY</code> or <code translate="no">O_PATH</code>); absolute <code translate="no">path</code>
+  ignores <code translate="no">dirfd</code>; <code translate="no">AT_FDCWD</code> means today's working directory.</li>
 <li>The manual's rationale, in one breath: between an existence
-  check and a creation step, <code>dir1</code>/<code>dir2</code> (possibly symlinks)
+  check and a creation step, <code translate="no">dir1</code>/<code translate="no">dir2</code> (possibly symlinks)
   "could be modified to point to a different location" —
   opening the target directory first and passing its fd
   removes that race, gives a stable reference even if the
   directory is renamed, and prevents unmount under you.</li>
-<li>The same dirfd anchors the whole <code>*at</code> family
-  (<code>fstatat</code>, <code>mkdirat</code>, <code>unlinkat</code>, <code>renameat</code>, <code>linkat</code>,
-  <code>symlinkat</code>, <code>faccessat</code>, …): one pinned directory, many
+<li>The same dirfd anchors the whole <code translate="no">*at</code> family
+  (<code translate="no">fstatat</code>, <code translate="no">mkdirat</code>, <code translate="no">unlinkat</code>, <code translate="no">renameat</code>, <code translate="no">linkat</code>,
+  <code translate="no">symlinkat</code>, <code translate="no">faccessat</code>, …): one pinned directory, many
   race-free relative operations, including a per-thread
-  "current directory" without <code>chdir</code>.</li>
-<li>What <code>openat</code> alone does <strong>not</strong> do: stop <code>..</code> or a
+  "current directory" without <code translate="no">chdir</code>.</li>
+<li>What <code translate="no">openat</code> alone does <strong>not</strong> do: stop <code translate="no">..</code> or a
   symlink component from leaving the tree. Act C of the
-  experiment escapes with <code>../outside.txt</code> through a
-  perfectly correct <code>openat</code>. Pinning the start of the
+  experiment escapes with <code translate="no">../outside.txt</code> through a
+  perfectly correct <code translate="no">openat</code>. Pinning the start of the
   path is necessary, not sufficient — §§2–3 add the fences.</li>
 </ul>
-<h2 id="2-o_nofollow-and-o_exclo_creat-fence-the-final-component">2. <code>O_NOFOLLOW</code> and <code>O_EXCL</code>+<code>O_CREAT</code>: fence the final component</h2>
-<p>From the same <code>open(2)</code> manual:</p>
+<h2 id="2-o_nofollow-and-o_exclo_creat-fence-the-final-component">2. <code translate="no">O_NOFOLLOW</code> and <code translate="no">O_EXCL</code>+<code translate="no">O_CREAT</code>: fence the final component</h2>
+<p>From the same <code translate="no">open(2)</code> manual:</p>
 <ul>
-<li><code>O_NOFOLLOW</code>: "If the trailing component (basename) of
+<li><code translate="no">O_NOFOLLOW</code>: "If the trailing component (basename) of
   path is a symbolic link, then the open fails, with the
-  error <code>ELOOP</code>." Earlier components are still followed —
+  error <code translate="no">ELOOP</code>." Earlier components are still followed —
   a symlinked <em>directory</em> in the middle is not stopped by
-  this flag (that needs <code>RESOLVE_NO_SYMLINKS</code> or per-level
+  this flag (that needs <code translate="no">RESOLVE_NO_SYMLINKS</code> or per-level
   dirfd walks, §3).</li>
-<li><code>O_CREAT|O_EXCL</code>: create-only; if the path already exists
+<li><code translate="no">O_CREAT|O_EXCL</code>: create-only; if the path already exists
   — including as a dangling symlink — the open fails
-  <code>EEXIST</code> and symlinks are not followed. This is the
+  <code translate="no">EEXIST</code> and symlinks are not followed. This is the
   create-side counterpart for temp/lock files (12.2's
-  <code>mkstemp</code> is the same instinct with a random name).</li>
-<li><code>O_DIRECTORY</code> refuses non-directories (<code>ENOTDIR</code>) — the
+  <code translate="no">mkstemp</code> is the same instinct with a random name).</li>
+<li><code translate="no">O_DIRECTORY</code> refuses non-directories (<code translate="no">ENOTDIR</code>) — the
   way the experiment opens the vault dirfd itself, so the
   anchor is provably a directory.</li>
-<li><code>O_CLOEXEC</code> on every fd you do not mean to leak across
-  <code>exec</code> (Part 2): dirfds included, or a child inherits your
+<li><code translate="no">O_CLOEXEC</code> on every fd you do not mean to leak across
+  <code translate="no">exec</code> (Part 2): dirfds included, or a child inherits your
   vault pin and your race window with it.</li>
 </ul>
-<p>Act B in the experiment: <code>openat(dirfd, "link",
-O_NOFOLLOW)</code> where <code>link → ../outside.txt</code> returns <code>-1</code>,
-<code>errno == ELOOP</code>. Clean, kernel-enforced, no <code>lstat</code>
+<p>Act B in the experiment: <code translate="no">openat(dirfd, "link",
+O_NOFOLLOW)</code> where <code translate="no">link → ../outside.txt</code> returns <code translate="no">-1</code>,
+<code translate="no">errno == ELOOP</code>. Clean, kernel-enforced, no <code translate="no">lstat</code>
 pre-check to race with.</p>
-<h2 id="3-openat2-resolve_beneath-fence-the-whole-resolution">3. <code>openat2</code> + <code>RESOLVE_BENEATH</code>: fence the whole resolution</h2>
-<p>Fact-checked against <code>openat2(2)</code> (man-pages 6.19,
-Linux ≥5.6, no glibc wrapper — use <code>syscall(SYS_openat2, …)</code>):</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span>
+<h2 id="3-openat2-resolve_beneath-fence-the-whole-resolution">3. <code translate="no">openat2</code> + <code translate="no">RESOLVE_BENEATH</code>: fence the whole resolution</h2>
+<p>Fact-checked against <code translate="no">openat2(2)</code> (man-pages 6.19,
+Linux ≥5.6, no glibc wrapper — use <code translate="no">syscall(SYS_openat2, …)</code>):</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;linux/openat2.h&gt;</span><span class="c1">   /* struct open_how, RESOLVE_* */</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/syscall.h&gt;</span>
 <span class="k">struct</span><span class="w"> </span><span class="nc">open_how</span><span class="w"> </span><span class="n">how</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">.</span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">,</span>
@@ -386,58 +390,58 @@ Linux ≥5.6, no glibc wrapper — use <code>syscall(SYS_openat2, …)</code>):<
 </code></pre></div>
 
 <ul>
-<li><code>how</code> supersedes the <code>openat</code> flags+mode pair and adds
-  <code>resolve</code>. Unknown bits are errors here (not ignored as
-  in <code>openat</code>); zero-fill the struct (designated init does).</li>
-<li><code>RESOLVE_BENEATH</code>: resolution must never leave the dirfd
-  tree — <code>..</code>, absolute paths, and escaping symlinks all
-  fail, with <code>EXDEV</code> as the escape signal. The experiment's
-  <code>"../outside.txt"</code> under BENEATH returns <code>-1/EXDEV</code>.</li>
-<li><code>RESOLVE_NO_SYMLINKS</code>: any symlink component fails
-  <code>ELOOP</code> (implying <code>RESOLVE_NO_MAGICLINKS</code>); the
-  experiment's <code>"link"</code> returns <code>-1/ELOOP</code>. Note the manual's
+<li><code translate="no">how</code> supersedes the <code translate="no">openat</code> flags+mode pair and adds
+  <code translate="no">resolve</code>. Unknown bits are errors here (not ignored as
+  in <code translate="no">openat</code>); zero-fill the struct (designated init does).</li>
+<li><code translate="no">RESOLVE_BENEATH</code>: resolution must never leave the dirfd
+  tree — <code translate="no">..</code>, absolute paths, and escaping symlinks all
+  fail, with <code translate="no">EXDEV</code> as the escape signal. The experiment's
+  <code translate="no">"../outside.txt"</code> under BENEATH returns <code translate="no">-1/EXDEV</code>.</li>
+<li><code translate="no">RESOLVE_NO_SYMLINKS</code>: any symlink component fails
+  <code translate="no">ELOOP</code> (implying <code translate="no">RESOLVE_NO_MAGICLINKS</code>); the
+  experiment's <code translate="no">"link"</code> returns <code translate="no">-1/ELOOP</code>. Note the manual's
   caution: symlinks are widely used by legitimate users —
   make this flag opt-in per use-case, not a global reflex.</li>
-<li>Siblings worth knowing: <code>RESOLVE_IN_ROOT</code> (dirfd as <code>/</code>,
-  chroot-per-open), <code>RESOLVE_NO_XDEV</code> (no mount crossings,
-  <code>EXDEV</code>), <code>RESOLVE_NO_MAGICLINKS</code>, <code>RESOLVE_CACHED</code>
-  (fail <code>EAGAIN</code> unless fully in dcache — for fast paths).</li>
+<li>Siblings worth knowing: <code translate="no">RESOLVE_IN_ROOT</code> (dirfd as <code translate="no">/</code>,
+  chroot-per-open), <code translate="no">RESOLVE_NO_XDEV</code> (no mount crossings,
+  <code translate="no">EXDEV</code>), <code translate="no">RESOLVE_NO_MAGICLINKS</code>, <code translate="no">RESOLVE_CACHED</code>
+  (fail <code translate="no">EAGAIN</code> unless fully in dcache — for fast paths).</li>
 <li>Manual history note: BENEATH semantics were modelled on
-  FreeBSD's <code>O_BENEATH</code>, avoiding its correctness bug;
-  FreeBSD 13's <code>O_RESOLVE_BENEATH</code> is "functionally
-  equivalent" to Linux <code>RESOLVE_BENEATH</code> — the portable
+  FreeBSD's <code translate="no">O_BENEATH</code>, avoiding its correctness bug;
+  FreeBSD 13's <code translate="no">O_RESOLVE_BENEATH</code> is "functionally
+  equivalent" to Linux <code translate="no">RESOLVE_BENEATH</code> — the portable
   idea with per-OS spellings (§5).</li>
 </ul>
-<p>The race <code>openat2</code> closes that <code>openat</code>+<code>O_NOFOLLOW</code> cannot:
+<p>The race <code translate="no">openat2</code> closes that <code translate="no">openat</code>+<code translate="no">O_NOFOLLOW</code> cannot:
 an attacker swapping an <em>intermediate</em> directory for a
-symlink between your <code>openat</code> calls. One call resolves the
+symlink between your <code translate="no">openat</code> calls. One call resolves the
 whole path under the resolve rules — there is no between.</p>
-<h2 id="4-the-portable-pattern-when-openat2-is-unavailable">4. The portable pattern when <code>openat2</code> is unavailable</h2>
-<p>Not every target has <code>openat2</code> (older kernels, non-Linux
+<h2 id="4-the-portable-pattern-when-openat2-is-unavailable">4. The portable pattern when <code translate="no">openat2</code> is unavailable</h2>
+<p>Not every target has <code translate="no">openat2</code> (older kernels, non-Linux
 POSIX). The production degradation ladder, in order:</p>
 <ol>
-<li><code>openat2</code> with the resolve flags you actually need
+<li><code translate="no">openat2</code> with the resolve flags you actually need
    (beneath-only is often enough; add no-symlinks only
    where symlinks are never legitimate).</li>
-<li>FreeBSD <code>openat</code> + <code>O_RESOLVE_BENEATH</code> where available.</li>
-<li>Manual level-by-level walk: <code>openat</code> each component
-   with <code>O_NOFOLLOW|O_DIRECTORY</code>, <code>fstat</code> each level
+<li>FreeBSD <code translate="no">openat</code> + <code translate="no">O_RESOLVE_BENEATH</code> where available.</li>
+<li>Manual level-by-level walk: <code translate="no">openat</code> each component
+   with <code translate="no">O_NOFOLLOW|O_DIRECTORY</code>, <code translate="no">fstat</code> each level
    (owner/mode checks on the <em>fd</em>, not the path), and
-   refuse any <code>..</code>/absolute component in the input. Slower,
+   refuse any <code translate="no">..</code>/absolute component in the input. Slower,
    fully race-free if every step is fd-relative.</li>
-<li>Never: string-prefix checks (<code>strncmp(path, vault)</code>)
-   followed by plain <code>open</code> — a textbook TOCTOU plus
-   <code>..</code> and symlink blindness.</li>
+<li>Never: string-prefix checks (<code translate="no">strncmp(path, vault)</code>)
+   followed by plain <code translate="no">open</code> — a textbook TOCTOU plus
+   <code translate="no">..</code> and symlink blindness.</li>
 </ol>
 <p>Whichever rung you ship, the invariant is identical:
 <strong>decisions are made on file descriptors (fstat, flags),
 never on re-resolved pathnames</strong>, and failure to get the
 strong primitive is a loud error or a documented weaker
 mode — never a silent downgrade.</p>
-<h2 id="5-the-windows-twin-relative-handles-and-file_flag_open_reparse_point">5. The Windows twin: relative handles and <code>FILE_FLAG_OPEN_REPARSE_POINT</code></h2>
-<p>At the Win32 <code>CreateFileW</code> layer, Windows has no <code>*at</code> family
+<h2 id="5-the-windows-twin-relative-handles-and-file_flag_open_reparse_point">5. The Windows twin: relative handles and <code translate="no">FILE_FLAG_OPEN_REPARSE_POINT</code></h2>
+<p>At the Win32 <code translate="no">CreateFileW</code> layer, Windows has no <code translate="no">*at</code> family
 and no dirfd. The nearest mechanisms live at handle-open
-time (the native <code>NtCreateFile</code> <code>RootDirectory</code> form is
+time (the native <code translate="no">NtCreateFile</code> <code translate="no">RootDirectory</code> form is
 handle-relative below Win32, but is not the portable
 spelling used here):</p>
 <div class="table-wrapper"><table>
@@ -449,52 +453,52 @@ spelling used here):</p>
 </thead>
 <tbody>
 <tr>
-<td>dirfd + <code>openat</code></td>
-<td>open the parent directory handle, then <code>CreateFileW</code> with a relative path against it is <strong>not</strong> a thing at the Win32 layer — <code>CreateFileW</code> paths are absolute or cwd-relative strings (native <code>NtCreateFile</code> <code>RootDirectory</code> is the below-Win32 exception); the race is fought differently (below)</td>
+<td>dirfd + <code translate="no">openat</code></td>
+<td>open the parent directory handle, then <code translate="no">CreateFileW</code> with a relative path against it is <strong>not</strong> a thing at the Win32 layer — <code translate="no">CreateFileW</code> paths are absolute or cwd-relative strings (native <code translate="no">NtCreateFile</code> <code translate="no">RootDirectory</code> is the below-Win32 exception); the race is fought differently (below)</td>
 </tr>
 <tr>
-<td><code>O_NOFOLLOW</code> (final component)</td>
-<td><code>CreateFile</code> with <code>FILE_FLAG_OPEN_REPARSE_POINT</code>: opens the reparse point (symlink/junction) itself instead of following it — you then inspect/reject it via <code>GetFinalPathNameByHandle</code></td>
+<td><code translate="no">O_NOFOLLOW</code> (final component)</td>
+<td><code translate="no">CreateFile</code> with <code translate="no">FILE_FLAG_OPEN_REPARSE_POINT</code>: opens the reparse point (symlink/junction) itself instead of following it — you then inspect/reject it via <code translate="no">GetFinalPathNameByHandle</code></td>
 </tr>
 <tr>
-<td><code>RESOLVE_BENEATH</code></td>
-<td>no Win32 <code>CreateFileW</code> equivalent (native <code>NtCreateFile</code> <code>RootDirectory</code> is not <code>RESOLVE_BENEATH</code>); applications canonicalise with <code>GetFullPathNameW</code> <strong>and</strong> verify final paths — with the same TOCTOU caveat, or open with <code>FILE_FLAG_OPEN_REPARSE_POINT</code> and walk components handle-by-handle</td>
+<td><code translate="no">RESOLVE_BENEATH</code></td>
+<td>no Win32 <code translate="no">CreateFileW</code> equivalent (native <code translate="no">NtCreateFile</code> <code translate="no">RootDirectory</code> is not <code translate="no">RESOLVE_BENEATH</code>); applications canonicalise with <code translate="no">GetFullPathNameW</code> <strong>and</strong> verify final paths — with the same TOCTOU caveat, or open with <code translate="no">FILE_FLAG_OPEN_REPARSE_POINT</code> and walk components handle-by-handle</td>
 </tr>
 <tr>
-<td><code>O_EXCL</code> create</td>
-<td><code>CREATE_NEW</code> disposition in <code>CreateFile</code> — fails if the target exists, including as a link</td>
+<td><code translate="no">O_EXCL</code> create</td>
+<td><code translate="no">CREATE_NEW</code> disposition in <code translate="no">CreateFile</code> — fails if the target exists, including as a link</td>
 </tr>
 <tr>
-<td><code>O_DIRECTORY</code> anchor check</td>
-<td><code>GetFileAttributes</code>/<code>GetFileInformationByHandleEx</code> on directory handles (<code>FILE_FLAG_BACKUP_SEMANTICS</code> to open dirs for reading attributes)</td>
+<td><code translate="no">O_DIRECTORY</code> anchor check</td>
+<td><code translate="no">GetFileAttributes</code>/<code translate="no">GetFileInformationByHandleEx</code> on directory handles (<code translate="no">FILE_FLAG_BACKUP_SEMANTICS</code> to open dirs for reading attributes)</td>
 </tr>
 </tbody>
 </table></div>
 <p>The honest summary: POSIX gives you pinned-directory
 operations as a family; Windows gives you handle-based
-inspection (<code>FILE_FLAG_OPEN_REPARSE_POINT</code>, <code>ByHandle</code>
+inspection (<code translate="no">FILE_FLAG_OPEN_REPARSE_POINT</code>, <code translate="no">ByHandle</code>
 queries) and expects you to rebuild the walk. The invariant
 from §4 — decide on handles, not re-resolved strings —
-transfers even where the API spellings do not. <code>CopyFile2</code>
-and <code>ReplaceFile</code> (12.2/12.3) are name-based APIs and inherit
+transfers even where the API spellings do not. <code translate="no">CopyFile2</code>
+and <code translate="no">ReplaceFile</code> (12.2/12.3) are name-based APIs and inherit
 name-based races; treat their sources as trusted paths only.</p>
-<p>Pairing note: once a race-safely opened file is written, <code>FlushFileBuffers</code> before close gives the 12.2 durability half, while the name-based publish/clone helpers <code>ReplaceFileW</code> and <code>CopyFile2</code> remain name-based APIs — treat their source paths as trusted, or resolve them through the handle discipline above first.</p>
+<p>Pairing note: once a race-safely opened file is written, <code translate="no">FlushFileBuffers</code> before close gives the 12.2 durability half, while the name-based publish/clone helpers <code translate="no">ReplaceFileW</code> and <code translate="no">CopyFile2</code> remain name-based APIs — treat their source paths as trusted, or resolve them through the handle discipline above first.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-pin-the-directory-once">Card 1 — pin the directory once</h3>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">dfd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">(</span><span class="s">&quot;vault&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_DIRECTORY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="kt">int</span><span class="w"> </span><span class="n">dfd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">(</span><span class="s">&quot;vault&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_DIRECTORY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">);</span>
 <span class="cm">/* every later op: openat(dfd, name, ...), fstatat(dfd, ...),</span>
 <span class="cm">   unlinkat(dfd, name, 0), renameat(dfd, a, dfd, b) */</span>
 </code></pre></div>
 
 <h3 id="card-2-fence-the-final-component">Card 2 — fence the final component</h3>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">openat</span><span class="p">(</span><span class="n">dfd</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;link&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_NOFOLLOW</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">openat</span><span class="p">(</span><span class="n">dfd</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;link&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_NOFOLLOW</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">);</span>
 <span class="cm">/* symlink final component -&gt; -1, errno == ELOOP */</span>
 <span class="kt">int</span><span class="w"> </span><span class="n">lf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">openat</span><span class="p">(</span><span class="n">dfd</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;new.lock&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">O_WRONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CREAT</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_EXCL</span><span class="p">,</span><span class="w"> </span><span class="mo">0600</span><span class="p">);</span>
 <span class="cm">/* pre-existing name or symlink -&gt; -1, errno == EEXIST */</span>
 </code></pre></div>
 
-<h3 id="card-3-openat2-beneath-linux">Card 3 — <code>openat2</code> beneath (Linux)</h3>
-<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">open_how</span><span class="w"> </span><span class="n">how</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">.</span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+<h3 id="card-3-openat2-beneath-linux">Card 3 — <code translate="no">openat2</code> beneath (Linux)</h3>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">struct</span><span class="w"> </span><span class="nc">open_how</span><span class="w"> </span><span class="n">how</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">.</span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">O_RDONLY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CLOEXEC</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
 <span class="w">                        </span><span class="p">.</span><span class="n">resolve</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RESOLVE_BENEATH</span><span class="w"> </span><span class="o">|</span>
 <span class="w">                                   </span><span class="n">RESOLVE_NO_SYMLINKS</span><span class="w"> </span><span class="o">|</span>
 <span class="w">                                   </span><span class="n">RESOLVE_NO_MAGICLINKS</span><span class="w"> </span><span class="p">};</span>
@@ -515,49 +519,49 @@ name-based races; treat their sources as trusted paths only.</p>
 <tbody>
 <tr>
 <td>Pinned directory</td>
-<td><code>openat</code> + <code>*at</code> family (POSIX.1-2008)</td>
-<td><code>openat</code> family present; BSDs originated several <code>*at</code> calls</td>
+<td><code translate="no">openat</code> + <code translate="no">*at</code> family (POSIX.1-2008)</td>
+<td><code translate="no">openat</code> family present; BSDs originated several <code translate="no">*at</code> calls</td>
 <td>none — absolute/cwd-relative names</td>
 </tr>
 <tr>
 <td>Final-component fence</td>
-<td><code>O_NOFOLLOW</code> → <code>ELOOP</code></td>
-<td><code>O_NOFOLLOW</code> present</td>
-<td><code>FILE_FLAG_OPEN_REPARSE_POINT</code></td>
+<td><code translate="no">O_NOFOLLOW</code> → <code translate="no">ELOOP</code></td>
+<td><code translate="no">O_NOFOLLOW</code> present</td>
+<td><code translate="no">FILE_FLAG_OPEN_REPARSE_POINT</code></td>
 </tr>
 <tr>
 <td>Whole-resolution fence</td>
-<td><code>openat2</code> <code>RESOLVE_*</code> (≥5.6)</td>
-<td>FreeBSD <code>O_RESOLVE_BENEATH</code>; macOS relies on sandbox/<code>openat</code> discipline</td>
+<td><code translate="no">openat2</code> <code translate="no">RESOLVE_*</code> (≥5.6)</td>
+<td>FreeBSD <code translate="no">O_RESOLVE_BENEATH</code>; macOS relies on sandbox/<code translate="no">openat</code> discipline</td>
 <td>none built-in; handle-by-handle walk</td>
 </tr>
 <tr>
 <td>Create-only</td>
-<td><code>O_CREAT|O_EXCL</code> → <code>EEXIST</code></td>
+<td><code translate="no">O_CREAT|O_EXCL</code> → <code translate="no">EEXIST</code></td>
 <td>same</td>
-<td><code>CREATE_NEW</code></td>
+<td><code translate="no">CREATE_NEW</code></td>
 </tr>
 <tr>
 <td>Escape signal</td>
-<td><code>EXDEV</code> (beneath)</td>
+<td><code translate="no">EXDEV</code> (beneath)</td>
 <td>varies</td>
 <td>n/a</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>Layout in a <code>mkdtemp</code> tree: <code>vault/data.txt</code> = <code>SAFE</code>,
-<code>outside.txt</code> = <code>ESCAPE</code> beside the vault, <code>vault/link →
+<p>Layout in a <code translate="no">mkdtemp</code> tree: <code translate="no">vault/data.txt</code> = <code translate="no">SAFE</code>,
+<code translate="no">outside.txt</code> = <code translate="no">ESCAPE</code> beside the vault, <code translate="no">vault/link →
 ../outside.txt</code>. Acts: dirfd-open the vault and read the
-inside file with <code>O_NOFOLLOW</code>; show <code>O_NOFOLLOW</code> refusing
-the link (<code>ELOOP</code>); show plain <code>openat</code> escaping via
-<code>../outside.txt</code> (asserted, as the danger made visible);
-then <code>syscall(SYS_openat2, …)</code> with BENEATH+NO_SYMLINKS+
-NO_MAGICLINKS refusing the escape (<code>EXDEV</code>) and the link
-(<code>ELOOP</code>) while opening <code>data.txt</code>. Compiled
-<code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (<code>_GNU_SOURCE</code>
-line 3 for <code>syscall</code>), ASan/UBSan clean, identical rerun.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+inside file with <code translate="no">O_NOFOLLOW</code>; show <code translate="no">O_NOFOLLOW</code> refusing
+the link (<code translate="no">ELOOP</code>); show plain <code translate="no">openat</code> escaping via
+<code translate="no">../outside.txt</code> (asserted, as the danger made visible);
+then <code translate="no">syscall(SYS_openat2, …)</code> with BENEATH+NO_SYMLINKS+
+NO_MAGICLINKS refusing the escape (<code translate="no">EXDEV</code>) and the link
+(<code translate="no">ELOOP</code>) while opening <code translate="no">data.txt</code>. Compiled
+<code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code> (<code translate="no">_GNU_SOURCE</code>
+line 3 for <code translate="no">syscall</code>), ASan/UBSan clean, identical rerun.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cp">#define _XOPEN_SOURCE 700</span>
 <span class="cp">#define _GNU_SOURCE</span>
 <span class="cm">/* Lesson 12.4: race-safe openat miniature.</span>
@@ -765,7 +769,7 @@ line 3 for <code>syscall</code>), ASan/UBSan clean, identical rerun.</p>
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part12.4 part12.4 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part12.4 part12.4 miniature v1
 [x] version-string
 setup=1
 inside-match=1
@@ -784,67 +788,67 @@ beneath-inside-match=1
 </code></pre></div>
 
 <ul>
-<li><code>nofollow-link-fd=-1 errno-eloop=1</code>: final-component fence.</li>
-<li><code>plain-escape=1</code>: <code>openat</code> alone does not fence — the
+<li><code translate="no">nofollow-link-fd=-1 errno-eloop=1</code>: final-component fence.</li>
+<li><code translate="no">plain-escape=1</code>: <code translate="no">openat</code> alone does not fence — the
   reason §§2–3 exist, asserted rather than hidden.</li>
-<li><code>beneath-escape-fd=-1 errno-exdev=1</code> and
-  <code>beneath-link-fd=-1 … eloop=1</code>, with <code>inside-match=1</code>:
+<li><code translate="no">beneath-escape-fd=-1 errno-exdev=1</code> and
+  <code translate="no">beneath-link-fd=-1 … eloop=1</code>, with <code translate="no">inside-match=1</code>:
   the fence blocks escapes and admits genuine files.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p>Setup seeds vault + outside + link (<code>setup=1</code>, auxiliary
-print). dirfd opens vault (<code>O_DIRECTORY</code>). Act A: <code>openat</code>
-<code>data.txt</code>+<code>O_NOFOLLOW</code> → fd, reads <code>SAFE</code> (4 bytes).
-Act B: <code>openat</code> <code>link</code>+<code>O_NOFOLLOW</code> → <code>-1/ELOOP</code>.
-Act C: <code>openat</code> <code>../outside.txt</code> → fd, reads <code>ESCAPE</code>
+<p>Setup seeds vault + outside + link (<code translate="no">setup=1</code>, auxiliary
+print). dirfd opens vault (<code translate="no">O_DIRECTORY</code>). Act A: <code translate="no">openat</code>
+<code translate="no">data.txt</code>+<code translate="no">O_NOFOLLOW</code> → fd, reads <code translate="no">SAFE</code> (4 bytes).
+Act B: <code translate="no">openat</code> <code translate="no">link</code>+<code translate="no">O_NOFOLLOW</code> → <code translate="no">-1/ELOOP</code>.
+Act C: <code translate="no">openat</code> <code translate="no">../outside.txt</code> → fd, reads <code translate="no">ESCAPE</code>
 (6 bytes) — escape proven possible without a fence.
-Act D: <code>openat2</code> BENEATH rejects <code>../outside.txt</code> (<code>EXDEV</code>),
-NO_SYMLINKS rejects <code>link</code> (<code>ELOOP</code>), and the same call
-opens <code>data.txt</code> (<code>SAFE</code>). <code>checks=7 failed=0</code> counts:
+Act D: <code translate="no">openat2</code> BENEATH rejects <code translate="no">../outside.txt</code> (<code translate="no">EXDEV</code>),
+NO_SYMLINKS rejects <code translate="no">link</code> (<code translate="no">ELOOP</code>), and the same call
+opens <code translate="no">data.txt</code> (<code translate="no">SAFE</code>). <code translate="no">checks=7 failed=0</code> counts:
 version, inside, nofollow, plain-escape, beneath-escape,
 nosymlinks-link, beneath-inside.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
 <li>Replace the symlink with a symlinked <strong>directory</strong>
-   component (<code>vault/subdir → ../outside-dir</code>): show
-   <code>O_NOFOLLOW</code> does <em>not</em> stop it (only the final
-   component is fenced), then <code>RESOLVE_NO_SYMLINKS</code> does.</li>
-<li>Race it for real: a helper thread flips <code>vault/data.txt</code>
-   between a regular file and a symlink to <code>outside.txt</code>
-   while the experiment opens by path vs by <code>O_NOFOLLOW</code>
-   dirfd — count how often the path version reads <code>ESCAPE</code>.</li>
-<li>Pass an absolute path as <code>openat2</code> input with BENEATH:
-   <code>EXDEV</code>. Then <code>RESOLVE_IN_ROOT</code>: the same absolute path
+   component (<code translate="no">vault/subdir → ../outside-dir</code>): show
+   <code translate="no">O_NOFOLLOW</code> does <em>not</em> stop it (only the final
+   component is fenced), then <code translate="no">RESOLVE_NO_SYMLINKS</code> does.</li>
+<li>Race it for real: a helper thread flips <code translate="no">vault/data.txt</code>
+   between a regular file and a symlink to <code translate="no">outside.txt</code>
+   while the experiment opens by path vs by <code translate="no">O_NOFOLLOW</code>
+   dirfd — count how often the path version reads <code translate="no">ESCAPE</code>.</li>
+<li>Pass an absolute path as <code translate="no">openat2</code> input with BENEATH:
+   <code translate="no">EXDEV</code>. Then <code translate="no">RESOLVE_IN_ROOT</code>: the same absolute path
    resolves inside the vault instead. Know which you mean.</li>
 <li>Swap the symlink target to an absolute path
-   (<code>/etc</code>-style): BENEATH rejects; <code>O_NOFOLLOW</code> on the
+   (<code translate="no">/etc</code>-style): BENEATH rejects; <code translate="no">O_NOFOLLOW</code> on the
    final component also rejects — but a mid-path absolute
    symlink is caught only by the resolve flags.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li>Checking with <code>stat</code>/<code>access</code> then opening by path — the
-  TOCTOU §1 exists to kill; decide on the fd (<code>fstat</code>).</li>
-<li>Assuming <code>O_NOFOLLOW</code> fences intermediate components —
+<li>Checking with <code translate="no">stat</code>/<code translate="no">access</code> then opening by path — the
+  TOCTOU §1 exists to kill; decide on the fd (<code translate="no">fstat</code>).</li>
+<li>Assuming <code translate="no">O_NOFOLLOW</code> fences intermediate components —
   it fences only the basename (§2).</li>
-<li>Assuming <code>openat</code> alone confines you to the directory —
-  Act C escapes with <code>..</code>; you need BENEATH or a walk.</li>
-<li>Global <code>RESOLVE_NO_SYMLINKS</code> on user systems where links
-  are legitimate — spurious <code>ELOOP</code> outages (manual warns).</li>
-<li>Forgetting <code>O_CLOEXEC</code> on dirfds — vault pins leak to
+<li>Assuming <code translate="no">openat</code> alone confines you to the directory —
+  Act C escapes with <code translate="no">..</code>; you need BENEATH or a walk.</li>
+<li>Global <code translate="no">RESOLVE_NO_SYMLINKS</code> on user systems where links
+  are legitimate — spurious <code translate="no">ELOOP</code> outages (manual warns).</li>
+<li>Forgetting <code translate="no">O_CLOEXEC</code> on dirfds — vault pins leak to
   children (Part 2's fd hygiene applies here too).</li>
-<li>Silent fallback from <code>openat2</code> failure to plain <code>open</code> —
+<li>Silent fallback from <code translate="no">openat2</code> failure to plain <code translate="no">open</code> —
   a race-safe API that degrades silently is a vulnerability
   with extra steps.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <p>ForgeServe-style static/intermediate stores should keep one
 pinned dirfd per root and resolve every request through
-<code>openat2(BENEATH)</code> (or the §4 ladder), with <code>fstat</code> on the
+<code translate="no">openat2(BENEATH)</code> (or the §4 ladder), with <code translate="no">fstat</code> on the
 resulting fd for type/size decisions. BuildForge artifact
 paths get the same treatment: cache dirs are exactly where
 a stray symlink turns a build into a write-what-where bug.
-Log <code>EXDEV</code>/<code>ELOOP</code> from resolve fences as security events,
+Log <code translate="no">EXDEV</code>/<code translate="no">ELOOP</code> from resolve fences as security events,
 not as 404s — someone, or some misbuilt cache, is probing
 the fence.</p>
 <h2 id="worked-problem">Worked problem</h2>
@@ -852,7 +856,7 @@ the fence.</p>
 <p>No. It selects the starting point. Parent components or symlinks can lead elsewhere. For a single child, require a single ordinary name and enforce the final-link policy during open. For nested names, enforce the policy during every resolution step.</p>
 <p>Related: <a href="139-toctou-injection.html">10.2 TOCTOU &amp; Injection</a></p>
 <h2 id="production-readiness-checklist-confinement-proven-under-an-active-symlink-race">Production readiness checklist — confinement proven under an active symlink race</h2>
-<p>Beyond the Production notes above, "uses <code>openat</code>" is not the gate. The gate is measured confinement while an attacker (or a misbuilt cache) flips names underneath you.</p>
+<p>Beyond the Production notes above, "uses <code translate="no">openat</code>" is not the gate. The gate is measured confinement while an attacker (or a misbuilt cache) flips names underneath you.</p>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -864,58 +868,58 @@ the fence.</p>
 <tbody>
 <tr>
 <td>Final-component fence</td>
-<td>Symlink planted at the basename, opened via dirfd + <code>O_NOFOLLOW</code></td>
-<td><code>ELOOP</code>; outside file never opened</td>
+<td>Symlink planted at the basename, opened via dirfd + <code translate="no">O_NOFOLLOW</code></td>
+<td><code translate="no">ELOOP</code>; outside file never opened</td>
 </tr>
 <tr>
 <td>Mid-path fence</td>
 <td>Symlinked <strong>directory</strong> component in the path</td>
-<td>Fenced by <code>RESOLVE_BENEATH</code>/<code>RESOLVE_NO_SYMLINKS</code> (<code>openat2(2)</code> where available) or the §4 portable walk — not by <code>O_NOFOLLOW</code> alone</td>
+<td>Fenced by <code translate="no">RESOLVE_BENEATH</code>/<code translate="no">RESOLVE_NO_SYMLINKS</code> (<code translate="no">openat2(2)</code> where available) or the §4 portable walk — not by <code translate="no">O_NOFOLLOW</code> alone</td>
 </tr>
 <tr>
 <td>Decide on the fd</td>
-<td><code>fstat</code> on the opened fd drives type/size decisions</td>
-<td>No <code>stat</code>-then-open-by-path decision remains in the vault/request path</td>
+<td><code translate="no">fstat</code> on the opened fd drives type/size decisions</td>
+<td>No <code translate="no">stat</code>-then-open-by-path decision remains in the vault/request path</td>
 </tr>
 <tr>
 <td>No silent downgrade</td>
-<td><code>openat2</code> unavailable or returning an error on a target</td>
-<td>Failure is logged and refused, never a silent fallback to plain path <code>open</code></td>
+<td><code translate="no">openat2</code> unavailable or returning an error on a target</td>
+<td>Failure is logged and refused, never a silent fallback to plain path <code translate="no">open</code></td>
 </tr>
 <tr>
 <td>Absolute-path policy</td>
-<td>Absolute input to a <code>BENEATH</code> root; absolute symlink target</td>
-<td><code>EXDEV</code> (or documented <code>RESOLVE_IN_ROOT</code> semantics) — chosen in writing, tested either way</td>
+<td>Absolute input to a <code translate="no">BENEATH</code> root; absolute symlink target</td>
+<td><code translate="no">EXDEV</code> (or documented <code translate="no">RESOLVE_IN_ROOT</code> semantics) — chosen in writing, tested either way</td>
 </tr>
 <tr>
 <td>fd hygiene</td>
-<td>Dirfds created with <code>O_CLOEXEC</code>; closed on every error path</td>
-<td>No vault dirfd leaks to children; <code>EMFILE</code> drill (below) stays clean</td>
+<td>Dirfds created with <code translate="no">O_CLOEXEC</code>; closed on every error path</td>
+<td>No vault dirfd leaks to children; <code translate="no">EMFILE</code> drill (below) stays clean</td>
 </tr>
 </tbody>
 </table></div>
 <p>Observability points:</p>
 <ul>
-<li>Log resolve failures (<code>EXDEV</code>, <code>ELOOP</code>) as <strong>security events</strong>: root id, requested relative path class, fence flag that fired, <code>errno</code>. Counters <code>resolve_blocked_total</code> by reason; dashboard alerts on rate spikes — probing looks like a burst of fence hits, not like product 404s.</li>
+<li>Log resolve failures (<code translate="no">EXDEV</code>, <code translate="no">ELOOP</code>) as <strong>security events</strong>: root id, requested relative path class, fence flag that fired, <code translate="no">errno</code>. Counters <code translate="no">resolve_blocked_total</code> by reason; dashboard alerts on rate spikes — probing looks like a burst of fence hits, not like product 404s.</li>
 <li>Never log the outside target's contents or an unbounded attacker-controlled path at INFO; cap field length and count suppressed repeats against the log-volume budget.</li>
 <li>Tracing handoff: the vault root id + request id ride on the blocked-event record so a burst can be joined to a client.</li>
 </ul>
 <p>Failure drills:</p>
 <ol>
-<li>Flipping-symlink race: helper thread swaps <code>vault/data.txt</code> between a regular file and a symlink to an outside file while the experiment opens it, path-style vs dirfd-style. Expected signal: path version occasionally reads <code>ESCAPE</code>, dirfd version never does. Pass = zero escapes in the dirfd path over the recorded run.</li>
-<li>Symlinked-directory drill: <code>vault/sub → ../outside-dir</code>. Expected signal: <code>O_NOFOLLOW</code>-only build escapes, <code>RESOLVE_…</code> build blocks. Pass = block recorded as a security event with the firing flag named.</li>
-<li>EMFILE drill: open dirfds (e.g. under a lowered <code>RLIMIT_NOFILE</code>) until <code>openat</code> fails with <code>EMFILE</code>. Expected signal: failures are clean <code>EMFILE</code> returns. Pass = every error path closes its dirfd, the descriptor count returns to baseline, and nothing leaks to children.</li>
+<li>Flipping-symlink race: helper thread swaps <code translate="no">vault/data.txt</code> between a regular file and a symlink to an outside file while the experiment opens it, path-style vs dirfd-style. Expected signal: path version occasionally reads <code translate="no">ESCAPE</code>, dirfd version never does. Pass = zero escapes in the dirfd path over the recorded run.</li>
+<li>Symlinked-directory drill: <code translate="no">vault/sub → ../outside-dir</code>. Expected signal: <code translate="no">O_NOFOLLOW</code>-only build escapes, <code translate="no">RESOLVE_…</code> build blocks. Pass = block recorded as a security event with the firing flag named.</li>
+<li>EMFILE drill: open dirfds (e.g. under a lowered <code translate="no">RLIMIT_NOFILE</code>) until <code translate="no">openat</code> fails with <code translate="no">EMFILE</code>. Expected signal: failures are clean <code translate="no">EMFILE</code> returns. Pass = every error path closes its dirfd, the descriptor count returns to baseline, and nothing leaks to children.</li>
 </ol>
-<p>Rollback / containment: stage the ladder per root behind a policy flag (<code>resolve=beneath/no_symlinks/in_root</code>), with the previous policy kept loadable for one release. No persisted state migrates — dirfds are runtime pins. Never half-apply: do not fence the writer while leaving the reader on plain path opens, and do not disable serving a vault mid-change without failing closed.</p>
+<p>Rollback / containment: stage the ladder per root behind a policy flag (<code translate="no">resolve=beneath/no_symlinks/in_root</code>), with the previous policy kept loadable for one release. No persisted state migrates — dirfds are runtime pins. Never half-apply: do not fence the writer while leaving the reader on plain path opens, and do not disable serving a vault mid-change without failing closed.</p>
 <h2 id="checkpoint">Checkpoint</h2>
 <p>Before moving on, you should be able to: (1) explain the
-dirfd race <code>openat</code> removes and the <code>..</code> escape it does
-not; (2) state exactly what <code>O_NOFOLLOW</code> fences and the
-errno it yields; (3) write the <code>openat2</code> BENEATH call and
-predict <code>EXDEV</code> vs <code>ELOOP</code> vs success for escape/link/inside
-inputs; (4) describe the degradation ladder when <code>openat2</code>
+dirfd race <code translate="no">openat</code> removes and the <code translate="no">..</code> escape it does
+not; (2) state exactly what <code translate="no">O_NOFOLLOW</code> fences and the
+errno it yields; (3) write the <code translate="no">openat2</code> BENEATH call and
+predict <code translate="no">EXDEV</code> vs <code translate="no">ELOOP</code> vs success for escape/link/inside
+inputs; (4) describe the degradation ladder when <code translate="no">openat2</code>
 is unavailable; (5) map the pattern to Windows
-<code>FILE_FLAG_OPEN_REPARSE_POINT</code> + handle walks and name what
+<code translate="no">FILE_FLAG_OPEN_REPARSE_POINT</code> + handle walks and name what
 does not transfer. If (2) is fuzzy, lab 1 is mandatory.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -927,8 +931,9 @@ does not transfer. If (2) is fuzzy, lab 1 is mandatory.</p>
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

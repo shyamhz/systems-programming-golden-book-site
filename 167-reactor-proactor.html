@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>14.1 Reactor vs Proactor — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group has-active" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html" class="active" aria-current="page"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,23 +249,25 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-part-13">Bridge from Part 13</a><a href="#1-the-reactor-contract-readiness-then-your-own-read">1. The reactor contract: readiness, then your own read</a><a href="#2-the-proactor-contract-initiation-then-completion">2. The proactor contract: initiation, then completion</a><a href="#3-choosing-the-honest-trade-off-table">3. Choosing: the honest trade-off table</a><a href="#4-the-loop-shaped-summary">4. The loop-shaped summary</a><a href="#5-the-windows-twin-iocp-is-the-proactor-fully-formed">5. The Windows twin: IOCP is the proactor, fully formed</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-reactorproactor-contract-chosen-by-measurement-not-by-fashion">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 14 · Event loops</p>
-<h1>14.1 Reactor vs Proactor</h1>
+<h1><span class="lesson-id">14.1</span> Reactor vs Proactor</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> A notification says “ready” or “finished”. Which one tells you to start reading?</p>
-<p><em>Hint:</em> Ask whether a read has already been submitted.</p>
+<p class="prediction"><strong>Predict.</strong> A notification says “ready” or “finished”. Which one tells you to start reading?</p>
+<p class="hint"><em>Hint:</em> Ask whether a read has already been submitted.</p>
 <p><strong>Reason it out.</strong> Readiness invites an attempt. Completion tells you to inspect the outcome of earlier work. The two messages arrive at different points in the operation.</p>
 <p><strong>Try a change.</strong> If a completed read failed, handle its error. Completion means finished, not necessarily successful.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
-<p>Two sentences describe almost every event-driven program ever written. <strong>Reactor:</strong> "tell me when a descriptor is <em>ready</em>, and I will do the I/O myself." <strong>Proactor:</strong> "here is a buffer, do the I/O for me, and tell me when it is <em>done</em>." POSIX readiness APIs — <code>poll</code>, <code>epoll</code>, <code>kqueue</code> — are reactors: the kernel notification carries no data, so the callback still has to call <code>read</code> or <code>write</code>.</p>
+<p>Two sentences describe almost every event-driven program ever written. <strong>Reactor:</strong> "tell me when a descriptor is <em>ready</em>, and I will do the I/O myself." <strong>Proactor:</strong> "here is a buffer, do the I/O for me, and tell me when it is <em>done</em>." POSIX readiness APIs — <code translate="no">poll</code>, <code translate="no">epoll</code>, <code translate="no">kqueue</code> — are reactors: the kernel notification carries no data, so the callback still has to call <code translate="no">read</code> or <code translate="no">write</code>.</p>
 <p>Windows I/O Completion Ports are proactors: you hand the kernel an overlapped operation and a buffer up front, and the completion packet that comes back already carries the status and the byte count.</p>
-<p>This lesson builds both halves of the experiment on one Linux host — a <code>poll</code> reactor whose callbacks perform the reads, and a completion queue whose buffers arrive pre-filled, exactly as a proactor consumer receives them.</p>
+<p>This lesson builds both halves of the experiment on one Linux host — a <code translate="no">poll</code> reactor whose callbacks perform the reads, and a completion queue whose buffers arrive pre-filled, exactly as a proactor consumer receives them.</p>
 <p>Part 14 then spends six lessons inside the reactor world (the portable C99 world), returning to the proactor contrast whenever it sharpens a decision.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
@@ -277,38 +281,38 @@
 <li><strong>Proactor</strong>: asynchronous initiation first ("read into this buffer"), completion notification after the I/O has already happened.</li>
 <li><strong>Completion</strong>: the proactor's answer packet — operation identity, success/error, bytes transferred, and the buffer itself.</li>
 <li><strong>Initiation</strong>: posting an operation (a read with a buffer) before any readiness exists.</li>
-<li><strong>Demultiplexer</strong>: the kernel facility (<code>poll</code>/<code>epoll_wait</code>/<code>kevent</code>/<code>GetQueuedCompletionStatus</code>) that merges many sources into one wait.</li>
+<li><strong>Demultiplexer</strong>: the kernel facility (<code translate="no">poll</code>/<code translate="no">epoll_wait</code>/<code translate="no">kevent</code>/<code translate="no">GetQueuedCompletionStatus</code>) that merges many sources into one wait.</li>
 <li><strong>Dispatch</strong>: turning one demultiplexer result into application callbacks, in loop context, one source at a time (§14.2).</li>
 </ul>
 <h2 id="bridge-from-part-13">Bridge from Part 13</h2>
 <p>Part 13 ends with a terminal dashboard that must redraw, resize, and read keys without blocking. Every such program faces the same fork: block on one input, or be notified about many. The reactor is how POSIX programs answer — Part 13's backend and this part's servers share the skeleton.</p>
-<p>The proactor is the answer Windows built into its I/O manager. Naming both patterns now prevents the most common beginner confusion: expecting <code>epoll_wait</code> to hand you bytes (it hands you permission), or expecting an IOCP completion to need one more <code>ReadFile</code> (the bytes are already there).</p>
+<p>The proactor is the answer Windows built into its I/O manager. Naming both patterns now prevents the most common beginner confusion: expecting <code translate="no">epoll_wait</code> to hand you bytes (it hands you permission), or expecting an IOCP completion to need one more <code translate="no">ReadFile</code> (the bytes are already there).</p>
 <h2 id="1-the-reactor-contract-readiness-then-your-own-read">1. The reactor contract: readiness, then your own read</h2>
-<p>Fact-checked against <code>poll(2)</code> (man-pages 6.19). <code>poll</code> watches a <code>struct pollfd</code> array; the kernel fills <code>revents</code> with bits such as <code>POLLIN</code> ("there is data to read") and <code>POLLOUT</code> ("writing is now possible"). Three contract points matter:</p>
+<p>Fact-checked against <code translate="no">poll(2)</code> (man-pages 6.19). <code translate="no">poll</code> watches a <code translate="no">struct pollfd</code> array; the kernel fills <code translate="no">revents</code> with bits such as <code translate="no">POLLIN</code> ("there is data to read") and <code translate="no">POLLOUT</code> ("writing is now possible"). Three contract points matter:</p>
 <ul>
-<li><strong>Notification is not data.</strong> <code>POLLIN</code> tells you a read will not block. The bytes move only when your callback calls <code>read</code>. Skip the read and the data stays in the pipe for the next loop iteration.</li>
-<li><strong><code>revents</code> can exceed your request.</strong> <code>POLLERR</code>, <code>POLLHUP</code>, and <code>POLLNVAL</code> are reported whether or not you asked for them. A hangup with data still buffered means: drain first, then treat the following zero-length read as EOF (§14.2 pits this against behaviour).</li>
-<li><strong>Timeout discipline is part of the contract.</strong> <code>0</code> returns immediately; a negative timeout waits forever. A correct loop computes its timeout from its nearest timer deadline (§14.4) instead of guessing.</li>
+<li><strong>Notification is not data.</strong> <code translate="no">POLLIN</code> tells you a read will not block. The bytes move only when your callback calls <code translate="no">read</code>. Skip the read and the data stays in the pipe for the next loop iteration.</li>
+<li><strong><code translate="no">revents</code> can exceed your request.</strong> <code translate="no">POLLERR</code>, <code translate="no">POLLHUP</code>, and <code translate="no">POLLNVAL</code> are reported whether or not you asked for them. A hangup with data still buffered means: drain first, then treat the following zero-length read as EOF (§14.2 pits this against behaviour).</li>
+<li><strong>Timeout discipline is part of the contract.</strong> <code translate="no">0</code> returns immediately; a negative timeout waits forever. A correct loop computes its timeout from its nearest timer deadline (§14.4) instead of guessing.</li>
 </ul>
 <p>The experiment's reactor half is deliberately the smallest honest version: three sources (two pipe read ends, one socketpair end), all pre-written, one loop that polls with timeout 0, dispatches per-source callbacks, and stops when a poll returns 0. The callbacks count hits and bytes.</p>
-<p>Output proves the contract: <code>reactor-hits=111</code>, <code>reactor-bytes=231</code> — three sources fired once each, and the asserted byte counts (2, 3, 1) are exactly what the callbacks' own <code>read</code> calls moved.</p>
+<p>Output proves the contract: <code translate="no">reactor-hits=111</code>, <code translate="no">reactor-bytes=231</code> — three sources fired once each, and the asserted byte counts (2, 3, 1) are exactly what the callbacks' own <code translate="no">read</code> calls moved.</p>
 <h2 id="2-the-proactor-contract-initiation-then-completion">2. The proactor contract: initiation, then completion</h2>
-<p>Fact-checked against Microsoft Learn, "I/O Completion Ports". <code>CreateIoCompletionPort</code> creates a port and associates file handles with it.</p>
-<p>An overlapped operation (<code>ReadFile</code>, <code>WSARecv</code>, <code>AcceptEx</code>, …) is <em>initiated</em> with a buffer and an <code>OVERLAPPED</code> context; when the operation completes, a completion packet is queued FIFO to the port. <code>GetQueuedCompletionStatus</code> dequeues a packet carrying the byte count, the per-file completion key supplied to <code>CreateIoCompletionPort</code>, and the <code>lpOverlapped</code> pointer identifying the completed operation, and the application processes the <em>already-filled</em> buffer. Microsoft's own summary of the split is worth memorising: threads block in <code>GetQueuedCompletionStatus</code> "rather than waiting directly for the asynchronous I/O to complete."</p>
+<p>Fact-checked against Microsoft Learn, "I/O Completion Ports". <code translate="no">CreateIoCompletionPort</code> creates a port and associates file handles with it.</p>
+<p>An overlapped operation (<code translate="no">ReadFile</code>, <code translate="no">WSARecv</code>, <code translate="no">AcceptEx</code>, …) is <em>initiated</em> with a buffer and an <code translate="no">OVERLAPPED</code> context; when the operation completes, a completion packet is queued FIFO to the port. <code translate="no">GetQueuedCompletionStatus</code> dequeues a packet carrying the byte count, the per-file completion key supplied to <code translate="no">CreateIoCompletionPort</code>, and the <code translate="no">lpOverlapped</code> pointer identifying the completed operation, and the application processes the <em>already-filled</em> buffer. Microsoft's own summary of the split is worth memorising: threads block in <code translate="no">GetQueuedCompletionStatus</code> "rather than waiting directly for the asynchronous I/O to complete."</p>
 <p>Consequences that follow from the contract, not from taste:</p>
 <ul>
-<li><strong>The application never issues the read that the completion reports.</strong> Reactor code paths (<code>wait → read</code>) collapse into one (<code>wait → process</code>).</li>
+<li><strong>The application never issues the read that the completion reports.</strong> Reactor code paths (<code translate="no">wait → read</code>) collapse into one (<code translate="no">wait → process</code>).</li>
 <li><strong>One outstanding operation per buffer.</strong> To read again you must initiate again — typically from inside the completion handler. Forgetting to re-post is the proactor's version of forgetting to re-arm an edge-triggered descriptor (§14.3).</li>
 <li><strong>The queue is the demultiplexer.</strong> Many handles, one port, one wait — but completions can signal threads in LIFO wake order, and packets queued FIFO "may be dequeued in a different order" across threads. Order is a per-handle illusion you maintain yourself if you need it.</li>
-<li><strong>Custom packets exist.</strong> <code>PostQueuedCompletionStatus</code> lets your own threads inject events (shutdown, timers) through the same queue — the proactor's deferred-job channel (§14.2).</li>
+<li><strong>Custom packets exist.</strong> <code translate="no">PostQueuedCompletionStatus</code> lets your own threads inject events (shutdown, timers) through the same queue — the proactor's deferred-job channel (§14.2).</li>
 </ul>
-<p>The experiment simulates the <em>consumer-visible</em> half of this contract on Linux: a producer function plays the kernel, filling <code>data[]</code> before posting the completion; the dequeue loop asserts tag order <code>12</code>, byte total <code>3</code>, and payload <code>hiZ</code> while performing zero reads on data descriptors.</p>
+<p>The experiment simulates the <em>consumer-visible</em> half of this contract on Linux: a producer function plays the kernel, filling <code translate="no">data[]</code> before posting the completion; the dequeue loop asserts tag order <code translate="no">12</code>, byte total <code translate="no">3</code>, and payload <code translate="no">hiZ</code> while performing zero reads on data descriptors.</p>
 <h2 id="3-choosing-the-honest-trade-off-table">3. Choosing: the honest trade-off table</h2>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
 <th>Question</th>
-<th>Reactor (<code>poll</code>/<code>epoll</code>/<code>kqueue</code>)</th>
+<th>Reactor (<code translate="no">poll</code>/<code translate="no">epoll</code>/<code translate="no">kqueue</code>)</th>
 <th>Proactor (IOCP)</th>
 </tr>
 </thead>
@@ -335,17 +339,17 @@
 </tr>
 <tr>
 <td>POSIX portability</td>
-<td><code>poll</code> everywhere; <code>epoll</code> Linux, <code>kqueue</code> BSD</td>
-<td>Windows only (POSIX AIO, limited on Linux and macOS/BSD, and <code>io_uring</code> on Linux, are not IOCP equivalents)</td>
+<td><code translate="no">poll</code> everywhere; <code translate="no">epoll</code> Linux, <code translate="no">kqueue</code> BSD</td>
+<td>Windows only (POSIX AIO, limited on Linux and macOS/BSD, and <code translate="no">io_uring</code> on Linux, are not IOCP equivalents)</td>
 </tr>
 <tr>
 <td>Failure shape</td>
-<td><code>EAGAIN</code> loops, stale ready lists</td>
+<td><code translate="no">EAGAIN</code> loops, stale ready lists</td>
 <td>Lost re-posts, overlapped-op lifetime bugs</td>
 </tr>
 </tbody>
 </table></div>
-<p>Neither pattern is "faster" in the abstract — Part 14's position is that the reactor is the portable C99 baseline you can reason about identically on Linux, macOS, BSD, and (via <code>WSAPoll</code> for sockets, §14.3) Windows, while the proactor is the native Windows shape you must recognise when reading or writing IOCP code.</p>
+<p>Neither pattern is "faster" in the abstract — Part 14's position is that the reactor is the portable C99 baseline you can reason about identically on Linux, macOS, BSD, and (via <code translate="no">WSAPoll</code> for sockets, §14.3) Windows, while the proactor is the native Windows shape you must recognise when reading or writing IOCP code.</p>
 <p>A portable codebase therefore <em>models</em> its core as a reactor and adapts Windows behind it — or accepts IOCP semantics wholesale on Windows.</p>
 <h2 id="4-the-loop-shaped-summary">4. The loop-shaped summary</h2>
 <p>Strip both patterns to their skeleton and the same four beats appear:</p>
@@ -366,24 +370,24 @@
 </thead>
 <tbody>
 <tr>
-<td><code>poll</code>/<code>epoll_wait</code>/<code>kevent</code> returns "ready"</td>
-<td><code>GetQueuedCompletionStatus</code> returns a completed operation</td>
+<td><code translate="no">poll</code>/<code translate="no">epoll_wait</code>/<code translate="no">kevent</code> returns "ready"</td>
+<td><code translate="no">GetQueuedCompletionStatus</code> returns a completed operation</td>
 </tr>
 <tr>
-<td>Callback calls <code>read(fd, buf, n)</code></td>
-<td>Buffer was filled by the initiated <code>ReadFile</code>/<code>WSARecv</code></td>
+<td>Callback calls <code translate="no">read(fd, buf, n)</code></td>
+<td>Buffer was filled by the initiated <code translate="no">ReadFile</code>/<code translate="no">WSARecv</code></td>
 </tr>
 <tr>
-<td>Register interest with <code>epoll_ctl</code>/<code>EV_ADD</code></td>
-<td>Associate handle once with <code>CreateIoCompletionPort</code></td>
+<td>Register interest with <code translate="no">epoll_ctl</code>/<code translate="no">EV_ADD</code></td>
+<td>Associate handle once with <code translate="no">CreateIoCompletionPort</code></td>
 </tr>
 <tr>
-<td>Re-arm edge-triggered fds with <code>EPOLL_CTL_MOD</code></td>
+<td>Re-arm edge-triggered fds with <code translate="no">EPOLL_CTL_MOD</code></td>
 <td>Initiate the next overlapped read from the completion handler</td>
 </tr>
 <tr>
-<td>Self-pipe / <code>signalfd</code> for signals</td>
-<td><code>PostQueuedCompletionStatus</code> packets from any thread</td>
+<td>Self-pipe / <code translate="no">signalfd</code> for signals</td>
+<td><code translate="no">PostQueuedCompletionStatus</code> packets from any thread</td>
 </tr>
 <tr>
 <td>One loop thread is the norm</td>
@@ -392,10 +396,10 @@
 </tbody>
 </table></div>
 <p>Two cautions belong in every C99-portable design doc. First, IOCP file/socket handles support overlapped I/O only — console and some device handles do not complete through a port, which is why portable layers often still carry a reactor backend on Windows.</p>
-<p>Second, the simpler modern route Microsoft now recommends for moderate concurrency is <code>CreateThreadpoolIo</code>, which runs an IOCP internally; the pattern distinction in this lesson is unchanged.</p>
+<p>Second, the simpler modern route Microsoft now recommends for moderate concurrency is <code translate="no">CreateThreadpoolIo</code>, which runs an IOCP internally; the pattern distinction in this lesson is unchanged.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-reactor-collect-dispatch-portable-c99">Card 1 — reactor collect + dispatch (portable C99)</h3>
-<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">pollfd</span><span class="w"> </span><span class="n">pf</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">struct</span><span class="w"> </span><span class="nc">pollfd</span><span class="w"> </span><span class="n">pf</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
 <span class="cm">/* fill pf[i].fd / pf[i].events from the registry each iteration */</span>
 <span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">poll</span><span class="p">(</span><span class="n">pf</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 <span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -406,7 +410,7 @@
 </code></pre></div>
 
 <h3 id="card-2-proactor-consumption-the-experiments-simulation">Card 2 — proactor consumption (the experiment's simulation)</h3>
-<div class="highlight"><pre><span></span><code><span class="cm">/* producer (the simulated kernel) fills BEFORE posting: */</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cm">/* producer (the simulated kernel) fills BEFORE posting: */</span>
 <span class="n">compq_post</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cq</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;hi&quot;</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
 <span class="cm">/* consumer: no read() syscall exists on this path */</span>
 <span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">compq_dequeue</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cq</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c</span><span class="p">))</span>
@@ -414,7 +418,7 @@
 </code></pre></div>
 
 <h3 id="card-3-iocp-shape-windows-for-contrast">Card 3 — IOCP shape (Windows, for contrast)</h3>
-<div class="highlight"><pre><span></span><code><span class="cm">/* once:  CreateIoCompletionPort(handle, port, key, concurrency);</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cm">/* once:  CreateIoCompletionPort(handle, port, key, concurrency);</span>
 <span class="cm">/* per op: ReadFile(handle, buf, cap, NULL, &amp;overlapped);        */</span>
 <span class="cm">/* wait:  GetQueuedCompletionStatus(port, &amp;bytes, &amp;key, &amp;ovl, INFINITE); */</span>
 <span class="cm">/* then process buf[0..bytes); initiate the next read.            */</span>
@@ -433,13 +437,13 @@
 <tbody>
 <tr>
 <td>Reactor API</td>
-<td><code>poll</code>, <code>epoll</code></td>
-<td><code>poll</code>, <code>kqueue</code></td>
-<td><code>WSAPoll</code> (sockets)</td>
+<td><code translate="no">poll</code>, <code translate="no">epoll</code></td>
+<td><code translate="no">poll</code>, <code translate="no">kqueue</code></td>
+<td><code translate="no">WSAPoll</code> (sockets)</td>
 </tr>
 <tr>
 <td>Proactor API</td>
-<td>POSIX AIO, limited (glibc user-space) and <code>io_uring</code>, native but outside the portable C99 reactor baseline; no IOCP-for-sockets equivalent</td>
+<td>POSIX AIO, limited (glibc user-space) and <code translate="no">io_uring</code>, native but outside the portable C99 reactor baseline; no IOCP-for-sockets equivalent</td>
 <td>POSIX AIO, limited</td>
 <td>IOCP + threadpool I/O</td>
 </tr>
@@ -452,21 +456,21 @@
 <tr>
 <td>Re-arm duty</td>
 <td>ET fds only</td>
-<td><code>EV_ONESHOT</code>/<code>EV_CLEAR</code> fds</td>
+<td><code translate="no">EV_ONESHOT</code>/<code translate="no">EV_CLEAR</code> fds</td>
 <td>Every completed read</td>
 </tr>
 <tr>
 <td>Portable C99 baseline</td>
-<td><code>poll</code></td>
-<td><code>poll</code></td>
+<td><code translate="no">poll</code></td>
+<td><code translate="no">poll</code></td>
 <td>reactor shim or IOCP backend</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>One program, two halves, all input pre-written so every wait is <code>poll(…, 0)</code>: the reactor fires three callbacks that perform their own reads; the proactor half dequeues completions whose buffers were filled before posting. No sleeps, no raw descriptor numbers in the output.</p>
-<p>Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<p>One program, two halves, all input pre-written so every wait is <code translate="no">poll(…, 0)</code>: the reactor fires three callbacks that perform their own reads; the proactor half dequeues completions whose buffers were filled before posting. No sleeps, no raw descriptor numbers in the output.</p>
+<p>Compiled with <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror</code>, clean under ASan/UBSan, identical output on rerun.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 14.1: reactor vs proactor miniature.</span>
 <span class="cm">   Reactor: poll() says &quot;ready&quot;, the callback then performs read().</span>
 <span class="cm">   Proactor: a completion queue hands back buffers the (simulated)</span>
@@ -629,7 +633,7 @@
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part14.1 part14.1 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part14.1 part14.1 miniature v1
 [x] version-string
 reactor-hits=111
 reactor-bytes=231
@@ -647,18 +651,18 @@ proactor-data=hiZ
 </code></pre></div>
 
 <ul>
-<li><code>reactor-hits=111</code>, <code>reactor-bytes=231</code>: each source dispatched once; the callbacks' own reads moved exactly 2, 3, and 1 bytes.</li>
-<li><code>reactor-iterations=2</code>: iteration 1 drained everything; iteration 2's empty poll ended the loop — termination by quiescence, not by a counter guessed in advance.</li>
-<li><code>proactor-order=12</code>, <code>proactor-data=hiZ</code>: completions arrived FIFO with buffers pre-filled; the consumer performed no data reads at all.</li>
+<li><code translate="no">reactor-hits=111</code>, <code translate="no">reactor-bytes=231</code>: each source dispatched once; the callbacks' own reads moved exactly 2, 3, and 1 bytes.</li>
+<li><code translate="no">reactor-iterations=2</code>: iteration 1 drained everything; iteration 2's empty poll ended the loop — termination by quiescence, not by a counter guessed in advance.</li>
+<li><code translate="no">proactor-order=12</code>, <code translate="no">proactor-data=hiZ</code>: completions arrived FIFO with buffers pre-filled; the consumer performed no data reads at all.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p>Reactor act: bytes are written to both pipes and the socketpair before the loop starts. Iteration 1: <code>poll(…, 0)</code> returns 3; callbacks read 2 + 3 + 1 bytes. Iteration 2: <code>poll</code> returns 0 and the loop breaks after incrementing its counter to the printed 2. Proactor act: two completions are posted (<code>"hi"</code>, <code>"Z"</code>); the drain loop records tags 1 then 2 and concatenates the pre-filled payloads into <code>hiZ</code>. <code>checks=7 failed=0</code> counts: version, three reactor assertions, three proactor assertions.</p>
+<p>Reactor act: bytes are written to both pipes and the socketpair before the loop starts. Iteration 1: <code translate="no">poll(…, 0)</code> returns 3; callbacks read 2 + 3 + 1 bytes. Iteration 2: <code translate="no">poll</code> returns 0 and the loop breaks after incrementing its counter to the printed 2. Proactor act: two completions are posted (<code translate="no">"hi"</code>, <code translate="no">"Z"</code>); the drain loop records tags 1 then 2 and concatenates the pre-filled payloads into <code translate="no">hiZ</code>. <code translate="no">checks=7 failed=0</code> counts: version, three reactor assertions, three proactor assertions.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Delete the reactor callbacks' <code>read</code> calls: hits stay <code>111</code> but bytes drop to <code>000</code> and the loop never sees the empty poll — readiness without consumption is a livelock you can watch. Restore the reads.</li>
-<li>Post the proactor completions in reverse tag order and assert <code>proactor-order=21</code>: the consumer contract (FIFO of posting) is about queue order, not about source identity.</li>
-<li>Close a pipe's write end before the loop (keep the data): <code>poll</code> now reports data <em>and</em> <code>POLLHUP</code>. Add <code>POLLHUP</code> handling to the callback: read returns the buffered bytes first, then 0 — the reactor EOF rule of §14.2.</li>
-<li>On Windows, write the same shape against a real IOCP: initiate <code>ReadFile</code> into a buffer, block in <code>GetQueuedCompletionStatus</code>, and check that <code>bytes</code> and the buffer agree without any second read.</li>
+<li>Delete the reactor callbacks' <code translate="no">read</code> calls: hits stay <code translate="no">111</code> but bytes drop to <code translate="no">000</code> and the loop never sees the empty poll — readiness without consumption is a livelock you can watch. Restore the reads.</li>
+<li>Post the proactor completions in reverse tag order and assert <code translate="no">proactor-order=21</code>: the consumer contract (FIFO of posting) is about queue order, not about source identity.</li>
+<li>Close a pipe's write end before the loop (keep the data): <code translate="no">poll</code> now reports data <em>and</em> <code translate="no">POLLHUP</code>. Add <code translate="no">POLLHUP</code> handling to the callback: read returns the buffered bytes first, then 0 — the reactor EOF rule of §14.2.</li>
+<li>On Windows, write the same shape against a real IOCP: initiate <code translate="no">ReadFile</code> into a buffer, block in <code translate="no">GetQueuedCompletionStatus</code>, and check that <code translate="no">bytes</code> and the buffer agree without any second read.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
@@ -666,7 +670,7 @@ proactor-data=hiZ
 <li>Believing a completion needs a follow-up read — the proactor bug twin: the second read blocks or steals the next operation's bytes.</li>
 <li>Forgetting to re-post: edge-triggered reactor fds (§14.3) and every proactor read (§2).</li>
 <li>Treating the simulation in this experiment as a Linux proactor API — POSIX has no IOCP; the queue models the consumer contract only.</li>
-<li>Assuming <code>POLLIN</code> excludes <code>POLLHUP</code>: with buffered data both bits arrive together.</li>
+<li>Assuming <code translate="no">POLLIN</code> excludes <code translate="no">POLLHUP</code>: with buffered data both bits arrive together.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <p>TailForge's event core (§14.7) is written as a reactor because its sources — files, pipes, sockets, signals — must behave identically on every POSIX target. When a Windows build needs the proactor shape, the same core sits behind an IOCP backend whose completion handler translates packets back into the reactor's read/callback vocabulary.</p>
@@ -693,13 +697,13 @@ proactor-data=hiZ
 </tr>
 <tr>
 <td>Completion trusted once</td>
-<td>Proactor/IOCP-shaped drill: bytes reported with the completion (<code>GetQueuedCompletionStatus</code> sets <code>lpNumberOfBytesTransferred</code> — Microsoft Learn)</td>
+<td>Proactor/IOCP-shaped drill: bytes reported with the completion (<code translate="no">GetQueuedCompletionStatus</code> sets <code translate="no">lpNumberOfBytesTransferred</code> — Microsoft Learn)</td>
 <td>Buffer and byte count agree with no second read; a double-read build fails the drill</td>
 </tr>
 <tr>
-<td><code>POLLHUP</code> with data handled</td>
+<td><code translate="no">POLLHUP</code> with data handled</td>
 <td>Pipe write-end closed with buffered data (Break-it 3)</td>
-<td>Callback reads buffered bytes first, then sees EOF; <code>POLLIN</code>+<code>POLLHUP</code> together is a tested case, per <code>poll(2)</code></td>
+<td>Callback reads buffered bytes first, then sees EOF; <code translate="no">POLLIN</code>+<code translate="no">POLLHUP</code> together is a tested case, per <code translate="no">poll(2)</code></td>
 </tr>
 <tr>
 <td>Re-post discipline</td>
@@ -713,26 +717,26 @@ proactor-data=hiZ
 </tr>
 <tr>
 <td>Budget recorded</td>
-<td>Per-iteration latency histogram (<code>CLOCK_MONOTONIC</code>, <code>clock_gettime(2)</code>) for the sim/core</td>
+<td>Per-iteration latency histogram (<code translate="no">CLOCK_MONOTONIC</code>, <code translate="no">clock_gettime(2)</code>) for the sim/core</td>
 <td>p50/p95/p99 written into the release notes with the sample size and method (sorted durations, nearest-rank)</td>
 </tr>
 </tbody>
 </table></div>
 <p>Observability points:</p>
 <ul>
-<li>Counters: polls/contexts collected, callbacks dispatched, bytes moved per source tag, empty polls, <code>POLLHUP</code> hits, completions consumed. Dashboard: hit-without-byte iterations are the livelock signature — alert on their rate, not on CPU alone.</li>
+<li>Counters: polls/contexts collected, callbacks dispatched, bytes moved per source tag, empty polls, <code translate="no">POLLHUP</code> hits, completions consumed. Dashboard: hit-without-byte iterations are the livelock signature — alert on their rate, not on CPU alone.</li>
 <li>Iteration duration histogram feeds the p95 latency budget; a rising p99 with flat p50 usually means one source is starving the loop (14.2 owns the per-source bound).</li>
 <li>Log-volume budget: aggregate per run/interval; per-event logging of readiness would dwarf the data it describes.</li>
 </ul>
 <p>Failure drills:</p>
 <ol>
 <li>No-read livelock drill: delete the callback reads in a scratch build. Expected signal: hits stay high, bytes stay zero, loop never quiesces. Pass = shipped build consumes and terminates; the drill's counter signature is written into the runbook.</li>
-<li><code>POLLHUP</code>-with-data drill: close the write end after queueing bytes. Expected signal: data delivered, then EOF. Pass = all buffered bytes read before EOF handling; fail = discarded tail bytes.</li>
+<li><code translate="no">POLLHUP</code>-with-data drill: close the write end after queueing bytes. Expected signal: data delivered, then EOF. Pass = all buffered bytes read before EOF handling; fail = discarded tail bytes.</li>
 </ol>
 <p>Rollback / containment: keep the model switch at the backend boundary (reactor core, optional proactor backend) so rollback is a configuration/build selection, not a handler rewrite. No persisted state changes.</p>
 <p>Never half-apply: a handler must not assume completion-filled buffers in the reactor build, and must not re-read in the proactor build — one vocabulary per backend, enforced in review.</p>
 <h2 id="checkpoint">Checkpoint</h2>
-<p>Before moving on, you should be able to: (1) state who moves the bytes in each pattern; (2) explain why a reactor iteration can end with an empty poll while a proactor loop ends with an empty queue; (3) name the re-arm duty in each pattern; (4) describe <code>GetQueuedCompletionStatus</code>'s payload and <code>PostQueuedCompletionStatus</code>'s role; (5) argue when a portable C99 core should still choose reactor semantics.</p>
+<p>Before moving on, you should be able to: (1) state who moves the bytes in each pattern; (2) explain why a reactor iteration can end with an empty poll while a proactor loop ends with an empty queue; (3) name the re-arm duty in each pattern; (4) describe <code translate="no">GetQueuedCompletionStatus</code>'s payload and <code translate="no">PostQueuedCompletionStatus</code>'s role; (5) argue when a portable C99 core should still choose reactor semantics.</p>
 <p>If (1) is fuzzy, rerun the experiment with lab 1 applied.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -744,8 +748,9 @@ proactor-data=hiZ
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

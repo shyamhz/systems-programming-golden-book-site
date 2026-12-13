@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group has-active" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,22 +249,24 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#1-grammars-from-zero">1. Grammars from zero</a><a href="#2-the-expression-grammar-precedence-by-layering">2. The expression grammar</a><a href="#3-hand-trace-the-calls-are-the-computation">3. Hand-trace: the calls are the computation</a><a href="#4-errors-carry-addresses">4. Errors carry addresses</a><a href="#function-cards">Function cards</a><a href="#experiment-a-recursive-descent-evaluator-in-one-file-verified-experiment">Experiment: a recursive-descent evaluator in one file</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#verbatim-detail-grammar-to-code-mapping-pratt-traces-and-error-unwinding">Verbatim detail: grammar-to-code mapping, Pratt traces, and error unwinding</a><a href="#the-windows-twin-in-depth">The Windows twin in depth</a><a href="#platform-nuances">Platform nuances</a><a href="#error-edge-case-table">Error &amp; edge-case table</a><a href="#break-it-labs-extra-rounds">Break-it labs (extra rounds)</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-parser-depth-ranges-and-error-flag-discipline">Production readiness checklist</a><a href="#checkpoint-answer-before-moving-on">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 17 · Text &amp; languages</p>
-<h1>17.10 Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</h1>
+<h1><span class="lesson-id">17.10</span> Grammars &amp; Recursive Descent: EBNF, Precedence &amp; Pratt Parsing</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> Does <code>2 + 3 * 4</code> mean 20 or 14?</p>
-<p><em>Hint:</em> Choose which operation groups first.</p>
-<p><strong>Reason it out.</strong> With the usual precedence, multiply first: <code>2 + (3 × 4) = 14</code>. The parser builds that grouping before evaluation.</p>
-<p><strong>Try a change.</strong> Add parentheses around <code>2 + 3</code>. The multiplication now receives 5 and 4, giving 20.</p>
+<p class="prediction"><strong>Predict.</strong> Does <code translate="no">2 + 3 * 4</code> mean 20 or 14?</p>
+<p class="hint"><em>Hint:</em> Choose which operation groups first.</p>
+<p><strong>Reason it out.</strong> With the usual precedence, multiply first: <code translate="no">2 + (3 × 4) = 14</code>. The parser builds that grouping before evaluation.</p>
+<p><strong>Try a change.</strong> Add parentheses around <code translate="no">2 + 3</code>. The multiplication now receives 5 and 4, giving 20.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <p><strong>Prerequisites:</strong> 17.9 Lexing &amp; Tokenizers (token kinds INT/OP/LP/RP/EOF) · 17.2 slices · basic functions and recursion.</p>
-<p><strong>New words in this lesson</strong> — <em>grammar</em> (the rules saying which token sequences are legal) · <em>terminal</em> (a token taken as-is, like INT or '+') · <em>nonterminal</em> (a named rule, like <code>expr</code>) · <em>production</em> (one rule's definition) · <em>EBNF</em> (the notation for writing productions) · <em>precedence</em> (which operator groups first) · <em>associativity</em> (grouping direction for equal operators) · <em>recursive descent</em> (one C function per nonterminal).</p>
-<p><strong>Bridge:</strong> 17.9's lexer handed you a token stream and stopped — it never decided whether <code>2 + * 3</code> makes sense. That decision is the <strong>parser's</strong> job (17.9 §2). This lesson writes the first parser: a grammar for arithmetic, then one C function per rule that computes the value as it goes.</p>
+<p><strong>New words in this lesson</strong> — <em>grammar</em> (the rules saying which token sequences are legal) · <em>terminal</em> (a token taken as-is, like INT or '+') · <em>nonterminal</em> (a named rule, like <code translate="no">expr</code>) · <em>production</em> (one rule's definition) · <em>EBNF</em> (the notation for writing productions) · <em>precedence</em> (which operator groups first) · <em>associativity</em> (grouping direction for equal operators) · <em>recursive descent</em> (one C function per nonterminal).</p>
+<p><strong>Bridge:</strong> 17.9's lexer handed you a token stream and stopped — it never decided whether <code translate="no">2 + * 3</code> makes sense. That decision is the <strong>parser's</strong> job (17.9 §2). This lesson writes the first parser: a grammar for arithmetic, then one C function per rule that computes the value as it goes.</p>
 <p><strong>1-line essence:</strong> A grammar is a layer cake — each layer of operators is one function, and precedence falls out of who calls whom.</p>
 <h2 id="1-grammars-from-zero">1. Grammars from zero</h2>
 <div class="table-wrapper"><table>
@@ -277,54 +281,54 @@
 <tr>
 <td>Terminal</td>
 <td>a token used directly</td>
-<td>INT, <code>(</code>, <code>+</code></td>
+<td>INT, <code translate="no">(</code>, <code translate="no">+</code></td>
 </tr>
 <tr>
 <td>Nonterminal</td>
 <td>a placeholder expanded by a rule</td>
-<td><code>expr</code>, <code>term</code></td>
+<td><code translate="no">expr</code>, <code translate="no">term</code></td>
 </tr>
 <tr>
 <td>Production</td>
-<td><code>name ::= body</code> defines the placeholder</td>
-<td><code>term ::= factor { ('*'\|'/') factor }</code></td>
+<td><code translate="no">name ::= body</code> defines the placeholder</td>
+<td><code translate="no">term ::= factor { ('*'\|'/') factor }</code></td>
 </tr>
 <tr>
-<td><code>\|</code></td>
+<td><code translate="no">\|</code></td>
 <td>alternation: pick one side</td>
-<td><code>'+' \| '-'</code></td>
+<td><code translate="no">'+' \| '-'</code></td>
 </tr>
 <tr>
-<td><code>[ x ]</code></td>
+<td><code translate="no">[ x ]</code></td>
 <td>optional: x may appear once</td>
-<td><code>[ ',' expr ]</code></td>
+<td><code translate="no">[ ',' expr ]</code></td>
 </tr>
 <tr>
-<td><code>{ x }</code></td>
+<td><code translate="no">{ x }</code></td>
 <td>repetition: x appears zero or more times</td>
-<td><code>{ ('+'\|'-') term }</code></td>
+<td><code translate="no">{ ('+'\|'-') term }</code></td>
 </tr>
 <tr>
-<td><code>( x )</code></td>
+<td><code translate="no">( x )</code></td>
 <td>grouping only (no tokens emitted)</td>
-<td><code>('+'\|'-')</code></td>
+<td><code translate="no">('+'\|'-')</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>Read EBNF like a recipe: to build an <code>expr</code>, build a <code>term</code>, then any number of (<code>+</code> or <code>-</code>) followed by a <code>term</code>. Nothing else is an expr. That strictness is the whole point — anything the recipe cannot build is a syntax error, reported with the offending token's span (17.9).</p>
+<p>Read EBNF like a recipe: to build an <code translate="no">expr</code>, build a <code translate="no">term</code>, then any number of (<code translate="no">+</code> or <code translate="no">-</code>) followed by a <code translate="no">term</code>. Nothing else is an expr. That strictness is the whole point — anything the recipe cannot build is a syntax error, reported with the offending token's span (17.9).</p>
 <h2 id="2-the-expression-grammar-precedence-by-layering">2. The expression grammar — precedence by layering</h2>
-<div class="highlight output"><pre><span></span><code>expr   ::= term { (&#x27;+&#x27; | &#x27;-&#x27;) term }
+<div class="highlight output"><pre><span></span><code translate="no">expr   ::= term { (&#x27;+&#x27; | &#x27;-&#x27;) term }
 term   ::= factor { (&#x27;*&#x27; | &#x27;/&#x27;) factor }
 factor ::= INT | &#x27;(&#x27; expr &#x27;)&#x27;
 </code></pre></div>
 
 <p>Three rules, three ideas:</p>
 <ol>
-<li><strong>Precedence is nesting.</strong> <code>parse_expr</code> calls <code>parse_term</code>, which calls <code>parse_factor</code>. When the input is <code>2+3*4</code>, the <code>*</code> is consumed deep inside <code>parse_term</code> (binding 3 and 4 first) before <code>parse_expr</code> ever sees the <code>+</code>. Who-calls-whom <em>is</em> the precedence table — no numbers needed.</li>
-<li><strong>Left associativity is a loop.</strong> The <code>{ }</code> loops fold left-to-right with an accumulator: <code>10-3-2</code> computes <code>(10-3)-2 = 5</code>. A right-recursive rule <code>expr ::= term ('+'|'-') expr</code> would group <code>10-(3-2)</code> — used in Break-it below.</li>
-<li><strong>Parentheses re-enter the top.</strong> <code>factor</code> on <code>(</code> calls <code>parse_expr</code> again and then demands <code>)</code>. That one rule resets precedence locally: <code>(2+3)*4</code> forces the <code>+</code> to bind before the <code>*</code>.</li>
+<li><strong>Precedence is nesting.</strong> <code translate="no">parse_expr</code> calls <code translate="no">parse_term</code>, which calls <code translate="no">parse_factor</code>. When the input is <code translate="no">2+3*4</code>, the <code translate="no">*</code> is consumed deep inside <code translate="no">parse_term</code> (binding 3 and 4 first) before <code translate="no">parse_expr</code> ever sees the <code translate="no">+</code>. Who-calls-whom <em>is</em> the precedence table — no numbers needed.</li>
+<li><strong>Left associativity is a loop.</strong> The <code translate="no">{ }</code> loops fold left-to-right with an accumulator: <code translate="no">10-3-2</code> computes <code translate="no">(10-3)-2 = 5</code>. A right-recursive rule <code translate="no">expr ::= term ('+'|'-') expr</code> would group <code translate="no">10-(3-2)</code> — used in Break-it below.</li>
+<li><strong>Parentheses re-enter the top.</strong> <code translate="no">factor</code> on <code translate="no">(</code> calls <code translate="no">parse_expr</code> again and then demands <code translate="no">)</code>. That one rule resets precedence locally: <code translate="no">(2+3)*4</code> forces the <code translate="no">+</code> to bind before the <code translate="no">*</code>.</li>
 </ol>
-<p><strong>Recursive descent recipe:</strong> one function per nonterminal; each function eats exactly its tokens and returns a value; the current token lives in <code>parser_t.cur</code> (17.9's token, slice and span included); <code>advance()</code> loads the next token. Errors set a flag, and every caller checks it before using a returned value.</p>
+<p><strong>Recursive descent recipe:</strong> one function per nonterminal; each function eats exactly its tokens and returns a value; the current token lives in <code translate="no">parser_t.cur</code> (17.9's token, slice and span included); <code translate="no">advance()</code> loads the next token. Errors set a flag, and every caller checks it before using a returned value.</p>
 <h2 id="3-hand-trace-the-calls-are-the-computation">3. Hand-trace: the calls are the computation</h2>
 <p><strong>Trace '2+3*4' → 14.</strong> Read top to bottom; indentation = call nesting:</p>
 <div class="table-wrapper"><table>
@@ -340,31 +344,31 @@ factor ::= INT | &#x27;(&#x27; expr &#x27;)&#x27;
 <tr>
 <td>1</td>
 <td>parse_expr → parse_term → parse_factor</td>
-<td>INT <code>2</code></td>
+<td>INT <code translate="no">2</code></td>
 <td>2 (advance)</td>
 </tr>
 <tr>
 <td>2</td>
 <td>parse_term loop</td>
-<td><code>+</code> is not <code>*</code>/<code>/</code></td>
+<td><code translate="no">+</code> is not <code translate="no">*</code>/<code translate="no">/</code></td>
 <td>returns 2</td>
 </tr>
 <tr>
 <td>3</td>
 <td>parse_expr loop</td>
-<td><code>+</code>: fold later, parse next term</td>
+<td><code translate="no">+</code>: fold later, parse next term</td>
 <td>—</td>
 </tr>
 <tr>
 <td>4</td>
 <td>parse_term → parse_factor</td>
-<td>INT <code>3</code></td>
+<td>INT <code translate="no">3</code></td>
 <td>3</td>
 </tr>
 <tr>
 <td>5</td>
 <td>parse_term loop</td>
-<td><code>*</code>: parse factor INT <code>4</code> → 3*4 = 12</td>
+<td><code translate="no">*</code>: parse factor INT <code translate="no">4</code> → 3*4 = 12</td>
 <td>12</td>
 </tr>
 <tr>
@@ -375,19 +379,19 @@ factor ::= INT | &#x27;(&#x27; expr &#x27;)&#x27;
 </tr>
 </tbody>
 </table></div>
-<p>Notice step 5: the <code>*</code> was handled <em>inside</em> the right-hand term, before the <code>+</code> fold in step 6. That ordering is the entire meaning of precedence — no precedence table anywhere, just who calls whom.</p>
-<p><strong>Trace '10-3-2' → 5 (left fold).</strong> parse_expr gets first term 10, loop sees <code>-</code>, parses term 3, folds <strong>10−3 = 7</strong> immediately, loop sees <code>-</code> again, parses 3, folds <strong>7−2 = 5</strong>. The loop's accumulator is the left grouping, for free. (Right-recursion would group 10−(3−2) = 9 — see Break-it.)</p>
-<p><strong>Dangling-else (preview).</strong> Statements nest too: <code>if (a) if (b) stmt else stmt2</code> — which <code>if</code> owns the <code>else</code>? Every real grammar must answer this in writing (usually: the nearest unmatched <code>if</code>). Recursive descent makes the choice visible in code structure, which is why we will formalize it in 17.16's grammar, not leave it to chance.</p>
-<p><strong>Extension box — Pratt / precedence climbing.</strong> Instead of one function per precedence level, production parsers often use one loop: parse a prefix (<code>nud</code>), then while the next operator's binding power beats a minimum, consume it (<code>led</code>) and recurse for the right side. Binding powers: <code>+</code>/<code>-</code> = 1, <code>*</code>/<code>/</code> = 2. Same results, one function, and adding an operator means adding a table row. Our layered version is easier to hand-trace; Pratt is what you will meet in real codebases — recognise the shape.</p>
+<p>Notice step 5: the <code translate="no">*</code> was handled <em>inside</em> the right-hand term, before the <code translate="no">+</code> fold in step 6. That ordering is the entire meaning of precedence — no precedence table anywhere, just who calls whom.</p>
+<p><strong>Trace '10-3-2' → 5 (left fold).</strong> parse_expr gets first term 10, loop sees <code translate="no">-</code>, parses term 3, folds <strong>10−3 = 7</strong> immediately, loop sees <code translate="no">-</code> again, parses 3, folds <strong>7−2 = 5</strong>. The loop's accumulator is the left grouping, for free. (Right-recursion would group 10−(3−2) = 9 — see Break-it.)</p>
+<p><strong>Dangling-else (preview).</strong> Statements nest too: <code translate="no">if (a) if (b) stmt else stmt2</code> — which <code translate="no">if</code> owns the <code translate="no">else</code>? Every real grammar must answer this in writing (usually: the nearest unmatched <code translate="no">if</code>). Recursive descent makes the choice visible in code structure, which is why we will formalize it in 17.16's grammar, not leave it to chance.</p>
+<p><strong>Extension box — Pratt / precedence climbing.</strong> Instead of one function per precedence level, production parsers often use one loop: parse a prefix (<code translate="no">nud</code>), then while the next operator's binding power beats a minimum, consume it (<code translate="no">led</code>) and recurse for the right side. Binding powers: <code translate="no">+</code>/<code translate="no">-</code> = 1, <code translate="no">*</code>/<code translate="no">/</code> = 2. Same results, one function, and adding an operator means adding a table row. Our layered version is easier to hand-trace; Pratt is what you will meet in real codebases — recognise the shape.</p>
 <h2 id="4-errors-carry-addresses">4. Errors carry addresses</h2>
-<p>The parser state keeps <code>error</code> (a flag) and the current token knows its span (17.9). When <code>parse_factor</code> meets EOF after <code>2+</code>, it sets the flag and the driver prints the span: <code>2+ -&gt; ERROR at @2..2</code>.</p>
-<p>One flag, checked by every caller after every recursive call (<code>if (p-&gt;error) return 0;</code>), turns deep recursion into safe unwinding — no jumps, no globals, no partial answers trusted.</p>
+<p>The parser state keeps <code translate="no">error</code> (a flag) and the current token knows its span (17.9). When <code translate="no">parse_factor</code> meets EOF after <code translate="no">2+</code>, it sets the flag and the driver prints the span: <code translate="no">2+ -&gt; ERROR at @2..2</code>.</p>
+<p>One flag, checked by every caller after every recursive call (<code translate="no">if (p-&gt;error) return 0;</code>), turns deep recursion into safe unwinding — no jumps, no globals, no partial answers trusted.</p>
 <h2 id="function-cards">Function cards</h2>
-<p><strong><code>advance(parser_t *p)</code></strong> — Lexes the next token into <code>p-&gt;cur</code>. Contract: EOF is sticky (advancing at EOF keeps EOF, never walks off the end). Pure with respect to <code>p</code>; not thread-safe sharing one parser (each parse gets its own).</p>
-<p><strong><code>parse_factor</code> / <code>parse_term</code> / <code>parse_expr</code></strong> — Each consumes exactly its nonterminal or sets <code>p-&gt;error</code>. <code>parse_factor</code>: INT → value (consumed); <code>(</code> → recursive <code>parse_expr</code>, then <em>requires</em> <code>)</code>, else error. On error, return values are meaningless — callers must check the flag first. Division by zero in <code>parse_term</code> sets the error flag (never crash on user input). The lexer produces no TK_IDENT tokens (letters are TK_ERROR) and no <code>%</code> operator — the grammar has neither; both surface as a parse error, and <code>run()</code> also requires EOF after <code>parse_expr</code>, so trailing garbage such as <code>2 3</code> or <code>10%3</code> is an error, not a silently truncated value.</p>
+<p><strong><code translate="no">advance(parser_t *p)</code></strong> — Lexes the next token into <code translate="no">p-&gt;cur</code>. Contract: EOF is sticky (advancing at EOF keeps EOF, never walks off the end). Pure with respect to <code translate="no">p</code>; not thread-safe sharing one parser (each parse gets its own).</p>
+<p><strong><code translate="no">parse_factor</code> / <code translate="no">parse_term</code> / <code translate="no">parse_expr</code></strong> — Each consumes exactly its nonterminal or sets <code translate="no">p-&gt;error</code>. <code translate="no">parse_factor</code>: INT → value (consumed); <code translate="no">(</code> → recursive <code translate="no">parse_expr</code>, then <em>requires</em> <code translate="no">)</code>, else error. On error, return values are meaningless — callers must check the flag first. Division by zero in <code translate="no">parse_term</code> sets the error flag (never crash on user input). The lexer produces no TK_IDENT tokens (letters are TK_ERROR) and no <code translate="no">%</code> operator — the grammar has neither; both surface as a parse error, and <code translate="no">run()</code> also requires EOF after <code translate="no">parse_expr</code>, so trailing garbage such as <code translate="no">2 3</code> or <code translate="no">10%3</code> is an error, not a silently truncated value.</p>
 <h2 id="experiment-a-recursive-descent-evaluator-in-one-file-verified-experiment">Experiment: a recursive-descent evaluator in one file — Verified experiment</h2>
-<p>Self-contained C99: the 17.9 lexer (trimmed) plus one parse function per grammar layer. Each function consumes exactly its nonterminal or sets <code>error</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+<p>Self-contained C99: the 17.9 lexer (trimmed) plus one parse function per grammar layer. Each function consumes exactly its nonterminal or sets <code translate="no">error</code>:</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 <span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
 
@@ -576,7 +580,7 @@ factor ::= INT | &#x27;(&#x27; expr &#x27;)&#x27;
 </code></pre></div>
 
 <p><strong>Expected output:</strong></p>
-<div class="highlight output"><pre><span></span><code>2+3*4 = 14
+<div class="highlight output"><pre><span></span><code translate="no">2+3*4 = 14
 (2+3)*4 = 20
 10-3-2 = 5
 2*3+4*5 = 26
@@ -584,19 +588,19 @@ factor ::= INT | &#x27;(&#x27; expr &#x27;)&#x27;
 <span class="ok">part17.10 checks=12 failed=0</span>
 </code></pre></div>
 
-<p>Compile: <code>gcc -std=c99 -Wall -Wextra -Wpedantic exp1710.c -o exp1710</code> (or <code>clang</code>, <code>-std=c99</code>). Case 5 is the error path: after <code>+</code>, <code>parse_factor</code> sees EOF and sets <code>error</code>; the span <code>@2..2</code> is the empty EOF slice at end of input.</p>
+<p>Compile: <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic exp1710.c -o exp1710</code> (or <code translate="no">clang</code>, <code translate="no">-std=c99</code>). Case 5 is the error path: after <code translate="no">+</code>, <code translate="no">parse_factor</code> sees EOF and sets <code translate="no">error</code>; the span <code translate="no">@2..2</code> is the empty EOF slice at end of input.</p>
 <p><strong>Break it (predict, then run):</strong></p>
-<p>(1) Rewrite <code>parse_expr</code> right-recursively (<code>expr ::= term '+' expr</code>) and predict <code>10-3-2</code>: right grouping gives <code>10-(3-2) = 9</code>, not 5. Associativity is a choice the grammar plus loop placement makes — the loop version folds left.
-(2) Delete the <code>advance(p)</code> in the <code>TK_INT</code> case of <code>parse_factor</code>: predict — carefully, this layered parser does <em>not</em> hang here.</p>
-<p>The loops in <code>parse_term</code>/<code>parse_expr</code> guard on <code>TK_OP</code>, so the unconsumed INT simply ends them: <code>parse_factor</code> returns 2 without consuming, and <code>run()</code>'s EOF check then reports <code>ERROR</code> at that first INT instead of a value. Run it under <code>timeout 2 ./exp1710</code> and watch it terminate at once with the wrong result.</p>
-<p>The lesson stands — every parse function must consume on its success path — but in this shape the failure is a truncated/error result, not a hang. (A hang needs a loop that repeats without consuming, e.g. deleting <code>advance</code> at the top of an operator loop.)
-(3) Delete the <code>TK_RPAREN</code> check in the <code>'('</code> case and feed <code>(2+3</code>: it is silently accepted as 5. The check is what makes malformed input an error instead of a shrug.</p>
+<p>(1) Rewrite <code translate="no">parse_expr</code> right-recursively (<code translate="no">expr ::= term '+' expr</code>) and predict <code translate="no">10-3-2</code>: right grouping gives <code translate="no">10-(3-2) = 9</code>, not 5. Associativity is a choice the grammar plus loop placement makes — the loop version folds left.
+(2) Delete the <code translate="no">advance(p)</code> in the <code translate="no">TK_INT</code> case of <code translate="no">parse_factor</code>: predict — carefully, this layered parser does <em>not</em> hang here.</p>
+<p>The loops in <code translate="no">parse_term</code>/<code translate="no">parse_expr</code> guard on <code translate="no">TK_OP</code>, so the unconsumed INT simply ends them: <code translate="no">parse_factor</code> returns 2 without consuming, and <code translate="no">run()</code>'s EOF check then reports <code translate="no">ERROR</code> at that first INT instead of a value. Run it under <code translate="no">timeout 2 ./exp1710</code> and watch it terminate at once with the wrong result.</p>
+<p>The lesson stands — every parse function must consume on its success path — but in this shape the failure is a truncated/error result, not a hang. (A hang needs a loop that repeats without consuming, e.g. deleting <code translate="no">advance</code> at the top of an operator loop.)
+(3) Delete the <code translate="no">TK_RPAREN</code> check in the <code translate="no">'('</code> case and feed <code translate="no">(2+3</code>: it is silently accepted as 5. The check is what makes malformed input an error instead of a shrug.</p>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li><strong>Left recursion:</strong> writing <code>expr ::= expr '+' term</code> makes <code>parse_expr</code> call itself before consuming anything — infinite descent. EBNF loops are how you say 'repeat' safely in recursive descent.</li>
-<li><strong>Precedence inversion:</strong> swapping the layers (expr handles <code>*</code>, term handles <code>+</code>) makes <code>+</code> bind tighter than <code>*</code>. Layer order IS precedence order; swapping is a silent semantics change.</li>
-<li><strong>Forgotten error check:</strong> after every recursive call, check <code>p-&gt;error</code> before using the value or looping further; loops here test <code>!p-&gt;error</code> for exactly this reason.</li>
-<li><strong>Overflow and div-by-zero:</strong> <code>slice_to_long</code> checks range as it accumulates (in <code>long long</code>, error past <code>INT_MAX</code>) and <code>parse_factor</code> turns an overflow into <code>p-&gt;error</code>; <code>parse_term</code>/<code>parse_expr</code> fold in <code>long long</code> and error past <code>int</code> range (including <code>INT_MIN / -1</code>), and <code>parse_term</code> guards <code>rhs == 0</code>. Production parsers still name their width deliberately (17.12) — a silent wrap is UB in C99, never a feature.</li>
+<li><strong>Left recursion:</strong> writing <code translate="no">expr ::= expr '+' term</code> makes <code translate="no">parse_expr</code> call itself before consuming anything — infinite descent. EBNF loops are how you say 'repeat' safely in recursive descent.</li>
+<li><strong>Precedence inversion:</strong> swapping the layers (expr handles <code translate="no">*</code>, term handles <code translate="no">+</code>) makes <code translate="no">+</code> bind tighter than <code translate="no">*</code>. Layer order IS precedence order; swapping is a silent semantics change.</li>
+<li><strong>Forgotten error check:</strong> after every recursive call, check <code translate="no">p-&gt;error</code> before using the value or looping further; loops here test <code translate="no">!p-&gt;error</code> for exactly this reason.</li>
+<li><strong>Overflow and div-by-zero:</strong> <code translate="no">slice_to_long</code> checks range as it accumulates (in <code translate="no">long long</code>, error past <code translate="no">INT_MAX</code>) and <code translate="no">parse_factor</code> turns an overflow into <code translate="no">p-&gt;error</code>; <code translate="no">parse_term</code>/<code translate="no">parse_expr</code> fold in <code translate="no">long long</code> and error past <code translate="no">int</code> range (including <code translate="no">INT_MIN / -1</code>), and <code translate="no">parse_term</code> guards <code translate="no">rhs == 0</code>. Production parsers still name their width deliberately (17.12) — a silent wrap is UB in C99, never a feature.</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
 <ul>
@@ -620,29 +624,29 @@ the whole parse without trusting a half-computed value.</p>
 </thead>
 <tbody>
 <tr>
-<td>sequence <code>A B</code></td>
+<td>sequence <code translate="no">A B</code></td>
 <td>call A, then call B (check error between)</td>
-<td><code>factor</code> after <code>(</code>: <code>parse_expr</code> then require <code>)</code></td>
+<td><code translate="no">factor</code> after <code translate="no">(</code>: <code translate="no">parse_expr</code> then require <code translate="no">)</code></td>
 </tr>
 <tr>
-<td>alternation <code>A \| B</code></td>
-<td><code>if</code> on current token kind, one branch each</td>
-<td><code>factor ::= INT \| '(' expr ')'</code></td>
+<td>alternation <code translate="no">A \| B</code></td>
+<td><code translate="no">if</code> on current token kind, one branch each</td>
+<td><code translate="no">factor ::= INT \| '(' expr ')'</code></td>
 </tr>
 <tr>
-<td>optional <code>[ A ]</code></td>
-<td><code>if</code> (lookahead matches) { call A }</td>
-<td><code>[ ',' expr ]</code> in a list rule</td>
+<td>optional <code translate="no">[ A ]</code></td>
+<td><code translate="no">if</code> (lookahead matches) { call A }</td>
+<td><code translate="no">[ ',' expr ]</code> in a list rule</td>
 </tr>
 <tr>
-<td>repetition <code>{ A }</code></td>
-<td><code>while</code> (!error &amp;&amp; lookahead matches) { call A; fold }</td>
-<td><code>{ ('+'\|'-') term }</code> — the accumulator loop</td>
+<td>repetition <code translate="no">{ A }</code></td>
+<td><code translate="no">while</code> (!error &amp;&amp; lookahead matches) { call A; fold }</td>
+<td><code translate="no">{ ('+'\|'-') term }</code> — the accumulator loop</td>
 </tr>
 <tr>
-<td>left recursion <code>expr ::= expr '+' term</code></td>
+<td>left recursion <code translate="no">expr ::= expr '+' term</code></td>
 <td><strong>illegal shape</strong> — rewrite as loop (§Pitfalls)</td>
-<td><code>expr ::= term { ('+'\|'-') term }</code></td>
+<td><code translate="no">expr ::= term { ('+'\|'-') term }</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -650,10 +654,10 @@ the whole parse without trusting a half-computed value.</p>
 name the C statement it became, the parser <em>is</em> the grammar — auditable by
 eye, which is why one-function-per-nonterminal survives in production
 parsers for config and query languages (TailForge filters, 17.16).</p>
-<h3 id="pratt-trace-on-234-binding-powers-side-by-side">Pratt trace on <code>2+3*4</code>, binding powers side by side</h3>
-<p>Pratt expression (extension box, §3): <code>nud</code> on INT returns its value;
-<code>led</code> consumes an infix operator and parses the right side with a minimum
-binding power. Binding powers: <code>+</code>/<code>-</code> = 1, <code>*</code>/<code>/</code> = 2.</p>
+<h3 id="pratt-trace-on-234-binding-powers-side-by-side">Pratt trace on <code translate="no">2+3*4</code>, binding powers side by side</h3>
+<p>Pratt expression (extension box, §3): <code translate="no">nud</code> on INT returns its value;
+<code translate="no">led</code> consumes an infix operator and parses the right side with a minimum
+binding power. Binding powers: <code translate="no">+</code>/<code translate="no">-</code> = 1, <code translate="no">*</code>/<code translate="no">/</code> = 2.</p>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -669,57 +673,57 @@ binding power. Binding powers: <code>+</code>/<code>-</code> = 1, <code>*</code>
 <td>1</td>
 <td>parse_expr(0) → nud</td>
 <td>0</td>
-<td>INT <code>2</code></td>
+<td>INT <code translate="no">2</code></td>
 <td>returns 2</td>
 </tr>
 <tr>
 <td>2</td>
-<td>loop: <code>+</code> bp 1 &gt; 0</td>
+<td>loop: <code translate="no">+</code> bp 1 &gt; 0</td>
 <td>0</td>
-<td><code>+</code></td>
-<td>led: consume <code>+</code>, parse_expr(1) for the right side</td>
+<td><code translate="no">+</code></td>
+<td>led: consume <code translate="no">+</code>, parse_expr(1) for the right side</td>
 </tr>
 <tr>
 <td>3</td>
 <td>↳ nud</td>
 <td>1</td>
-<td>INT <code>3</code></td>
+<td>INT <code translate="no">3</code></td>
 <td>returns 3</td>
 </tr>
 <tr>
 <td>4</td>
-<td>↳ loop: <code>*</code> bp 2 &gt; 1</td>
+<td>↳ loop: <code translate="no">*</code> bp 2 &gt; 1</td>
 <td>1</td>
-<td><code>*</code></td>
-<td>led: consume <code>*</code>, parse_expr(2) → nud INT <code>4</code> = 4</td>
+<td><code translate="no">*</code></td>
+<td>led: consume <code translate="no">*</code>, parse_expr(2) → nud INT <code translate="no">4</code> = 4</td>
 </tr>
 <tr>
 <td>5</td>
-<td>↳ fold <code>3*4</code></td>
+<td>↳ fold <code translate="no">3*4</code></td>
 <td>—</td>
 <td>—</td>
-<td>right side of <code>+</code> returns 12</td>
+<td>right side of <code translate="no">+</code> returns 12</td>
 </tr>
 <tr>
 <td>6</td>
-<td>outer fold <code>2+12</code></td>
+<td>outer fold <code translate="no">2+12</code></td>
 <td>—</td>
 <td>EOF</td>
 <td><strong>14</strong> — same answer, one function</td>
 </tr>
 </tbody>
 </table></div>
-<p>Why the <code>*</code> binds tighter is now a <em>number comparison</em> (2 &gt; 1) instead of a
+<p>Why the <code translate="no">*</code> binds tighter is now a <em>number comparison</em> (2 &gt; 1) instead of a
 call-nesting fact — same semantics, different mechanism. The layered
 version wins for hand-tracing and teaching; Pratt wins when operators
-multiply (adding <code>^</code>, <code>%</code>, comparisons…) because each new operator is one
-table row (<code>bp</code> + <code>led</code>) instead of a new grammar layer. Right-associative
-operators are the tell: <code>2^3^2</code> must group as <code>2^(3^2) = 512</code>, so <code>^</code>'s
-led recurses with <code>min_bp = bp - 1</code> (or parses the right side at the same
-power), while left-associative <code>+</code> recurses at <code>bp</code> so the loop folds the
-left copy first. Get that ±1 wrong and <code>512</code> silently becomes <code>(2^3)^2 =
+multiply (adding <code translate="no">^</code>, <code translate="no">%</code>, comparisons…) because each new operator is one
+table row (<code translate="no">bp</code> + <code translate="no">led</code>) instead of a new grammar layer. Right-associative
+operators are the tell: <code translate="no">2^3^2</code> must group as <code translate="no">2^(3^2) = 512</code>, so <code translate="no">^</code>'s
+led recurses with <code translate="no">min_bp = bp - 1</code> (or parses the right side at the same
+power), while left-associative <code translate="no">+</code> recurses at <code translate="no">bp</code> so the loop folds the
+left copy first. Get that ±1 wrong and <code translate="no">512</code> silently becomes <code translate="no">(2^3)^2 =
 64</code> — associativity again, worn as an off-by-one.</p>
-<h3 id="error-unwinding-the-flag-protocol-traced-on-23">Error unwinding: the flag protocol, traced on <code>2+*3</code></h3>
+<h3 id="error-unwinding-the-flag-protocol-traced-on-23">Error unwinding: the flag protocol, traced on <code translate="no">2+*3</code></h3>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -733,15 +737,15 @@ left copy first. Get that ±1 wrong and <code>512</code> silently becomes <code>
 <tbody>
 <tr>
 <td>parse_expr</td>
-<td>loop sees <code>+</code>, calls parse_term</td>
+<td>loop sees <code translate="no">+</code>, calls parse_term</td>
 <td>—</td>
 <td>—</td>
 <td>fold only after checking</td>
 </tr>
 <tr>
 <td>parse_term → parse_factor</td>
-<td><code>*</code> is not INT / <code>(</code></td>
-<td><code>error = 1</code></td>
+<td><code translate="no">*</code> is not INT / <code translate="no">(</code></td>
+<td><code translate="no">error = 1</code></td>
 <td>0 (meaningless)</td>
 <td>checks flag, returns 0 at once</td>
 </tr>
@@ -750,32 +754,32 @@ left copy first. Get that ±1 wrong and <code>512</code> silently becomes <code>
 <td>error set</td>
 <td>—</td>
 <td>0</td>
-<td>loop condition <code>!p-&gt;error</code> exits</td>
+<td>loop condition <code translate="no">!p-&gt;error</code> exits</td>
 </tr>
 <tr>
 <td>parse_expr loop</td>
 <td>error set</td>
 <td>—</td>
 <td>0</td>
-<td><code>run()</code> prints span of <code>cur</code> (<code>*</code> @2..3)</td>
+<td><code translate="no">run()</code> prints span of <code translate="no">cur</code> (<code translate="no">*</code> @2..3)</td>
 </tr>
 </tbody>
 </table></div>
 <p>Three rules make the unwind safe: (1) the function that <em>detects</em> the error
-sets the flag and returns immediately; (2) every caller checks <code>p-&gt;error</code>
+sets the flag and returns immediately; (2) every caller checks <code translate="no">p-&gt;error</code>
 immediately after each recursive call, before folding, looping, or
 token-consuming further; (3) the driver trusts the returned value only
 when the flag is clear. Violate (2) once and partial values leak upward —
-<code>2+*3</code> merely "evaluates" to <code>2</code> plus garbage instead of reporting — which is why the shipped code checks <code>p-&gt;error</code> after every recursive call before folding (see <code>parse_term</code>/<code>parse_expr</code> above).</p>
+<code translate="no">2+*3</code> merely "evaluates" to <code translate="no">2</code> plus garbage instead of reporting — which is why the shipped code checks <code translate="no">p-&gt;error</code> after every recursive call before folding (see <code translate="no">parse_term</code>/<code translate="no">parse_expr</code> above).</p>
 <h3 id="depth-is-input-sized-the-recursion-budget">Depth is input-sized: the recursion budget</h3>
 <p>Call depth grows with <em>nesting in the input</em>, not with input length:
-<code>((((...1...))))</code> with 10,000 parens recurses ~30,000 frames deep
+<code translate="no">((((...1...))))</code> with 10,000 parens recurses ~30,000 frames deep
 (expr→term→factor per paren) on a 20,001-byte input, while a flat
-<code>1+1+1+...</code> million-term input recurses only 3 deep (the loops, not the
+<code translate="no">1+1+1+...</code> million-term input recurses only 3 deep (the loops, not the
 calls, absorb length). A hostile or accidental deeply-nested input is
 therefore a <em>stack</em> attack even though the parser is linear-time — the
-fix is a depth counter in <code>parser_t</code> (increment on entry to
-<code>parse_factor</code>'s paren branch, limit, error past it), which turns a crash
+fix is a depth counter in <code translate="no">parser_t</code> (increment on entry to
+<code translate="no">parse_factor</code>'s paren branch, limit, error past it), which turns a crash
 into a diagnostic at the offending span. §Windows twin prices why the
 limit belongs in code rather than in the platform's default stack size.</p>
 <h2 id="the-windows-twin-in-depth">The Windows twin in depth</h2>
@@ -784,44 +788,44 @@ libc calls beyond the lexer — so the Windows differences hide in the
 <em>scaffolding</em>: stack, integer types, and how text reaches the parser.</p>
 <ul>
 <li><strong>Stack budget differs by default.</strong> The MSVC linker reserves a smaller
-  default stack (commonly 1 MB via <code>/STACK</code>) than a typical Linux/macOS
-  main-thread stack (commonly 8 MB under <code>ulimit -s</code>). The same
+  default stack (commonly 1 MB via <code translate="no">/STACK</code>) than a typical Linux/macOS
+  main-thread stack (commonly 8 MB under <code translate="no">ulimit -s</code>). The same
   10,000-paren input that parses (or hits the depth limit) on Linux can
-  overflow the stack on Windows first — a crash (<code>STATUS_STACK_OVERFLOW</code>)
+  overflow the stack on Windows first — a crash (<code translate="no">STATUS_STACK_OVERFLOW</code>)
   instead of the parser's own error span. Production rule: enforce the
-  depth counter from §above <em>in <code>parser_t</code></em> and treat it as the contract;
-  the platform stack is a backstop, never the limit. Raising <code>/STACK</code> is
+  depth counter from §above <em>in <code translate="no">parser_t</code></em> and treat it as the contract;
+  the platform stack is a backstop, never the limit. Raising <code translate="no">/STACK</code> is
   a linker bandage, not a parser design.</li>
-<li><strong><code>long</code> is 32-bit (LLP64); <code>int</code> matches <code>long</code>.</strong> The experiment
-  computes in <code>int</code> and its helpers say <code>slice_to_long</code> while returning
-  <code>int</code> — the checked conversion below is the trap-avoidance, not the type name: parsing
-  <code>3000000000</code> would overflow a plain <code>int</code> accumulation on <em>both</em> families (C99 signed overflow is
-  undefined behaviour) — the experiment's checked <code>slice_to_long</code> reports it as a parse error instead — but <code>strtol</code> saturation differs — Linux/macOS/BSD
-  (LP64) <code>strtol</code> gives a 64-bit <code>long</code> range, MSVC (LLP64) a 32-bit one,
-  so the same digits succeed on one platform and report <code>ERANGE</code>/
-  <code>LONG_MAX</code> on the other. Production parsers name the width they mean:
-  <code>strtol</code>/<code>strtoll</code> deliberately, check <code>errno == ERANGE</code> and the end
-  pointer, and carry values in <code>long long</code> when the grammar allows big
-  literals. <code>size_t</code> (lengths, spans) is 64-bit under Win64 — spans stay
+<li><strong><code translate="no">long</code> is 32-bit (LLP64); <code translate="no">int</code> matches <code translate="no">long</code>.</strong> The experiment
+  computes in <code translate="no">int</code> and its helpers say <code translate="no">slice_to_long</code> while returning
+  <code translate="no">int</code> — the checked conversion below is the trap-avoidance, not the type name: parsing
+  <code translate="no">3000000000</code> would overflow a plain <code translate="no">int</code> accumulation on <em>both</em> families (C99 signed overflow is
+  undefined behaviour) — the experiment's checked <code translate="no">slice_to_long</code> reports it as a parse error instead — but <code translate="no">strtol</code> saturation differs — Linux/macOS/BSD
+  (LP64) <code translate="no">strtol</code> gives a 64-bit <code translate="no">long</code> range, MSVC (LLP64) a 32-bit one,
+  so the same digits succeed on one platform and report <code translate="no">ERANGE</code>/
+  <code translate="no">LONG_MAX</code> on the other. Production parsers name the width they mean:
+  <code translate="no">strtol</code>/<code translate="no">strtoll</code> deliberately, check <code translate="no">errno == ERANGE</code> and the end
+  pointer, and carry values in <code translate="no">long long</code> when the grammar allows big
+  literals. <code translate="no">size_t</code> (lengths, spans) is 64-bit under Win64 — spans stay
   honest beyond 2 GB inputs.</li>
 <li><strong>Reading grammar/expression files crosses 17.1's border.</strong> Open with
-  <code>_wfopen</code> (wide path) or convert a UTF-8 path with
-  <code>MultiByteToWideChar(CP_UTF8, ...)</code> first; read binary so spans are byte
+  <code translate="no">_wfopen</code> (wide path) or convert a UTF-8 path with
+  <code translate="no">MultiByteToWideChar(CP_UTF8, ...)</code> first; read binary so spans are byte
   offsets, skip a UTF-8 BOM if present, and let the lexer skip CR/LF
   whitespace (CRLF grammar files then parse identically to LF ones —
   kinds match, byte spans differ, exactly as 17.9's Windows note warns).</li>
 <li><strong>Command-line expressions arrive pre-split (or not).</strong> Under
-  <code>wmain</code>/<code>CommandLineToArgvW</code> (17.9), an expression typed as
-  <code>2 + 3 * 4</code> arrives as separate <code>argv</code> entries and must be re-joined
+  <code translate="no">wmain</code>/<code translate="no">CommandLineToArgvW</code> (17.9), an expression typed as
+  <code translate="no">2 + 3 * 4</code> arrives as separate <code translate="no">argv</code> entries and must be re-joined
   (with single spaces) before parsing; under POSIX shells it arrives
   quoted as one entry. Joining with spaces is safe for this grammar
   (whitespace is skipped) and preserves token boundaries that maximal
-  munch needs — joining with <em>nothing</em> would fuse <code>2</code> and <code>+</code>... harmless
-  here, but <code>x 1</code> would fuse into <code>x1</code>, a different token stream.</li>
-<li><strong>Diagnostics via CRT are identical.</strong> <code>%zu</code> for <code>size_t</code> spans (C99,
-  supported by modern MSVC <code>printf</code> since VS2015 — the legacy <code>_snprintf</code>
-  family is the 17.3 footnote), error text to <code>stderr</code>, exit codes from
-  <code>main</code>: none of it knows or cares which OS produced the tokens.</li>
+  munch needs — joining with <em>nothing</em> would fuse <code translate="no">2</code> and <code translate="no">+</code>... harmless
+  here, but <code translate="no">x 1</code> would fuse into <code translate="no">x1</code>, a different token stream.</li>
+<li><strong>Diagnostics via CRT are identical.</strong> <code translate="no">%zu</code> for <code translate="no">size_t</code> spans (C99,
+  supported by modern MSVC <code translate="no">printf</code> since VS2015 — the legacy <code translate="no">_snprintf</code>
+  family is the 17.3 footnote), error text to <code translate="no">stderr</code>, exit codes from
+  <code translate="no">main</code>: none of it knows or cares which OS produced the tokens.</li>
 </ul>
 <h2 id="platform-nuances">Platform nuances</h2>
 <div class="table-wrapper"><table>
@@ -840,31 +844,31 @@ libc calls beyond the lexer — so the Windows differences hide in the
 </tr>
 <tr>
 <td>Default main stack</td>
-<td>commonly 8 MB (<code>ulimit -s</code>)</td>
-<td>commonly 1 MB reserve (<code>/STACK</code>) — depth-limit in parser</td>
+<td>commonly 8 MB (<code translate="no">ulimit -s</code>)</td>
+<td>commonly 1 MB reserve (<code translate="no">/STACK</code>) — depth-limit in parser</td>
 </tr>
 <tr>
-<td><code>long</code> width</td>
+<td><code translate="no">long</code> width</td>
 <td>64-bit (LP64)</td>
 <td>32-bit (LLP64)</td>
 </tr>
 <tr>
-<td><code>size_t</code> width</td>
+<td><code translate="no">size_t</code> width</td>
 <td>64-bit on 64-bit targets</td>
 <td>64-bit under Win64</td>
 </tr>
 <tr>
-<td>Big-literal parse (<code>strtol</code>)</td>
-<td>saturates at 64-bit <code>LONG_MAX</code></td>
-<td>saturates at 32-bit <code>LONG_MAX</code> — same <code>ERANGE</code> check</td>
+<td>Big-literal parse (<code translate="no">strtol</code>)</td>
+<td>saturates at 64-bit <code translate="no">LONG_MAX</code></td>
+<td>saturates at 32-bit <code translate="no">LONG_MAX</code> — same <code translate="no">ERANGE</code> check</td>
 </tr>
 <tr>
 <td>Expression input path</td>
-<td><code>fopen</code> bytes</td>
-<td><code>_wfopen</code> wide path; UTF-8 via <code>CP_UTF8</code> conversion</td>
+<td><code translate="no">fopen</code> bytes</td>
+<td><code translate="no">_wfopen</code> wide path; UTF-8 via <code translate="no">CP_UTF8</code> conversion</td>
 </tr>
 <tr>
-<td><code>argv</code> expression text</td>
+<td><code translate="no">argv</code> expression text</td>
 <td>one quoted arg (shell)</td>
 <td>wide split args — re-join with spaces</td>
 </tr>
@@ -886,42 +890,42 @@ libc calls beyond the lexer — so the Windows differences hide in the
 </thead>
 <tbody>
 <tr>
-<td>Operand missing (<code>2+</code>, <code>2+*3</code>)</td>
-<td><code>error</code> flag, span of offending token</td>
+<td>Operand missing (<code translate="no">2+</code>, <code translate="no">2+*3</code>)</td>
+<td><code translate="no">error</code> flag, span of offending token</td>
 <td>report span; discard partial value</td>
 </tr>
 <tr>
-<td>Missing <code>)</code> (<code>(2+3</code>)</td>
-<td><code>error</code> flag at EOF/next token</td>
+<td>Missing <code translate="no">)</code> (<code translate="no">(2+3</code>)</td>
+<td><code translate="no">error</code> flag at EOF/next token</td>
 <td>the RPAREN check is the error — keep it</td>
 </tr>
 <tr>
 <td>Division by zero</td>
-<td><code>error</code> flag (guarded in <code>parse_term</code>)</td>
+<td><code translate="no">error</code> flag (guarded in <code translate="no">parse_term</code>)</td>
 <td>never crash on user input</td>
 </tr>
 <tr>
-<td>Literal overflow (<code>3000000000</code>)</td>
-<td>parse error from the checked <code>slice_to_long</code> (or <code>ERANGE</code> from <code>strtol</code> family in production)</td>
-<td>never hand-roll unchecked in <code>int</code> (UB); range-check with named width (<code>strtoll</code>)</td>
+<td>Literal overflow (<code translate="no">3000000000</code>)</td>
+<td>parse error from the checked <code translate="no">slice_to_long</code> (or <code translate="no">ERANGE</code> from <code translate="no">strtol</code> family in production)</td>
+<td>never hand-roll unchecked in <code translate="no">int</code> (UB); range-check with named width (<code translate="no">strtoll</code>)</td>
 </tr>
 <tr>
-<td>Deep nesting (<code>(((...</code>)</td>
+<td>Deep nesting (<code translate="no">(((...</code>)</td>
 <td>stack exhaustion without a limit</td>
-<td><code>parser_t</code> depth counter → error at span</td>
+<td><code translate="no">parser_t</code> depth counter → error at span</td>
 </tr>
 <tr>
 <td>Left-recursive grammar rewrite</td>
 <td>infinite descent (no consumption)</td>
-<td>loop form <code>{ ... }</code>, not self-call first</td>
+<td>loop form <code translate="no">{ ... }</code>, not self-call first</td>
 </tr>
 <tr>
 <td>Layer swap (expr↔term)</td>
 <td>silent precedence inversion</td>
-<td>who-calls-whom <em>is</em> the table — test <code>2+3*4</code></td>
+<td>who-calls-whom <em>is</em> the table — test <code translate="no">2+3*4</code></td>
 </tr>
 <tr>
-<td>Fused <code>argv</code> join (<code>x</code>+<code>1</code>→<code>x1</code>)</td>
+<td>Fused <code translate="no">argv</code> join (<code translate="no">x</code>+<code translate="no">1</code>→<code translate="no">x1</code>)</td>
 <td>wrong token stream</td>
 <td>re-join with single spaces</td>
 </tr>
@@ -929,29 +933,29 @@ libc calls beyond the lexer — so the Windows differences hide in the
 </table></div>
 <h2 id="break-it-labs-extra-rounds">Break-it labs (extra rounds)</h2>
 <ol>
-<li><strong>Pratt the exponent.</strong> Add <code>^</code> (power) to the experiment <em>both</em> ways:
-   layered grammar with a <code>power</code> layer, and a Pratt <code>led</code> with binding
-   power 3. Feed <code>2^3^2</code> to each. Predict 512 (right) vs 64 (left) from
+<li><strong>Pratt the exponent.</strong> Add <code translate="no">^</code> (power) to the experiment <em>both</em> ways:
+   layered grammar with a <code translate="no">power</code> layer, and a Pratt <code translate="no">led</code> with binding
+   power 3. Feed <code translate="no">2^3^2</code> to each. Predict 512 (right) vs 64 (left) from
    the recursion rule before running, find the ±1 that decides it, and
    write the associativity of every operator in your grammar extension
    as a one-line table before coding the next operator.</li>
-<li><strong>Depth bomb.</strong> Generate <code>((((...1...))))</code> at 100, 1,000, and 10,000
+<li><strong>Depth bomb.</strong> Generate <code translate="no">((((...1...))))</code> at 100, 1,000, and 10,000
    parens. Predict the frame count (≈3 per paren) and the first failure
    mode free of a depth counter; run each under a timeout on your
    platform, then add the counter (limit e.g. 500) and show the same
-   inputs become <code>ERROR at @...</code> diagnostics instead. Note which stack
+   inputs become <code translate="no">ERROR at @...</code> diagnostics instead. Note which stack
    limit your platform hit first and what the equivalent MSVC default
    would imply.</li>
-<li><strong>Flag-check deletion.</strong> Remove one <code>p-&gt;error</code> check (say, in the
-   paren branch of <code>parse_factor</code>) and feed <code>(2+*3)</code>. Predict the exact
+<li><strong>Flag-check deletion.</strong> Remove one <code translate="no">p-&gt;error</code> check (say, in the
+   paren branch of <code translate="no">parse_factor</code>) and feed <code translate="no">(2+*3)</code>. Predict the exact
    wrong behaviour — value? crash? second error overwriting the span? —
-   run it under ASan, then restore the check and re-verify <code>2+*3</code> and
-   <code>(2+3</code> both report their original spans. The flag protocol is three
+   run it under ASan, then restore the check and re-verify <code translate="no">2+*3</code> and
+   <code translate="no">(2+3</code> both report their original spans. The flag protocol is three
    rules (§above); this lab shows the price of breaking the middle one.</li>
 </ol>
 <h2 id="worked-problem">Worked problem</h2>
-<p><strong>Why can a parser with correct precedence still compute <code>10 - 3 - 2</code> as 9?</strong></p>
-<p>A right-recursive subtraction rule can produce <code>10 - (3 - 2)</code>. For left associativity, repeatedly combine the accumulated left operand with the next term. The intended tree is <code>(10 - 3) - 2</code>, which evaluates to 5.</p>
+<p><strong>Why can a parser with correct precedence still compute <code translate="no">10 - 3 - 2</code> as 9?</strong></p>
+<p>A right-recursive subtraction rule can produce <code translate="no">10 - (3 - 2)</code>. For left associativity, repeatedly combine the accumulated left operand with the next term. The intended tree is <code translate="no">(10 - 3) - 2</code>, which evaluates to 5.</p>
 <p>Related: <a href="27-asts-and-arenas.html">17.11 ASTs &amp; Arenas</a></p>
 <h2 id="production-readiness-checklist-parser-depth-ranges-and-error-flag-discipline">Production readiness checklist — parser depth, ranges, and error-flag discipline</h2>
 <p>Recursive descent turns input nesting into call-stack depth. These gates bound that
@@ -967,27 +971,27 @@ conversion and prove the error protocol holds at every layer.</p>
 <tbody>
 <tr>
 <td>Depth cap evidence</td>
-<td><code>((((...1...))))</code> at 100/1,000/10,000 parens (lesson Break-it 2) under timeout, Debug and Release, plus the depth-counter build</td>
-<td>Over-cap input becomes an <code>ERROR at @...</code> diagnostic at every platform stack size (mind MSVC's 1 MB default reserve vs the usual 8 MB Linux <code>ulimit -s</code> — the cap, not the platform, is the contract); crash = fail</td>
+<td><code translate="no">((((...1...))))</code> at 100/1,000/10,000 parens (lesson Break-it 2) under timeout, Debug and Release, plus the depth-counter build</td>
+<td>Over-cap input becomes an <code translate="no">ERROR at @...</code> diagnostic at every platform stack size (mind MSVC's 1 MB default reserve vs the usual 8 MB Linux <code translate="no">ulimit -s</code> — the cap, not the platform, is the contract); crash = fail</td>
 </tr>
 <tr>
 <td>Error-flag audit</td>
-<td>Every recursive call site checked for <code>p-&gt;error</code> before using values or looping (review + cascade goldens)</td>
-<td><code>2+*3</code> produces exactly one diagnostic at the offending span (§Verbatim unwinding trace), never a cascade or a guessed value</td>
+<td>Every recursive call site checked for <code translate="no">p-&gt;error</code> before using values or looping (review + cascade goldens)</td>
+<td><code translate="no">2+*3</code> produces exactly one diagnostic at the offending span (§Verbatim unwinding trace), never a cascade or a guessed value</td>
 </tr>
 <tr>
 <td>Range/div-zero gates</td>
-<td>Big literals through the checked <code>slice_to_long</code> conversion; <code>x/0</code> expressions</td>
-<td>Overflow is a parse error here (<code>3000000000</code> goldens), never UB; division by zero is a parse/eval error with span</td>
+<td>Big literals through the checked <code translate="no">slice_to_long</code> conversion; <code translate="no">x/0</code> expressions</td>
+<td>Overflow is a parse error here (<code translate="no">3000000000</code> goldens), never UB; division by zero is a parse/eval error with span</td>
 </tr>
 <tr>
 <td>Precedence/associativity goldens</td>
-<td>Layered vs Pratt builds on <code>2+3*4</code>, <code>2^3^2</code> (512 right vs 64 left), swapped-layer negative test</td>
+<td>Layered vs Pratt builds on <code translate="no">2+3*4</code>, <code translate="no">2^3^2</code> (512 right vs 64 left), swapped-layer negative test</td>
 <td>Fold orders and associativity table match goldens; a layer swap fails CI silently-change = fail</td>
 </tr>
 <tr>
 <td>Input/token caps + fuzz</td>
-<td>LibFuzzer target over arbitrary text, <code>clang -g -O1 -fsanitize=fuzzer,address</code>, bounded <code>-runs=</code> with <code>-max_len=</code> set to the production cap</td>
+<td>LibFuzzer target over arbitrary text, <code translate="no">clang -g -O1 -fsanitize=fuzzer,address</code>, bounded <code translate="no">-runs=</code> with <code translate="no">-max_len=</code> set to the production cap</td>
 <td>Clean bounded run; no unbounded recursion, hang, or OOB read</td>
 </tr>
 <tr>
@@ -1004,8 +1008,8 @@ real input is nesting deeper than the design assumed — investigate before rais
 1. Depth-bomb drill with and without the counter. Expected signal: without = stack failure
    under timeout (drill build only); with = one depth diagnostic, parser still alive for the
    next input. <strong>Pass:</strong> capped behaviour on both platform stack sizes.
-2. Broken-flag drill: delete one <code>if (p-&gt;error) return ...</code> check in a test build, feed
-   <code>2+*3</code>. Expected signal: cascade or garbage value in the drill build, caught by the
+2. Broken-flag drill: delete one <code translate="no">if (p-&gt;error) return ...</code> check in a test build, feed
+   <code translate="no">2+*3</code>. Expected signal: cascade or garbage value in the drill build, caught by the
    single-diagnostic golden. <strong>Fail:</strong> any production path missing the check after review.</p>
 <p><strong>Rollback / containment:</strong> ship grammar+parser as a versioned pair behind a config switch;
 rollback restores the previous pair and replays the golden corpus to confirm identical
@@ -1013,10 +1017,10 @@ verdicts on stored inputs. Never raise a depth cap as a hotfix without re-measur
 use in Debug builds on the smallest-stack target — caps are safety contracts, not knobs.</p>
 <h2 id="checkpoint-answer-before-moving-on">Checkpoint — answer before moving on</h2>
 <ol>
-<li>Why does <code>*</code> bind tighter than <code>+</code> in this grammar? (Hint: who-calls-whom, not a table lookup.)</li>
-<li>Trace the calls for <code>2*3+4*5</code> and give the fold order that produces 26.</li>
+<li>Why does <code translate="no">*</code> bind tighter than <code translate="no">+</code> in this grammar? (Hint: who-calls-whom, not a table lookup.)</li>
+<li>Trace the calls for <code translate="no">2*3+4*5</code> and give the fold order that produces 26.</li>
 <li>What silently changes if you swap the expr and term layers?</li>
-<li><em>Your turn:</em> add unary minus. In <code>parse_factor</code>, before the <code>TK_INT</code> case: if <code>cur</code> is OP <code>-</code>, <code>advance(p)</code>, then return <code>-parse_factor(p)</code> (with the usual error check). Predict <code>-3+5</code> and <code>-2*3</code> before running: 2 and -6.</li>
+<li><em>Your turn:</em> add unary minus. In <code translate="no">parse_factor</code>, before the <code translate="no">TK_INT</code> case: if <code translate="no">cur</code> is OP <code translate="no">-</code>, <code translate="no">advance(p)</code>, then return <code translate="no">-parse_factor(p)</code> (with the usual error check). Predict <code translate="no">-3+5</code> and <code translate="no">-2*3</code> before running: 2 and -6.</li>
 </ol>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -1028,8 +1032,9 @@ use in Debug builds on the smallest-stack target — caps are safety contracts, 
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>

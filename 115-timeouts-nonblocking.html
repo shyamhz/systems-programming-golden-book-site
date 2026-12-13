@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>6.9 Timeouts &amp; Nonblocking (extra) — Systems Programming Golden Book</title>
 <meta name="description" content="Systems Programming Golden Book — systems programming in C99 (Linux/macOS/BSD/Windows).">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf8f3">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1815">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' rx='2' fill='%23d97706'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/site.css?v=reader-2">
+<meta name="theme-color" content="#142e39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath stroke='%23efb535' stroke-width='2' fill='%23142e39' d='M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/source-serif-4.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/ibm-plex-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=plate-1">
 <script>(function(){try{var t=localStorage.getItem('gb-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}})();</script>
 </head>
 <body>
 <a class="skip" href="#reading">Skip to chapter</a>
 <header class="topbar" id="top">
 <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Toggle contents sidebar" title="Toggle contents"><svg class="icon panel" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg><span><b>Systems Programming </b>Golden Book</span></a>
+<a class="brand" href="index.html" aria-label="Systems Programming Golden Book home"><svg class="icon mark" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5M12 12v10"/></svg><span>Golden Book</span></a>
+<nav class="quick" aria-label="Book shortcuts"><a href="preface.html#curriculum-links-added-as-lessons-are-created">Curriculum</a><a href="54-function-index.html">Function index</a><a href="57-glossary.html">Glossary</a></nav>
 <div class="searchbox">
-<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" id="site-search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+<svg class="icon search" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><input type="search" name="query" id="site-search" placeholder="Search the book…" aria-label="Search the book" aria-controls="search-results" autocomplete="off">
 <kbd class="search-hint" aria-hidden="true">/</kbd>
-<div class="search-results" id="search-results" hidden></div>
+<div class="search-results" id="search-results" aria-live="polite" hidden></div>
 </div>
 <button type="button" id="theme-toggle" aria-label="Toggle colour theme"><svg class="icon moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><svg class="icon sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></button>
 <div class="progress"></div>
@@ -27,13 +29,13 @@
 <div class="layout">
 <div class="shade"></div>
 <aside class="sidebar" id="sidebar" tabindex="-1" aria-label="Chapters">
-<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current">Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" id="toc-filter" placeholder="Filter chapters" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
+<div class="toc-controls"><strong>Contents</strong><button type="button" id="toc-current" title="Show current chapter"><svg class="icon locate" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 2v5m0 10v5M2 12h5m10 0h5M11 12h2"/></svg>Current chapter</button></div><div class="toc-filter"><svg class="icon filter" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg><input type="search" name="chapter" id="toc-filter" placeholder="Filter chapters…" aria-label="Filter chapters" autocomplete="off"></div><div class="tree-actions"><button type="button" id="toc-expand-all">Expand all</button><button type="button" id="toc-collapse-all">Collapse all</button></div>
 <p class="toc-noresults" id="toc-noresults" hidden>No chapters match.</p>
 <nav class="toc" aria-label="Table of contents">
 <div class="toc-preface">
 <a href="preface.html"><svg class="icon book" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .5M6 13l2 .5"/></svg> Book overview</a>
 </div>
-<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 0 · Foundations</span><span class="toc-count">8</span></button><ul class="toc-items" id="toc-part-0">
+<div class="toc-group" data-part="Part 0"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-0"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>0</span> Foundations</span><span class="toc-count">8</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-0">
 <li><a href="01-how-a-program-runs.html"><span>0.1</span> How a Program Runs: Source → Compile → Link → Load → Execute</a></li>
 <li><a href="63-bits-types-endianness.html"><span>0.2</span> Bits, Types &amp; Endianness</a></li>
 <li><a href="64-memory-map-and-pointers.html"><span>0.3</span> Memory Map &amp; Pointers</a></li>
@@ -43,7 +45,7 @@
 <li><a href="68-errors-and-errno.html"><span>0.7</span> Errors &amp; errno</a></li>
 <li><a href="69-separate-compilation.html"><span>0.8</span> Separate Compilation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 1 · File I/O</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-1">
+<div class="toc-group" data-part="Part 1"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-1"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>1</span> File I/O</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-1">
 <li><a href="70-open-read-write.html"><span>1.1</span> Open, Read &amp; Write</a></li>
 <li><a href="71-partial-io.html"><span>1.2</span> Partial I/O</a></li>
 <li><a href="72-lseek-and-stat.html"><span>1.3</span> lseek &amp; stat</a></li>
@@ -52,7 +54,7 @@
 <li><a href="75-permissions.html"><span>1.6</span> Permissions</a></li>
 <li><a href="76-portable-cp.html"><span>1.7</span> Portable cp</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 2 · Processes &amp; signals</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-2">
+<div class="toc-group" data-part="Part 2"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-2"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>2</span> Processes &amp; signals</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-2">
 <li><a href="77-process-identity.html"><span>2.1</span> Process Identity</a></li>
 <li><a href="78-fork.html"><span>2.2</span> fork: Duplicating a Process</a></li>
 <li><a href="79-exec-createprocess.html"><span>2.3</span> exec &amp; CreateProcess</a></li>
@@ -61,7 +63,7 @@
 <li><a href="82-process-groups-and-jobs.html"><span>2.6</span> Process Groups &amp; Job Control</a></li>
 <li><a href="83-mini-shell.html"><span>2.7</span> Mini-Shell: Built-ins, REPL &amp; Daemons vs Services</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 3 · Memory</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-3">
+<div class="toc-group" data-part="Part 3"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-3"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>3</span> Memory</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-3">
 <li><a href="84-memory-malloc-family.html"><span>3.1</span> malloc Family</a></li>
 <li><a href="85-stack-vs-heap.html"><span>3.2</span> Stack vs Heap</a></li>
 <li><a href="86-virtual-memory.html"><span>3.3</span> Virtual Memory</a></li>
@@ -69,7 +71,7 @@
 <li><a href="88-inspecting-memory.html"><span>3.5</span> Inspecting Memory</a></li>
 <li><a href="89-debugging-memory.html"><span>3.6</span> Debugging Memory</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 4 · Threads</span><span class="toc-count">11</span></button><ul class="toc-items" id="toc-part-4">
+<div class="toc-group" data-part="Part 4"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-4"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>4</span> Threads</span><span class="toc-count">11</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-4">
 <li><a href="90-threads-create-join.html"><span>4.1</span> Threads: Create &amp; Join</a></li>
 <li><a href="91-mutexes.html"><span>4.2</span> Mutexes: Mutual Exclusion</a></li>
 <li><a href="92-condition-variables.html"><span>4.3</span> Condition Variables: Waiting Without Spinning</a></li>
@@ -82,7 +84,7 @@
 <li><a href="99-tls-cancellation.html"><span>4.10</span> TLS &amp; Cancellation: Per-Thread State and Stopping Threads</a></li>
 <li><a href="100-thread-pool.html"><span>4.11</span> Thread Pool: Reusable Workers</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 5 · Interprocess communication</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-5">
+<div class="toc-group" data-part="Part 5"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-5"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>5</span> Interprocess communication</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-5">
 <li><a href="101-pipes.html"><span>5.1</span> Pipes</a></li>
 <li><a href="102-fifos-named-pipes.html"><span>5.2</span> FIFOs &amp; Named Pipes</a></li>
 <li><a href="103-sysv-ipc.html"><span>5.3</span> SysV IPC</a></li>
@@ -90,7 +92,7 @@
 <li><a href="105-file-locking.html"><span>5.5</span> File Locking</a></li>
 <li><a href="106-shared-memory.html"><span>5.6</span> Shared Memory</a></li>
 </ul></div>
-<div class="toc-group has-active" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 6 · Networking</span><span class="toc-count">13</span></button><ul class="toc-items" id="toc-part-6">
+<div class="toc-group has-active" data-part="Part 6"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-6"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>6</span> Networking</span><span class="toc-count">13</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-6">
 <li><a href="107-tcpip-byte-order.html"><span>6.1</span> TCP/IP &amp; Byte Order</a></li>
 <li><a href="108-socket-lifecycle-winsock.html"><span>6.2</span> Socket Lifecycle &amp; Winsock</a></li>
 <li><a href="109-tcp.html"><span>6.3</span> TCP</a></li>
@@ -105,7 +107,7 @@
 <li><a href="118-forgeserve-core.html"><span>6.12</span> ForgeServe Server Core</a></li>
 <li><a href="119-forgeserve-hardening.html"><span>6.13</span> ForgeServe Hardening &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 7 · System interfaces</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-7">
+<div class="toc-group" data-part="Part 7"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-7"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>7</span> System interfaces</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-7">
 <li><a href="120-users-groups-sids.html"><span>7.1</span> Users, Groups &amp; SIDs</a></li>
 <li><a href="121-time-epochs.html"><span>7.2</span> Time &amp; Epochs</a></li>
 <li><a href="122-file-events.html"><span>7.3</span> File Events</a></li>
@@ -113,7 +115,7 @@
 <li><a href="124-terminals.html"><span>7.5</span> Terminals</a></li>
 <li><a href="125-system-info-paths.html"><span>7.6</span> System Info &amp; Paths</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 8 · Libraries &amp; builds</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-8">
+<div class="toc-group" data-part="Part 8"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-8"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>8</span> Libraries &amp; builds</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-8">
 <li><a href="126-static-libs.html"><span>8.1</span> Static Libraries</a></li>
 <li><a href="127-shared-libs-dlls.html"><span>8.2</span> Shared Libraries &amp; DLLs</a></li>
 <li><a href="128-dlopen-loadlibrary.html"><span>8.3</span> dlopen &amp; LoadLibrary</a></li>
@@ -121,7 +123,7 @@
 <li><a href="130-make-cmake.html"><span>8.5</span> Make &amp; CMake</a></li>
 <li><a href="131-abi.html"><span>8.6</span> ABI &amp; Calling Conventions</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 9 · Debugging &amp; profiling</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-9">
+<div class="toc-group" data-part="Part 9"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-9"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>9</span> Debugging &amp; profiling</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-9">
 <li><a href="132-gdb-lldb.html"><span>9.1</span> Debugging with gdb/lldb</a></li>
 <li><a href="133-strace-dtruss.html"><span>9.2</span> Tracing with strace/dtruss</a></li>
 <li><a href="134-profiling.html"><span>9.3</span> Profiling with perf and gprof</a></li>
@@ -129,7 +131,7 @@
 <li><a href="136-logging.html"><span>9.5</span> Logging that survives production</a></li>
 <li><a href="137-benchmarking.html"><span>9.6</span> Benchmarking without fooling yourself</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 10 · Operating systems</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-10">
+<div class="toc-group" data-part="Part 10"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-10"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>10</span> Operating systems</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-10">
 <li><a href="138-privilege-uac.html"><span>10.1</span> Privilege &amp; UAC</a></li>
 <li><a href="139-toctou-injection.html"><span>10.2</span> TOCTOU &amp; Injection</a></li>
 <li><a href="140-capabilities.html"><span>10.3</span> Capabilities</a></li>
@@ -137,7 +139,7 @@
 <li><a href="142-durability.html"><span>10.5</span> Durability</a></li>
 <li><a href="143-kernels-distributed.html"><span>10.6</span> Kernels &amp; Distributed</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 11 · Allocators</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-11">
+<div class="toc-group" data-part="Part 11"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-11"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>11</span> Allocators</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-11">
 <li><a href="144-allocator-contracts.html"><span>11.1</span> Allocator Contracts</a></li>
 <li><a href="145-arena-pool-slab.html"><span>11.2</span> Arena, Pool and Slab Allocators</a></li>
 <li><a href="146-memory-safety.html"><span>11.3</span> Memory Safety: Canaries and Poison</a></li>
@@ -149,7 +151,7 @@
 <li><a href="152-freelist-segregated-allocator.html"><span>11.9</span> Build a Free-List and Segregated Allocator (Creator)</a></li>
 <li><a href="153-virtualalloc-allocator.html"><span>11.10</span> Build a Windows VirtualAlloc Allocator and Metrics Harness</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 12 · Reliable file I/O</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-12">
+<div class="toc-group" data-part="Part 12"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-12"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>12</span> Reliable file I/O</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-12">
 <li><a href="155-robust-io.html"><span>12.1</span> Robust I/O</a></li>
 <li><a href="156-atomic-durable-writes.html"><span>12.2</span> Atomic &amp; Durable Writes</a></li>
 <li><a href="157-zero-copy.html"><span>12.3</span> Zero-Copy Transfers</a></li>
@@ -157,7 +159,7 @@
 <li><a href="159-checkpointing.html"><span>12.5</span> State Checkpointing</a></li>
 <li><a href="160-snapshot-journal.html"><span>12.6</span> Crash-Safe Snapshot Journal</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 13 · Terminals</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-13">
+<div class="toc-group" data-part="Part 13"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-13"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>13</span> Terminals</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-13">
 <li><a href="161-termios-raw.html"><span>13.1</span> Raw Mode with termios</a></li>
 <li><a href="162-input-decoding.html"><span>13.2</span> Input Decoding from Bytes to Keys</a></li>
 <li><a href="163-ansi-resize.html"><span>13.3</span> ANSI Escape Sequences and Resize</a></li>
@@ -165,7 +167,7 @@
 <li><a href="165-portable-backend.html"><span>13.5</span> A Portable Terminal Backend</a></li>
 <li><a href="166-tailforge-dashboard.html"><span>13.6</span> TailForge Dashboard in Raw Mode</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 14 · Event loops</span><span class="toc-count">7</span></button><ul class="toc-items" id="toc-part-14">
+<div class="toc-group" data-part="Part 14"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-14"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>14</span> Event loops</span><span class="toc-count">7</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-14">
 <li><a href="167-reactor-proactor.html"><span>14.1</span> Reactor vs Proactor</a></li>
 <li><a href="168-loop-anatomy.html"><span>14.2</span> Loop Anatomy</a></li>
 <li><a href="169-epoll-kqueue-iocp.html"><span>14.3</span> epoll, kqueue, poll &amp; IOCP</a></li>
@@ -174,7 +176,7 @@
 <li><a href="172-state-machines.html"><span>14.6</span> State Machines</a></li>
 <li><a href="173-tailforge-event-core.html"><span>14.7</span> TailForge Event Core</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 15 · C engineering</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-15">
+<div class="toc-group" data-part="Part 15"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-15"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>15</span> C engineering</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-15">
 <li><a href="174-api-design.html"><span>15.1</span> API Design in C</a></li>
 <li><a href="175-error-logging.html"><span>15.2</span> Error Handling and Logging Discipline in C</a></li>
 <li><a href="176-cert-c.html"><span>15.3</span> CERT C Coding in C</a></li>
@@ -182,7 +184,7 @@
 <li><a href="178-toolchain-discipline.html"><span>15.5</span> Toolchain Discipline in C</a></li>
 <li><a href="179-portability-patterns.html"><span>15.6</span> Portability Patterns in C</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 16 · Testing</span><span class="toc-count">6</span></button><ul class="toc-items" id="toc-part-16">
+<div class="toc-group" data-part="Part 16"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-16"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>16</span> Testing</span><span class="toc-count">6</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-16">
 <li><a href="180-test-harness.html"><span>16.1</span> A Test Harness from Scratch</a></li>
 <li><a href="181-fixtures-isolation.html"><span>16.2</span> Fixtures and Isolation</a></li>
 <li><a href="182-test-doubles.html"><span>16.3</span> Test Doubles: Fakes, Stubs and Spies</a></li>
@@ -190,7 +192,7 @@
 <li><a href="184-sanitizers-coverage-ci.html"><span>16.5</span> Sanitizers, Coverage and CI</a></li>
 <li><a href="185-tailforge-tests.html"><span>16.6</span> The TailForge Test Suite</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 17 · Text &amp; languages</span><span class="toc-count">16</span></button><ul class="toc-items" id="toc-part-17">
+<div class="toc-group" data-part="Part 17"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-17"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>17</span> Text &amp; languages</span><span class="toc-count">16</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-17">
 <li><a href="17-text-bytes-encodings-newlines.html"><span>17.1</span> Text, Bytes, Encodings &amp; Newlines: Why One Character Is Not Always One Byte</a></li>
 <li><a href="18-slices-cursors-and-streaming-buffers.html"><span>17.2</span> Slices, Cursors &amp; Streaming Buffers: Reading Text Without Copying It</a></li>
 <li><a href="19-essential-c-string-functions-and-danger-cards.html"><span>17.3</span> Essential C String Functions &amp; Danger Cards: Contracts, Traps, and Safe Replacements</a></li>
@@ -208,7 +210,7 @@
 <li><a href="31-production-text-formats.html"><span>17.15</span> Production Text Formats: CSV, JSON Subsets, Logs, Config &amp; Line Diffs</a></li>
 <li><a href="32-tailscript-a-minilang-for-tailforge.html"><span>17.16</span> TailScript: A Minilang for TailForge — Statements, Conditionals, Loops &amp; Budgets</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 18 · BuildForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-18">
+<div class="toc-group" data-part="Part 18"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-18"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>18</span> BuildForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-18">
 <li><a href="33-project-manifest-and-templates.html"><span>18.1</span> Project Manifest &amp; Templates: The Build Model &amp; Manifest Design</a></li>
 <li><a href="34-project-manager-cli.html"><span>18.2</span> Project Manager CLI: init/add/clean/doctor</a></li>
 <li><a href="35-library-manager.html"><span>18.3</span> Library Manager: Fetch, Pin, Checksum, Cache &amp; Offline</a></li>
@@ -220,7 +222,7 @@
 <li><a href="41-roundtrip-golden-tests.html"><span>18.9</span> Round-Trip Golden Tests</a></li>
 <li><a href="42-buildforge-v1-integration-release.html"><span>18.10</span> BuildForge v1.0: Integration &amp; Release</a></li>
 </ul></div>
-<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Part 19 · TailForge</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-part-19">
+<div class="toc-group" data-part="Part 19"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-part-19"><span class="part-name"><span class="part-index"><span class="visually-hidden">Part </span>19</span> TailForge</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-part-19">
 <li><a href="43-tailforge-architecture-poll-watcher.html"><span>19.1</span> TailForge Architecture &amp; the Poll Watcher Core</a></li>
 <li><a href="44-platform-event-backends.html"><span>19.2</span> Platform Event Backends: inotify, kqueue &amp; ReadDirectoryChangesW</a></li>
 <li><a href="45-live-differ.html"><span>19.3</span> Live Differ: Line Diffs &amp; Change Rendering</a></li>
@@ -232,7 +234,7 @@
 <li><a href="51-tailforge-v1-integration.html"><span>19.9</span> TailForge v1.0: Integration</a></li>
 <li><a href="52-packaging-release-graduation.html"><span>19.10</span> Packaging, Release &amp; Graduation</a></li>
 </ul></div>
-<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><span class="part-name">Appendices</span><span class="toc-count">10</span></button><ul class="toc-items" id="toc-appendices">
+<div class="toc-group" data-part="Appendices"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc-appendices"><span class="part-name">Appendices</span><span class="toc-count">10</span><svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul class="toc-items" id="toc-appendices">
 <li><a href="53-appendix-a-posix-win32-map.html"><span>A</span> POSIX–Win32 Map</a></li>
 <li><a href="54-function-index.html"><span>B</span> Function Index</a></li>
 <li><a href="55-error-tables.html"><span>C</span> Error Tables</a></li>
@@ -247,76 +249,78 @@
 </nav>
 </aside>
 <main class="main" id="reading" tabindex="-1">
+
+<div class="reading-grid">
 <details class="sections" open>
 <summary>On this page <svg class="icon chevron" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
 <nav class="outline" aria-label="On this page"><a href="#first-steps">First steps</a><a href="#essence">Essence</a><a href="#prerequisites">Prerequisites</a><a href="#new-words">New words</a><a href="#bridge-from-68">Bridge from 6.8</a><a href="#1-dialect-one-o_nonblock-on-the-descriptor">1. Dialect one: O_NONBLOCK on the descriptor</a><a href="#2-dialect-two-msg_dontwait-per-call">2. Dialect two: MSG_DONTWAIT per call</a><a href="#3-dialect-three-so_rcvtimeo-the-kernels-per-call-budget">3. Dialect three: SO_RCVTIMEO</a><a href="#4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning">4. Dialect four: poll with a timeout (and the busy-wait warning)</a><a href="#5-the-windows-twin-fionbio-and-so_rcvtimeo-changes-type">5. The Windows twin: FIONBIO, and SO_RCVTIMEO changes type</a><a href="#function-cards">Function cards</a><a href="#platform-nuances">Platform nuances</a><a href="#verified-experiment">Verified experiment</a><a href="#hand-trace">Hand-trace</a><a href="#break-it-labs">Break-it labs</a><a href="#pitfalls">Pitfalls</a><a href="#production-notes">Production notes</a><a href="#worked-problem">Worked problem</a><a href="#production-readiness-checklist-a-budget-on-every-wait">Production readiness checklist</a><a href="#checkpoint">Checkpoint</a><a href="#your-progress">Your progress</a></nav>
 </details>
 <article class="article">
 <p class="crumbs"><a href="index.html">Book overview</a> / Part 6 · Networking</p>
-<h1>6.9 Timeouts &amp; Nonblocking (extra)</h1>
+<h1><span class="lesson-id">6.9</span> Timeouts &amp; Nonblocking (extra)</h1>
 <h2 id="first-steps">First steps</h2>
-<p><strong>Predict.</strong> You have ten seconds to finish. The first wait takes seven. How much can you spend waiting again?</p>
-<p><em>Hint:</em> Write the finish time once.</p>
-<p><strong>Reason it out.</strong> <code>start 0 → now 7 → deadline 10</code>. Only three seconds remain. A fresh ten-second wait would silently extend the total budget.</p>
+<p class="prediction"><strong>Predict.</strong> You have ten seconds to finish. The first wait takes seven. How much can you spend waiting again?</p>
+<p class="hint"><em>Hint:</em> Write the finish time once.</p>
+<p><strong>Reason it out.</strong> <code translate="no">start 0 → now 7 → deadline 10</code>. Only three seconds remain. A fresh ten-second wait would silently extend the total budget.</p>
 <p><strong>Try a change.</strong> Suppose processing also takes two seconds. Recheck the clock before waiting: only one second remains.</p>
 <p><a href="#worked-problem">Take the challenge: worked problem</a></p>
 <h2 id="essence">Essence</h2>
-<p>Every blocking socket call is a promise to wait forever. <code>timeout</code> mechanisms are how a program renegotiates that promise in four dialects: the descriptor-wide <code>O_NONBLOCK</code> flag, the per-call <code>MSG_DONTWAIT</code> flag, the kernel budget <code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code>, and the readiness wait itself (<code>poll</code> with a timeout, 6.7).</p>
-<p>All four answer the same question — "nothing there yet?" — with <code>-1</code>/<code>EAGAIN</code> or a clean <code>0</code>, and all four are required equipment in a server, where one client that simply never sends must not hold a worker hostage (6.6's lab 1; 6.13's slowloris defence).</p>
-<p>This lesson tries all four on one quiet <code>socketpair</code> and asserts the <em>outcome</em> of each patience test, never a duration.</p>
+<p>Every blocking socket call is a promise to wait forever. <code translate="no">timeout</code> mechanisms are how a program renegotiates that promise in four dialects: the descriptor-wide <code translate="no">O_NONBLOCK</code> flag, the per-call <code translate="no">MSG_DONTWAIT</code> flag, the kernel budget <code translate="no">SO_RCVTIMEO</code>/<code translate="no">SO_SNDTIMEO</code>, and the readiness wait itself (<code translate="no">poll</code> with a timeout, 6.7).</p>
+<p>All four answer the same question — "nothing there yet?" — with <code translate="no">-1</code>/<code translate="no">EAGAIN</code> or a clean <code translate="no">0</code>, and all four are required equipment in a server, where one client that simply never sends must not hold a worker hostage (6.6's lab 1; 6.13's slowloris defence).</p>
+<p>This lesson tries all four on one quiet <code translate="no">socketpair</code> and asserts the <em>outcome</em> of each patience test, never a duration.</p>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li>Lesson 6.3: blocking <code>send</code>/<code>recv</code> semantics and the <code>EINTR</code> retry habit these calls inherit.</li>
-<li>Lesson 6.7: <code>poll</code> timeouts and readiness — dialect four is 6.7's wait with the budget made explicit.</li>
-<li>Lesson 1.2: short I/O vs error I/O — <code>-1</code> with <code>EAGAIN</code> is a third category, "try later", neither progress nor failure.</li>
+<li>Lesson 6.3: blocking <code translate="no">send</code>/<code translate="no">recv</code> semantics and the <code translate="no">EINTR</code> retry habit these calls inherit.</li>
+<li>Lesson 6.7: <code translate="no">poll</code> timeouts and readiness — dialect four is 6.7's wait with the budget made explicit.</li>
+<li>Lesson 1.2: short I/O vs error I/O — <code translate="no">-1</code> with <code translate="no">EAGAIN</code> is a third category, "try later", neither progress nor failure.</li>
 </ul>
 <h2 id="new-words">New words</h2>
 <ul>
-<li><strong>Blocking mode (default)</strong>: <code>recv</code>/<code>send</code>/<code>accept</code>/<code>connect</code> sleep until progress or failure — indefinitely.</li>
-<li><strong><code>O_NONBLOCK</code></strong>: file-status flag making every call on the descriptor return immediately (<code>-1</code>/<code>EAGAIN</code> when nothing can progress).</li>
-<li><strong><code>MSG_DONTWAIT</code></strong>: per-call twin of <code>O_NONBLOCK</code> for one <code>send</code>/<code>recv</code> — descriptor stays blocking.</li>
-<li><strong><code>SO_RCVTIMEO</code> / <code>SO_SNDTIMEO</code></strong>: socket options capping how long one <code>recv</code>/<code>send</code> may block (a <code>struct timeval</code> on POSIX).</li>
-<li><strong><code>EAGAIN</code> / <code>EWOULDBLOCK</code></strong>: the "would block" errors; POSIX allows either, so portable code tests both (often identical values).</li>
-<li><strong>Busy vs idle waiting</strong>: nonblocking + sleep-in-a-loop burns CPU; <code>poll</code> timeouts sleep in the kernel — prefer the latter (§4).</li>
+<li><strong>Blocking mode (default)</strong>: <code translate="no">recv</code>/<code translate="no">send</code>/<code translate="no">accept</code>/<code translate="no">connect</code> sleep until progress or failure — indefinitely.</li>
+<li><strong><code translate="no">O_NONBLOCK</code></strong>: file-status flag making every call on the descriptor return immediately (<code translate="no">-1</code>/<code translate="no">EAGAIN</code> when nothing can progress).</li>
+<li><strong><code translate="no">MSG_DONTWAIT</code></strong>: per-call twin of <code translate="no">O_NONBLOCK</code> for one <code translate="no">send</code>/<code translate="no">recv</code> — descriptor stays blocking.</li>
+<li><strong><code translate="no">SO_RCVTIMEO</code> / <code translate="no">SO_SNDTIMEO</code></strong>: socket options capping how long one <code translate="no">recv</code>/<code translate="no">send</code> may block (a <code translate="no">struct timeval</code> on POSIX).</li>
+<li><strong><code translate="no">EAGAIN</code> / <code translate="no">EWOULDBLOCK</code></strong>: the "would block" errors; POSIX allows either, so portable code tests both (often identical values).</li>
+<li><strong>Busy vs idle waiting</strong>: nonblocking + sleep-in-a-loop burns CPU; <code translate="no">poll</code> timeouts sleep in the kernel — prefer the latter (§4).</li>
 </ul>
 <h2 id="bridge-from-68">Bridge from 6.8</h2>
 <p>6.8's channel, like 6.3's stream, blocked silently in every experiment so far — acceptable when the peer is your own forked child on a schedule. The moment a peer is a stranger, "blocks forever" becomes a vulnerability class.</p>
 <p>This short lesson is the extra Part 6 slot the index reserves for exactly that bridge: what to do when there is (yet) nothing to read, in all four dialects, with the error discipline that keeps "nothing yet" from masquerading as "broken".</p>
-<h2 id="1-dialect-one-o_nonblock-on-the-descriptor">1. Dialect one: <code>O_NONBLOCK</code> on the descriptor</h2>
-<p>Fact-checked against the <code>fcntl(2)</code>/<code>socket(7)</code> family:</p>
-<div class="highlight"><pre><span></span><code><span class="kt">int</span><span class="w"> </span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fcntl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">F_GETFL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<h2 id="1-dialect-one-o_nonblock-on-the-descriptor">1. Dialect one: <code translate="no">O_NONBLOCK</code> on the descriptor</h2>
+<p>Fact-checked against the <code translate="no">fcntl(2)</code>/<code translate="no">socket(7)</code> family:</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="kt">int</span><span class="w"> </span><span class="n">flags</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fcntl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">F_GETFL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 <span class="n">fcntl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">F_SETFL</span><span class="p">,</span><span class="w"> </span><span class="n">flags</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_NONBLOCK</span><span class="p">);</span>
 <span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recv</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="cm">/* -1/EAGAIN when empty */</span>
 </code></pre></div>
 
 <ul>
-<li>The flag lives on the open file description (all dup'ed fds share it), applies to <em>every</em> operation (<code>accept</code> returns <code>EAGAIN</code> instead of sleeping — the event-loop accept drain of 6.7 lab 2 depends on this).</li>
-<li>Clearing it restores blocking mode exactly; the experiment toggles it off before dialect two to prove <code>MSG_DONTWAIT</code> is independent.</li>
-<li>On Linux, <code>accept</code> does not inherit the listener's <code>O_NONBLOCK</code>; BSD traditionally does inherit (6.3) — set the flag where you need it, on the socket you need it on.</li>
+<li>The flag lives on the open file description (all dup'ed fds share it), applies to <em>every</em> operation (<code translate="no">accept</code> returns <code translate="no">EAGAIN</code> instead of sleeping — the event-loop accept drain of 6.7 lab 2 depends on this).</li>
+<li>Clearing it restores blocking mode exactly; the experiment toggles it off before dialect two to prove <code translate="no">MSG_DONTWAIT</code> is independent.</li>
+<li>On Linux, <code translate="no">accept</code> does not inherit the listener's <code translate="no">O_NONBLOCK</code>; BSD traditionally does inherit (6.3) — set the flag where you need it, on the socket you need it on.</li>
 </ul>
-<h2 id="2-dialect-two-msg_dontwait-per-call">2. Dialect two: <code>MSG_DONTWAIT</code> per call</h2>
-<div class="highlight"><pre><span></span><code><span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recv</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="n">MSG_DONTWAIT</span><span class="p">);</span><span class="w">  </span><span class="cm">/* one-shot */</span>
+<h2 id="2-dialect-two-msg_dontwait-per-call">2. Dialect two: <code translate="no">MSG_DONTWAIT</code> per call</h2>
+<div class="highlight"><pre><span></span><code translate="no"><span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recv</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="n">MSG_DONTWAIT</span><span class="p">);</span><span class="w">  </span><span class="cm">/* one-shot */</span>
 </code></pre></div>
 
 <ul>
-<li>Same <code>-1</code>/<code>EAGAIN</code> answer, scoped to a single call: the workhorse of "probe without committing" inside otherwise blocking code.</li>
-<li>Availability: Linux and the BSDs/macOS provide <code>MSG_DONTWAIT</code>; Windows does not (§5). In real code the portable fallback where the flag is absent is a blocking-mode call site elsewhere — or simply rely on dialects one/three/four — never a plain blocking <code>recv</code> substituted as the probe. The experiment records original availability (<code>HAVE_MSG_DONTWAIT</code>) before defining fallback <code>0</code>, guards the <code>recv</code> itself (absent flag compiles and reports the check failed instead of hanging), and asserts the flag's effect where the platform offers it.</li>
+<li>Same <code translate="no">-1</code>/<code translate="no">EAGAIN</code> answer, scoped to a single call: the workhorse of "probe without committing" inside otherwise blocking code.</li>
+<li>Availability: Linux and the BSDs/macOS provide <code translate="no">MSG_DONTWAIT</code>; Windows does not (§5). In real code the portable fallback where the flag is absent is a blocking-mode call site elsewhere — or simply rely on dialects one/three/four — never a plain blocking <code translate="no">recv</code> substituted as the probe. The experiment records original availability (<code translate="no">HAVE_MSG_DONTWAIT</code>) before defining fallback <code translate="no">0</code>, guards the <code translate="no">recv</code> itself (absent flag compiles and reports the check failed instead of hanging), and asserts the flag's effect where the platform offers it.</li>
 </ul>
-<h2 id="3-dialect-three-so_rcvtimeo-the-kernels-per-call-budget">3. Dialect three: <code>SO_RCVTIMEO</code> — the kernel's per-call budget</h2>
-<p>Fact-checked against <code>setsockopt(2)</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">timeval</span><span class="w"> </span><span class="n">tv</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">20000</span><span class="w"> </span><span class="p">};</span><span class="w">            </span><span class="cm">/* 20 ms */</span>
+<h2 id="3-dialect-three-so_rcvtimeo-the-kernels-per-call-budget">3. Dialect three: <code translate="no">SO_RCVTIMEO</code> — the kernel's per-call budget</h2>
+<p>Fact-checked against <code translate="no">setsockopt(2)</code>:</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">struct</span><span class="w"> </span><span class="nc">timeval</span><span class="w"> </span><span class="n">tv</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">20000</span><span class="w"> </span><span class="p">};</span><span class="w">            </span><span class="cm">/* 20 ms */</span>
 <span class="n">setsockopt</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">SOL_SOCKET</span><span class="p">,</span><span class="w"> </span><span class="n">SO_RCVTIMEO</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">tv</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">tv</span><span class="p">));</span>
 <span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recv</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="cm">/* -1/EAGAIN after ~20 ms */</span>
 </code></pre></div>
 
 <ul>
-<li>The budget applies per <code>recv</code> call (per <code>send</code> for <code>SO_SNDTIMEO</code>), and the socket otherwise stays in ordinary blocking mode — other threads on other sockets are unaffected. This is the dialect server workers usually want (6.12 sets a 2 s receive timeout per connection; 6.13 sets 1 s): a handler reads in a loop, each read freshly budgeted, so <em>total</em> patience is a policy decision in your loop, not the kernel's.</li>
-<li>Read-back honesty: kernels may round the stored timeval to timer granularity. On the test kernel, <code>getsockopt(SO_RCVTIMEO)</code> returned a <em>positive</em> value near — not exactly — the requested 20 ms, so the experiment asserts set-success plus positive read-back, never an exact value. (An early draft asserted equality and the kernel disagreed; the assertion now encodes the portable truth.)</li>
-<li>Timeout expiry reports <code>EAGAIN</code>/<code>EWOULDBLOCK</code> — the same code as nonblocking emptiness. Distinguishing "timed out" from "would block" at the call site is impossible and unnecessary: both mean "no progress this call".</li>
+<li>The budget applies per <code translate="no">recv</code> call (per <code translate="no">send</code> for <code translate="no">SO_SNDTIMEO</code>), and the socket otherwise stays in ordinary blocking mode — other threads on other sockets are unaffected. This is the dialect server workers usually want (6.12 sets a 2 s receive timeout per connection; 6.13 sets 1 s): a handler reads in a loop, each read freshly budgeted, so <em>total</em> patience is a policy decision in your loop, not the kernel's.</li>
+<li>Read-back honesty: kernels may round the stored timeval to timer granularity. On the test kernel, <code translate="no">getsockopt(SO_RCVTIMEO)</code> returned a <em>positive</em> value near — not exactly — the requested 20 ms, so the experiment asserts set-success plus positive read-back, never an exact value. (An early draft asserted equality and the kernel disagreed; the assertion now encodes the portable truth.)</li>
+<li>Timeout expiry reports <code translate="no">EAGAIN</code>/<code translate="no">EWOULDBLOCK</code> — the same code as nonblocking emptiness. Distinguishing "timed out" from "would block" at the call site is impossible and unnecessary: both mean "no progress this call".</li>
 </ul>
-<h2 id="4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning">4. Dialect four: <code>poll</code> with a timeout (and the busy-wait warning)</h2>
-<p>6.7's <code>wait_readable(fd, 0)</code> is dialect zero-cost: <code>poll(…, 0)</code> asks "right now?" and answers <code>0</code> (not ready) with the kernel having done a nonblocking scan. With a budget it becomes the <em>sleeping</em> form of waiting: the thread blocks in the kernel until readiness or expiry.</p>
-<p>Prefer this over <code>while</code>+<code>sleep</code> polling loops, which burn scheduler quanta and add latency jitter; prefer dialects one/two when you genuinely cannot sleep (event loops that must drain, §2 of 6.7).</p>
+<h2 id="4-dialect-four-poll-with-a-timeout-and-the-busy-wait-warning">4. Dialect four: <code translate="no">poll</code> with a timeout (and the busy-wait warning)</h2>
+<p>6.7's <code translate="no">wait_readable(fd, 0)</code> is dialect zero-cost: <code translate="no">poll(…, 0)</code> asks "right now?" and answers <code translate="no">0</code> (not ready) with the kernel having done a nonblocking scan. With a budget it becomes the <em>sleeping</em> form of waiting: the thread blocks in the kernel until readiness or expiry.</p>
+<p>Prefer this over <code translate="no">while</code>+<code translate="no">sleep</code> polling loops, which burn scheduler quanta and add latency jitter; prefer dialects one/two when you genuinely cannot sleep (event loops that must drain, §2 of 6.7).</p>
 <p>A decision table for working code:</p>
 <div class="table-wrapper"><table>
 <thead>
@@ -328,23 +332,23 @@
 <tbody>
 <tr>
 <td>worker thread, one client, bounded patience</td>
-<td><code>SO_RCVTIMEO</code> (3)</td>
+<td><code translate="no">SO_RCVTIMEO</code> (3)</td>
 </tr>
 <tr>
 <td>event loop, never block</td>
-<td><code>O_NONBLOCK</code> + readiness (1+6.7)</td>
+<td><code translate="no">O_NONBLOCK</code> + readiness (1+6.7)</td>
 </tr>
 <tr>
 <td>one probe inside blocking code</td>
-<td><code>MSG_DONTWAIT</code> (2)</td>
+<td><code translate="no">MSG_DONTWAIT</code> (2)</td>
 </tr>
 <tr>
 <td>"wake me if, or when"</td>
-<td><code>poll</code> timeout (4)</td>
+<td><code translate="no">poll</code> timeout (4)</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="5-the-windows-twin-fionbio-and-so_rcvtimeo-changes-type">5. The Windows twin: <code>FIONBIO</code>, and <code>SO_RCVTIMEO</code> changes type</h2>
+<h2 id="5-the-windows-twin-fionbio-and-so_rcvtimeo-changes-type">5. The Windows twin: <code translate="no">FIONBIO</code>, and <code translate="no">SO_RCVTIMEO</code> changes type</h2>
 <div class="table-wrapper"><table>
 <thead>
 <tr>
@@ -354,31 +358,31 @@
 </thead>
 <tbody>
 <tr>
-<td><code>fcntl(F_SETFL, O_NONBLOCK)</code></td>
-<td><code>ioctlsocket(h, FIONBIO, &amp;nonblock)</code> — the descriptor flag's Winsock spelling</td>
+<td><code translate="no">fcntl(F_SETFL, O_NONBLOCK)</code></td>
+<td><code translate="no">ioctlsocket(h, FIONBIO, &amp;nonblock)</code> — the descriptor flag's Winsock spelling</td>
 </tr>
 <tr>
-<td><code>MSG_DONTWAIT</code> per-call flag</td>
-<td><strong>does not exist</strong>; use nonblocking mode or <code>WSAPoll</code></td>
+<td><code translate="no">MSG_DONTWAIT</code> per-call flag</td>
+<td><strong>does not exist</strong>; use nonblocking mode or <code translate="no">WSAPoll</code></td>
 </tr>
 <tr>
-<td><code>SO_RCVTIMEO</code> value: <code>struct timeval</code></td>
-<td><code>SO_RCVTIMEO</code> value: <strong><code>DWORD</code> milliseconds</strong> — a real type change to wrap</td>
+<td><code translate="no">SO_RCVTIMEO</code> value: <code translate="no">struct timeval</code></td>
+<td><code translate="no">SO_RCVTIMEO</code> value: <strong><code translate="no">DWORD</code> milliseconds</strong> — a real type change to wrap</td>
 </tr>
 <tr>
-<td><code>EAGAIN</code>/<code>EWOULDBLOCK</code> in <code>errno</code></td>
-<td><code>WSAEWOULDBLOCK</code> via <code>WSAGetLastError()</code></td>
+<td><code translate="no">EAGAIN</code>/<code translate="no">EWOULDBLOCK</code> in <code translate="no">errno</code></td>
+<td><code translate="no">WSAEWOULDBLOCK</code> via <code translate="no">WSAGetLastError()</code></td>
 </tr>
 <tr>
-<td>nonblocking <code>connect</code> → <code>EINPROGRESS</code>, finish via <code>SO_ERROR</code></td>
-<td>nonblocking pending returns <code>WSAEWOULDBLOCK</code> via <code>WSAGetLastError()</code> (<code>WSAEINPROGRESS</code> means a blocking Winsock 1.1 call is in progress, not this); completion is via select-writable/<code>FD_CONNECT</code> (<code>WSAEventSelect</code>/<code>WSAAsyncSelect</code>), not <code>SO_ERROR</code></td>
+<td>nonblocking <code translate="no">connect</code> → <code translate="no">EINPROGRESS</code>, finish via <code translate="no">SO_ERROR</code></td>
+<td>nonblocking pending returns <code translate="no">WSAEWOULDBLOCK</code> via <code translate="no">WSAGetLastError()</code> (<code translate="no">WSAEINPROGRESS</code> means a blocking Winsock 1.1 call is in progress, not this); completion is via select-writable/<code translate="no">FD_CONNECT</code> (<code translate="no">WSAEventSelect</code>/<code translate="no">WSAAsyncSelect</code>), not <code translate="no">SO_ERROR</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>The wrapper seam from 6.2 grows one more member here (<code>sock_set_nonblock</code>, <code>sock_set_rcvtimeo_ms</code>): hide <code>FIONBIO</code> and the <code>DWORD</code>-vs-<code>timeval</code> split inside it once, and 6.13's timeout policy ports unchanged.</p>
+<p>The wrapper seam from 6.2 grows one more member here (<code translate="no">sock_set_nonblock</code>, <code translate="no">sock_set_rcvtimeo_ms</code>): hide <code translate="no">FIONBIO</code> and the <code translate="no">DWORD</code>-vs-<code translate="no">timeval</code> split inside it once, and 6.13's timeout policy ports unchanged.</p>
 <h2 id="function-cards">Function cards</h2>
 <h3 id="card-1-toggle-nonblocking-cleanly">Card 1 — toggle nonblocking cleanly</h3>
-<div class="highlight"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">set_nonblock</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">on</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">set_nonblock</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">on</span><span class="p">)</span>
 <span class="p">{</span>
 <span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">fl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fcntl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">F_GETFL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fl</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
@@ -388,7 +392,7 @@
 </code></pre></div>
 
 <h3 id="card-2-one-shot-probe-without-touching-the-descriptor">Card 2 — one-shot probe without touching the descriptor</h3>
-<div class="highlight"><pre><span></span><code><span class="cp">#ifdef MSG_DONTWAIT</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#ifdef MSG_DONTWAIT</span>
 <span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">recv</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="n">MSG_DONTWAIT</span><span class="p">);</span>
 <span class="cp">#else</span>
 <span class="cm">/* no per-call flag: use O_NONBLOCK/poll instead — never a plain</span>
@@ -397,7 +401,7 @@
 </code></pre></div>
 
 <h3 id="card-3-per-connection-receive-budget-server-worker-shape">Card 3 — per-connection receive budget (server worker shape)</h3>
-<div class="highlight"><pre><span></span><code><span class="k">struct</span><span class="w"> </span><span class="nc">timeval</span><span class="w"> </span><span class="n">tv</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code translate="no"><span class="k">struct</span><span class="w"> </span><span class="nc">timeval</span><span class="w"> </span><span class="n">tv</span><span class="p">;</span>
 <span class="n">memset</span><span class="p">(</span><span class="o">&amp;</span><span class="n">tv</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">tv</span><span class="p">));</span>
 <span class="n">tv</span><span class="p">.</span><span class="n">tv_sec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w">                                </span><span class="cm">/* 6.12: 2 s per recv */</span>
 <span class="n">setsockopt</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">SOL_SOCKET</span><span class="p">,</span><span class="w"> </span><span class="n">SO_RCVTIMEO</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">tv</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">tv</span><span class="p">));</span>
@@ -416,35 +420,35 @@
 <tbody>
 <tr>
 <td>Nonblock switch</td>
-<td><code>fcntl</code> <code>O_NONBLOCK</code></td>
-<td><code>ioctlsocket(FIONBIO)</code></td>
+<td><code translate="no">fcntl</code> <code translate="no">O_NONBLOCK</code></td>
+<td><code translate="no">ioctlsocket(FIONBIO)</code></td>
 </tr>
 <tr>
 <td>Per-call flag</td>
-<td><code>MSG_DONTWAIT</code> (Linux/BSD/macOS)</td>
+<td><code translate="no">MSG_DONTWAIT</code> (Linux/BSD/macOS)</td>
 <td>absent</td>
 </tr>
 <tr>
-<td><code>SO_RCVTIMEO</code> payload</td>
-<td><code>struct timeval</code></td>
-<td><code>DWORD</code> ms</td>
+<td><code translate="no">SO_RCVTIMEO</code> payload</td>
+<td><code translate="no">struct timeval</code></td>
+<td><code translate="no">DWORD</code> ms</td>
 </tr>
 <tr>
 <td>Would-block codes</td>
-<td><code>EAGAIN</code>/<code>EWOULDBLOCK</code> (test both)</td>
-<td><code>WSAEWOULDBLOCK</code></td>
+<td><code translate="no">EAGAIN</code>/<code translate="no">EWOULDBLOCK</code> (test both)</td>
+<td><code translate="no">WSAEWOULDBLOCK</code></td>
 </tr>
 <tr>
 <td>Rounding</td>
 <td>kernel timer granularity (assert positivity, §3)</td>
-<td>ms <code>DWORD</code> as given</td>
+<td>ms <code translate="no">DWORD</code> as given</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="verified-experiment">Verified experiment</h2>
-<p>One <code>AF_UNIX</code> socketpair, four patience tests, zero timing assertions: <code>O_NONBLOCK</code> recv on empty (and again once data arrives), flag restored, <code>MSG_DONTWAIT</code> recv on empty, <code>SO_RCVTIMEO</code> (20 ms) recv on empty with set/get success, and <code>poll(fd,1,0)</code> on empty.</p>
-<p>Only return values and error codes are asserted — budgets expiring is the <em>expected</em> outcome on a quiet socket, so reruns are identical regardless of scheduler jitter. Compiled with <code>gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan.</p>
-<div class="highlight"><pre><span></span><code><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+<p>One <code translate="no">AF_UNIX</code> socketpair, four patience tests, zero timing assertions: <code translate="no">O_NONBLOCK</code> recv on empty (and again once data arrives), flag restored, <code translate="no">MSG_DONTWAIT</code> recv on empty, <code translate="no">SO_RCVTIMEO</code> (20 ms) recv on empty with set/get success, and <code translate="no">poll(fd,1,0)</code> on empty.</p>
+<p>Only return values and error codes are asserted — budgets expiring is the <em>expected</em> outcome on a quiet socket, so reruns are identical regardless of scheduler jitter. Compiled with <code translate="no">gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -pthread</code>, clean under ASan/UBSan.</p>
+<div class="highlight"><pre><span></span><code translate="no"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
 <span class="cm">/* Lesson 6.9: timeouts and nonblocking miniature on a socketpair.</span>
 <span class="cm">   Four ways to say &quot;nothing yet&quot;, one outcome each:</span>
 <span class="cm">   O_NONBLOCK recv, MSG_DONTWAIT recv, SO_RCVTIMEO recv, poll(0).</span>
@@ -573,7 +577,7 @@
 </code></pre></div>
 
 <p>Output:</p>
-<div class="highlight output"><pre><span></span><code>part6.9 part6.9 miniature v1
+<div class="highlight output"><pre><span></span><code translate="no">part6.9 part6.9 miniature v1
 [x] version-string
 nonblock-recv-eagain=1
 [x] nonblocking-recv-eagain
@@ -590,37 +594,37 @@ poll-zero-not-ready=1
 </code></pre></div>
 
 <ul>
-<li><code>nonblock-recv-eagain=1</code>, then <code>nonblock-then-data=1</code>: the same nonblocking descriptor first refused politely, then delivered <code>"data"</code> once sent.</li>
-<li><code>dontwait-recv-eagain=1</code>: the per-call probe refused politely with the descriptor back in blocking mode.</li>
-<li><code>rcvtimeo-set-ok=1</code>, <code>rcvtimeo-eagain=1</code>: the 20 ms budget was accepted (positive read-back) and expired into <code>EAGAIN</code> on the empty socket.</li>
-<li><code>poll-zero-not-ready=1</code>: the readiness probe itself timed out at budget <code>0</code> with <code>revents == 0</code>.</li>
+<li><code translate="no">nonblock-recv-eagain=1</code>, then <code translate="no">nonblock-then-data=1</code>: the same nonblocking descriptor first refused politely, then delivered <code translate="no">"data"</code> once sent.</li>
+<li><code translate="no">dontwait-recv-eagain=1</code>: the per-call probe refused politely with the descriptor back in blocking mode.</li>
+<li><code translate="no">rcvtimeo-set-ok=1</code>, <code translate="no">rcvtimeo-eagain=1</code>: the 20 ms budget was accepted (positive read-back) and expired into <code translate="no">EAGAIN</code> on the empty socket.</li>
+<li><code translate="no">poll-zero-not-ready=1</code>: the readiness probe itself timed out at budget <code translate="no">0</code> with <code translate="no">revents == 0</code>.</li>
 </ul>
 <h2 id="hand-trace">Hand-trace</h2>
-<p>Empty pair. <code>F_SETFL|O_NONBLOCK</code> → <code>recv</code> = <code>-1/EAGAIN</code> (check 2). Peer sends <code>"data"</code> → same <code>recv</code> = 4 bytes (check 3). Clear flag. <code>recv(MSG_DONTWAIT)</code> empty → <code>-1/EAGAIN</code> (check 4). <code>setsockopt(SO_RCVTIMEO, 20 ms)</code> ok → <code>getsockopt</code> positive (kernel-rounded, §3) → <code>recv</code> blocks ~20 ms → <code>-1/EAGAIN</code> (check 5). <code>poll(0)</code> → <code>0</code>, <code>revents==0</code> (check 6). <code>checks=6 failed=0</code> counts: version, dialects 1a/1b, 2, 3, 4.</p>
+<p>Empty pair. <code translate="no">F_SETFL|O_NONBLOCK</code> → <code translate="no">recv</code> = <code translate="no">-1/EAGAIN</code> (check 2). Peer sends <code translate="no">"data"</code> → same <code translate="no">recv</code> = 4 bytes (check 3). Clear flag. <code translate="no">recv(MSG_DONTWAIT)</code> empty → <code translate="no">-1/EAGAIN</code> (check 4). <code translate="no">setsockopt(SO_RCVTIMEO, 20 ms)</code> ok → <code translate="no">getsockopt</code> positive (kernel-rounded, §3) → <code translate="no">recv</code> blocks ~20 ms → <code translate="no">-1/EAGAIN</code> (check 5). <code translate="no">poll(0)</code> → <code translate="no">0</code>, <code translate="no">revents==0</code> (check 6). <code translate="no">checks=6 failed=0</code> counts: version, dialects 1a/1b, 2, 3, 4.</p>
 <h2 id="break-it-labs">Break-it labs</h2>
 <ol>
-<li>Leave <code>O_NONBLOCK</code> set and call the experiment's <code>send(sv[1], …)</code> on a <em>full</em> socket buffer (fill the pair with large sends until <code>send</code> returns <code>-1/EAGAIN</code>): partial-send territory (6.3) — note the count accepted before refusal and use <code>poll(POLLOUT)</code> (6.7) instead of spinning.</li>
-<li>Set <code>SO_RCVTIMEO</code> to <code>{0,0}</code>: that <strong>disables</strong> the timeout (blocking resumes) — a zero timeval is "forever", an easy production footgun when a config value of 0 means "no timeout" in one place and "immediate" in another.</li>
-<li>Call blocking <code>recv</code> with no timeout on the quiet pair but <code>alarm(1)</code>/<code>SIGALRM</code> armed: <code>recv</code> fails <code>EINTR</code> (2.5), <em>not</em> <code>EAGAIN</code>. Distinguish signal-interrupt from would-block in your retry predicates — conflating them turns every signal into a timeout.</li>
-<li>On Windows, set <code>SO_RCVTIMEO</code> with a <code>timeval</code> (POSIX habit): the call misreads your bytes as a <code>DWORD</code> millisecond count and your timeout becomes arbitrary. Wrap it (Card 3's seam, §5) — this lab is the <em>reason</em> for the wrapper.</li>
+<li>Leave <code translate="no">O_NONBLOCK</code> set and call the experiment's <code translate="no">send(sv[1], …)</code> on a <em>full</em> socket buffer (fill the pair with large sends until <code translate="no">send</code> returns <code translate="no">-1/EAGAIN</code>): partial-send territory (6.3) — note the count accepted before refusal and use <code translate="no">poll(POLLOUT)</code> (6.7) instead of spinning.</li>
+<li>Set <code translate="no">SO_RCVTIMEO</code> to <code translate="no">{0,0}</code>: that <strong>disables</strong> the timeout (blocking resumes) — a zero timeval is "forever", an easy production footgun when a config value of 0 means "no timeout" in one place and "immediate" in another.</li>
+<li>Call blocking <code translate="no">recv</code> with no timeout on the quiet pair but <code translate="no">alarm(1)</code>/<code translate="no">SIGALRM</code> armed: <code translate="no">recv</code> fails <code translate="no">EINTR</code> (2.5), <em>not</em> <code translate="no">EAGAIN</code>. Distinguish signal-interrupt from would-block in your retry predicates — conflating them turns every signal into a timeout.</li>
+<li>On Windows, set <code translate="no">SO_RCVTIMEO</code> with a <code translate="no">timeval</code> (POSIX habit): the call misreads your bytes as a <code translate="no">DWORD</code> millisecond count and your timeout becomes arbitrary. Wrap it (Card 3's seam, §5) — this lab is the <em>reason</em> for the wrapper.</li>
 </ol>
 <h2 id="pitfalls">Pitfalls</h2>
 <ul>
-<li>Testing only <code>EAGAIN</code> (POSIX permits <code>EWOULDBLOCK</code> distinctly): test both, as Card 1 does.</li>
-<li>Busy-looping on nonblocking <code>recv</code> without <code>poll</code>/<code>nanosleep</code>: a CPU furnace (§4).</li>
-<li>Setting a timeout of <code>{0,0}</code> expecting "immediate": it means forever (lab 2).</li>
-<li>Assuming <code>getsockopt(SO_RCVTIMEO)</code> echoes your exact input: kernels round (§3) — assert sanity, not equality.</li>
-<li>Forgetting the flag is per-description: dup'ed fds share <code>O_NONBLOCK</code>; a helper that toggles it may surprise its caller (the experiment restores it explicitly).</li>
+<li>Testing only <code translate="no">EAGAIN</code> (POSIX permits <code translate="no">EWOULDBLOCK</code> distinctly): test both, as Card 1 does.</li>
+<li>Busy-looping on nonblocking <code translate="no">recv</code> without <code translate="no">poll</code>/<code translate="no">nanosleep</code>: a CPU furnace (§4).</li>
+<li>Setting a timeout of <code translate="no">{0,0}</code> expecting "immediate": it means forever (lab 2).</li>
+<li>Assuming <code translate="no">getsockopt(SO_RCVTIMEO)</code> echoes your exact input: kernels round (§3) — assert sanity, not equality.</li>
+<li>Forgetting the flag is per-description: dup'ed fds share <code translate="no">O_NONBLOCK</code>; a helper that toggles it may surprise its caller (the experiment restores it explicitly).</li>
 </ul>
 <h2 id="production-notes">Production notes</h2>
-<p>This lesson is a component of 6.13's hardening story: header-read timeouts (<code>SO_RCVTIMEO</code> per recv), accept-loop wakeup budgets (<code>poll</code> 50 ms in 6.13's shutdown loop), and any future event-loop drain (6.7) all spend its dialects.</p>
+<p>This lesson is a component of 6.13's hardening story: header-read timeouts (<code translate="no">SO_RCVTIMEO</code> per recv), accept-loop wakeup budgets (<code translate="no">poll</code> 50 ms in 6.13's shutdown loop), and any future event-loop drain (6.7) all spend its dialects.</p>
 <p>The policy point to carry forward: <em>every</em> network wait in a server gets a budget and a named consequence for expiry — a timeout you cannot describe is a hang you have not met yet.</p>
 <h2 id="worked-problem">Worked problem</h2>
 <p><strong>A 500 ms operation is interrupted after 410 ms. What timeout should the retry receive?</strong></p>
 <p>At most the remaining 90 ms, less any time spent handling the interruption. Compute one deadline from a monotonic clock and subtract the current time before each wait.</p>
 <p>Related: <a href="170-timers.html">14.4 Timers</a></p>
 <h2 id="production-readiness-checklist-a-budget-on-every-wait">Production readiness checklist — a budget on every wait</h2>
-<p>The <code>## Production notes</code> above state the policy; this adds the inventory, the zero-value trap, and the deadline arithmetic that keep one slow-timer trickle from defeating per-call timeouts.</p>
+<p>The <code translate="no">## Production notes</code> above state the policy; this adds the inventory, the zero-value trap, and the deadline arithmetic that keep one slow-timer trickle from defeating per-call timeouts.</p>
 <h3 id="gono-go-gate-table">Go/no-go gate table</h3>
 <div class="table-wrapper"><table>
 <thead>
@@ -634,12 +638,12 @@ poll-zero-not-ready=1
 <tr>
 <td>Wait inventory</td>
 <td>Table of every blocking call in the server/client (accept, connect, recv, send, resolve) with its mechanism and budget</td>
-<td>No row reads "indefinite"; <code>getaddrinfo</code> row names its enforcement (measured/alarm or async design, 6.5) since it has no timeout parameter</td>
+<td>No row reads "indefinite"; <code translate="no">getaddrinfo</code> row names its enforcement (measured/alarm or async design, 6.5) since it has no timeout parameter</td>
 </tr>
 <tr>
 <td>Zero-value audit</td>
-<td>Every <code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code> timeval shown non-zero where blocking is intended — <code>{0,0}</code> <em>disables</em> the timeout (man-pages <code>socket(7)</code> semantics; 6.9 lab 2)</td>
-<td>Config <code>0</code> can never silently mean "forever" in one place and "immediate" in another; the mapping is written at the config parser</td>
+<td>Every <code translate="no">SO_RCVTIMEO</code>/<code translate="no">SO_SNDTIMEO</code> timeval shown non-zero where blocking is intended — <code translate="no">{0,0}</code> <em>disables</em> the timeout (man-pages <code translate="no">socket(7)</code> semantics; 6.9 lab 2)</td>
+<td>Config <code translate="no">0</code> can never silently mean "forever" in one place and "immediate" in another; the mapping is written at the config parser</td>
 </tr>
 <tr>
 <td>Deadline (not just per-call) proof</td>
@@ -647,18 +651,18 @@ poll-zero-not-ready=1
 <td>Total deadline from the monotonic clock evicts the trickle at the written overall budget (slowloris-shaped), not per-call resets</td>
 </tr>
 <tr>
-<td><code>EAGAIN</code>/<code>EINTR</code>/timeout separation</td>
-<td>Retry predicates reviewed per call site: would-block (<code>EAGAIN</code>/<code>EWOULDBLOCK</code>, and Winsock <code>WSAEWOULDBLOCK</code>) vs interrupted vs expired</td>
-<td>SIGALRM fixture (Break-it 3) retries on <code>EINTR</code>, evicts on timeout — signals never masquerade as timeouts or vice versa</td>
+<td><code translate="no">EAGAIN</code>/<code translate="no">EINTR</code>/timeout separation</td>
+<td>Retry predicates reviewed per call site: would-block (<code translate="no">EAGAIN</code>/<code translate="no">EWOULDBLOCK</code>, and Winsock <code translate="no">WSAEWOULDBLOCK</code>) vs interrupted vs expired</td>
+<td>SIGALRM fixture (Break-it 3) retries on <code translate="no">EINTR</code>, evicts on timeout — signals never masquerade as timeouts or vice versa</td>
 </tr>
 <tr>
 <td>Nonblocking busy-wait gate</td>
-<td>Any <code>O_NONBLOCK</code> loop waits via <code>poll</code>/<code>epoll_wait</code> with a tick timeout (6.7)</td>
+<td>Any <code translate="no">O_NONBLOCK</code> loop waits via <code translate="no">poll</code>/<code translate="no">epoll_wait</code> with a tick timeout (6.7)</td>
 <td>CPU measurement of an idle nonblocking loop ≈ 0; no spin path ships</td>
 </tr>
 <tr>
 <td>Windows timeout-type gate</td>
-<td><code>SO_RCVTIMEO</code>/<code>SO_SNDTIMEO</code> DWORD-milliseconds (Winsock) vs <code>timeval</code> (POSIX) behind one wrapper, tested on both</td>
+<td><code translate="no">SO_RCVTIMEO</code>/<code translate="no">SO_SNDTIMEO</code> DWORD-milliseconds (Winsock) vs <code translate="no">timeval</code> (POSIX) behind one wrapper, tested on both</td>
 <td>Break-it 4 regression: POSIX-shaped bytes never reach a Winsock socket unwrapped</td>
 </tr>
 </tbody>
@@ -666,18 +670,18 @@ poll-zero-not-ready=1
 <h3 id="observability-points">Observability points</h3>
 <ul>
 <li>Per-phase durations from the monotonic clock: connect, header-read, body-read, response-send; counters for each timeout eviction by phase and errno/WSA code.</li>
-<li>Dashboard: evictions by phase (a header-phase spike = scan/slowloris; a send-phase spike = stuck reader), plus <code>EINTR</code> retries kept visible so signal storms are not mistaken for timeouts.</li>
+<li>Dashboard: evictions by phase (a header-phase spike = scan/slowloris; a send-phase spike = stuck reader), plus <code translate="no">EINTR</code> retries kept visible so signal storms are not mistaken for timeouts.</li>
 </ul>
 <h3 id="failure-drills">Failure drills</h3>
 <ol>
-<li><strong>Zero-disables drill</strong>: set <code>{0,0}</code> in a variant, connect a silent client (Break-it 2/6.13 lab 3). Expected: hang. Pass = config audit refuses zero where a budget is required; restored budget evicts at the timed value.</li>
-<li><strong>Signal-vs-timeout drill</strong>: <code>alarm(1)</code> during a blocking <code>recv</code> (Break-it 3). Expected <code>EINTR</code>, not <code>EAGAIN</code>. Pass = handler retries correctly and the timeout counter does not move.</li>
+<li><strong>Zero-disables drill</strong>: set <code translate="no">{0,0}</code> in a variant, connect a silent client (Break-it 2/6.13 lab 3). Expected: hang. Pass = config audit refuses zero where a budget is required; restored budget evicts at the timed value.</li>
+<li><strong>Signal-vs-timeout drill</strong>: <code translate="no">alarm(1)</code> during a blocking <code translate="no">recv</code> (Break-it 3). Expected <code translate="no">EINTR</code>, not <code translate="no">EAGAIN</code>. Pass = handler retries correctly and the timeout counter does not move.</li>
 <li><strong>Trickle drill</strong>: one byte per interval just under the per-call timeout. Pass = overall deadline evicts at the written total.</li>
 </ol>
 <h3 id="rollback-containment">Rollback / containment</h3>
 <p>Timeout <em>values</em> are config and roll back independently of the binary — but never as a half-applied envelope: a timeout set is shipped, reviewed, and rolled back as one versioned set (accept tick included). Nonblocking-mode switches go through the 6.7 seam flag so rollback does not rewrite call sites.</p>
 <h2 id="checkpoint">Checkpoint</h2>
-<p>Before moving on, you should be able to: (1) name the four dialects and the scope of each; (2) predict the empty-socket result of each; (3) explain why <code>EAGAIN</code> and timeout expiry are indistinguishable — and fine; (4) justify positivity-over-equality for <code>SO_RCVTIMEO</code> read-back; (5) name the three Windows deltas (<code>FIONBIO</code>, <code>DWORD</code> timeouts, no <code>MSG_DONTWAIT</code>).</p>
+<p>Before moving on, you should be able to: (1) name the four dialects and the scope of each; (2) predict the empty-socket result of each; (3) explain why <code translate="no">EAGAIN</code> and timeout expiry are indistinguishable — and fine; (4) justify positivity-over-equality for <code translate="no">SO_RCVTIMEO</code> read-back; (5) name the three Windows deltas (<code translate="no">FIONBIO</code>, <code translate="no">DWORD</code> timeouts, no <code translate="no">MSG_DONTWAIT</code>).</p>
 <p>If (4) is fuzzy, §3 is mandatory rereading.</p>
 <h2 id="your-progress">Your progress</h2>
 <ul>
@@ -689,8 +693,9 @@ poll-zero-not-ready=1
 </nav>
 <footer class="site-footer">Systems Programming Golden Book · C99 · Linux / macOS / BSD / Windows</footer>
 </article>
+</div>
 </main>
 </div>
-<script src="assets/site.js?v=reader-2" defer></script>
+<script src="assets/site.js?v=plate-1" defer></script>
 </body>
 </html>
